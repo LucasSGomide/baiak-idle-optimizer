@@ -2,14 +2,49 @@
   "info": {
     "name": "Baiak Idle — tRPC API (read-only)",
     "_postman_id": "b1a4c0de-1d1e-4a7a-9f10-ba1a41d1e001",
-    "description": "Reverse-engineered tRPC v10 API for baiakidle.com.\n\n## Setup\n1. Open the game, DevTools → Application → Local Storage → `https://baiakidle.com`\n2. Copy the value of **`baiak-idle-token`**\n3. Paste it into this collection's `token` variable (Variables tab)\n\nAuth is `Authorization: Bearer <token>`, set at collection level.\n\n## Wire format\ntRPC v10 with an httpBatchLink and **no data transformer** (plain JSON — not superjson).\n\n- **Queries** are `GET /api/trpc/<router>.<proc>?batch=1&input={\"0\":<input>}`\n- Procedures taking no input use `input={}`\n- Response is an **array**: `[{\"result\":{\"data\": <value> }}]`\n- Errors: `[{\"error\":{\"json\":{\"message\":..., \"data\":{\"code\":\"UNAUTHORIZED\"}}}}]`\n\n## ⚠️ Mutations are deliberately NOT included\nThe same token authorises `market.createListing`, `market.checkout`, `auction.bid`, `auction.create`, `coin.convertToCoins`, `coin.transferMarketCoins`, `guild.disband`, `guild.kick`, `guild.transfer`, `characters.create`, `auth.setNickname` and more. Firing one by accident spends real gold/coins or destroys guild state — there is no dry-run and no undo.\n\nIf you need one, the shape is:\n`POST /api/trpc/<router>.<proc>?batch=1` with body `{\"0\": <input>}`.\nConstruct it deliberately, one at a time, knowing what it does.\n\n## Not covered here\nGameplay does not use this API. Hunting, combat, loot and the forge run over a **Colyseus WebSocket at `wss://baiakidle.com/rt`**. See `wiki/09-api-e-combat-log.md`.",
+    "description": "Reverse-engineered tRPC v10 API for baiakidle.com. **Complete surface: 46 read-only queries + all 43 mutations.**\n\n## Setup\n1. Open the game, DevTools → Application → Local Storage → `https://baiakidle.com`\n2. Copy the value of **`baiak-idle-token`**\n3. Paste it into this collection's `token` variable (Variables tab)\n\nAuth is `Authorization: Bearer <token>`, set at collection level.\n\n**You do not need a token for folder `05 — Public config`** — those work unauthenticated.\n\n## Wire format\ntRPC v10, httpBatchLink, **no data transformer** (plain JSON — not superjson).\n\n- **Queries:** `GET /api/trpc/<router>.<proc>?batch=1&input={\"0\":<input>}`\n- No-input procedures use `input={}`\n- Response is an **array**: `[{\"result\":{\"data\": <value> }}]`\n- Errors: `[{\"error\":{\"json\":{\"message\":..., \"data\":{\"code\":\"UNAUTHORIZED\"}}}}]`\n\n## Coverage\nThe full surface was enumerated from the **game** bundle's call sites (2026-07-24):\n**14 routers, ~80 procedures.** This collection now covers **all of it**: **47 read-only query requests** (all 46 distinct\nprocedures) and **all 43 mutations**.\n\n## 🔒 Mutations are ARMED-OFF by default — read this first\n\nFolders **07/08/09** contain all 43 mutations, mapped from the game bundle's call sites\n(2026-07-24). Their input shapes are what the client actually sends, **not guesses** — except\n`broadcasts.create`, which is flagged inline.\n\nA **collection-level pre-request script blocks every POST** unless you opt in:\n\n| Variable | Set it to | Unlocks |\n|---|---|---|\n| `armMutations` | `I UNDERSTAND` | folders 07 and 08 |\n| `armMoney` | `YES SPEND REAL ASSETS` | additionally, the 💀 requests in folder 09 |\n\nBoth are empty on import, so nothing can fire by a stray click. **Reset them to empty when you're\ndone.** GET queries are never affected by the guard.\n\n### Risk tiers\n- **07 ⚠️ settings & toggles** (10) — reversible: prefs, party config, guild settings, read-receipts.\n- **08 🛑 destructive** (20) — destroys state or touches **other real players**. `guild.disband` is\n  permanent; `guild.transfer` gives away leadership irrevocably; invites notify real people.\n- **09 💀 spends real assets** (13) — real gold, coins, items, or **BRL via Pix**.\n  `market.checkout` and `donate.checkout` create genuine payment orders.\n  `market.registerSeller` / `startDocVerification` submit **personal financial data and ID documents**.\n\n### A note on numeric `{{variables}}`\nBodies like `{\"leader\":{{charId}}}` intentionally leave the variable **unquoted** so Postman injects a\nnumber, not a string. Consequence: with the variable unset the body is malformed and the server\nrejects it — which is the fail-safe behaviour you want here.\n\n### Why the defaults are deliberately broken\nEvery amount defaults to `0` and every id/hash to an **empty `{{variable}}`**, so a request fired\nas-shipped fails server validation instead of transacting. Fill values in only when you mean it.\n\n### Credentials\nMoney mutations require your **account password** (`{{password}}`) and **2FA** (`{{twofaCode}}`), and\nmost also need a **Cloudflare Turnstile token** (`{{captchaToken}}`) that is only obtainable from a live browser\nsession — which makes them near-impossible to fire from Postman at all. Treat that as a feature.\nLeave these variables empty and **never commit them**.\n\n**`auction.bid` is the one exception: no password, no captcha.** It commits coins up to `maxAmount`\nas a proxy bid. It is the easiest money-losing call in the API — it lives in 09 for that reason.\n\n## ❌ There is no hunt, monster or bestiary router\nConfirmed by full enumeration, not assumed. Hunt and monster definitions are **static content compiled\ninto the client bundle**, and combat resolves server-side from the same definitions — so there is\nnothing per-account to serve.\n\nThat data is extracted from the bundle instead:\n- `scripts/extract_catalog.py` → `data/{monsters,hunts,items}.json` (276 monsters, 60 hunts)\n- `scripts/fetch_server_config.py` → `data/server-config.json` (the multipliers below)\n- Analysis in `wiki/10-hunts-e-monstros.md`\n\n**Important:** the bundle stores *base* stats. `adminConfig.monsterMult` reports the live scaling —\nregular monsters run at **200% HP and 200% attack**. Any damage estimate that ignores it is off by 2×.\n\n## Gameplay is not on this API\nHunting, combat, loot and the forge run over a **Colyseus WebSocket at `wss://baiakidle.com/rt`**.\nSee `wiki/09-api-e-combat-log.md`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
     "type": "bearer",
-    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
   },
   "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Safety guard for mutations. Queries (GET) are never affected.",
+          "if (pm.request.method === 'POST') {",
+          "  const arm = (pm.collectionVariables.get('armMutations') || '').trim();",
+          "  const name = pm.info.requestName || '';",
+          "  if (arm !== 'I UNDERSTAND') {",
+          "    throw new Error(",
+          "      'BLOCKED: this is a MUTATION and the collection is not armed.\\n' +",
+          "      'It changes real account state and there is no undo.\\n' +",
+          "      'To proceed, set the collection variable armMutations to exactly: I UNDERSTAND'",
+          "    );",
+          "  }",
+          "  if (name.indexOf('\\u{1F480}') !== -1) {",
+          "    const money = (pm.collectionVariables.get('armMoney') || '').trim();",
+          "    if (money !== 'YES SPEND REAL ASSETS') {",
+          "      throw new Error(",
+          "        'BLOCKED: this call spends real gold, coins, items or BRL.\\n' +",
+          "        'Set armMoney to exactly: YES SPEND REAL ASSETS'",
+          "      );",
+          "    }",
+          "  }",
+          "}"
+        ]
+      }
+    },
     {
       "listen": "test",
       "script": {
@@ -21,6 +56,8 @@
           "let body;",
           "try { body = pm.response.json(); } catch (e) { body = null; }",
           "",
+          "const isPublic = (pm.info.requestName || '').indexOf('\\u{1F513}') === 0;",
+          "",
           "if (Array.isArray(body)) {",
           "  const errored = body.filter(x => x && x.error);",
           "  pm.test('no tRPC error in batch', function () {",
@@ -29,6 +66,9 @@
           "      const msg = (e.json && e.json.message) || e.message || JSON.stringify(e);",
           "      const code = (e.json && e.json.data && e.json.data.code) || (e.data && e.data.code) || '';",
           "      if (String(code).toUpperCase() === 'UNAUTHORIZED') {",
+          "        if (isPublic) {",
+          "          throw new Error('UNAUTHORIZED on an endpoint that was public on 2026-07-24 — the server may have locked it down. Worth re-verifying the auth split.');",
+          "        }",
           "        throw new Error('UNAUTHORIZED — the `token` variable is missing, expired, or wrong. Re-copy baiak-idle-token from Local Storage.');",
           "      }",
           "      throw new Error(code + ': ' + msg);",
@@ -36,96 +76,267 @@
           "  });",
           "  const first = body[0];",
           "  if (first && first.result) {",
-          "    console.log('data →', JSON.stringify(first.result.data, null, 2));",
+          "    console.log('data \\u2192', JSON.stringify(first.result.data, null, 2));",
           "  }",
           "} else if (body) {",
-          "  console.log('non-batch response →', JSON.stringify(body, null, 2));",
+          "  console.log('non-batch response \\u2192', JSON.stringify(body, null, 2));",
           "}"
         ]
       }
     }
   ],
   "variable": [
-    { "key": "baseUrl", "value": "https://baiakidle.com", "type": "string" },
-    { "key": "token", "value": "", "type": "string", "description": "localStorage['baiak-idle-token'] — paste manually, do not commit" },
-    { "key": "guildId", "value": "", "type": "string" },
-    { "key": "charId", "value": "", "type": "string" }
+    {
+      "key": "baseUrl",
+      "value": "https://baiakidle.com",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string",
+      "description": "localStorage['baiak-idle-token'] — paste manually, do not commit. Not needed for folder 05."
+    },
+    {
+      "key": "guildId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "charId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "groupId",
+      "value": "",
+      "type": "string",
+      "description": "a market group id from market.showcaseGrouped"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string",
+      "description": "an order id from market.myOrders"
+    },
+    {
+      "key": "armMutations",
+      "value": "",
+      "type": "string",
+      "description": "🔒 SAFETY. Empty = every mutation is blocked. Set to 'I UNDERSTAND' to allow folders 07-09. Reset to empty when done."
+    },
+    {
+      "key": "armMoney",
+      "value": "",
+      "type": "string",
+      "description": "🔒 SAFETY. Additionally required for 💀 requests. Set to 'YES SPEND REAL ASSETS'."
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string",
+      "description": "Account password — required by market/auction/coin-transfer mutations. NEVER COMMIT."
+    },
+    {
+      "key": "twofaCode",
+      "value": "",
+      "type": "string",
+      "description": "Current 2FA code. NEVER COMMIT."
+    },
+    {
+      "key": "captchaToken",
+      "value": "",
+      "type": "string",
+      "description": "Cloudflare Turnstile token — only obtainable from a live browser session."
+    },
+    {
+      "key": "accountId",
+      "value": "",
+      "type": "string",
+      "description": "another player's account id"
+    },
+    {
+      "key": "listingId",
+      "value": "",
+      "type": "string",
+      "description": "market/auction listing id"
+    },
+    {
+      "key": "itemHash",
+      "value": "",
+      "type": "string",
+      "description": "item hash from characters.list state.equipment[*].hash"
+    },
+    {
+      "key": "warId",
+      "value": "",
+      "type": "string",
+      "description": "war id from guild.wars"
+    },
+    {
+      "key": "updateId",
+      "value": "",
+      "type": "string",
+      "description": "id from updates.unread"
+    },
+    {
+      "key": "broadcastId",
+      "value": "",
+      "type": "string",
+      "description": "id from broadcasts.list"
+    }
   ],
   "item": [
     {
       "name": "00 — Start here",
-      "description": "Run `auth.me` first. If it returns 200 with your account, the token is good and everything else will work.",
       "item": [
         {
           "name": "auth.me",
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Current account. **Run this first** to validate the token.",
+            "description": "Current account. **Run this first** to validate the token. Returns `UNAUTHORIZED` if the token is missing/expired — which is also the fastest way to tell a bad token from a genuinely public endpoint.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/auth.me?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "auth.me"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "auth.me"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "🔓 adminConfig.monsterMult ★",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "**Works without a token.** The highest-value call in this collection for build maths — see folder 05. Use it to confirm the base URL and wire format even before you have a token.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/adminConfig.monsterMult?batch=1&input={}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "adminConfig.monsterMult"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
         }
-      ]
+      ],
+      "description": "Run `auth.me` first. 200 + your account = the token is good.\n\n**Auth split (verified 2026-07-24):** everything in folder `05 — Public config` works with **no token at all**. Everything account-scoped needs one."
     },
     {
       "name": "01 — Characters & account ★",
-      "description": "Highest-value folder for build work. The open question (roadmap item 3): does `characters.list` return equipped items with tiers, rolled attributes and imbuements? If yes, gear auditing can be automated.",
       "item": [
         {
           "name": "characters.list ★",
           "request": {
             "method": "GET",
             "header": [],
-            "description": "All characters on the account. **Inspect the response closely** — check whether it includes equipped items, rarity tiers, rolled attribute ids/levels, imbuements, and skill values. This is the single most valuable unknown in the API.",
+            "description": "**✅ RESOLVED (2026-07-24) — this returns everything.** Talent tree ranks (`state.tree`), full equipment per slot with rarity `tier`, rolled `attrs` (id+level) and `imbues` (id, tier, remaining hunt-time `ms`), skills, skillTries, Helper config, rotation, prey, bestiary kill counts and account-wide shared inventory.\n\nAutomated in `.claude/skills/character-snapshot/scripts/fetch_characters.py` — prefer that over calling this by hand.\n\n**Two known gaps:** `helper.healSpell` is `\"\"` when the UI is set to *automatic* (not 'no heal'), and an absent `imbues` array can mean either empty slots *or* no slots at all. Do not infer misconfiguration from missing fields.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/characters.list?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "characters.list"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "characters.list"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
         },
         {
-          "name": "characters.myParty ★",
+          "name": "characters.myParty",
           "request": {
             "method": "GET",
             "header": [],
             "description": "Current party composition and per-member state.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/characters.myParty?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "characters.myParty"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "characters.myParty"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
         },
         {
-          "name": "characters.partyConfig ★",
+          "name": "characters.partyConfig",
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Party/Helper configuration. Likely contains the **rotation, spellMinMobs, helper heal settings, hpPotion and hpBelow trigger** — the client parses exactly those fields from this shape. Would confirm whether Salvation is the selected heal and what the HP trigger is (still unverified in the RP build file).",
+            "description": "Party/Helper configuration. Note `characters.list` already embeds `state.helper` and `state.rotation`, so this is usually redundant.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/characters.partyConfig?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "characters.partyConfig"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "characters.partyConfig"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -135,14 +346,26 @@
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Client preferences stored server-side.",
+            "description": "Client preferences stored server-side. Still un-inspected — possibly analyser configuration.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/account.prefs?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "account.prefs"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "account.prefs"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -152,14 +375,26 @@
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Loot pouch history — paginated. May reveal drop records useful for farming analysis.",
+            "description": "Loot pouch history — paginated. Real observed drops, so it is a way to sanity-check the loot tables in `data/monsters.json` against reality.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/account.lootPouchSlotLog?batch=1&input={\"0\":{\"limit\":50,\"offset\":0}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "account.lootPouchSlotLog"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "account.lootPouchSlotLog"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{\"0\":{\"limit\":50,\"offset\":0}}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{\"0\":{\"limit\":50,\"offset\":0}}"
+                }
               ]
             }
           }
@@ -171,16 +406,29 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/updates.unread?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "updates.unread"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "updates.unread"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
         }
-      ]
+      ],
+      "description": "The richest data in the whole API. `characters.list` alone replaced all UI scraping."
     },
     {
       "name": "02 — Boss & arena",
@@ -190,14 +438,26 @@
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Active boss availability. Relevant to farming Legendary/Mythical drops, which only come from bosses.",
+            "description": "Active boss availability/timers. **Requires a token** (verified: returns UNAUTHORIZED without one).\n\n**This is the top remaining unknown.** Legendary/Mythical items only drop from bosses, and `data/hunts.json` gives the 42 `bossKey`s but the bundle has no drop rates or spawn conditions. Input shape is unconfirmed — try `{}` first, then `{\"0\":{\"characterId\":{{charId}}}}`.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/boss.activeFor?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "boss.activeFor"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "boss.activeFor"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -209,11 +469,23 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/arena.me?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "arena.me"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "arena.me"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -223,52 +495,90 @@
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Past arena matches. May include per-fight outcomes worth mining for combat data.",
+            "description": "Past arena matches. Solo fights, so per-fight outcomes are a cleaner damage signal than party hunts.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/arena.history?batch=1&input={\"0\":{\"limit\":20}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "arena.history"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "arena.history"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{\"0\":{\"limit\":20}}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{\"0\":{\"limit\":20}}"
+                }
               ]
             }
           }
         },
         {
-          "name": "arena.leaderboard",
+          "name": "🔓 arena.leaderboard",
           "request": {
             "method": "GET",
             "header": [],
+            "description": "**Works without a token.** Season standings — ratings, wins/losses, nicknames.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/arena.leaderboard?batch=1&input={\"0\":{\"limit\":50}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "arena.leaderboard"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "arena.leaderboard"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{\"0\":{\"limit\":50}}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{\"0\":{\"limit\":50}}"
+                }
               ]
             }
           }
         }
-      ]
+      ],
+      "description": "Boss availability is the open gap for Legendary/Mythical farming — see roadmap item 4."
     },
     {
       "name": "03 — Market & auction (item pricing)",
-      "description": "Read-only price discovery. Would let a gear-audit tool say what an upgrade costs, not just name the stat. **No checkout/bid/listing calls here — those spend real assets.**",
       "item": [
         {
-          "name": "market.config",
+          "name": "🔓 market.config",
           "request": {
             "method": "GET",
             "header": [],
+            "description": "**Works without a token. ⚠️ Currently returns `enabled: false`** — trading is switched off, so every listing endpoint below returns nothing. Re-check after official launch. Also carries `feePct` 10, `feeFixedCents` 100, price bounds and lock periods.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/market.config?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "market.config"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.config"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -278,14 +588,26 @@
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Grouped market listings. Best entry point for item price data. `type` and `tier` are optional filters — try `{\"0\":{}}` first to see the unfiltered shape.",
+            "description": "Grouped market listings — best entry point for item prices once trading is live. `type`/`tier` are optional filters.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/market.showcaseGrouped?batch=1&input={\"0\":{}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "market.showcaseGrouped"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.showcaseGrouped"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{\"0\":{}}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{\"0\":{}}"
+                }
               ]
             }
           }
@@ -295,14 +617,26 @@
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Listings within one group. Needs a group `id` from market.showcaseGrouped.",
+            "description": "Listings within one group. Set the `groupId` variable from `market.showcaseGrouped` first.",
             "url": {
-              "raw": "{{baseUrl}}/api/trpc/market.groupListings?batch=1&input={\"0\":{\"id\":\"REPLACE_ME\"}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "market.groupListings"],
+              "raw": "{{baseUrl}}/api/trpc/market.groupListings?batch=1&input={\"0\":{\"id\":\"{{groupId}}\"}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.groupListings"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{\"0\":{\"id\":\"REPLACE_ME\"}}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{\"0\":{\"id\":\"{{groupId}}\"}}"
+                }
               ]
             }
           }
@@ -314,11 +648,23 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/market.myListings?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "market.myListings"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.myListings"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -330,11 +676,23 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/market.myOrders?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "market.myOrders"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.myOrders"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -346,11 +704,81 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/market.mySales?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "market.mySales"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.mySales"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "market.orderStatus",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Status of one order. Needs an order id from `market.myOrders`.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.orderStatus?batch=1&input={\"0\":{\"id\":\"{{orderId}}\"}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.orderStatus"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{\"0\":{\"id\":\"{{orderId}}\"}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "market.myPendingReservations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Items reserved against your pending purchases.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.myPendingReservations?batch=1&input={}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.myPendingReservations"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -362,27 +790,52 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/market.sellerStatus?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "market.sellerStatus"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.sellerStatus"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
         },
         {
-          "name": "auction.config",
+          "name": "🔓 auction.config",
           "request": {
             "method": "GET",
             "header": [],
+            "description": "**Works without a token. ⚠️ Also `enabled: false`.** Carries `feeCoins` 25, `softCloseSecs` 60, duration and cancel-age limits.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/auction.config?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "auction.config"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "auction.config"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -392,14 +845,26 @@
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Open auctions — another item price source, often for higher-tier gear.",
+            "description": "Open auctions — the higher-tier gear price source, once enabled.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/auction.list?batch=1&input={\"0\":{\"limit\":100}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "auction.list"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "auction.list"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{\"0\":{\"limit\":100}}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{\"0\":{\"limit\":100}}"
+                }
               ]
             }
           }
@@ -411,11 +876,23 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/auction.mine?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "auction.mine"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "auction.mine"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -427,11 +904,23 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/auction.myBids?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "auction.myBids"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "auction.myBids"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -443,11 +932,23 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/coin.balances?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "coin.balances"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "coin.balances"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -457,19 +958,32 @@
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Coin transaction history. Input is optional — `{\"0\":{\"beforeId\":N}}` to paginate.",
+            "description": "Coin transaction history. Paginate with `{\"0\":{\"beforeId\":N}}`.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/coin.ledger?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "coin.ledger"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "coin.ledger"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
         }
-      ]
+      ],
+      "description": "Read-only price discovery. **Blocked as of 2026-07-24: `market.config` and `auction.config` both report `enabled: false`.** Nothing here will return data until trading is enabled.\n\n**No checkout/bid/listing calls are included — those spend real assets.**"
     },
     {
       "name": "04 — Guild",
@@ -481,28 +995,52 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/guild.mine?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "guild.mine"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.mine"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
         },
         {
-          "name": "guild.list",
+          "name": "🔓 guild.list",
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Guild directory. `sort` accepts e.g. \"level\"; `q` is a search string.",
+            "description": "**Works without a token.** Guild directory — id, name, tag, level, exp, memberCount. `q` is a search string.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/guild.list?batch=1&input={\"0\":{\"limit\":50,\"sort\":\"level\"}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "guild.list"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.list"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{\"0\":{\"limit\":50,\"sort\":\"level\"}}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{\"0\":{\"limit\":50,\"sort\":\"level\"}}"
+                }
               ]
             }
           }
@@ -512,14 +1050,26 @@
           "request": {
             "method": "GET",
             "header": [],
-            "description": "One guild's detail. Set the `guildId` collection variable first.",
+            "description": "One guild's detail. Set the `guildId` variable first.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/guild.view?batch=1&input={\"0\":{\"id\":\"{{guildId}}\"}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "guild.view"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.view"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{\"0\":{\"id\":\"{{guildId}}\"}}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{\"0\":{\"id\":\"{{guildId}}\"}}"
+                }
               ]
             }
           }
@@ -531,11 +1081,23 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/guild.memberLog?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "guild.memberLog"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.memberLog"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -547,11 +1109,52 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/guild.pendingInvites?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "guild.pendingInvites"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.pendingInvites"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.nameAvailable",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Name availability check. Read-only despite sitting next to `guild.create`.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.nameAvailable?batch=1&input={\"0\":{\"name\":\"REPLACE_ME\"}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.nameAvailable"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{\"0\":{\"name\":\"REPLACE_ME\"}}"
+                }
               ]
             }
           }
@@ -563,11 +1166,81 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/trpc/guild.wars?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "guild.wars"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.wars"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.warState",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Current war state for your guild.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.warState?batch=1&input={}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.warState"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.warPrepPrompt",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "War preparation prompt state.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.warPrepPrompt?batch=1&input={}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.warPrepPrompt"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -576,71 +1249,293 @@
     },
     {
       "name": "05 — Config & meta",
-      "description": "Server-side configuration. `adminConfig.monsterMult` is worth a look — a global monster scaling multiplier would affect every damage estimate in the build files.",
       "item": [
         {
-          "name": "adminConfig.monsterMult ★",
+          "name": "🔓 adminConfig.monsterMult ★",
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Global monster multiplier. If this scales monster HP/damage server-wide, it changes how hunt results should be interpreted.",
+            "description": "**✅ CONFIRMED — and it matters a lot.** Live server-side stat multipliers, `100` = base:\n\n| Kind | HP | Atk | Def | Exp |\n|---|---|---|---|---|\n| monster | **200%** | **200%** | 150% | 100% |\n| boss | 150% | 200% | 300% | 100% |\n| stageBoss | 300% | 200% | 300% | **200%** |\n\nThe client bundle stores **base** stats, so every live regular monster has **double the HP and double the damage output** of the number in `data/monsters.json`. Exp is unscaled; stage bosses are the only entity with an exp multiplier.\n\nUniform across regular monsters, so it reorders no hunt ranking — but it doubles effective HP, which decides whether you are damage-capped or spawn-capped. See `wiki/10-hunts-e-monstros.md`.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/adminConfig.monsterMult?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "adminConfig.monsterMult"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "adminConfig.monsterMult"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
         },
         {
-          "name": "adminConfig.events",
+          "name": "🔓 adminConfig.events",
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Active server events — may include XP/loot multipliers that skew hunt analyser numbers.",
+            "description": "🔓 **No token required.**\n\nActive global events with `expPct`, `lootPct`, `skillPct`, `bossDropPct`, `fastAttackPct` and a `startsAt`/`endsAt` window. **Check this before trusting any measured XP/h or loot/h** — a live event will skew it. (A *Bonus Skill* +25% event was running at extraction.)",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/adminConfig.events?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "adminConfig.events"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "adminConfig.events"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
         },
         {
-          "name": "adminConfig.partySlotPrices",
+          "name": "🔓 adminConfig.partySlotPrices",
           "request": {
             "method": "GET",
             "header": [],
-            "description": "Cost of the locked third party slot (seen in-game as 100kk gold / 500 coins).",
+            "description": "🔓 **No token required.**\n\nParty slot costs. Confirmed: slot 2 = 10,000 · slot 3 = 100,000,000 gold.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/adminConfig.partySlotPrices?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "adminConfig.partySlotPrices"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "adminConfig.partySlotPrices"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
         },
         {
-          "name": "adminConfig.betaBanner",
+          "name": "🔓 adminConfig.betaBanner",
           "request": {
             "method": "GET",
             "header": [],
+            "description": "🔓 **No token required.**\n\nBeta notice copy shown in-client.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/adminConfig.betaBanner?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "adminConfig.betaBanner"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "adminConfig.betaBanner"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "🔓 admin.storeCatalog",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "**Works without a token despite the `admin` router name.** Store categories and items (home, vip, backpack, lootslots, …) — coin prices for account services.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/admin.storeCatalog?batch=1&input={}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "admin.storeCatalog"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "🔓 donate.packages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "🔓 **No token required.**\n\nAmon Coin packages and their real-money prices.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/donate.packages?batch=1&input={}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "donate.packages"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "🔓 donate.goals",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "🔓 **No token required.**\n\nDonation goals. Returned `null` at extraction.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/donate.goals?batch=1&input={}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "donate.goals"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "donate.status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Account donation status.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/donate.status?batch=1&input={}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "donate.status"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "donate.methods",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Available payment methods.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/donate.methods?batch=1&input={}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "donate.methods"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "donate.ledger",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Your donation history.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/donate.ledger?batch=1&input={}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "donate.ledger"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -650,30 +1545,91 @@
           "request": {
             "method": "GET",
             "header": [],
-            "description": "The one call observed live in DevTools — a known-good reference for the wire format.",
+            "description": "Server broadcasts. The first call ever observed live in DevTools — a known-good wire-format reference.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/broadcasts.list?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "broadcasts.list"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "broadcasts.list"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "description": "Server configuration and meta.\n\n**Requests marked 🔓 need NO token** — verified 2026-07-24 by calling each with no `Authorization` header. The unmarked ones (`donate.status`, `donate.methods`, `donate.ledger`, `broadcasts.list`) are account-scoped and do require one.\n\nThe 🔓 set is automated in `scripts/fetch_server_config.py` → `data/server-config.json`. Being unauthenticated GET queries, no mutation is reachable from them."
+    },
+    {
+      "name": "06 — Batching example",
+      "description": "tRPC batches by comma-joining procedure names; inputs are indexed by position and the response array preserves order.",
+      "item": [
+        {
+          "name": "auth.me + characters.list + boss.activeFor (batched)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "One-shot authenticated state dump.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/auth.me,characters.list,boss.activeFor?batch=1&input={}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "auth.me,characters.list,boss.activeFor"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
         },
         {
-          "name": "donate.packages",
+          "name": "🔓 all public config (batched, no token)",
           "request": {
             "method": "GET",
             "header": [],
+            "description": "Everything `scripts/fetch_server_config.py` pulls, in one request. Works with an empty `token` variable.",
             "url": {
-              "raw": "{{baseUrl}}/api/trpc/donate.packages?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "donate.packages"],
+              "raw": "{{baseUrl}}/api/trpc/adminConfig.monsterMult,adminConfig.events,adminConfig.partySlotPrices,market.config,auction.config?batch=1&input={}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "adminConfig.monsterMult,adminConfig.events,adminConfig.partySlotPrices,market.config,auction.config"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                },
+                {
+                  "key": "input",
+                  "value": "{}"
+                }
               ]
             }
           }
@@ -681,21 +1637,1694 @@
       ]
     },
     {
-      "name": "06 — Batching example",
+      "name": "07 — Mutations · settings & toggles ⚠️",
+      "description": "Reversible state changes: preferences, party config, guild settings, read-receipts. Sending one again with different values undoes it.\n\n**Still requires arming** — see the collection description.",
       "item": [
         {
-          "name": "auth.me + characters.list + boss.activeFor (batched)",
+          "name": "account.savePrefs",
           "request": {
-            "method": "GET",
-            "header": [],
-            "description": "tRPC batches by comma-joining procedure names and indexing inputs by position. Response is an array in the same order. Useful for a one-shot state dump.",
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Partial client-preferences object, shallow-merged server-side. The client debounces this 400 ms and sends only changed keys. **Run `account.prefs` first** and send back a subset of that shape.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
-              "raw": "{{baseUrl}}/api/trpc/auth.me,characters.list,boss.activeFor?batch=1&input={}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "trpc", "auth.me,characters.list,boss.activeFor"],
+              "raw": "{{baseUrl}}/api/trpc/account.savePrefs?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "account.savePrefs"
+              ],
               "query": [
-                { "key": "batch", "value": "1" },
-                { "key": "input", "value": "{}" }
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "updates.markRead",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Marks one changelog entry read.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"id\":\"{{updateId}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/updates.markRead?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "updates.markRead"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "broadcasts.markRead",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Marks one broadcast read.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"id\":\"{{broadcastId}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/broadcasts.markRead?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "broadcasts.markRead"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "characters.setPartyConfig",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Sets the party leader and the disabled-character list. `leader` is a character id; `disabled` is an array of character ids. Reversible — just send it again.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"leader\":{{charId}},\"disabled\":[]}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/characters.setPartyConfig?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "characters.setPartyConfig"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.setJoinSettings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Guild join policy. **Leader/vice only.** Reversible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"allowJoinRequests\":true,\"autoAcceptJoin\":false}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.setJoinSettings?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.setJoinSettings"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.setWarOptIn",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Opt your guild in/out of guild wars. Reversible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"optIn\":false}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.setWarOptIn?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.setWarOptIn"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.setDefenseParty",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Characters defending in guild war. Array of character ids. Reversible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"charIds\":[]}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.setDefenseParty?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.setDefenseParty"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.cancelInvite",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Withdraws an invite you sent.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"accountId\":{{accountId}}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.cancelInvite?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.cancelInvite"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.declineInvite",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Declines an invite you received.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"guildId\":{{guildId}}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.declineInvite?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.declineInvite"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.cancelJoinRequest",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Withdraws your own join request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"guildId\":{{guildId}}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.cancelJoinRequest?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.cancelJoinRequest"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 — Mutations · destructive 🛑",
+      "description": "Changes that destroy state, affect **other real players**, or cannot be undone by you.\n\n`guild.disband` erases a guild permanently. `guild.transfer` hands away leadership and only the new leader can return it. `guild.invite` / `requestJoin` / `warInvite` send notifications to other people.\n\nEvery id here is a `{{variable}}` that is **empty by default**, so an un-filled request fails server validation instead of hitting a real target.",
+      "item": [
+        {
+          "name": "auth.setNickname",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Sets your account nickname. **Likely one-time or rate-limited** — the client only ever shows this during first-time setup. Treat as irreversible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"nickname\":\"REPLACE_ME\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/auth.setNickname?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "auth.setNickname"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "characters.create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "**Creates a permanent character.** Consumes a party slot (slot 3 costs 100,000,000 gold — see `adminConfig.partySlotPrices`). `colors` comes from the client's per-vocation defaults. No delete procedure exists in the API.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"name\":\"REPLACE_ME\",\"vocation\":\"druid\",\"sex\":0,\"weapon\":0,\"colors\":{}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/characters.create?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "characters.create"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Creates a guild. `tag` is optional. Check `guild.nameAvailable` first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"name\":\"REPLACE_ME\",\"tag\":\"TAG\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.create?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.create"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.invite",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "**Sends an invite to another real player.** Outward-facing — they get a notification.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"nickname\":\"REPLACE_ME\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.invite?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.invite"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.requestJoin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "**Sends a join request to another guild's leadership.** Outward-facing. If the guild has `autoAcceptJoin`, this joins you immediately.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"guildId\":{{guildId}}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.requestJoin?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.requestJoin"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.acceptInvite",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "**Joins a guild.** Leaves your current one implicitly.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"guildId\":{{guildId}}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.acceptInvite?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.acceptInvite"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.respondJoin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Approve/reject someone's join request. **Leader/vice only.** `accept` is a boolean.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"accountId\":{{accountId}},\"accept\":false}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.respondJoin?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.respondJoin"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.promote",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Promotes a member to vice. **Leader only.**",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"accountId\":{{accountId}}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.promote?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.promote"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.demote",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Demotes a vice. **Leader only.**",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"accountId\":{{accountId}}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.demote?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.demote"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.kick",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "**Removes a member.** Leader/vice only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"accountId\":{{accountId}}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.kick?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.kick"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.transfer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "🛑 **Hands guild leadership to someone else. You cannot undo this yourself** — only the new leader can give it back.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"accountId\":{{accountId}}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.transfer?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.transfer"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.leave",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "**Leaves your guild.** No input.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.leave?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.leave"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.disband",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "🛑 **Permanently destroys the guild** — members, log, war history. No input, no confirmation, no undo. **Leader only.**",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.disband?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.disband"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.warInvite",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "**Declares war on another guild.** Outward-facing. `size` is the party size.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"targetGuildName\":\"REPLACE_ME\",\"size\":5}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.warInvite?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.warInvite"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.warRespond",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Accept/decline a war invite.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"warId\":{{warId}},\"accept\":false}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.warRespond?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.warRespond"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.warCancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Cancels a war invite you sent.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"warId\":{{warId}}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.warCancel?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "guild.warCancel"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "broadcasts.create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "**GM-only** — reached in the client through a `/broadcast` chat command, not normal UI. Expect `FORBIDDEN` on a player account. Input shape is inferred from the adjacent `gmcmd` socket payload (`id`, `type`, `title`), so treat it as a guess.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"type\":\"info\",\"title\":\"REPLACE_ME\",\"body\":\"\",\"url\":\"\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/broadcasts.create?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "broadcasts.create"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "market.cancelListing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Cancels your listing; the item/gold returns to your account. Recoverable, but the listing is gone.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"id\":\"{{listingId}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.cancelListing?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.cancelListing"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "market.cancelPurchase",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Cancels a pending purchase and returns the item to sale.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"orderId\":\"{{orderId}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.cancelPurchase?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.cancelPurchase"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "auction.cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Cancels your auction; item/gold returns. There is a minimum age before this is allowed (`minCancelAgeHours` in `auction.config`).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"listingId\":\"{{listingId}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/auction.cancel?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "auction.cancel"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 — Mutations · spends real assets 💀",
+      "description": "🛑 **Read before touching anything here.**\n\nThese move real gold, real Amon Coins, real items, or real BRL via Pix. `market.checkout` and `donate.checkout` create **genuine payment orders**. `market.registerSeller` / `startDocVerification` submit **personal financial data and identity documents**.\n\nThree deliberate safety properties:\n\n1. Every amount defaults to `0` and every id/hash to an **empty variable** — fire one as-shipped and it fails validation rather than transacting.\n2. Most require your **account password** and **2FA**, which are `{{password}}` / `{{twofaCode}}` variables, left empty. Fill them in Postman's Variables tab if you truly intend to; **never commit them**.\n3. Most also require a **Cloudflare Turnstile `captchaToken`**, which is only obtainable from a real browser session. In practice this makes these near-impossible to fire from Postman at all — treat it as a feature.\n\n`auction.bid` is the exception: **no password, no captcha.** It is the single easiest money-losing call in the API.",
+      "item": [
+        {
+          "name": "💀 market.createListing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀 **Moves a real item out of your inventory** into a listing. Requires your **account password**, 2FA and a **Cloudflare Turnstile token**.\n\n`priceCents` is BRL cents and is bounded by `market.config` (`minPriceCents` 1000, `maxPriceCents` 500000).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"itemHash\":\"{{itemHash}}\",\"priceCents\":0,\"password\":\"{{password}}\",\"twofaCode\":\"{{twofaCode}}\",\"captchaToken\":\"{{captchaToken}}\",\"payoutQr\":\"\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.createListing?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.createListing"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "💀 market.createGoldListing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀 **Moves real gold out of your wallet.** Same credential requirements as `createListing`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"goldAmount\":0,\"priceCents\":0,\"password\":\"{{password}}\",\"twofaCode\":\"{{twofaCode}}\",\"captchaToken\":\"{{captchaToken}}\",\"payoutQr\":\"\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.createGoldListing?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.createGoldListing"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "💀 market.checkout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀💀 **REAL MONEY.** Creates a Pix payment order for a listing — the response carries `pixPayload`, `pixQrBase64` and `expiresAt`. This is a genuine BRL charge, not in-game currency.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"listingId\":\"{{listingId}}\",\"captchaToken\":\"{{captchaToken}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.checkout?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.checkout"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "💀 auction.create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀 **Puts a real item up for auction.** `durationHours` bounded by `auction.config` (12–72). Costs `feeCoins` 25.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"itemHash\":\"{{itemHash}}\",\"startPrice\":0,\"durationHours\":24,\"password\":\"{{password}}\",\"twofaCode\":\"{{twofaCode}}\",\"captchaToken\":\"{{captchaToken}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/auction.create?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "auction.create"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "💀 auction.createGold",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀 **Auctions real gold out of your wallet.**",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"goldAmount\":0,\"startPrice\":0,\"durationHours\":24,\"password\":\"{{password}}\",\"twofaCode\":\"{{twofaCode}}\",\"captchaToken\":\"{{captchaToken}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/auction.createGold?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "auction.createGold"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "💀 auction.bid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀 **Commits coins to a bid.** `maxAmount` is a proxy-bid ceiling — the server may spend up to it automatically. Note this one needs **no password**, so it is the easiest to fire by accident.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"listingId\":\"{{listingId}}\",\"maxAmount\":0,\"currency\":\"coins\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/auction.bid?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "auction.bid"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "💀 coin.convertToCoins",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀 **Converts gold to Amon Coins.** Generate a fresh `idempotencyKey` per attempt — reusing one makes the server treat it as a retry of the same conversion.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"amount\":0,\"idempotencyKey\":\"REPLACE_WITH_UUID\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/coin.convertToCoins?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "coin.convertToCoins"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "💀 coin.transferMarketCoins",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀 **Sends coins to another player. Irreversible** — there is no clawback procedure.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"toNickname\":\"REPLACE_ME\",\"amount\":0,\"idempotencyKey\":\"REPLACE_WITH_UUID\",\"password\":\"{{password}}\",\"twofaCode\":\"{{twofaCode}}\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/coin.transferMarketCoins?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "coin.transferMarketCoins"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "💀 donate.checkout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀💀 **REAL MONEY.** Starts a Pix purchase of a coin package. `packageId` from `donate.packages`. Returns a live payment payload with an expiry.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"packageId\":0,\"method\":\"pix\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/donate.checkout?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "donate.checkout"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "💀 market.registerSeller",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀 **Submits your real Pix key (personal financial identifier)** to register as a seller. This is PII leaving your machine.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"pixKeyType\":\"cpf\",\"pixKey\":\"REPLACE_ME\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.registerSeller?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.registerSeller"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "💀 market.registerSellerQr",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀 Registers you as a seller in QR-payout mode. No input.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.registerSellerQr?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.registerSellerQr"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "💀 market.startDocVerification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀 **Starts identity-document verification** (international sellers). Returns a `url` the client opens. Submits you into a KYC flow.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.startDocVerification?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.startDocVerification"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "💀 market.updatePayoutQr",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "💀 **Changes where money for a sale is paid out.** Getting this wrong sends your payout elsewhere.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"0\":{\"orderId\":\"{{orderId}}\",\"payoutQr\":\"REPLACE_ME\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.updatePayoutQr?batch=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trpc",
+                "market.updatePayoutQr"
+              ],
+              "query": [
+                {
+                  "key": "batch",
+                  "value": "1"
+                }
               ]
             }
           }
