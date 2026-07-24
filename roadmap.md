@@ -2,17 +2,35 @@
 
 Planned work for this repo.
 
-**Where to start: item 1** (combat log). Items 3 and 4 are done. Item 1 is now the only way to settle
-the immunity conflict item 4 turned up — whether the server still applies the 100% immunities the
-client dropped for 60 monsters, `glooth_bandit` among them.
+**Where to start: item 2** (socket capture). Items 3 and 4 are done.
+
+**Item 1 (DOM scraping) is dropped** — the `Server Log` chat tab caps retained lines and evicts old
+ones rather than accumulating, confirmed in-game 2026-07-24. Scraping it fights the cap instead of
+avoiding it, and the parsing layer it needs is throwaway work once the socket route lands. Item 2 is
+now the starting point, not the follow-up. Handoff notes: [`socket-capture-plan.md`](./socket-capture-plan.md).
+
+**The immunity conflict no longer drives this.** In-game bestiary evidence has moved it from open to
+probable-`OVERRIDE` (see [`wiki/10`](./wiki/10-hunts-e-monstros.md)); the remaining confirmation is a
+single earth hit that any captured hunt yields for free. Build capture for what nothing else can
+reach: measured crit rate, the Onslaught (`fatal`) proc rate, the physical-vs-holy split, damage
+taken by element, and the before/after on the respec.
 
 Context for items 1–3: [`wiki/09-api-e-combat-log.md`](./wiki/09-api-e-combat-log.md).
 
 ---
 
-## 1. Combat log tracker (chat / Server Log scraper)
+## 1. Combat log tracker (chat / Server Log scraper) — ❌ DROPPED
 
-**Status:** not started · **Effort:** low · **Value:** high — *measurement*, not discovery (see item 4)
+**Status:** ❌ **dropped 2026-07-24** · superseded by item 2
+
+**Why:** the `Server Log` tab does **not accumulate** — it retains a capped number of lines and
+evicts the oldest, verified in-game. The "risk" noted below turned out to be the defining constraint,
+not a margin case. A poller would have to out-run eviction for the whole hunt, and every line it
+recovered would still be locale-formatted, rounded and i18n-fragile. The socket route (item 2) sees
+every event as it arrives regardless of what the chat UI retains, and needs no parsing layer at all.
+
+**Still useful from this section:** the report spec below is the deliverable either way — item 2
+should produce exactly these reports, just from typed data instead of parsed strings.
 
 ### Goal
 Turn the continuously-logged battle data in the chat window into measured build numbers. Support two modes:
@@ -43,7 +61,9 @@ Parse target (fields recoverable from the rendered string):
 - Whether `crit:true` ever appears on a holy line → answers "do crits apply to spells?", still an open question in the RP build
 
 ### Risks / unknowns
-- The tab likely caps retained lines — poll frequently enough not to miss events, and detect gaps.
+- ❌ **This one killed the item.** The tab caps retained lines and evicts the oldest — confirmed
+  in-game 2026-07-24. It does not accumulate, so a windowed capture cannot be reconstructed after
+  the fact and a poller must continuously out-run eviction.
 - Locale-formatted and rounded numbers; totals will be approximate at the margin.
 - Line formats are i18n strings and will change if the game's Portuguese copy changes. Parse defensively and fail loudly on unmatched lines rather than silently dropping them.
 - Must stay read-only. Reading the chat tab is fine; do not send chat or click anything that changes game state.
@@ -55,7 +75,9 @@ Parse target (fields recoverable from the rendered string):
 
 ## 2. Socket event tracker (Colyseus)
 
-**Status:** not started · **Effort:** medium-high · **Value:** high — supersedes #1 if it works
+**Status:** not started — **this is now the starting point** · **Effort:** medium-high · **Value:** high
+
+> Working notes and open questions for the build session: [`socket-capture-plan.md`](./socket-capture-plan.md) (temporary — fold into this file once built).
 
 ### Goal
 Read the **raw** `combatlog` objects off the game socket instead of parsing rendered text. Same reports as #1 but exact: typed numbers, no locale, no rounding, no i18n fragility.
@@ -82,7 +104,9 @@ Note messages may be schema-encoded binary rather than JSON — verify before co
 - Strictly read-only: observe frames, never inject or send any.
 
 ### Sequencing
-Build #1 first. It works today and defines the report format; #2 can then swap in as a better data source behind the same reports.
+~~Build #1 first.~~ **Revised 2026-07-24:** #1 is dropped (the chat tab evicts lines rather than
+accumulating), so #2 is the only route. It still owes the report format specified under item 1 —
+that spec survives, only the data source changed.
 
 ---
 

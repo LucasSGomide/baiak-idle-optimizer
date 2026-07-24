@@ -71,22 +71,66 @@ Confirmed against monsters whose Tibia behaviour is known: dragons are `ice:-10`
 
 ### ⚠️ The immunity conflict — 60 monsters
 
+**Status: probable, not proven.** In-game bestiary evidence (2026-07-24) supports `OVERRIDE`. See
+the verification below.
+
 The two tables disagree on exactly one thing, and always in the same direction: **`BASE` records a
-100% immunity that `OVERRIDE` drops.** Examples: `dragon` fire 100, `giant_spider` earth 100,
-`wyrm` energy 100, `crawler` earth 100, `glooth_bandit` earth 100, `brokul` earth/fire/ice 100.
+100% immunity that `OVERRIDE` drops.** Note the shape of the diff — `OVERRIDE` does not reduce the
+value, it **omits the key entirely**, and an absent key means neutral (0). Examples:
+
+| Monster | `BASE` | `OVERRIDE` | Resolves to |
+|---|---|---|---|
+| `glooth_bandit` | earth 100 | *(no earth key)* | 0% |
+| `giant_spider` | earth 100 | *(no earth key)* | 0% |
+| `wyrm` | energy 100 | *(no energy key)* | 0% |
+| `dragon` / `dragon_lord` | fire 100 | *(no fire key)* | 0% |
+| `burster_spectre` | physical 100 | *(no physical key)* | 0% |
+| `brokul` | earth + fire + ice 100 | *(keys absent)* | 0% |
 
 Since `OVERRIDE` wins, **the client treats none of these monsters as immune**, and this catalog
-follows the client. That looks like a deliberate rebalance removing hard immunities, but note:
+follows the client.
 
-- **Combat is server-authoritative** (see [`wiki/09`](./09-api-e-combat-log.md)) and the client
-  contains no damage formula, so this cannot be confirmed from the bundle alone.
-- The affected monsters include `glooth_bandit`, which this party farms heavily, and `giant_spider`.
-- If the *server* still applies the `BASE` immunities, earth becomes far worse than ranked below —
-  though ice would still win, so the headline recommendation does not flip either way.
+#### ✅ Verified against the in-game bestiary (2026-07-24)
 
-**This is the one number in this document worth validating in-game** (roadmap item 1: fire an earth
-spell at a Glooth Bandit and see whether the combat log shows 0). Per the standing rule that in-game
-testing beats scraped data, treat it as provisional until then.
+The bestiary and bosstiary panels display resistances and **make no network requests while browsing**
+— so they render from the bundle, not from the server. They show the conflicted elements as **0%**
+on `glooth_bandit`, `giant_spider`, `wyrm`, `dragon`, `dragon_lord` and `burster_spectre`.
+(`brokul` has no bestiary entry; it is a boss.)
+
+That observation is only meaningful once the **display convention** is pinned down, because two
+conventions read the same `0%` in opposite ways: raw stored values (`0` = neutral ⇒ `OVERRIDE`), or
+an offset from 100 (`0` = stored 100 ⇒ `BASE`, immunity live and being displayed). Disambiguated
+with two monsters whose values **both tables agree on**:
+
+| Check | Stored | Raw predicts | Offset predicts | Observed |
+|---|---:|---:|---:|---|
+| `wyrm` earth | 75 | +75% | −25% | **+75%** |
+| `dragon` ice | −10 | −10% | +10% | **−10%** |
+
+Both land on raw, and the sign test is decisive — the UI does render negatives, and renders one for
+exactly the element the table calls a weakness. **The bestiary displays raw stored values in this
+document's convention, and therefore renders `OVERRIDE`.**
+
+#### What is still open
+
+The client resolves the conflict to neutral on both the merge path and the display path. What this
+does *not* establish is what the **server** loads — combat is server-authoritative and the client
+contains no damage formula (see [`wiki/09`](./09-api-e-combat-log.md)).
+
+The only surviving scenario in which the immunities are live is: **the server loads `BASE` while the
+client displays `OVERRIDE`** — i.e. the game shows `0%` earth on Glooth Bandit while silently
+applying total immunity. Possible, but it requires the game to display actively wrong information on
+this party's main hunt.
+
+- Affected monsters include `glooth_bandit` (the current home hunt) and `giant_spider`.
+- If the server does run `BASE`, earth gets worse than ranked below — **the headline ice-over-earth
+  call does not flip either way.** Earth's real problem on the good hunts is undisputed: `wyrm`
+  earth 75, `dragon`/`dragon_lord` earth 80 are in `OVERRIDE` and not in conflict.
+- What is actually at stake is narrow: whether earth does **zero** on Glooth Bandit, or normal damage.
+
+**Remaining confirmation:** one earth-element hit on a Glooth Bandit in the combat log — nonzero
+damage confirms `OVERRIDE`. This comes for free from the first captured hunt (roadmap item 2) and no
+longer justifies building capture tooling on its own.
 
 ---
 
