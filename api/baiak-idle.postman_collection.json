@@ -1,0 +1,706 @@
+{
+  "info": {
+    "name": "Baiak Idle — tRPC API (read-only)",
+    "_postman_id": "b1a4c0de-1d1e-4a7a-9f10-ba1a41d1e001",
+    "description": "Reverse-engineered tRPC v10 API for baiakidle.com.\n\n## Setup\n1. Open the game, DevTools → Application → Local Storage → `https://baiakidle.com`\n2. Copy the value of **`baiak-idle-token`**\n3. Paste it into this collection's `token` variable (Variables tab)\n\nAuth is `Authorization: Bearer <token>`, set at collection level.\n\n## Wire format\ntRPC v10 with an httpBatchLink and **no data transformer** (plain JSON — not superjson).\n\n- **Queries** are `GET /api/trpc/<router>.<proc>?batch=1&input={\"0\":<input>}`\n- Procedures taking no input use `input={}`\n- Response is an **array**: `[{\"result\":{\"data\": <value> }}]`\n- Errors: `[{\"error\":{\"json\":{\"message\":..., \"data\":{\"code\":\"UNAUTHORIZED\"}}}}]`\n\n## ⚠️ Mutations are deliberately NOT included\nThe same token authorises `market.createListing`, `market.checkout`, `auction.bid`, `auction.create`, `coin.convertToCoins`, `coin.transferMarketCoins`, `guild.disband`, `guild.kick`, `guild.transfer`, `characters.create`, `auth.setNickname` and more. Firing one by accident spends real gold/coins or destroys guild state — there is no dry-run and no undo.\n\nIf you need one, the shape is:\n`POST /api/trpc/<router>.<proc>?batch=1` with body `{\"0\": <input>}`.\nConstruct it deliberately, one at a time, knowing what it does.\n\n## Not covered here\nGameplay does not use this API. Hunting, combat, loot and the forge run over a **Colyseus WebSocket at `wss://baiakidle.com/rt`**. See `wiki/09-api-e-combat-log.md`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Collection-level sanity checks for tRPC batch responses.",
+          "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+          "",
+          "let body;",
+          "try { body = pm.response.json(); } catch (e) { body = null; }",
+          "",
+          "if (Array.isArray(body)) {",
+          "  const errored = body.filter(x => x && x.error);",
+          "  pm.test('no tRPC error in batch', function () {",
+          "    if (errored.length) {",
+          "      const e = errored[0].error;",
+          "      const msg = (e.json && e.json.message) || e.message || JSON.stringify(e);",
+          "      const code = (e.json && e.json.data && e.json.data.code) || (e.data && e.data.code) || '';",
+          "      if (String(code).toUpperCase() === 'UNAUTHORIZED') {",
+          "        throw new Error('UNAUTHORIZED — the `token` variable is missing, expired, or wrong. Re-copy baiak-idle-token from Local Storage.');",
+          "      }",
+          "      throw new Error(code + ': ' + msg);",
+          "    }",
+          "  });",
+          "  const first = body[0];",
+          "  if (first && first.result) {",
+          "    console.log('data →', JSON.stringify(first.result.data, null, 2));",
+          "  }",
+          "} else if (body) {",
+          "  console.log('non-batch response →', JSON.stringify(body, null, 2));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "https://baiakidle.com", "type": "string" },
+    { "key": "token", "value": "", "type": "string", "description": "localStorage['baiak-idle-token'] — paste manually, do not commit" },
+    { "key": "guildId", "value": "", "type": "string" },
+    { "key": "charId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "00 — Start here",
+      "description": "Run `auth.me` first. If it returns 200 with your account, the token is good and everything else will work.",
+      "item": [
+        {
+          "name": "auth.me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Current account. **Run this first** to validate the token.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/auth.me?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "auth.me"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 — Characters & account ★",
+      "description": "Highest-value folder for build work. The open question (roadmap item 3): does `characters.list` return equipped items with tiers, rolled attributes and imbuements? If yes, gear auditing can be automated.",
+      "item": [
+        {
+          "name": "characters.list ★",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "All characters on the account. **Inspect the response closely** — check whether it includes equipped items, rarity tiers, rolled attribute ids/levels, imbuements, and skill values. This is the single most valuable unknown in the API.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/characters.list?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "characters.list"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "characters.myParty ★",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Current party composition and per-member state.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/characters.myParty?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "characters.myParty"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "characters.partyConfig ★",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Party/Helper configuration. Likely contains the **rotation, spellMinMobs, helper heal settings, hpPotion and hpBelow trigger** — the client parses exactly those fields from this shape. Would confirm whether Salvation is the selected heal and what the HP trigger is (still unverified in the RP build file).",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/characters.partyConfig?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "characters.partyConfig"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "account.prefs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Client preferences stored server-side.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/account.prefs?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "account.prefs"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "account.lootPouchSlotLog",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Loot pouch history — paginated. May reveal drop records useful for farming analysis.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/account.lootPouchSlotLog?batch=1&input={\"0\":{\"limit\":50,\"offset\":0}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "account.lootPouchSlotLog"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{\"0\":{\"limit\":50,\"offset\":0}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "updates.unread",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/updates.unread?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "updates.unread"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 — Boss & arena",
+      "item": [
+        {
+          "name": "boss.activeFor ★",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Active boss availability. Relevant to farming Legendary/Mythical drops, which only come from bosses.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/boss.activeFor?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "boss.activeFor"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "arena.me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/arena.me?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "arena.me"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "arena.history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Past arena matches. May include per-fight outcomes worth mining for combat data.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/arena.history?batch=1&input={\"0\":{\"limit\":20}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "arena.history"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{\"0\":{\"limit\":20}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "arena.leaderboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/arena.leaderboard?batch=1&input={\"0\":{\"limit\":50}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "arena.leaderboard"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{\"0\":{\"limit\":50}}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 — Market & auction (item pricing)",
+      "description": "Read-only price discovery. Would let a gear-audit tool say what an upgrade costs, not just name the stat. **No checkout/bid/listing calls here — those spend real assets.**",
+      "item": [
+        {
+          "name": "market.config",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.config?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "market.config"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "market.showcaseGrouped ★",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Grouped market listings. Best entry point for item price data. `type` and `tier` are optional filters — try `{\"0\":{}}` first to see the unfiltered shape.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.showcaseGrouped?batch=1&input={\"0\":{}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "market.showcaseGrouped"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{\"0\":{}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "market.groupListings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Listings within one group. Needs a group `id` from market.showcaseGrouped.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.groupListings?batch=1&input={\"0\":{\"id\":\"REPLACE_ME\"}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "market.groupListings"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{\"0\":{\"id\":\"REPLACE_ME\"}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "market.myListings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.myListings?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "market.myListings"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "market.myOrders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.myOrders?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "market.myOrders"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "market.mySales",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.mySales?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "market.mySales"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "market.sellerStatus",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/market.sellerStatus?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "market.sellerStatus"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "auction.config",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/auction.config?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "auction.config"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "auction.list ★",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Open auctions — another item price source, often for higher-tier gear.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/auction.list?batch=1&input={\"0\":{\"limit\":100}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "auction.list"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{\"0\":{\"limit\":100}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "auction.mine",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/auction.mine?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "auction.mine"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "auction.myBids",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/auction.myBids?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "auction.myBids"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "coin.balances",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/coin.balances?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "coin.balances"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "coin.ledger",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Coin transaction history. Input is optional — `{\"0\":{\"beforeId\":N}}` to paginate.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/coin.ledger?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "coin.ledger"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 — Guild",
+      "item": [
+        {
+          "name": "guild.mine",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.mine?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "guild.mine"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Guild directory. `sort` accepts e.g. \"level\"; `q` is a search string.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.list?batch=1&input={\"0\":{\"limit\":50,\"sort\":\"level\"}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "guild.list"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{\"0\":{\"limit\":50,\"sort\":\"level\"}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.view",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "One guild's detail. Set the `guildId` collection variable first.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.view?batch=1&input={\"0\":{\"id\":\"{{guildId}}\"}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "guild.view"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{\"0\":{\"id\":\"{{guildId}}\"}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.memberLog",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.memberLog?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "guild.memberLog"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.pendingInvites",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.pendingInvites?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "guild.pendingInvites"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "guild.wars",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/guild.wars?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "guild.wars"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 — Config & meta",
+      "description": "Server-side configuration. `adminConfig.monsterMult` is worth a look — a global monster scaling multiplier would affect every damage estimate in the build files.",
+      "item": [
+        {
+          "name": "adminConfig.monsterMult ★",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Global monster multiplier. If this scales monster HP/damage server-wide, it changes how hunt results should be interpreted.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/adminConfig.monsterMult?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "adminConfig.monsterMult"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "adminConfig.events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Active server events — may include XP/loot multipliers that skew hunt analyser numbers.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/adminConfig.events?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "adminConfig.events"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "adminConfig.partySlotPrices",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Cost of the locked third party slot (seen in-game as 100kk gold / 500 coins).",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/adminConfig.partySlotPrices?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "adminConfig.partySlotPrices"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "adminConfig.betaBanner",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/adminConfig.betaBanner?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "adminConfig.betaBanner"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "broadcasts.list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "The one call observed live in DevTools — a known-good reference for the wire format.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/broadcasts.list?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "broadcasts.list"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "donate.packages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/donate.packages?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "donate.packages"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 — Batching example",
+      "item": [
+        {
+          "name": "auth.me + characters.list + boss.activeFor (batched)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "tRPC batches by comma-joining procedure names and indexing inputs by position. Response is an array in the same order. Useful for a one-shot state dump.",
+            "url": {
+              "raw": "{{baseUrl}}/api/trpc/auth.me,characters.list,boss.activeFor?batch=1&input={}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "trpc", "auth.me,characters.list,boss.activeFor"],
+              "query": [
+                { "key": "batch", "value": "1" },
+                { "key": "input", "value": "{}" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

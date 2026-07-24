@@ -1,0 +1,767 @@
+{
+ "_source": "https://baiakidle.com/jogar/assets/index-Bso2MvjM.js",
+ "_note": "extracted by scripts/extract_catalog.py",
+ "hunts": [
+  {
+   "id": "troll-cave",
+   "name": "Troll Cave",
+   "minLevel": 1,
+   "monsters": [
+    "troll",
+    "swamp_troll"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "elf-lair",
+   "name": "Elf",
+   "minLevel": 8,
+   "monsters": [
+    "elf",
+    "elf_scout",
+    "elf_arcanist"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "elf_scout"
+  },
+  {
+   "id": "amazon-camp",
+   "name": "Amazon",
+   "minLevel": 9,
+   "monsters": [
+    "amazon",
+    "valkyrie"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "minotaur",
+   "name": "Minotaur",
+   "minLevel": 10,
+   "monsters": [
+    "minotaur_archer",
+    "minotaur",
+    "minotaur_guard",
+    "minotaur_mage"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "kongra",
+   "name": "Kongra",
+   "minLevel": 10,
+   "monsters": [
+    "kongra",
+    "merlkin",
+    "sibang"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "cyclopolis",
+   "name": "Cyclopolis",
+   "minLevel": 15,
+   "monsters": [
+    "cyclops"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2800
+  },
+  {
+   "id": "corym-cave",
+   "name": "Corym Skirmisher",
+   "minLevel": 30,
+   "monsters": [
+    "corym_vanguard",
+    "corym_charlatan",
+    "corym_skirmisher"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "refiner-cave",
+   "name": "Stone Refiner",
+   "minLevel": 30,
+   "monsters": [
+    "stonerefiner"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "giant-spider",
+   "name": "Giant Spider",
+   "minLevel": 50,
+   "monsters": [
+    "giant_spider",
+    "tarantula",
+    "spider"
+   ],
+   "weights": [
+    55,
+    30,
+    15
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "crawler-cave",
+   "name": "Crawler",
+   "minLevel": 50,
+   "monsters": [
+    "insectoid_worker",
+    "crawler",
+    "swarmer"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "crawler"
+  },
+  {
+   "id": "glooth-cave",
+   "name": "Glooth Bandit",
+   "minLevel": 60,
+   "monsters": [
+    "glooth_brigand",
+    "glooth_bandit"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "hero-cave",
+   "name": "Hero",
+   "minLevel": 60,
+   "monsters": [
+    "hero",
+    "renegade_knight",
+    "vicious_squire"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "hero"
+  },
+  {
+   "id": "cult-cave",
+   "name": "Cult",
+   "minLevel": 80,
+   "monsters": [
+    "cult_believer",
+    "cult_enforcer",
+    "vile_grandmaster"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "dragon-lair",
+   "name": "Dragon Lair",
+   "minLevel": 80,
+   "monsters": [
+    "dragon",
+    "dragon_lord"
+   ],
+   "maxAlive": 3,
+   "spawnMs": 3600,
+   "bossKey": "dragon"
+  },
+  {
+   "id": "hydra-cave",
+   "name": "Hydra",
+   "minLevel": 100,
+   "monsters": [
+    "bog_raider",
+    "hydra"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "behemoth-cave",
+   "name": "Behemoth",
+   "minLevel": 100,
+   "monsters": [
+    "glooth_anemone",
+    "behemoth",
+    "drillworm",
+    "devourer"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "behemoth"
+  },
+  {
+   "id": "grimreaper-cave",
+   "name": "Grim Reaper",
+   "minLevel": 130,
+   "monsters": [
+    "banshee",
+    "grim_reaper",
+    "spectre"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "grim_reaper"
+  },
+  {
+   "id": "wyrm-cave",
+   "name": "Wyrm",
+   "minLevel": 130,
+   "monsters": [
+    "elder_wyrm",
+    "wyrm"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "werehyaena-cave",
+   "name": "Werehyaena",
+   "minLevel": 140,
+   "monsters": [
+    "werehyaena",
+    "werehyaena_shaman"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "werehyaena"
+  },
+  {
+   "id": "asura-lair",
+   "name": "Asuras",
+   "minLevel": 150,
+   "monsters": [
+    "hellspawn",
+    "dawnfire_asura",
+    "midnight_asura"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "dawnfire_asura"
+  },
+  {
+   "id": "wereliones-cave",
+   "name": "Wereliones",
+   "minLevel": 170,
+   "monsters": [
+    "werelion",
+    "werelioness",
+    "white_lion"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "werelioness"
+  },
+  {
+   "id": "draken-lair",
+   "name": "Draken",
+   "minLevel": 180,
+   "monsters": [
+    "draken_spellweaver",
+    "draken_warmaster"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "draken_warmaster"
+  },
+  {
+   "id": "cobra-cave",
+   "name": "Cobras",
+   "minLevel": 190,
+   "monsters": [
+    "cobra_vizier",
+    "cobra_assassin",
+    "cobra_scout"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "falcon",
+   "name": "Falcon",
+   "minLevel": 210,
+   "monsters": [
+    "falcon_paladin",
+    "falcon_knight"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "vexclaw-lair",
+   "name": "Vexclaw",
+   "minLevel": 210,
+   "monsters": [
+    "vexclaw",
+    "grimeleech",
+    "dark_torturer"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "vexclaw"
+  },
+  {
+   "id": "grimeleech-cave",
+   "name": "Grimeleech",
+   "minLevel": 220,
+   "monsters": [
+    "plaguesmith",
+    "grimeleech",
+    "defiler"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "choking-cave",
+   "name": "Choking Fear",
+   "minLevel": 240,
+   "monsters": [
+    "choking_fear",
+    "retching_horror"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "crazed-cave",
+   "name": "Crazed Elf's",
+   "minLevel": 240,
+   "monsters": [
+    "crazed_summer_rearguard",
+    "crazed_summer_vanguard",
+    "crazed_winter_rearguard",
+    "crazed_winter_vanguard"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "guzzlemaw-cave",
+   "name": "Guzzlemaw",
+   "minLevel": 250,
+   "monsters": [
+    "guzzlemaw",
+    "frazzlemaw",
+    "silencer"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200
+  },
+  {
+   "id": "lionknight-cave",
+   "name": "Lion Knight",
+   "minLevel": 270,
+   "monsters": [
+    "usurper_knight",
+    "usurper_warlock",
+    "usurper_archer"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "usurper_knight"
+  },
+  {
+   "id": "megadragon-cave",
+   "name": "Mega Dragon",
+   "minLevel": 290,
+   "monsters": [
+    "dragolisk",
+    "mega_dragon",
+    "wardragon"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "mega_dragon"
+  },
+  {
+   "id": "bulltaur-cave",
+   "name": "Bulltaur",
+   "minLevel": 350,
+   "monsters": [
+    "bulltaur_alchemist",
+    "bulltaur_brute",
+    "bulltaur_forgepriest"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "bulltaur_brute"
+  },
+  {
+   "id": "gazer-lair",
+   "name": "Gazer",
+   "minLevel": 350,
+   "monsters": [
+    "gazer_spectre",
+    "ripper_spectre",
+    "burster_spectre"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "ripper_spectre"
+  },
+  {
+   "id": "inferniarch-lair",
+   "name": "Inferniarch",
+   "minLevel": 450,
+   "monsters": [
+    "broodrider_inferniarch",
+    "gorger_inferniarch",
+    "sineater_inferniarch"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "gorger_inferniarch"
+  },
+  {
+   "id": "girtablilu-cave",
+   "name": "girtablilu warrior",
+   "minLevel": 460,
+   "monsters": [
+    "girtablilu_warrior",
+    "venerable_girtablilu"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "girtablilu_warrior"
+  },
+  {
+   "id": "lavafungos-cave",
+   "name": "Lavafungos",
+   "minLevel": 610,
+   "monsters": [
+    "lavafungus",
+    "lavaworm",
+    "streaked_devourer"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "lavafungus"
+  },
+  {
+   "id": "livrariaice-cave",
+   "name": "Livraria ICE",
+   "minLevel": 500,
+   "monsters": [
+    "animated_feather",
+    "squid_warden",
+    "icecold_book"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "icecold_book"
+  },
+  {
+   "id": "livrariafire-cave",
+   "name": "Livraria FIRE",
+   "minLevel": 500,
+   "monsters": [
+    "ink_blob",
+    "burning_book",
+    "guardian_of_tales",
+    "rage_squid"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "burning_book"
+  },
+  {
+   "id": "livrariaearth-cave",
+   "name": "Livraria EARTH",
+   "minLevel": 500,
+   "monsters": [
+    "biting_book",
+    "cursed_book",
+    "ink_blob"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "cursed_book"
+  },
+  {
+   "id": "livraria-cave",
+   "name": "Livraria ENERGY",
+   "minLevel": 500,
+   "monsters": [
+    "brain_squid",
+    "energetic_book",
+    "knowledge_elemental"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "energetic_book"
+  },
+  {
+   "id": "bashmu-cave",
+   "name": "Bashmu",
+   "minLevel": 350,
+   "monsters": [
+    "bashmu",
+    "juvenile_bashmu"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "bashmu"
+  },
+  {
+   "id": "raubritter-lair",
+   "name": "Raubritter",
+   "minLevel": 250,
+   "monsters": [
+    "raubritter_chastener",
+    "raubritter_marksman",
+    "raubritter_skirmisher"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "raubritter_skirmisher"
+  },
+  {
+   "id": "orclops-cave",
+   "name": "Orclops",
+   "minLevel": 100,
+   "monsters": [
+    "orclops_doomhauler",
+    "orclops_ravager"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "orclops_doomhauler"
+  },
+  {
+   "id": "naga-lair",
+   "name": "Naga Lair",
+   "minLevel": 300,
+   "monsters": [
+    "naga_archer",
+    "naga_warrior",
+    "makara"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "naga_warrior"
+  },
+  {
+   "id": "darktorturer-cave",
+   "name": "Dark Torturer",
+   "minLevel": 150,
+   "monsters": [
+    "dark_torturer",
+    "lost_soul",
+    "betrayed_wraith"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "dark_torturer"
+  },
+  {
+   "id": "trueazura-cave",
+   "name": "True Azura",
+   "minLevel": 300,
+   "monsters": [
+    "true_dawnfire_asura",
+    "true_frost_flower_asura",
+    "true_midnight_asura"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "true_dawnfire_asura"
+  },
+  {
+   "id": "catacomb-cave",
+   "name": "Catacomb",
+   "minLevel": 250,
+   "monsters": [
+    "demon",
+    "grim_reaper",
+    "destroyer",
+    "hellspawn"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "demon"
+  },
+  {
+   "id": "undeadragon-lair",
+   "name": "Undead Dragon",
+   "minLevel": 200,
+   "monsters": [
+    "undead_dragon"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "undead_dragon"
+  },
+  {
+   "id": "freakishlostsoul-cave",
+   "name": "Freakish Lost Soul",
+   "minLevel": 300,
+   "monsters": [
+    "freakish_lost_soul",
+    "mean_lost_soul",
+    "flimsy_lost_soul"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "mean_lost_soul"
+  },
+  {
+   "id": "prison-cave",
+   "name": "Prison",
+   "minLevel": 250,
+   "monsters": [
+    "plaguesmith",
+    "demon_outcast",
+    "dark_torturer",
+    "blightwalker"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "demon_outcast"
+  },
+  {
+   "id": "afflictedstrider-cave",
+   "name": "Afflicted Strider",
+   "minLevel": 610,
+   "monsters": [
+    "afflicted_strider",
+    "eyeless_devourer",
+    "blemished_spawn"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "afflicted_strider"
+  },
+  {
+   "id": "varnisheddiremaw-cave",
+   "name": "Varnished Diremaw",
+   "minLevel": 610,
+   "monsters": [
+    "cave_chimera",
+    "varnished_diremaw",
+    "tremendous_tyrant"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "varnished_diremaw"
+  },
+  {
+   "id": "cliffstrider-cave",
+   "name": "Cliff Strider",
+   "minLevel": 200,
+   "monsters": [
+    "orewalker",
+    "minion_of_versperoth",
+    "lost_berserker",
+    "ironblight",
+    "cliff_strider"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "cliff_strider"
+  },
+  {
+   "id": "hideous-fungus",
+   "name": "Hideous Fungus",
+   "minLevel": 200,
+   "monsters": [
+    "armadile",
+    "hideous_fungus",
+    "humongous_fungus",
+    "stone_devourer"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "hideous_fungus"
+  },
+  {
+   "id": "magmacrawler-cave",
+   "name": "Magma Crawler",
+   "minLevel": 200,
+   "monsters": [
+    "weeper",
+    "magma_crawler",
+    "lava_golem",
+    "lost_berserker"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "magma_crawler"
+  },
+  {
+   "id": "dreadintruder-cave",
+   "name": "Dread Intruder",
+   "minLevel": 200,
+   "monsters": [
+    "sparkion",
+    "dread_intruder",
+    "breach_brood"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "dread_intruder"
+  },
+  {
+   "id": "werebadge-cave",
+   "name": "Werebadge",
+   "minLevel": 90,
+   "monsters": [
+    "werewolf",
+    "werefox",
+    "wereboar",
+    "werebear",
+    "werebadger"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "wereboar"
+  },
+  {
+   "id": "quararaider-lair",
+   "name": "Quara Raider",
+   "minLevel": 600,
+   "monsters": [
+    "quara_looter",
+    "quara_plunderer",
+    "quara_raider"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "quara_raider"
+  },
+  {
+   "id": "norcferatu-cave",
+   "name": "Norcferatu Nightweaver",
+   "minLevel": 600,
+   "monsters": [
+    "gloom_maw",
+    "norcferatu_heartless",
+    "norcferatu_nightweaver",
+    "orclops_bloodbreaker"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "orclops_bloodbreaker"
+  },
+  {
+   "id": "mitmah-cave",
+   "name": "Mitmah Seer",
+   "minLevel": 180,
+   "monsters": [
+    "mitmah_scout",
+    "mitmah_seer",
+    "iks_yapunac"
+   ],
+   "maxAlive": 4,
+   "spawnMs": 2200,
+   "bossKey": "iks_yapunac"
+  }
+ ]
+}

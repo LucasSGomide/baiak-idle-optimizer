@@ -1,0 +1,1481 @@
+{
+ "_source": "https://baiakidle.com/jogar/assets/index-Bso2MvjM.js",
+ "_note": "extracted by scripts/extract_catalog.py",
+ "items": {
+  "gold coin": {
+   "value": 1,
+   "color": "#e8c34a",
+   "abbr": "GP"
+  },
+  "meat": {
+   "value": 2,
+   "color": "#c96a5a",
+   "abbr": "MT"
+  },
+  "rope": {
+   "value": 15,
+   "color": "#b9985a",
+   "abbr": "RP"
+  },
+  "health potion": {
+   "value": 45,
+   "color": "#d04b6a",
+   "abbr": "HP"
+  },
+  "strong health potion": {
+   "value": 100,
+   "color": "#e03a5a",
+   "abbr": "SHP"
+  },
+  "great health potion": {
+   "value": 190,
+   "color": "#e03a5a",
+   "abbr": "GHP"
+  },
+  "ultimate health potion": {
+   "value": 310,
+   "color": "#e03a5a",
+   "abbr": "UHP"
+  },
+  "mana potion": {
+   "value": 50,
+   "color": "#8a63e8",
+   "abbr": "MP"
+  },
+  "strong mana potion": {
+   "value": 80,
+   "color": "#8a63e8",
+   "abbr": "SMP"
+  },
+  "great mana potion": {
+   "value": 120,
+   "color": "#8a63e8",
+   "abbr": "GMP"
+  },
+  "potion of critical": {
+   "value": 0,
+   "color": "#e0a020",
+   "abbr": "CRI"
+  },
+  "potion of dodge": {
+   "value": 0,
+   "color": "#40c0d0",
+   "abbr": "DOD"
+  },
+  "potion of fatal": {
+   "value": 0,
+   "color": "#c04040",
+   "abbr": "FAT"
+  },
+  "potion of momentum": {
+   "value": 0,
+   "color": "#8a63e8",
+   "abbr": "MOM"
+  },
+  "potion of speed": {
+   "value": 0,
+   "color": "#40c060",
+   "abbr": "SPD"
+  },
+  "potion of transcendence": {
+   "value": 0,
+   "color": "#e050c0",
+   "abbr": "TRA"
+  },
+  "stamina extension": {
+   "value": 0,
+   "color": "#e8c34a",
+   "abbr": "STE"
+  },
+  "stamina refiller": {
+   "value": 0,
+   "color": "#e88a3a",
+   "abbr": "STR"
+  },
+  "bunch of troll hair": {
+   "value": 30,
+   "color": "#8a9c62",
+   "abbr": "TH"
+  },
+  "heavy old tome": {
+   "value": 0,
+   "color": "#7a6a4a",
+   "abbr": "BK"
+  },
+  "demon in a golden box": {
+   "value": 100000,
+   "color": "#e0b23a",
+   "abbr": "DGB"
+  },
+  "demon in a red box": {
+   "value": 50000,
+   "color": "#c04040",
+   "abbr": "DRB"
+  },
+  "cursed wood": {
+   "value": 1000,
+   "color": "#6a5a4a",
+   "abbr": "CW"
+  },
+  "darklight geode": {
+   "value": 1000,
+   "color": "#7a5ad0",
+   "abbr": "DLG"
+  },
+  "cyclops toe": {
+   "value": 55,
+   "color": "#a8895f",
+   "abbr": "TOE"
+  },
+  "wolf tooth chain": {
+   "value": 100,
+   "color": "#cfc8b8",
+   "abbr": "WTC",
+   "slot": "amulet",
+   "def": 0
+  },
+  "silver amulet": {
+   "value": 50,
+   "color": "#c8d0da",
+   "abbr": "SA",
+   "slot": "amulet",
+   "def": 1,
+   "absorb": {
+    "earth": 10
+   }
+  },
+  "club ring": {
+   "value": 100,
+   "color": "#caa66a",
+   "abbr": "CR",
+   "slot": "ring",
+   "def": 0
+  },
+  "cyclops trophy": {
+   "value": 500,
+   "color": "#a87d4a",
+   "abbr": "TRO"
+  },
+  "dragon ham": {
+   "value": 40,
+   "color": "#d07a5a",
+   "abbr": "DH"
+  },
+  "dragon's tail": {
+   "value": 100,
+   "color": "#7da65a",
+   "abbr": "DT"
+  },
+  "green dragon leather": {
+   "value": 100,
+   "color": "#5f9c4a",
+   "abbr": "GDL"
+  },
+  "green dragon scale": {
+   "value": 100,
+   "color": "#6fae55",
+   "abbr": "GDS"
+  },
+  "small diamond": {
+   "value": 300,
+   "color": "#bfe8f5",
+   "abbr": "SD"
+  },
+  "life crystal": {
+   "value": 85,
+   "color": "#e070c0",
+   "abbr": "LC"
+  },
+  "banana": {
+   "value": 1,
+   "color": "#e8d24a",
+   "abbr": "BAN"
+  },
+  "orange": {
+   "value": 2,
+   "color": "#e8944a",
+   "abbr": "OR"
+  },
+  "coconut": {
+   "value": 2,
+   "color": "#8a6a4a",
+   "abbr": "CO"
+  },
+  "melon": {
+   "value": 5,
+   "color": "#6aae5a",
+   "abbr": "MEL"
+  },
+  "small stone": {
+   "value": 1,
+   "color": "#9a9a9a",
+   "abbr": "ST"
+  },
+  "ape fur": {
+   "value": 15,
+   "color": "#8a6a4a",
+   "abbr": "AF"
+  },
+  "kongra's shoulderpad": {
+   "value": 400,
+   "color": "#9a7a4a",
+   "abbr": "KSP"
+  },
+  "small amethyst": {
+   "value": 200,
+   "color": "#a06ad0",
+   "abbr": "AME"
+  },
+  "magic light wand": {
+   "value": 20,
+   "color": "#c8b84a",
+   "abbr": "MLW"
+  },
+  "power ring": {
+   "value": 100,
+   "color": "#d0b84a",
+   "abbr": "PWR",
+   "slot": "ring",
+   "def": 0
+  },
+  "protection amulet": {
+   "value": 700,
+   "color": "#b8c8d8",
+   "abbr": "PROT",
+   "slot": "amulet",
+   "def": 1
+  },
+  "wand of decay": {
+   "vocs": [
+    "sorcerer"
+   ],
+   "value": 1000,
+   "color": "#6a8a4a",
+   "abbr": "WOD",
+   "slot": "weapon",
+   "atk": 26,
+   "range": 3,
+   "missile": 11,
+   "hitEffect": 18,
+   "manaShot": 5
+  },
+  "banana staff": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 5000,
+   "color": "#d8b84a",
+   "abbr": "BST",
+   "slot": "weapon",
+   "atk": 25
+  },
+  "banana sash": {
+   "value": 100,
+   "color": "#d8c24a",
+   "abbr": "BSA"
+  },
+  "ham": {
+   "value": 5,
+   "color": "#c96a5a",
+   "abbr": "HAM"
+  },
+  "giant shimmering pearl": {
+   "value": 300,
+   "color": "#e8e0d0",
+   "abbr": "GSP"
+  },
+  "closed trap": {
+   "value": 500,
+   "color": "#8a7a4a",
+   "abbr": "TRAP"
+  },
+  "demonbone amulet": {
+   "value": 3000,
+   "color": "#7a5a4a",
+   "abbr": "DBA",
+   "slot": "amulet",
+   "def": 2
+  },
+  "red gem": {
+   "value": 2000,
+   "color": "#d04b4a",
+   "abbr": "RG"
+  },
+  "sword": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 25,
+   "color": "#b0b8c0",
+   "abbr": "SWD",
+   "slot": "weapon",
+   "atk": 14
+  },
+  "shovel": {
+   "value": 10,
+   "color": "#9a7a4a",
+   "abbr": "SHV"
+  },
+  "minotaur trophy": {
+   "value": 500,
+   "color": "#a87d4a",
+   "abbr": "MTR"
+  },
+  "torch": {
+   "value": 2,
+   "color": "#e8a04a",
+   "abbr": "TOR"
+  },
+  "carrot": {
+   "value": 1,
+   "color": "#e8944a",
+   "abbr": "CAR"
+  },
+  "soul orb": {
+   "value": 120,
+   "color": "#7a5ad0",
+   "abbr": "SO"
+  },
+  "flask of demonic blood": {
+   "value": 100,
+   "color": "#a04a4a",
+   "abbr": "FDB"
+  },
+  "assassin star": {
+   "value": 40,
+   "color": "#9aa0a8",
+   "abbr": "AS",
+   "stackable": true,
+   "missile": 19,
+   "breakChance": 6
+  },
+  "small ruby": {
+   "value": 250,
+   "color": "#d04b4a",
+   "abbr": "SR"
+  },
+  "small emerald": {
+   "value": 250,
+   "color": "#5aae5a",
+   "abbr": "SE"
+  },
+  "small topaz": {
+   "value": 200,
+   "color": "#e8c34a",
+   "abbr": "STP"
+  },
+  "titan axe": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 4000,
+   "color": "#b0885a",
+   "abbr": "TA",
+   "slot": "weapon",
+   "atk": 40
+  },
+  "spiked squelcher": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 8000,
+   "color": "#8a6a4a",
+   "abbr": "SQ",
+   "slot": "weapon",
+   "atk": 36
+  },
+  "knight armor": {
+   "value": 5000,
+   "color": "#9aa0a8",
+   "abbr": "KA",
+   "slot": "armor",
+   "def": 13
+  },
+  "falcon crest": {
+   "value": 500,
+   "color": "#c8a84a",
+   "abbr": "FC"
+  },
+  "bone": {
+   "value": 0,
+   "color": "#e8e0d0",
+   "abbr": "BON"
+  },
+  "spatial warp almanac": {
+   "value": 3000,
+   "color": "#7a6a4a",
+   "abbr": "SWA"
+  },
+  "brass shield": {
+   "value": 50,
+   "color": "#c8a84a",
+   "abbr": "BRS",
+   "slot": "shield",
+   "def": 18
+  },
+  "viking helmet": {
+   "value": 265,
+   "color": "#9aa0a8",
+   "abbr": "VH",
+   "slot": "helmet",
+   "def": 6
+  },
+  "grant of arms": {
+   "value": 30000,
+   "color": "#c8b84a",
+   "abbr": "GOA",
+   "slot": "shield",
+   "def": 38
+  },
+  "falcon battleaxe": {
+   "value": 80000,
+   "color": "#d9c46a",
+   "abbr": "FBA",
+   "slot": "weapon",
+   "atk": 62
+  },
+  "falcon longsword": {
+   "value": 80000,
+   "color": "#d9c46a",
+   "abbr": "FLS",
+   "slot": "weapon",
+   "atk": 58
+  },
+  "falcon mace": {
+   "value": 80000,
+   "color": "#d9c46a",
+   "abbr": "FMC",
+   "slot": "weapon",
+   "atk": 60
+  },
+  "falcon bow": {
+   "value": 90000,
+   "color": "#d9c46a",
+   "abbr": "FBW",
+   "slot": "weapon",
+   "atk": 45,
+   "range": 6,
+   "missile": 31
+  },
+  "falcon rod": {
+   "value": 90000,
+   "color": "#d9c46a",
+   "abbr": "FRD",
+   "slot": "weapon",
+   "atk": 68,
+   "range": 4,
+   "element": {
+    "type": "death",
+    "atk": 68
+   }
+  },
+  "falcon wand": {
+   "value": 90000,
+   "color": "#d9c46a",
+   "abbr": "FWD",
+   "slot": "weapon",
+   "atk": 68,
+   "range": 4,
+   "element": {
+    "type": "energy",
+    "atk": 68
+   }
+  },
+  "falcon circlet": {
+   "value": 90000,
+   "color": "#d9c46a",
+   "abbr": "FCR",
+   "slot": "helmet",
+   "def": 13
+  },
+  "falcon coif": {
+   "value": 90000,
+   "color": "#d9c46a",
+   "abbr": "FCO",
+   "slot": "helmet",
+   "def": 11
+  },
+  "falcon shield": {
+   "value": 90000,
+   "color": "#d9c46a",
+   "abbr": "FSH",
+   "slot": "shield",
+   "def": 40
+  },
+  "falcon plate": {
+   "value": 90000,
+   "color": "#d9c46a",
+   "abbr": "FPL",
+   "slot": "armor",
+   "def": 18
+  },
+  "falcon greaves": {
+   "value": 90000,
+   "color": "#d9c46a",
+   "abbr": "FGR",
+   "slot": "legs",
+   "def": 12
+  },
+  "war axe": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 12000,
+   "color": "#b0885a",
+   "abbr": "WA",
+   "slot": "weapon",
+   "atk": 42
+  },
+  "violet gem": {
+   "value": 1000,
+   "color": "#a06ad0",
+   "abbr": "VG"
+  },
+  "damaged armor plates": {
+   "value": 100,
+   "color": "#8a8a8a",
+   "abbr": "DAP"
+  },
+  "green gem": {
+   "value": 800,
+   "color": "#5aae5a",
+   "abbr": "GG"
+  },
+  "golden armor": {
+   "value": 5000,
+   "color": "#e8c34a",
+   "abbr": "GA",
+   "slot": "armor",
+   "def": 14
+  },
+  "mastermind shield": {
+   "value": 10000,
+   "color": "#c8b84a",
+   "abbr": "MMS",
+   "slot": "shield",
+   "def": 33
+  },
+  "heavy mace": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 2000,
+   "color": "#9aa0a8",
+   "abbr": "HM",
+   "slot": "weapon",
+   "atk": 38
+  },
+  "platinum coin": {
+   "value": 100,
+   "color": "#d0d8e0",
+   "abbr": "PLAT"
+  },
+  "crystal coin": {
+   "value": 10000,
+   "color": "#8ad6e0",
+   "abbr": "CC"
+  },
+  "ruby coin": {
+   "value": 1000000,
+   "color": "#d0455a",
+   "abbr": "RC"
+  },
+  "diamond coin": {
+   "value": 100000000,
+   "color": "#bfe8f2",
+   "abbr": "DC"
+  },
+  "great spirit potion": {
+   "value": 190,
+   "color": "#5ac0a0",
+   "abbr": "GSPT"
+  },
+  "purple robe": {
+   "value": 500,
+   "color": "#8a5ad0",
+   "abbr": "PRB",
+   "slot": "armor",
+   "def": 6
+  },
+  "bronze amulet": {
+   "value": 50,
+   "color": "#a87d4a",
+   "abbr": "BRA",
+   "slot": "amulet",
+   "def": 0
+  },
+  "axe": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 7,
+   "color": "#b0885a",
+   "abbr": "AX",
+   "slot": "weapon",
+   "atk": 12
+  },
+  "mace": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 30,
+   "color": "#9aa0a8",
+   "abbr": "MC",
+   "slot": "weapon",
+   "atk": 16
+  },
+  "brass helmet": {
+   "value": 30,
+   "color": "#c8a84a",
+   "abbr": "BH",
+   "slot": "helmet",
+   "def": 4
+  },
+  "minotaur leather": {
+   "value": 40,
+   "color": "#8a6a4a",
+   "abbr": "ML"
+  },
+  "minotaur horn": {
+   "value": 15,
+   "color": "#c8b89a",
+   "abbr": "MH"
+  },
+  "piece of warrior armor": {
+   "value": 300,
+   "color": "#8a8a8a",
+   "abbr": "PWA"
+  },
+  "scale armor": {
+   "value": 75,
+   "color": "#9aa0a8",
+   "abbr": "SCA",
+   "slot": "armor",
+   "def": 8
+  },
+  "broken crossbow": {
+   "value": 10,
+   "color": "#8a7a5a",
+   "abbr": "BXB"
+  },
+  "piece of archer armor": {
+   "value": 300,
+   "color": "#8a8a8a",
+   "abbr": "PAA"
+  },
+  "fishing rod": {
+   "value": 150,
+   "color": "#b09a5a",
+   "abbr": "FR"
+  },
+  "wand of cosmic energy": {
+   "vocs": [
+    "sorcerer"
+   ],
+   "value": 1000,
+   "color": "#7a92d8",
+   "abbr": "WCE",
+   "slot": "weapon",
+   "atk": 30,
+   "range": 3,
+   "missile": 5,
+   "hitEffect": 12,
+   "manaShot": 5
+  },
+  "taurus mace": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 500,
+   "color": "#b0885a",
+   "abbr": "TM",
+   "slot": "weapon",
+   "atk": 22
+  },
+  "brown bread": {
+   "value": 1,
+   "color": "#c9a05a",
+   "abbr": "BB"
+  },
+  "red apple": {
+   "value": 1,
+   "color": "#d04b4a",
+   "abbr": "RA"
+  },
+  "skull": {
+   "value": 1,
+   "color": "#d0d0c8",
+   "abbr": "SKL"
+  },
+  "dagger": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 2,
+   "color": "#b0b8c0",
+   "abbr": "DAG",
+   "slot": "weapon",
+   "atk": 8
+  },
+  "sabre": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 15,
+   "color": "#b0b8c0",
+   "abbr": "SAB",
+   "slot": "weapon",
+   "atk": 13
+  },
+  "hunting spear": {
+   "vocs": [
+    "paladin"
+   ],
+   "value": 100,
+   "color": "#b0885a",
+   "abbr": "HSP",
+   "slot": "weapon",
+   "atk": 14,
+   "range": 3,
+   "missile": 17,
+   "stackable": true
+  },
+  "girlish hair decoration": {
+   "value": 100,
+   "color": "#e0a0c0",
+   "abbr": "GHD"
+  },
+  "protective charm": {
+   "value": 500,
+   "color": "#c8b84a",
+   "abbr": "PCH"
+  },
+  "crystal necklace": {
+   "value": 1000,
+   "color": "#a0d0e0",
+   "abbr": "CRN",
+   "slot": "amulet",
+   "def": 1
+  },
+  "time ring": {
+   "value": 100,
+   "color": "#c8c0a0",
+   "abbr": "TR",
+   "slot": "ring",
+   "def": 0
+  },
+  "platinum amulet": {
+   "value": 2000,
+   "color": "#d0d8e0",
+   "abbr": "PLA",
+   "slot": "amulet",
+   "def": 2
+  },
+  "two handed sword": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 90,
+   "color": "#b0b8c0",
+   "abbr": "THS",
+   "slot": "weapon",
+   "atk": 30
+  },
+  "knight legs": {
+   "value": 5000,
+   "color": "#9aa0a8",
+   "abbr": "KL",
+   "slot": "legs",
+   "def": 8
+  },
+  "spider silk": {
+   "value": 100,
+   "color": "#d8d0c0",
+   "abbr": "SS"
+  },
+  "lightning headband": {
+   "value": 3000,
+   "color": "#e8d24a",
+   "abbr": "LHB",
+   "slot": "helmet",
+   "def": 5
+  },
+  "hand axe": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 4,
+   "color": "#9aa0a8",
+   "abbr": "HA",
+   "slot": "weapon",
+   "atk": 7
+  },
+  "spear": {
+   "vocs": [
+    "paladin"
+   ],
+   "value": 3,
+   "color": "#b0885a",
+   "abbr": "SP",
+   "slot": "weapon",
+   "atk": 10,
+   "range": 3,
+   "missile": 1,
+   "stackable": true
+  },
+  "royal spear": {
+   "value": 25,
+   "color": "#b0885a",
+   "abbr": "RSP",
+   "stackable": true,
+   "missile": 21
+  },
+  "enchanted spear": {
+   "value": 30,
+   "color": "#7fc8d8",
+   "abbr": "ESP",
+   "stackable": true,
+   "missile": 18
+  },
+  "mean paladin spear": {
+   "value": 5,
+   "color": "#b0885a",
+   "abbr": "MPS",
+   "stackable": true,
+   "missile": 1
+  },
+  "glooth spear": {
+   "value": 60,
+   "color": "#9fd45a",
+   "abbr": "GSP",
+   "stackable": true,
+   "missile": 1
+  },
+  "throwing star": {
+   "value": 10,
+   "color": "#9aa0a8",
+   "abbr": "TST",
+   "stackable": true,
+   "missile": 8,
+   "breakChance": 12
+  },
+  "viper star": {
+   "value": 25,
+   "color": "#7fc45a",
+   "abbr": "VST",
+   "stackable": true,
+   "missile": 20,
+   "breakChance": 9
+  },
+  "leaf star": {
+   "value": 50,
+   "color": "#8fc45a",
+   "abbr": "LST",
+   "stackable": true,
+   "missile": 20,
+   "breakChance": 8
+  },
+  "royal star": {
+   "value": 150,
+   "color": "#e06a5a",
+   "abbr": "RST",
+   "stackable": true,
+   "missile": 19,
+   "breakChance": 5
+  },
+  "bow": {
+   "vocs": [
+    "paladin"
+   ],
+   "value": 130,
+   "color": "#a5794f",
+   "abbr": "BW",
+   "slot": "weapon",
+   "atk": 25,
+   "range": 5,
+   "missile": 3
+  },
+  "wand of vortex": {
+   "vocs": [
+    "sorcerer"
+   ],
+   "value": 100,
+   "color": "#7a92d8",
+   "abbr": "WV",
+   "slot": "weapon",
+   "atk": 13,
+   "range": 3,
+   "missile": 5,
+   "hitEffect": 12,
+   "manaShot": 2,
+   "element": {
+    "type": "energy",
+    "atk": 13
+   }
+  },
+  "snakebite rod": {
+   "vocs": [
+    "druid"
+   ],
+   "value": 100,
+   "color": "#6fae55",
+   "abbr": "SR",
+   "slot": "weapon",
+   "atk": 13,
+   "range": 3,
+   "missile": 39,
+   "hitEffect": 9,
+   "manaShot": 2,
+   "element": {
+    "type": "earth",
+    "atk": 13
+   }
+  },
+  "studded club": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 5,
+   "color": "#8a6f4d",
+   "abbr": "SC",
+   "slot": "weapon",
+   "atk": 9
+  },
+  "short sword": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 10,
+   "color": "#aab2bc",
+   "abbr": "SS",
+   "slot": "weapon",
+   "atk": 11
+  },
+  "longsword": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 51,
+   "color": "#b8c0cc",
+   "abbr": "LS",
+   "slot": "weapon",
+   "atk": 17
+  },
+  "broadsword": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 500,
+   "color": "#c4ccd8",
+   "abbr": "BS",
+   "slot": "weapon",
+   "atk": 26
+  },
+  "serpent sword": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 900,
+   "color": "#7cc46a",
+   "abbr": "SW",
+   "slot": "weapon",
+   "atk": 26,
+   "element": {
+    "type": "earth",
+    "atk": 8
+   }
+  },
+  "double axe": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 260,
+   "color": "#9ba4b0",
+   "abbr": "DA",
+   "slot": "weapon",
+   "atk": 35
+  },
+  "halberd": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 400,
+   "color": "#8f97a2",
+   "abbr": "HB",
+   "slot": "weapon",
+   "atk": 35
+  },
+  "dragon hammer": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 2000,
+   "color": "#c08a4a",
+   "abbr": "DHM",
+   "slot": "weapon",
+   "atk": 38
+  },
+  "dragonbone staff": {
+   "vocs": [
+    "knight"
+   ],
+   "value": 3000,
+   "color": "#d8cfa8",
+   "abbr": "DBS",
+   "slot": "weapon",
+   "atk": 40
+  },
+  "crossbow": {
+   "vocs": [
+    "paladin"
+   ],
+   "value": 120,
+   "color": "#a5794f",
+   "abbr": "XB",
+   "slot": "weapon",
+   "atk": 30,
+   "range": 5,
+   "missile": 2
+  },
+  "wand of inferno": {
+   "vocs": [
+    "sorcerer"
+   ],
+   "value": 1000,
+   "color": "#e06a3a",
+   "abbr": "WOI",
+   "slot": "weapon",
+   "atk": 40,
+   "range": 3,
+   "missile": 4,
+   "hitEffect": 16,
+   "manaShot": 8,
+   "element": {
+    "type": "fire",
+    "atk": 40
+   }
+  },
+  "wooden shield": {
+   "value": 5,
+   "color": "#a3814f",
+   "abbr": "WS",
+   "slot": "shield",
+   "def": 14
+  },
+  "plate shield": {
+   "value": 45,
+   "color": "#9aa2ad",
+   "abbr": "PS",
+   "slot": "shield",
+   "def": 17
+  },
+  "steel shield": {
+   "value": 80,
+   "color": "#b0b8c4",
+   "abbr": "STS",
+   "slot": "shield",
+   "def": 21
+  },
+  "battle shield": {
+   "value": 95,
+   "color": "#8d959f",
+   "abbr": "BSH",
+   "slot": "shield",
+   "def": 23
+  },
+  "dragon shield": {
+   "value": 4000,
+   "color": "#d8b03a",
+   "abbr": "DSH",
+   "slot": "shield",
+   "def": 31
+  },
+  "leather helmet": {
+   "value": 4,
+   "color": "#a5794f",
+   "abbr": "LH",
+   "slot": "helmet",
+   "def": 2
+  },
+  "steel helmet": {
+   "value": 293,
+   "color": "#b8c0cc",
+   "abbr": "SH",
+   "slot": "helmet",
+   "def": 6
+  },
+  "dark helmet": {
+   "value": 250,
+   "color": "#5c6068",
+   "abbr": "DKH",
+   "slot": "helmet",
+   "def": 6
+  },
+  "plate legs": {
+   "value": 115,
+   "color": "#9aa2ad",
+   "abbr": "PL",
+   "slot": "legs",
+   "def": 7
+  },
+  "leather boots": {
+   "value": 2,
+   "color": "#a5794f",
+   "abbr": "LB",
+   "slot": "boots",
+   "def": 1
+  },
+  "leather legs": {
+   "value": 9,
+   "color": "#a5794f",
+   "abbr": "LLG",
+   "slot": "legs",
+   "def": 2
+  },
+  "moonlight nectar": {
+   "value": 0,
+   "color": "#8ad0e8",
+   "abbr": "MLN",
+   "slot": "trinket",
+   "bonus": {
+    "lifeLeech": 8,
+    "manaLeech": 8,
+    "critChance": 5,
+    "critDmg": 10,
+    "hpRegenPct": 50,
+    "mpRegenPct": 50
+   }
+  },
+  "red dagger nectar": {
+   "value": 0,
+   "color": "#e05a5a",
+   "abbr": "RDN",
+   "slot": "trinket",
+   "bonus": {
+    "critChance": 5,
+    "critDmg": 3.5,
+    "hpRegenPct": 15,
+    "mpRegenPct": 15
+   }
+  },
+  "blue dagger nectar": {
+   "value": 0,
+   "color": "#5a8ae0",
+   "abbr": "BDN",
+   "slot": "trinket",
+   "bonus": {
+    "lifeLeech": 3.5,
+    "manaLeech": 3.5,
+    "hpRegenPct": 15,
+    "mpRegenPct": 15
+   }
+  },
+  "flash arrow": {
+   "value": 5,
+   "color": "#8ac0e8",
+   "abbr": "FLA",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 5,
+   "missile": 33,
+   "element": {
+    "type": "energy",
+    "atk": 14
+   },
+   "hitEffect": 12
+  },
+  "shiver arrow": {
+   "value": 5,
+   "color": "#9ad0e0",
+   "abbr": "SVA",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 5,
+   "missile": 35,
+   "element": {
+    "type": "ice",
+    "atk": 14
+   },
+   "hitEffect": 44
+  },
+  "flaming arrow": {
+   "value": 5,
+   "color": "#e07a3a",
+   "abbr": "FMA",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 5,
+   "missile": 34,
+   "element": {
+    "type": "fire",
+    "atk": 14
+   },
+   "hitEffect": 16
+  },
+  "earth arrow": {
+   "value": 5,
+   "color": "#7da65a",
+   "abbr": "EAR",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 5,
+   "missile": 40,
+   "element": {
+    "type": "earth",
+    "atk": 14
+   },
+   "hitEffect": 9
+  },
+  "simple arrow": {
+   "value": 4,
+   "color": "#b9985a",
+   "abbr": "SMA",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 2,
+   "missile": 3
+  },
+  "arrow": {
+   "value": 2,
+   "color": "#c8a45a",
+   "abbr": "AR",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 3,
+   "missile": 3
+  },
+  "poison arrow": {
+   "value": 5,
+   "color": "#5aae5a",
+   "abbr": "PA",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 4,
+   "missile": 6,
+   "element": {
+    "type": "earth",
+    "atk": 23
+   },
+   "hitEffect": 9
+  },
+  "burst arrow": {
+   "value": 5,
+   "color": "#c9584a",
+   "abbr": "BA",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 15,
+   "missile": 7,
+   "area": 1,
+   "hitEffect": 5
+  },
+  "sniper arrow": {
+   "value": 5,
+   "color": "#d8b03a",
+   "abbr": "SAR",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 5,
+   "missile": 22
+  },
+  "tarsal arrow": {
+   "value": 11,
+   "color": "#b0885a",
+   "abbr": "TAR",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 6,
+   "missile": 44
+  },
+  "envenomed arrow": {
+   "value": 9,
+   "color": "#6aae4a",
+   "abbr": "EVA",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 12,
+   "missile": 15,
+   "element": {
+    "type": "earth",
+    "atk": 27
+   },
+   "hitEffect": 9
+  },
+  "diamond arrow": {
+   "value": 12,
+   "color": "#bfe8f5",
+   "abbr": "DAR",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 130,
+   "missile": 37,
+   "area": 2,
+   "hitEffect": 12,
+   "level": 150
+  },
+  "onyx arrow": {
+   "value": 12,
+   "color": "#5c6068",
+   "abbr": "OAR",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 7,
+   "missile": 23
+  },
+  "crystalline arrow": {
+   "value": 30,
+   "color": "#8ad0e8",
+   "abbr": "CAR",
+   "slot": "ammo",
+   "ammoType": "arrow",
+   "goldCost": 20,
+   "missile": 20,
+   "hitEffect": 12
+  },
+  "bolt": {
+   "value": 3,
+   "color": "#9aa2ad",
+   "abbr": "BO",
+   "slot": "ammo",
+   "ammoType": "bolt",
+   "goldCost": 4,
+   "missile": 2
+  },
+  "piercing bolt": {
+   "value": 8,
+   "color": "#c08a4a",
+   "abbr": "PBO",
+   "slot": "ammo",
+   "ammoType": "bolt",
+   "goldCost": 5,
+   "missile": 24
+  },
+  "vortex bolt": {
+   "value": 12,
+   "color": "#8a6ad0",
+   "abbr": "VBO",
+   "slot": "ammo",
+   "ammoType": "bolt",
+   "goldCost": 6,
+   "missile": 45
+  },
+  "power bolt": {
+   "value": 15,
+   "color": "#e0c05a",
+   "abbr": "PWB",
+   "slot": "ammo",
+   "ammoType": "bolt",
+   "goldCost": 7,
+   "missile": 14
+  },
+  "drill bolt": {
+   "value": 19,
+   "color": "#b0885a",
+   "abbr": "DBO",
+   "slot": "ammo",
+   "ammoType": "bolt",
+   "goldCost": 12,
+   "missile": 10
+  },
+  "prismatic bolt": {
+   "value": 22,
+   "color": "#d06ad0",
+   "abbr": "PRB",
+   "slot": "ammo",
+   "ammoType": "bolt",
+   "goldCost": 20,
+   "missile": 38
+  },
+  "infernal bolt": {
+   "value": 24,
+   "color": "#e0603a",
+   "abbr": "IBO",
+   "slot": "ammo",
+   "ammoType": "bolt",
+   "goldCost": 13,
+   "missile": 16
+  },
+  "spectral bolt": {
+   "value": 26,
+   "color": "#c8d0e0",
+   "abbr": "SBO",
+   "slot": "ammo",
+   "ammoType": "bolt",
+   "goldCost": 70,
+   "missile": 5,
+   "hitEffect": 12
+  },
+  "leather armor": {
+   "value": 12,
+   "color": "#8a6a4a",
+   "abbr": "LAR",
+   "slot": "armor",
+   "def": 4
+  },
+  "studded armor": {
+   "value": 20,
+   "color": "#8f7a52",
+   "abbr": "STA",
+   "slot": "armor",
+   "def": 5
+  },
+  "chain armor": {
+   "value": 70,
+   "color": "#9aa2ad",
+   "abbr": "CHA",
+   "slot": "armor",
+   "def": 7
+  },
+  "brass armor": {
+   "value": 150,
+   "color": "#c0a24a",
+   "abbr": "BRA",
+   "slot": "armor",
+   "def": 9
+  },
+  "plate armor": {
+   "value": 400,
+   "color": "#aab2bc",
+   "abbr": "PLA",
+   "slot": "armor",
+   "def": 11
+  },
+  "dragon scale mail": {
+   "value": 40000,
+   "color": "#5f9c4a",
+   "abbr": "DSM",
+   "slot": "armor",
+   "def": 16
+  },
+  "quiver": {
+   "value": 0,
+   "color": "#8a6a4a",
+   "abbr": "QV",
+   "slot": "shield",
+   "vocs": [
+    "paladin"
+   ],
+   "quiver": true
+  },
+  "red quiver": {
+   "value": 0,
+   "color": "#c05a4a",
+   "abbr": "RQV",
+   "slot": "shield",
+   "vocs": [
+    "paladin"
+   ],
+   "quiver": true
+  },
+  "blue quiver": {
+   "value": 0,
+   "color": "#4a6ac0",
+   "abbr": "BQV",
+   "slot": "shield",
+   "vocs": [
+    "paladin"
+   ],
+   "quiver": true
+  }
+ }
+}

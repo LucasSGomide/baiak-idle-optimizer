@@ -1,0 +1,1014 @@
+{
+ "_fetched": "2026-07-24T22:47:39.304228+00:00",
+ "_note": "public tRPC config, no auth; scripts/fetch_server_config.py",
+ "adminConfig.monsterMult": {
+  "config": {
+   "boss": {
+    "hp": 150,
+    "atk": 200,
+    "def": 300,
+    "exp": 100
+   },
+   "monster": {
+    "hp": 200,
+    "atk": 200,
+    "def": 150,
+    "exp": 100
+   },
+   "stageBoss": {
+    "hp": 300,
+    "atk": 200,
+    "def": 300,
+    "exp": 200
+   }
+  },
+  "defaults": {
+   "monster": {
+    "hp": 100,
+    "exp": 100,
+    "atk": 100,
+    "def": 100
+   },
+   "boss": {
+    "hp": 100,
+    "exp": 100,
+    "atk": 100,
+    "def": 100
+   },
+   "stageBoss": {
+    "hp": 100,
+    "exp": 100,
+    "atk": 100,
+    "def": 100
+   }
+  }
+ },
+ "adminConfig.events": {
+  "events": [
+   {
+    "id": "ev_mrwbwy772nh79",
+    "name": "Bonus Skill",
+    "endsAt": 1784844000000,
+    "expPct": 0,
+    "enabled": true,
+    "lootPct": 0,
+    "skillPct": 25,
+    "startsAt": 1784739663907,
+    "bossDropPct": 0,
+    "fastAttackPct": 0
+   }
+  ]
+ },
+ "adminConfig.partySlotPrices": {
+  "config": {
+   "2": 10000,
+   "3": 100000000
+  },
+  "defaults": {
+   "2": 10000,
+   "3": 100000000
+  },
+  "slots": [
+   2,
+   3
+  ]
+ },
+ "adminConfig.betaBanner": {
+  "tag": "BETA",
+  "lines": [
+   "Jogo em fase de testes: nenhuma CONTA será apagada — no lançamento oficial só os personagens e tudo obtido durante o beta serão resetados.",
+   "Lançamento Oficial dia 21/07 às 19h!"
+  ]
+ },
+ "market.config": {
+  "enabled": false,
+  "feePct": 10,
+  "feeFixedCents": 100,
+  "minPriceCents": 1000,
+  "maxPriceCents": 500000,
+  "goldLockHours": 12,
+  "itemLockDays": 3,
+  "listingExpireDays": 30,
+  "maxActiveListings": 10,
+  "autoPayout": false,
+  "reservationTtlMin": 60,
+  "noShowPenaltyEnabled": true,
+  "cancelLockHours": 24,
+  "testServer": false,
+  "p2pFrozen": false
+ },
+ "auction.config": {
+  "enabled": false,
+  "feeCoins": 25,
+  "softCloseSecs": 60,
+  "minDurationHours": 12,
+  "maxDurationHours": 72,
+  "maxActivePerSeller": 10,
+  "minCancelAgeHours": 12
+ },
+ "admin.storeCatalog": {
+  "categories": [
+   {
+    "key": "home",
+    "label": "Home"
+   },
+   {
+    "key": "vip",
+    "label": "VIP"
+   },
+   {
+    "key": "backpack",
+    "label": "Loot Services"
+   },
+   {
+    "key": "lootslots",
+    "label": "Slots",
+    "parent": "backpack"
+   },
+   {
+    "key": "autoseller",
+    "label": "Auto Seller",
+    "parent": "backpack"
+   },
+   {
+    "key": "boosts",
+    "label": "Boosts"
+   },
+   {
+    "key": "boostgeral",
+    "label": "Geral",
+    "parent": "boosts"
+   },
+   {
+    "key": "boostpotions",
+    "label": "Potions",
+    "parent": "boosts"
+   },
+   {
+    "key": "exercises",
+    "label": "Exercise",
+    "parent": "boosts"
+   },
+   {
+    "key": "items",
+    "label": "Itens"
+   },
+   {
+    "key": "nectars",
+    "label": "Nectar",
+    "parent": "items"
+   },
+   {
+    "key": "containers",
+    "label": "Backpacks",
+    "parent": "items"
+   },
+   {
+    "key": "amulets",
+    "label": "Amulets",
+    "parent": "items"
+   },
+   {
+    "key": "rings",
+    "label": "Rings",
+    "parent": "items"
+   },
+   {
+    "key": "useful",
+    "label": "Useful Things"
+   },
+   {
+    "key": "bosses",
+    "label": "Bosses",
+    "parent": "useful"
+   },
+   {
+    "key": "prey",
+    "label": "Prey",
+    "parent": "useful"
+   },
+   {
+    "key": "usefulthings",
+    "label": "Useful Things",
+    "parent": "useful"
+   },
+   {
+    "key": "party",
+    "label": "Party",
+    "parent": "useful"
+   }
+  ],
+  "offers": [
+   {
+    "id": "vip1d",
+    "category": "vip",
+    "name": "VIP 1 dia",
+    "desc": "VIP por 1 dia (conta): +10% de XP e +5% de loot por kill, e regen de stamina em dobro no treino. Soma ao VIP já ativo.",
+    "priceCoins": 25,
+    "payload": {
+     "effect": "vip",
+     "days": 1
+    }
+   },
+   {
+    "id": "vip7d",
+    "category": "vip",
+    "name": "VIP 7 dias",
+    "desc": "VIP por 7 dias (conta): +10% de XP e +5% de loot por kill, e regen de stamina em dobro no treino. Soma ao VIP já ativo.",
+    "priceCoins": 75,
+    "payload": {
+     "effect": "vip",
+     "days": 7
+    }
+   },
+   {
+    "id": "vip30d",
+    "category": "vip",
+    "name": "VIP 30 dias",
+    "desc": "VIP por 30 dias (conta): +10% de XP e +5% de loot por kill, e regen de stamina em dobro no treino. Soma ao VIP já ativo.",
+    "priceCoins": 150,
+    "home": true,
+    "payload": {
+     "effect": "vip",
+     "days": 30
+    }
+   },
+   {
+    "id": "bp8",
+    "category": "lootslots",
+    "name": "Loot Pouch +8",
+    "desc": "+8 slots na Loot Pouch da conta (teto de 128). Permanente e acumulável.",
+    "priceCoins": 40,
+    "payload": {
+     "effect": "backpack",
+     "slots": 8
+    }
+   },
+   {
+    "id": "bp16",
+    "category": "lootslots",
+    "name": "Loot Pouch +16",
+    "desc": "+16 slots na Loot Pouch da conta (teto de 128). Permanente e acumulável.",
+    "priceCoins": 70,
+    "payload": {
+     "effect": "backpack",
+     "slots": 16
+    }
+   },
+   {
+    "id": "bp32",
+    "category": "lootslots",
+    "name": "Loot Pouch +32",
+    "desc": "+32 slots na Loot Pouch da conta (teto de 128). Permanente e acumulável.",
+    "priceCoins": 120,
+    "payload": {
+     "effect": "backpack",
+     "slots": 32
+    }
+   },
+   {
+    "id": "xp1h",
+    "category": "boostgeral",
+    "name": "XP Boost +50% (1h)",
+    "desc": "+50% de XP por 1h (conta). Repetir soma +1h. Encarece a cada compra do dia, com teto diário (reseta 00:00).",
+    "priceCoins": 30,
+    "wiki": "coins-loja",
+    "payload": {
+     "effect": "boost",
+     "boost": "xp",
+     "pct": 50,
+     "hours": 1
+    }
+   },
+   {
+    "id": "loot1h",
+    "category": "boostgeral",
+    "name": "Loot Boost +50% (1h)",
+    "desc": "+50% de chance de drop de item (sem mudar a raridade) e +50% no ouro dos kills, por 1h (conta). Repetir soma +1h. Encarece a cada compra do dia, com teto diário (reseta 00:00).",
+    "priceCoins": 30,
+    "wiki": "coins-loja",
+    "payload": {
+     "effect": "boost",
+     "boost": "loot",
+     "pct": 50,
+     "hours": 1
+    }
+   },
+   {
+    "id": "dmg1h",
+    "category": "boostgeral",
+    "name": "Damage Boost +25% (1h)",
+    "desc": "+25% de dano causado por 1h (conta). Repetir soma +1h. Encarece a cada compra do dia, com teto diário (reseta 00:00).",
+    "priceCoins": 30,
+    "wiki": "coins-loja",
+    "payload": {
+     "effect": "boost",
+     "boost": "dmg",
+     "pct": 25,
+     "hours": 1
+    }
+   },
+   {
+    "id": "def1h",
+    "category": "boostgeral",
+    "name": "Defense Boost +25% (1h)",
+    "desc": "-25% de dano recebido por 1h (conta). Repetir soma +1h. Encarece a cada compra do dia, com teto diário (reseta 00:00).",
+    "priceCoins": 30,
+    "wiki": "coins-loja",
+    "payload": {
+     "effect": "boost",
+     "boost": "def",
+     "pct": 25,
+     "hours": 1
+    }
+   },
+   {
+    "id": "extier1",
+    "category": "exercises",
+    "name": "Exercise Boost I (1h)",
+    "desc": "Treino +25% de velocidade, 1h de saldo gasto só treinando online (conta). Um tier por vez; repetir o mesmo soma +1h. Preço fixo, com teto de compras por dia (reseta 00:00).",
+    "priceCoins": 30,
+    "wiki": "progresso-e-stamina",
+    "payload": {
+     "effect": "exboost",
+     "tier": 1,
+     "hours": 1
+    }
+   },
+   {
+    "id": "extier2",
+    "category": "exercises",
+    "name": "Exercise Boost II (1h)",
+    "desc": "Treino +50% de velocidade, 1h de saldo gasto só treinando online (conta). Um tier por vez; repetir o mesmo soma +1h. Preço fixo, com teto de compras por dia (reseta 00:00).",
+    "priceCoins": 50,
+    "wiki": "progresso-e-stamina",
+    "payload": {
+     "effect": "exboost",
+     "tier": 2,
+     "hours": 1
+    }
+   },
+   {
+    "id": "extier3",
+    "category": "exercises",
+    "name": "Exercise Boost III (1h)",
+    "desc": "Treino +100% de velocidade, 1h de saldo gasto só treinando online (conta). Um tier por vez; repetir o mesmo soma +1h. Preço fixo, com teto de compras por dia (reseta 00:00).",
+    "priceCoins": 150,
+    "wiki": "progresso-e-stamina",
+    "payload": {
+     "effect": "exboost",
+     "tier": 3,
+     "hours": 1
+    }
+   },
+   {
+    "id": "buffpot-crit",
+    "category": "boostpotions",
+    "name": "Potion of critical (30 min)",
+    "desc": "Potion: +10% de crit por 30 min (conta). Empilha no inventário; USE pra ativar (com limite de usos por dia, por tipo). Compra limitada por dia; não pode ser revendida.",
+    "priceCoins": 25,
+    "noResale": true,
+    "wiki": "coins-loja",
+    "payload": {
+     "effect": "consumable",
+     "name": "potion of critical"
+    }
+   },
+   {
+    "id": "buffpot-dodge",
+    "category": "boostpotions",
+    "name": "Potion of dodge (30 min)",
+    "desc": "Potion: +8% de esquiva por 30 min (conta). Empilha no inventário; USE pra ativar (com limite de usos por dia, por tipo). Compra limitada por dia; não pode ser revendida.",
+    "priceCoins": 25,
+    "noResale": true,
+    "wiki": "coins-loja",
+    "payload": {
+     "effect": "consumable",
+     "name": "potion of dodge"
+    }
+   },
+   {
+    "id": "buffpot-fatal",
+    "category": "boostpotions",
+    "name": "Potion of fatal (30 min)",
+    "desc": "Potion: +8% de fatal por 30 min (conta). Empilha no inventário; USE pra ativar (com limite de usos por dia, por tipo). Compra limitada por dia; não pode ser revendida.",
+    "priceCoins": 25,
+    "noResale": true,
+    "wiki": "coins-loja",
+    "payload": {
+     "effect": "consumable",
+     "name": "potion of fatal"
+    }
+   },
+   {
+    "id": "buffpot-momentum",
+    "category": "boostpotions",
+    "name": "Potion of momentum (30 min)",
+    "desc": "Potion: +12% de momentum por 30 min (conta). Empilha no inventário; USE pra ativar (com limite de usos por dia, por tipo). Compra limitada por dia; não pode ser revendida.",
+    "priceCoins": 25,
+    "noResale": true,
+    "wiki": "coins-loja",
+    "payload": {
+     "effect": "consumable",
+     "name": "potion of momentum"
+    }
+   },
+   {
+    "id": "buffpot-speed",
+    "category": "boostpotions",
+    "name": "Potion of speed (30 min)",
+    "desc": "Potion: +15% de atk speed por 30 min (conta). Empilha no inventário; USE pra ativar (com limite de usos por dia, por tipo). Compra limitada por dia; não pode ser revendida.",
+    "priceCoins": 25,
+    "noResale": true,
+    "wiki": "coins-loja",
+    "payload": {
+     "effect": "consumable",
+     "name": "potion of speed"
+    }
+   },
+   {
+    "id": "buffpot-transcend",
+    "category": "boostpotions",
+    "name": "Potion of transcendence (30 min)",
+    "desc": "Potion: +8% de avatar (transcendência) por 30 min (conta). Empilha no inventário; USE pra ativar (com limite de usos por dia, por tipo). Compra limitada por dia; não pode ser revendida.",
+    "priceCoins": 25,
+    "noResale": true,
+    "wiki": "coins-loja",
+    "payload": {
+     "effect": "consumable",
+     "name": "potion of transcendence"
+    }
+   },
+   {
+    "id": "moonlightnectar",
+    "category": "nectars",
+    "name": "Moonlight Nectar",
+    "desc": "Trinket lendário: +10 skills/ml, 8% de life/mana leech, +5% de crit e +10% de dano crítico, +50% de regen. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 500,
+    "noResale": true,
+    "home": true,
+    "hot": true,
+    "payload": {
+     "effect": "item",
+     "name": "moonlight nectar"
+    }
+   },
+   {
+    "id": "reddagger",
+    "category": "nectars",
+    "name": "Red Dagger Nectar",
+    "desc": "Trinket: +3 skills/ml, +5% de crit, +15% de regen. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 250,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "red dagger nectar"
+    }
+   },
+   {
+    "id": "bluedagger",
+    "category": "nectars",
+    "name": "Blue Dagger Nectar",
+    "desc": "Trinket: +3 skills/ml, 3.5% de life/mana leech, +15% de regen. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 250,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "blue dagger nectar"
+    }
+   },
+   {
+    "id": "bp50-amon-backpack",
+    "category": "containers",
+    "name": "Amon Backpack",
+    "desc": "Mochila de 50 slots — a maior capacidade do jogo, com visual próprio. Entregue na Caixa de Entrada; equipe pra usar.",
+    "priceCoins": 600,
+    "payload": {
+     "effect": "item",
+     "name": "amon backpack"
+    }
+   },
+   {
+    "id": "bp50-voidwalker-backpack",
+    "category": "containers",
+    "name": "Voidwalker Backpack",
+    "desc": "Mochila de 50 slots — a maior capacidade do jogo, com visual próprio. Entregue na Caixa de Entrada; equipe pra usar.",
+    "priceCoins": 500,
+    "payload": {
+     "effect": "item",
+     "name": "voidwalker backpack"
+    }
+   },
+   {
+    "id": "bp50-boneheart-backpack",
+    "category": "containers",
+    "name": "Boneheart Backpack",
+    "desc": "Mochila de 50 slots — a maior capacidade do jogo, com visual próprio. Entregue na Caixa de Entrada; equipe pra usar.",
+    "priceCoins": 500,
+    "payload": {
+     "effect": "item",
+     "name": "boneheart backpack"
+    }
+   },
+   {
+    "id": "bp50-premier-backpack",
+    "category": "containers",
+    "name": "Premier Backpack",
+    "desc": "Mochila de 50 slots — a maior capacidade do jogo, com visual próprio. Entregue na Caixa de Entrada; equipe pra usar.",
+    "priceCoins": 500,
+    "payload": {
+     "effect": "item",
+     "name": "premier backpack"
+    }
+   },
+   {
+    "id": "amulet-fire",
+    "category": "amulets",
+    "name": "Amulet of Fire",
+    "desc": "Amuleto: +4 em todas as skills e absorve 10% do dano de fogo. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 100,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "amulet of fire"
+    }
+   },
+   {
+    "id": "ring-fire",
+    "category": "rings",
+    "name": "Ring of Fire",
+    "desc": "Anel: absorve 10% do dano de fogo, +2% de crit e +5% de dano crítico. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 100,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "ring of fire"
+    }
+   },
+   {
+    "id": "amulet-ice",
+    "category": "amulets",
+    "name": "Amulet of Ice",
+    "desc": "Amuleto: +4 em todas as skills e absorve 10% do dano de gelo. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 100,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "amulet of ice"
+    }
+   },
+   {
+    "id": "ring-ice",
+    "category": "rings",
+    "name": "Ring of Ice",
+    "desc": "Anel: absorve 10% do dano de gelo, +2% de crit e +5% de dano crítico. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 100,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "ring of ice"
+    }
+   },
+   {
+    "id": "amulet-energy",
+    "category": "amulets",
+    "name": "Amulet of Energy",
+    "desc": "Amuleto: +4 em todas as skills e absorve 10% do dano de energia. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 100,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "amulet of energy"
+    }
+   },
+   {
+    "id": "ring-energy",
+    "category": "rings",
+    "name": "Ring of Energy",
+    "desc": "Anel: absorve 10% do dano de energia, +2% de crit e +5% de dano crítico. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 100,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "ring of energy"
+    }
+   },
+   {
+    "id": "amulet-earth",
+    "category": "amulets",
+    "name": "Amulet of Earth",
+    "desc": "Amuleto: +4 em todas as skills e absorve 10% do dano de terra. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 100,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "amulet of earth"
+    }
+   },
+   {
+    "id": "ring-earth",
+    "category": "rings",
+    "name": "Ring of Earth",
+    "desc": "Anel: absorve 10% do dano de terra, +2% de crit e +5% de dano crítico. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 100,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "ring of earth"
+    }
+   },
+   {
+    "id": "amulet-holy",
+    "category": "amulets",
+    "name": "Amulet of Holy",
+    "desc": "Amuleto: +4 em todas as skills e absorve 10% do dano de sagrado. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 100,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "amulet of holy"
+    }
+   },
+   {
+    "id": "ring-holy",
+    "category": "rings",
+    "name": "Ring of Holy",
+    "desc": "Anel: absorve 10% do dano de sagrado, +2% de crit e +5% de dano crítico. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 100,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "ring of holy"
+    }
+   },
+   {
+    "id": "amulet-death",
+    "category": "amulets",
+    "name": "Amulet of Death",
+    "desc": "Amuleto: +4 em todas as skills e absorve 10% do dano de morte. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 100,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "amulet of death"
+    }
+   },
+   {
+    "id": "ring-death",
+    "category": "rings",
+    "name": "Ring of Death",
+    "desc": "Anel: absorve 10% do dano de morte, +2% de crit e +5% de dano crítico. Entregue na Caixa de Entrada; não pode ser revendido.",
+    "priceCoins": 100,
+    "noResale": true,
+    "payload": {
+     "effect": "item",
+     "name": "ring of death"
+    }
+   },
+   {
+    "id": "prey5",
+    "category": "prey",
+    "name": "Prey Cards 5x",
+    "desc": "5 cartas de prey (conta): escolha ou re-role um prey livremente.",
+    "priceCoins": 50,
+    "wiki": "prey",
+    "payload": {
+     "effect": "preycard",
+     "count": 5
+    }
+   },
+   {
+    "id": "prey25",
+    "category": "prey",
+    "name": "Prey Cards 25x",
+    "desc": "25 cartas de prey (conta): escolha ou re-role um prey livremente.",
+    "priceCoins": 100,
+    "wiki": "prey",
+    "payload": {
+     "effect": "preycard",
+     "count": 25
+    }
+   },
+   {
+    "id": "prey50",
+    "category": "prey",
+    "name": "Prey Cards 50x",
+    "desc": "50 cartas de prey (conta): escolha ou re-role um prey livremente.",
+    "priceCoins": 150,
+    "wiki": "prey",
+    "payload": {
+     "effect": "preycard",
+     "count": 50
+    }
+   },
+   {
+    "id": "preyslot2",
+    "category": "prey",
+    "name": "Prey Slot 2",
+    "desc": "Desbloqueia o 2º slot de prey (conta, permanente).",
+    "priceCoins": 100,
+    "wiki": "prey",
+    "payload": {
+     "effect": "preyslot",
+     "slot": 2
+    }
+   },
+   {
+    "id": "preyslot3",
+    "category": "prey",
+    "name": "Prey Slot 3",
+    "desc": "Desbloqueia o 3º slot de prey (conta, permanente). Requer o 2º slot.",
+    "priceCoins": 200,
+    "wiki": "prey",
+    "payload": {
+     "effect": "preyslot",
+     "slot": 3
+    }
+   },
+   {
+    "id": "autoboss1d",
+    "category": "bosses",
+    "name": "Auto Boss 1 dia",
+    "desc": "Auto Boss por 1 dia (conta): monte uma playlist e o jogo enfrenta seus bosses em sequência, sozinho (consome cargas; pula boss em recarga). Soma ao tempo ativo.",
+    "priceCoins": 20,
+    "wiki": "bosses",
+    "payload": {
+     "effect": "autoboss",
+     "days": 1
+    }
+   },
+   {
+    "id": "autoboss7d",
+    "category": "bosses",
+    "name": "Auto Boss 7 dias",
+    "desc": "Auto Boss por 7 dias (conta): monte uma playlist e o jogo enfrenta seus bosses em sequência, sozinho (consome cargas; pula boss em recarga). Soma ao tempo ativo.",
+    "priceCoins": 125,
+    "wiki": "bosses",
+    "payload": {
+     "effect": "autoboss",
+     "days": 7
+    }
+   },
+   {
+    "id": "autoboss30d",
+    "category": "bosses",
+    "name": "Auto Boss 30 dias",
+    "desc": "Auto Boss por 30 dias (conta): monte uma playlist e o jogo enfrenta seus bosses em sequência, sozinho (consome cargas; pula boss em recarga). Soma ao tempo ativo.",
+    "priceCoins": 300,
+    "wiki": "bosses",
+    "home": true,
+    "payload": {
+     "effect": "autoboss",
+     "days": 30
+    }
+   },
+   {
+    "id": "bosspass",
+    "category": "bosses",
+    "name": "Boss Pass",
+    "desc": "Zera o cooldown GLOBAL de boss — entre no próximo na hora. NÃO reduz o cd de 24h de cada boss. Teto de usos por dia (reseta 00:00). Não pode ser revendido.",
+    "priceCoins": 20,
+    "noResale": true,
+    "wiki": "bosses",
+    "payload": {
+     "effect": "bosspass",
+     "count": 1
+    }
+   },
+   {
+    "id": "stamina-extension",
+    "category": "usefulthings",
+    "name": "Stamina Extension (12h)",
+    "desc": "USE pra devolver +12h de stamina à conta (teto de 42h; o excedente é perdido). Recarga própria de 20h por potion — estocar não acelera. Não pode ser revendida.",
+    "priceCoins": 120,
+    "noResale": true,
+    "wiki": "progresso-e-stamina",
+    "payload": {
+     "effect": "consumable",
+     "name": "stamina extension"
+    }
+   },
+   {
+    "id": "stamina-refiller",
+    "category": "usefulthings",
+    "name": "Stamina Refiller (24h)",
+    "desc": "USE pra devolver +24h de stamina à conta (teto de 42h; o excedente é perdido). Recarga própria de 20h por potion — estocar não acelera. Não pode ser revendida.",
+    "priceCoins": 200,
+    "noResale": true,
+    "wiki": "progresso-e-stamina",
+    "payload": {
+     "effect": "consumable",
+     "name": "stamina refiller"
+    }
+   },
+   {
+    "id": "partyslot2",
+    "category": "party",
+    "name": "Party Slot — 2º membro",
+    "desc": "Desbloqueia o 2º membro da party (conta). Também à venda no jogo por 10k gold.",
+    "priceCoins": 75,
+    "home": true,
+    "payload": {
+     "effect": "partyslot",
+     "slot": 2
+    }
+   },
+   {
+    "id": "partyslot3",
+    "category": "party",
+    "name": "Party Slot — 3º membro",
+    "desc": "Desbloqueia o 3º membro da party (conta). Requer o 2º membro. Também à venda no jogo por 100kk gold.",
+    "priceCoins": 500,
+    "home": true,
+    "payload": {
+     "effect": "partyslot",
+     "slot": 3
+    }
+   },
+   {
+    "id": "chest",
+    "category": "usefulthings",
+    "name": "Baú de armazenamento",
+    "desc": "Baú de armazenamento: 40 slots de itens + cofre de gold (até 999.999.999 em cada baú). Até 3 baús por conta.",
+    "priceCoins": 200,
+    "payload": {
+     "effect": "chest"
+    }
+   },
+   {
+    "id": "autosell1d",
+    "category": "autoseller",
+    "name": "Auto-vender 1 dia",
+    "desc": "A auto-venda é grátis pra todos; esta assinatura REDUZ o tempo de recarga dela por 1 dia. Ao encher a Loot Pouch, ela vende sozinha o estoque não-protegido (itens e materiais) e abre espaço pro loot novo — com a assinatura, mais vezes por hora (liga/desliga no HUD). Soma ao tempo ativo.",
+    "priceCoins": 15,
+    "payload": {
+     "effect": "autosell",
+     "days": 1
+    }
+   },
+   {
+    "id": "autosell7d",
+    "category": "autoseller",
+    "name": "Auto-vender 7 dias",
+    "desc": "A auto-venda é grátis pra todos; esta assinatura REDUZ o tempo de recarga dela por 7 dias. Ao encher a Loot Pouch, ela vende sozinha o estoque não-protegido (itens e materiais) e abre espaço pro loot novo — com a assinatura, mais vezes por hora (liga/desliga no HUD). Soma ao tempo ativo.",
+    "priceCoins": 100,
+    "payload": {
+     "effect": "autosell",
+     "days": 7
+    }
+   },
+   {
+    "id": "autosell30d",
+    "category": "autoseller",
+    "name": "Auto-vender 30 dias",
+    "desc": "A auto-venda é grátis pra todos; esta assinatura REDUZ o tempo de recarga dela por 30 dias. Ao encher a Loot Pouch, ela vende sozinha o estoque não-protegido (itens e materiais) e abre espaço pro loot novo — com a assinatura, mais vezes por hora (liga/desliga no HUD). Soma ao tempo ativo.",
+    "priceCoins": 200,
+    "home": true,
+    "payload": {
+     "effect": "autosell",
+     "days": 30
+    }
+   },
+   {
+    "id": "protect",
+    "category": "autoseller",
+    "name": "Proteger por raridade",
+    "desc": "Escolha raridades que o auto-vender nunca vende. Permanente, por conta.",
+    "priceCoins": 150,
+    "payload": {
+     "effect": "protect"
+    }
+   },
+   {
+    "id": "rename",
+    "category": "usefulthings",
+    "name": "Trocar nome do PERSONAGEM",
+    "desc": "Renomeia UM personagem da conta (nome do boneco, na party e nos rankings). Nome único; NÃO muda o seu nickname. Escolha o personagem.",
+    "priceCoins": 30,
+    "perChar": true,
+    "payload": {
+     "effect": "rename"
+    }
+   },
+   {
+    "id": "nickchange",
+    "category": "usefulthings",
+    "name": "Trocar NICKNAME da conta",
+    "desc": "Troca o nickname da CONTA — sua identidade pública no chat, nas mensagens privadas, na lista VIP, nos rankings e na arena. Não muda o nome de nenhum personagem.",
+    "priceCoins": 100,
+    "payload": {
+     "effect": "nickchange"
+    }
+   },
+   {
+    "id": "sexchange",
+    "category": "usefulthings",
+    "name": "Trocar sexo do PERSONAGEM",
+    "desc": "Troca o sexo de UM personagem (masculino ↔ feminino), mantendo outfit, cores e addons. Escolha o personagem.",
+    "priceCoins": 50,
+    "perChar": true,
+    "payload": {
+     "effect": "sexchange"
+    }
+   },
+   {
+    "id": "combo-premium30",
+    "category": "home",
+    "name": "Combo Premium — 30 dias",
+    "desc": "3 em 1 por 30 dias, num preço só: VIP + Auto-vender (reduz o cooldown da auto-venda) + Auto Boss. Avulso sairia 650 coins — no combo são 500 (economia de 150). Cada assinatura SOMA ao tempo que você já tiver ativo.",
+    "priceCoins": 500,
+    "home": true,
+    "hot": true,
+    "payload": {
+     "effect": "bundle",
+     "items": [
+      {
+       "effect": "vip",
+       "days": 30
+      },
+      {
+       "effect": "autosell",
+       "days": 30
+      },
+      {
+       "effect": "autoboss",
+       "days": 30
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "donate.packages": [
+  {
+   "id": 5,
+   "name": "Pacote Bronze",
+   "description": "100 Amon Coins",
+   "priceCents": 1000,
+   "coinsAmount": 100,
+   "bonusCoins": 0,
+   "promoCoins": 0,
+   "totalCoins": 100
+  },
+  {
+   "id": 7,
+   "name": "Pacote Prata",
+   "description": "250 Amon Coins",
+   "priceCents": 2500,
+   "coinsAmount": 250,
+   "bonusCoins": 0,
+   "promoCoins": 0,
+   "totalCoins": 250
+  },
+  {
+   "id": 9,
+   "name": "Pacote Ouro",
+   "description": "500 Amon Coins + 15 Bônus",
+   "priceCents": 5000,
+   "coinsAmount": 500,
+   "bonusCoins": 25,
+   "promoCoins": 0,
+   "totalCoins": 525
+  },
+  {
+   "id": 10,
+   "name": "Pacote Diamante",
+   "description": "1.000 Amon Coins + 50 Bônus",
+   "priceCents": 10000,
+   "coinsAmount": 1000,
+   "bonusCoins": 100,
+   "promoCoins": 0,
+   "totalCoins": 1100
+  },
+  {
+   "id": 11,
+   "name": "Pacote Esmeralda",
+   "description": "2.500 Amon Coins + 250 Bônus",
+   "priceCents": 25000,
+   "coinsAmount": 2500,
+   "bonusCoins": 375,
+   "promoCoins": 0,
+   "totalCoins": 2875
+  },
+  {
+   "id": 12,
+   "name": "Pacote Rubi",
+   "description": "5.000 Amon Coins + 750 Bônus",
+   "priceCents": 50000,
+   "coinsAmount": 5000,
+   "bonusCoins": 1000,
+   "promoCoins": 0,
+   "totalCoins": 6000
+  },
+  {
+   "id": 13,
+   "name": "Pacote Lendário",
+   "description": "10.000 Amon Coins + 2.500 Bônus",
+   "priceCents": 100000,
+   "coinsAmount": 10000,
+   "bonusCoins": 2500,
+   "promoCoins": 0,
+   "totalCoins": 12500
+  }
+ ]
+}
