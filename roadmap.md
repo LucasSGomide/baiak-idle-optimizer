@@ -111,7 +111,9 @@ It also corrected the **ANY-of prereq rule** (`wiki/05` said all-of), which make
   HP and 2× attack vs the bundle's base stats). Automated in `scripts/fetch_server_config.py`.
 
 ### Remaining approach
-A **Postman collection is ready to import**: [`api/baiak-idle.postman_collection.json`](./api/baiak-idle.postman_collection.json) — 37 read-only queries, bearer auth, paste the token into a variable. Wire format is confirmed: tRPC v10, no transformer, `GET ?batch=1&input={"0":<input>}`, response `[{"result":{"data":...}}]`.
+A **Postman collection is ready to import**: [`api/baiak-idle.postman_collection.json`](./api/baiak-idle.postman_collection.json) — **complete coverage of all 46 read-only queries** across the 14 routers (updated 2026-07-24 from a full enumeration of the game bundle's call sites), bearer auth, paste the token into a variable. **All 43 mutations are now included too**, tiered by risk (⚠️ reversible / 🛑 destructive / 💀 spends real assets) and **armed-off by default** — a pre-request script blocks every POST until `armMutations` is set. Wire format is confirmed: tRPC v10, no transformer, `GET ?batch=1&input={"0":<input>}`, response `[{"result":{"data":...}}]`.
+
+Folder `05 — Config & meta` holds the **🔓 unauthenticated** endpoints — usable with an empty `token`, and all 13 verified working as written.
 
 Run `auth.me` first to validate the token, then work through the ★-marked requests and record the response shapes back into `wiki/09`.
 

@@ -30,7 +30,27 @@ Client config confirmed from the bundle:
 - Auth failure detection in-client also matches the messages *"sessão inválida"*, *"token ausente"*, *"não autenticado"*
 - A **Cloudflare Turnstile** sitekey (`0x4AAAAAAD1KLtRAtKEsbKdT`) is embedded — login/registration is captcha-gated, so a token must be copied from a real browser session rather than scripted
 
-Ready-to-import Postman collection (read-only queries): [`api/baiak-idle.postman_collection.json`](../api/baiak-idle.postman_collection.json).
+Ready-to-import Postman collection: [`api/baiak-idle.postman_collection.json`](../api/baiak-idle.postman_collection.json) — the **complete surface**: all 46 read-only queries plus all 43 mutations. Folder `05 — Config & meta` works with no token at all.
+
+**Mutations are armed-off.** A collection pre-request script blocks every POST unless `armMutations` = `I UNDERSTAND`; the 💀 real-asset calls additionally need `armMoney` = `YES SPEND REAL ASSETS`. Amounts default to `0` and ids to empty variables, so an unarmed or unfilled request fails validation rather than transacting.
+
+### Mutations by risk (43, mapped from call sites 2026-07-24)
+
+| Tier | Count | Examples |
+|---|---:|---|
+| ⚠️ settings & toggles (reversible) | 10 | `account.savePrefs`, `characters.setPartyConfig`, `guild.setWarOptIn`, `updates.markRead` |
+| 🛑 destructive / affects other players | 20 | `guild.disband` (permanent), `guild.transfer` (irrevocable), `guild.kick`, `guild.invite`, `characters.create`, `market.cancelListing` |
+| 💀 spends real assets | 13 | `market.checkout` & `donate.checkout` (**real BRL via Pix**), `coin.transferMarketCoins`, `auction.bid`, `market.registerSeller` (**submits Pix key/PII**) |
+
+Most 💀 calls require the account **password + 2FA + a Cloudflare Turnstile token**. The Turnstile
+token is only obtainable from a live browser session, which makes them near-impossible to fire from
+Postman — treat that as a safety feature, not an obstacle to work around.
+
+**`auction.bid` is the exception: no password, no captcha.** It commits coins up to `maxAmount` as a
+proxy bid, making it the easiest money-losing call in the API.
+
+> The old blanket rule "never replay authenticated tRPC calls" still holds for **automation**. The
+> collection exists for deliberate, one-at-a-time manual testing by the account owner.
 
 ### tRPC routers (from client call sites)
 `account`, `admin`, `adminConfig`, `arena`, `auction`, `auth`, `boss`, `broadcasts`, `characters`, `coin`, `donate`, `guild`, `market`, `updates`.
