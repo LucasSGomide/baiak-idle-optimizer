@@ -1,7 +1,7 @@
 # Magias e Rotação (Spells & Rotation)
 
 > Source: https://baiakidle.com/#/wiki/magias
-> Scraped: 2026-07-24 · Focus: Elder Druid + Royal Paladin optimization
+> Scraped: 2026-07-24
 
 The character casts **by itself**, following a priority logic. Your job is to pick which spells enter the rotation and tune the triggers.
 
@@ -31,6 +31,24 @@ Every instant the combat "brain" checks, **in this order**:
 - Potions share a **1s exhaust** between HP and mana.
 
 Words (e.g. `exori mas`) appear in orange above the character, and **spending mana trains Magic Level**.
+
+## A spell's element comes from its words
+
+The client derives damage element by pattern-matching the incantation, in this order:
+
+| Fragment | Element | | Fragment | Element |
+|---|---|---|---|---|
+| `san` | holy | | `vis` | energy |
+| `flam` | fire | | `mort` | death |
+| `frigo` | ice | | `exura` | healing |
+| `tera` | earth | | *no match* | **physical** |
+
+This is worth checking before investing in an element, because the naming is not always intuitive:
+**`exori con` and `exori gran con` (Ethereal Spear) contain none of the fragments and are therefore
+`physical`**, not holy — so a Paladin's kit is split across two elements rather than being uniformly
+holy. Boosting `Holy Damage` buffs only the `san` spells.
+
+The same test resolves any spell: read the words, not the flavour.
 
 ## Runes (any vocation)
 
@@ -105,35 +123,65 @@ Each vocation unlocks **15+ spells** by level. Highlights:
 
 ---
 
-## Notes for my Druid + Paladin build
+## What this means for a build
 
-### ⚠️ Corrects a prior assumption: the Paladin absolutely casts
+### Every vocation casts — including the Paladin
 
-`wiki/06-build-analysis-paladin-druid.md` and the RP build file assumed `spellDmgPct` does nothing for a Paladin. **That is wrong.** The page states outright that Paladin *"precisa ter magias escolhidas nos slots de rotação"* and lists four Paladin spells. At level 165 the Royal Paladin has **all** of them unlocked:
+The page states it outright: the Paladin *"precisa ter magias escolhidas nos slots de rotação"*. A
+Royal Paladin has four spells (Ethereal Spear 23, Divine Caldera 50, Salvation 60, Divine Barrage 70)
+and all of them run from the same rotation bar the casters use.
 
-- **Ethereal Spear** (23) — single-target strike
-- **Divine Caldera** (50) — area r3
-- **Divine Barrage** (70) — area
-- **Salvation** (60) — strong self-heal
+This is the single most commonly mis-assumed mechanic in the game's build discussion, because
+"Paladin = distance = basic attacks" is the Tibia intuition. It is wrong here: `Spell Damage` and the
+holy branch of the Paladin talent tree are live, not dead weight.
 
-This means the entire holy/spell branch of the Paladin tree (`Divine Caldera` notable, `Blessed Ammunition`, `Sanctify`, `Crusader`, `Divine Grenade`, `Avatar of Light`) is **live**, not dead weight. Every Paladin spell is `san` (holy) except Ethereal Spear.
+### What a spell scales on is the vocation's own skill, not Magic Level
 
-### Paladin spells scale on distance skill, not Magic Level
-The page labels Paladin *"distância, usa skill distance"*. So `Precision` (+distance imbuement) and distance skill training boost **both** the auto-shot **and** the spells — one stat feeds the whole kit. `Epiphany` (+magic level) is a **Druid-only** imbuement priority; it does nothing meaningful for a Paladin.
+| Vocation | Spells scale on |
+|---|---|
+| Knight, Monk | weapon skill (melee / fist) |
+| Paladin | **distance skill** |
+| Sorcerer, Druid | Magic Level |
 
-### Salvation is an unused survivability lever
-The Paladin has a **strong self-heal at level 60** that the auto-rotation will fire at the HP trigger. If the Paladin is dying, check whether Salvation is actually slotted and whether the heal trigger is still at the 70% default — raising it buys reaction time on a character with no role damage reduction. **This may be a settings fix, not a build fix.**
+The consequence is that a Paladin has **no split-stat problem**: distance skill feeds the auto-attack
+*and* all four spells, so a damage/spell hybrid costs nothing. `Precision` (+distance) is therefore a
+whole-kit imbuement for a Paladin, while `Epiphany` (+magic level) does nothing for one and is a
+caster-only priority.
 
-### Rotation slots are a real build decision
-Only **4 rotation slots**. For the duo:
-- **Paladin:** Salvation (heal) + Ethereal Spear (single target) + Divine Caldera or Divine Barrage (area, with a `≥N` mob minimum so it doesn't waste mana on singles).
-- **Druid:** heal + Terra Strike/Eternal Winter/Wrath of Nature depending on the ice-vs-earth decision (see the ED build's respec trigger 1). Note **Wrath of Nature is both a spell (earth, r6) and a tree notable** — don't confuse them.
+### Four rotation slots is a real constraint
 
-### Mana matters more than assumed for the Paladin
-Paladin gets 15 mana/level (1,525 at lvl 165) and now has three spells plus Salvation competing for it on a 2s attack-group cooldown. `Faith` (mana +1.5%/rank, cost 1, tier 0) and `Spirit Sip` (mana leech) stop being dead nodes. `Void` (mana leech imbuement) becomes genuinely useful on the weapon.
+You cannot slot everything. The general shape that works: **one area spell with a `≥N` mob minimum**
+(so it doesn't burn mana on singles) **plus one strike spell** for single targets, leaving the rest to
+taste. Healing is *not* a rotation slot — it is configured separately in the Helper and fires on its
+own 1s group, independent of the attack group.
 
-### Magic Shield is Druid-only — the survivability gap is structural
-The Druid gets `utamo vita` (damage absorbed into a 30-mana/level pool) **on top of** the 10% support role reduction. The Paladin gets neither. That fully explains "the paladin dies before the druid" — it is not a gearing accident, it is two stacked mechanics the Paladin cannot access. The Paladin's compensation has to come from Salvation, life leech, elemental absorption, and healing-rune backup.
+Watch for name collisions between spells and talent nodes: *Wrath of Nature*, for instance, is both a
+Druid earth spell and a Druid tree notable.
 
-### Runes are a vocation-agnostic escape hatch
-Any vocation can use **Ultimate Healing Rune** (lvl 24) — selectable in the Helper's heal selector at a gold cost per use. For a fragile Paladin this is a paid-for survivability layer available *right now*, independent of any tree respec.
+### Casting has a mana cost that scales with the rotation
+
+A character with four spells on a 2s attack-group cooldown draws real mana, which changes how
+`Max Mana` / `Mana Leech` / `Void` rate for vocations that were previously treated as mana-irrelevant.
+A Paladin gets 15 mana/level against a caster's 30 — enough to matter once the rotation is full.
+
+### Survivability is asymmetric by vocation, structurally
+
+Two separate mechanics decide how hard a character is to keep alive, and they stack:
+
+| | Role damage reduction | Magic Shield |
+|---|---|---|
+| Knight, Monk | 10% (tank) | ❌ |
+| Druid | 10% (support) | ✅ `utamo vita` |
+| **Paladin, Sorcerer** | **none** | Paladin ❌ · Sorcerer ✅ |
+
+A **Royal Paladin has neither** — the only vocation in that position. When a Paladin dies faster than
+a Druid in the same party, that is the explanation, not a gearing accident. Its compensation has to
+come from elsewhere: its own strong heal (Salvation, lvl 60), life leech, elemental absorption, and
+paid healing runes.
+
+### Runes are the vocation-agnostic escape hatch
+
+**Any** vocation can select `Ultimate Healing Rune` (lvl 24) in the Helper's heal selector. It costs
+gold per use, but it is a survivability layer available immediately to a fragile character, with no
+respec and no gear. Attack runes work the same way — they buy an element you don't otherwise have,
+at a per-cast gold cost that shows up in the Supply Analyser.

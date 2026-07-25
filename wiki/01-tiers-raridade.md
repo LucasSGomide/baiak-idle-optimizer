@@ -1,7 +1,7 @@
 # Tiers e Raridade (Item Rarity)
 
 > Source: https://baiakidle.com/#/wiki/tiers-raridade
-> Scraped: 2026-07-24 · Focus: Elder Druid + Royal Paladin optimization
+> Scraped: 2026-07-24
 
 Equippable items can roll a **rarity (tier)**. Higher tier = more special attributes. This is the heart of the end-game build.
 
@@ -65,6 +65,10 @@ Each rare item rolls attributes from this pool. Tier defines how many (1 at Unco
 
 **Protection stacking:** protections from different sources (items, build tree, imbuements) stack **multiplicatively** — each new source only reduces what's left. Absorption never hits 100% (no immunity), but can pass 80% (no fixed cap).
 
+The exact function, from the client bundle: `stack(a, b) = a + b − a·b/100`. It applies identically to
+`Protect All` (attribute id 11) and to per-element absorb, and it is associative, so source order
+doesn't matter. Two 20% sources give 36%, not 40%.
+
 ### Sustain
 | Attribute | Per level | Effect |
 |-----------|-----------|--------|
@@ -115,13 +119,70 @@ Beyond attributes, raise the item's **upgrade level** with **upgrade gems** to b
 - **Weapon:** +1% damage per upgrade level.
 - **Armor:** +0.5% defense per upgrade level.
 
+Confirmed in the client bundle as `atkPct += upLevel × 1` and `armorFlat += baseDef × upLevel × 0.005`.
+Note the armor form: the gain is a percentage **of the item's own base defense**, so upgrade levels
+are worth far more on a high-defense piece than on a weak one. The weapon form is a flat percentage
+and is loadout-independent — but on a weapon whose base atk is 0 (bow, crossbow, rod) there is
+nothing for it to multiply.
+
+### Forge success chance
+
+Applying a gem can fail, and the odds fall steeply with the level you are pushing to:
+
+| Target level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Base chance | 60% | 50% | 40% | 30% | 20% | 10% | 7% | 5% | 4% | 3% | 2% | 1% |
+
+Multiplied by a tier factor — `×1.0` Common, **`×1.5` Uncommon, `×1.3` Rare, `×1.15` Epic**, `×1.0`
+Legendary and Mythical — and capped at 100%. Two consequences:
+
+- **Mid tiers are the cheapest place to level a gem.** An Uncommon gets a 50% bonus to every roll; a
+  Mythical gets none. Practise on low tiers, and expect the same gem count to go further there.
+- **Levels past ~6 are a different economy.** Going 1→6 averages far fewer gems than 6→12 does.
+  Budget accordingly rather than assuming linear cost.
+
+*(From the bundle's `dB` × `mB` tables. Not yet cross-checked against the `gemas-forja` wiki page.)*
+
 ---
 
-## Notes for my Druid + Paladin build
+## Which attributes are worth rolling
 
-- **Both are "Atiradores" (ranged casters/shooters)** — neither tanks. Prioritize sustain + damage attributes over Defense/Armor (which only mitigate physical, and you're kiting anyway). Elemental **Protect** attributes matter more than Armor for survival vs casters/dragons.
-- **Druid (caster):** prioritize `Spell Damage`, `Spell Healing`, `Max Mana`, `Mana Leech`, and the element(s) your spells deal (Ice/Earth/Energy/Death depending on rod). `Weapon Attack`/`Crit` are wasted on a pure caster — spell damage is separate from the basic hit.
-- **Paladin (distance):** prioritize `Weapon Attack`, `Crit Chance`, `Crit Damage`, `Onslaught`, `Attack Speed`/`Frenzy`, `Life Leech`. `Spell Damage` is low value for Paladin (bow shots are basic attacks, not spells).
-- **Shared / synergy items:** armor & shield pieces rolling `Protect All` or matched elemental protects + `Max HP`/`Max Mana` are class-agnostic and can transfer between the two if the slot fits. `Exp`/`Loot` attributes are universal.
-- **Shields are a Paladin farm target** (verified in-game — the wiki's Knight-only claim is wrong, see [08-equipamentos.md](./08-equipamentos.md#armor-and-shield)). On a `spear + shield` Paladin the shield is a **5th defensive slot** carrying `Protect <element>` / `Max HP` / `Defense` rolls plus its own imbuement — all for zero talent points. When farming bosses for Legendary/Mythical drops, a high-tier shield is now worth as much to the Paladin as a high-tier armor.
-- **Legendary/Mythical only from bosses** — plan boss farming for the top-tier gear that carries 4–5 attributes.
+The pool is the same 32 for everyone, but most of it is dead on any given character. Four rules
+decide almost every case.
+
+**1. An attribute is only worth what it multiplies.** Percentage attributes scale a base you already
+have; if the base is zero or tiny, the attribute is worth nothing regardless of its rating.
+
+| Attribute | Scales | Dead when |
+|---|---|---|
+| Weapon Attack | the weapon's `atk` value | the weapon's base atk is **0** (bow, crossbow, wand, rod) |
+| Spell Damage | spell damage only | the vocation has no attack spells slotted in the rotation |
+| Crit / Attack Speed / Frenzy / Onslaught / Execute | the **basic hit** | the basic hit is a rounding error next to your spells |
+| Fire / Earth / … Damage | that element's share of your output | you deal none of that element |
+
+The two most expensive mistakes are rating `Weapon Attack` highly on a zero-atk weapon, and writing
+off `Spell Damage` on a vocation that turns out to cast (see [Magias](./07-magias.md) — every
+vocation, Paladin included, casts from the rotation bar).
+
+**2. Defense and Armor are physical-only.** They do nothing against magic or elemental damage. What
+actually protects a ranged character against casters and dragons is the elemental `Protect` family,
+which is why those two flat attributes rate poorly on anyone who isn't holding the frontline.
+
+**3. `Protect <element>` beats `Protect All` roughly 3:1 — when you know the element.** Targeted is
++0.5%/level against one element; `Protect All` is +0.17%/level against all six. Take the targeted
+roll on slots you re-gear per hunt, and `Protect All` on slots you don't want to touch. Both stack
+multiplicatively with tree and imbuement protection, so they never overlap wastefully.
+
+**4. Gems, not items, are the scarce resource.** Rolls are uniform random across all 32 ids, so the
+attributes on a given item are not chooseable — but *which* ones you feed gems into is. A Rare
+(2 attributes) rolling two relevant ones beats an Epic (3) rolling one relevant and two dead, because
+the gems you would spend levelling the dead pair are gone. **Only level attributes that are top-tier
+for that specific character.**
+
+### Where the top-tier gear comes from
+
+Legendary and Mythical **never drop from regular monsters** — room bosses and phase bosses are the
+only source. A character that wants 4–5 attribute slots has to farm bosses; no amount of trash
+clearing produces them. Every equipment slot that accepts rarity is worth farming, including ones a
+vocation might not obviously use (see the shield note in
+[Equipamentos](./08-equipamentos.md#armor-and-shield)).
