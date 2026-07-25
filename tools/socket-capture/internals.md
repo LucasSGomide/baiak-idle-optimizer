@@ -1,0 +1,128 @@
+# Internals — how the capture works
+
+Developer reference. For running a capture, see [`README.md`](./README.md).
+
+Verified against the game bundle `index-Bso2MvjM.js` (2.8 MB), 2026-07-24. Bundle hashes change on
+deploy — re-derive rather than trusting this if frames stop decoding.
+
+## Wire format
+
+Base endpoint `wss://baiakidle.com/rt`, built as `${protocol==='https:'?'wss':'ws'}://${location.host}/rt`.
+(The `ws://127.0.0.1:2567` in the bundle is the Colyseus dev default, not live.)
+
+⚠️ **The actual socket URL is neither that base nor derivable from the bundle.** Two surprises,
+both observed live (2026-07-25):
+
+```
+wss://baiakidle.com/rt2-9/QWKbr3s5o/TmYIR3JQA?sessionId=hJ6TjYgb_
+wss://baiakidle.com/rt3-6/FkYtijhBm/cWFANCPzp?sessionId=X2GSLG1W6
+                    ^shard  ^processId ^roomId
+```
+
+1. Colyseus `buildEndpoint` appends `/<processId>/<roomId>?sessionId=…`, so nothing ever ends at `/rt`.
+2. **The path is sharded.** Matchmaking returns a `publicAddress` per room (`/rt2-9`, `/rt3-6`, …)
+   and `buildEndpoint` prefers it over `settings.pathname`. The static `/rt` in the bundle is only
+   the fallback — grepping the bundle cannot tell you the live path.
+
+Three concurrent sockets are normal (chat, city/hunt, party), and they can land on different shards.
+
+The filter is therefore `^wss?://[^/]+/rt[^/?]*(/|\?|$)` — any first path segment starting with
+`rt`. Sockets that fail it are counted in `stats.ignoredSockets` with their URLs in
+`stats.ignoredUrls`; that diagnostic is what identified the shards, keep it. `selftest.mjs` asserts
+against the real URLs above.
+
+Version history of this bug: 1.0.0 matched `/\/rt(\?|$)/` (attached to nothing), 1.1.0 matched
+`/\/rt(\/|\?|$)/` (still nothing — the shard suffix), 1.2.0 works.
+
+Every frame is binary, `binaryType = 'arraybuffer'`:
+
+```
+byte 0 = colyseus Protocol
+  9 HANDSHAKE · 10 JOIN_ROOM · 11 ERROR · 12 LEAVE_ROOM · 13 ROOM_DATA
+  14 ROOM_STATE · 15 ROOM_STATE_PATCH · 16 ROOM_DATA_SCHEMA · 17 ROOM_DATA_BYTES
+
+ROOM_DATA (13): [13][msgpack str|int message type][msgpack payload]
+```
+
+**The payload is plain msgpack.** Colyseus decodes it with msgpackr's *standalone* `unpack`, which
+is built with `useRecords: false`, so no msgpackr record extensions ever appear on the wire — that
+is why the userscript ships its own ~100-line decoder and needs no `@require`. This was the main
+open question before building; it is settled.
+
+Protocols 14/15 are `@colyseus/schema` state patches: high-volume, binary, and undecodable without
+the room schema. They are counted in `stats.byProtocol` and deliberately not stored.
+
+## Why `document-start`, and why wrap the constructor
+
+Colyseus captures `globalThis.WebSocket` when its transport module first evaluates, and the `Room`
+instance is module-scoped — there is no way to reach it from the page afterwards. So the hook has to
+be installed before the game bundle runs.
+
+Wrapping the *constructor* rather than one instance means reconnects and room switches
+(`hunt` → `city` → `partyhunt`) are picked up automatically. `Reflect.construct` is used so that
+colyseus's own `try { new WebSocket(url, {headers, protocols}) } catch { … }` fallback still behaves
+as it expects.
+
+Note: `read_network_requests` (and the DevTools Network panel's HTTP view) is HTTP-only and never
+surfaces WebSocket frames. Injecting via `javascript_tool` also cannot work — it runs too late and
+dies on reload.
+
+## `combatlog` entry schema
+
+The server pushes `onMessage("combatlog", entries[])` — an array of per-hit events:
+
+| Field | Meaning |
+|---|---|
+| `k` | `dealt` · `taken` · `healSelf` |
+| `voc` | which of your characters |
+| `amount` | damage dealt |
+| `el` | `physical` `energy` `earth` `fire` `ice` `holy` `death` |
+| `foe` | `{kind:"mob", name}` or `{kind, voc, name}` |
+| `crit` / `fatal` | critical · **Onslaught proc** |
+| `killed` | this hit killed the target |
+| `hp` / `mana` | life lost · absorbed by Magic Shield (`k:"taken"`) |
+
+Rooms that push `combatlog`: the main hunt/party room, plus `warzone` and `arena`.
+
+## Storage format
+
+`sink.py` writes one JSON object per line (NDJSON) to `captures/<session>.ndjson`:
+
+```json
+{"kind":"msg","type":"combatlog","socket":1,"seq":42,"t":1769...,"payload":[ … ]}
+{"kind":"meta","event":"ws-open","socket":1,"url":"wss://baiakidle.com/rt","seq":0,"t":1769...}
+{"kind":"protocol","socket":1,"code":10,"bytes":57,"seq":1,"t":1769...}
+```
+
+`report.py` reads only `kind:"msg"` with `type:"combatlog"`; everything else is counted so you can
+see what else the socket carries (loot, forge results, boss state, deaths, XP).
+
+## Tuning
+
+Constants at the top of the userscript:
+
+| Key | Default | Notes |
+|---|---|---|
+| `sink` | `http://127.0.0.1:8787/ingest` | Must match `sink.py --port` |
+| `flushMs` / `flushAt` | 2000 ms / 200 events | How eagerly batches are posted |
+| `maxBuffer` | 50000 | Events held in the page while the sink is unreachable |
+| `ringSize` | 5000 | Kept for `__baiakCapture.tail()` |
+| `skipTypes` | `[]` | Set to `['fx']` to drop the visual-effect firehose |
+| `verbose` | `false` | Log every decoded message type to the console |
+
+## What the report answers
+
+Damage by actor and share of party damage · damage by element per actor (the auto-attack vs spell
+split — remember `exori con` / `exori gran con` are **physical**, only `exevo mas san` and
+`exori dir san` are holy) · measured crit rate and `fatal`/Onslaught proc rate · damage taken by
+element (which `Protect` to imbue) · whether `crit` ever appears on a holy line · and, for free,
+whether an earth hit lands on a glooth mob for nonzero damage (would close the `wiki/10` immunity
+conflict as `OVERRIDE`).
+
+## Safety rules
+
+- Observe only. Never `room.send`, never inject a frame. `selftest.mjs` asserts this by throwing if
+  the script ever calls `send`.
+- Never replay authenticated tRPC calls — the `localStorage` token authorises market, auction, coin
+  and guild mutations, and `auction.bid` needs no password and no captcha.
+- Installing or updating the userscript needs a page reload, which interrupts an active hunt.
