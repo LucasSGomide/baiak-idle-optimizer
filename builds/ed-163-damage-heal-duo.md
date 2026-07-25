@@ -1,10 +1,13 @@
 # Elder Druid — Level 147 — Balanced Damage + Heal (Duo)
 
-> **⚠️ STALE — Finéco is now level 154.** Live state: [characters/fineco-druid.md](../characters/fineco-druid.md).
-> The allocation below is still exactly what's applied in-game, but three things need action:
-> 1. **7 unspent talent points** (147/154).
-> 2. **The rod cannot be imbued at all.** `springsprout rod` is tier 0 with **no imbuement slots** (confirmed in-game), so `Epiphany` — the single highest-value Druid imbuement, since magic level scales every spell *and* heal — is unavailable until a rod with slots is farmed. **This makes "farm a rod with imbuement slots" a top-priority gear target**, ahead of chasing rarity tiers on the same slot. Magic skill is 85.
+> **⚠️ STALE — Finéco is now level 163.** Live state: [characters/fineco-druid.md](../characters/fineco-druid.md).
+> The allocation below is still exactly what's applied in-game, but four things need action:
+> 1. **16 unspent talent points** (147/163) — 10% of a whole tree sitting idle, and enough to reach `Wild Chain I` or `Healing Link` outright.
+> 2. **The rod cannot be imbued at all.** `springsprout rod` is tier 0 with **no imbuement slots** (confirmed in-game), so `Epiphany` — the single highest-value Druid imbuement, since magic level scales every spell *and* heal — is unavailable until a rod with slots is farmed. **This makes "farm a rod with imbuement slots" a top-priority gear target**, ahead of chasing rarity tiers on the same slot. Magic skill is now 87.
+>    Note the rest of the gear *does* take imbuements and currently carries **none** — see [`party.md`](../party.md#-every-imbuement-has-expired).
 > 3. **Element is now decided: ICE** ([`party.md`](../party.md#1-druid-element-ice-decided) — ice averages 0.973 party damage multiplier against earth's 0.854 over the 23 reachable hunts). Respec trigger 1 has therefore **fired**, but has not been acted on: the live rotation still runs *both* `exevo gran mas tera` and `exevo gran mas frigo`, so no element attribute or notable is paying full value.
+>
+> 4. **Half the rotation is now fire**, which this build funds nothing for: `exevo gran mas tera` (≥4), `exevo gran mas frigo` (≥4), `adori mas flam` (≥2, a **paid rune**), `exori flam`. Fire was 15.2% of druid damage in the baseline. Both nature spells are gated at ≥4 mobs, so on small pulls this character casts *only* fire — scaled by zero tree nodes.
 >
 > Also note the prereq rule was corrected to **ANY-of** (see [wiki/05](../wiki/05-arvore-de-talentos.md)) — cheaper routes to deep nodes exist than when this was written. Regenerate with `buildcode.py` before respeccing.
 

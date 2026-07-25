@@ -8,11 +8,15 @@ BT1-P173-0100081000100006006000000005003000000501
 
 > ⚠️ Code generated from the documented format in [talent tree reference](../wiki/05-arvore-de-talentos.md#import--export--build-code-format-reverse-engineered--verified). **Paste it into the simulator and confirm it reads 173/173 before spending gold on a respec.**
 
-- **Vocation:** Royal Paladin · **Level:** 173 (173 talent points, all spent)
+> ⚠️ **Finório is now level 183** (snapshot 2026-07-24 23:51) with **18 unspent points**, so the
+> 173-point code below is stale — regenerate at 183 before respeccing, and spend the extra 10 points.
+> The live tree is still the `rp-165` glass cannon; this build has **never been applied**.
+
+- **Vocation:** Royal Paladin · **Level:** 173 at time of writing (173 talent points, all spent)
 - **Goal:** Two damage sources (physical spear + holy spells) with survivability bought off-budget via the shield
 - **Context:** Duo with the Elder Druid healer. Replaces [rp-165-glass-cannon-dps](./rp-165-glass-cannon-dps.md), which was built on three wrong assumptions
 - **Loadout:** **spear** (atk 25) + **shield** — *not* bow/crossbow (atk 0)
-- **Current skills:** distance 86 · shielding 79 · HP 1,830 · mana 2,658
+- **Skills at 183:** distance **87** · shielding **81** · HP **1,930** · mana **2,809**
 - **Live state:** [characters/finorio-paladin.md](../characters/finorio-paladin.md) (auto-generated from the API)
 - **Baseline to beat:** measured **RP 743 dps vs ED 1,430 dps** — the Paladin is **34.2%** of party damage ([full report](../measurements/2026-07-25-glooth-baseline.md))
 

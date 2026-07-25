@@ -8,10 +8,14 @@ game knowledge and should stay that way; anything that names Finório or Finéco
 
 | Character | Vocation | Level | Live state | Build |
 |---|---|---:|---|---|
-| **Finório** | Royal Paladin | 173 | [`characters/finorio-paladin.md`](./characters/finorio-paladin.md) | on `rp-165`, **8 points unspent** · proposed: [`rp-173`](./builds/rp-173-divine-hybrid-spear-shield.md) |
-| **Finéco** | Elder Druid | 154 | [`characters/fineco-druid.md`](./characters/fineco-druid.md) | on [`ed-147`](./builds/ed-147-damage-heal-duo.md), **7 points unspent** |
+| **Finório** | Royal Paladin | **183** | [`characters/finorio-paladin.md`](./characters/finorio-paladin.md) | still on `rp-165`, **18 points unspent** · proposed: [`rp-173`](./builds/rp-173-divine-hybrid-spear-shield.md) |
+| **Finéco** | Elder Druid | **163** | [`characters/fineco-druid.md`](./characters/fineco-druid.md) | still on [`ed-147`](./builds/ed-147-damage-heal-duo.md), **16 points unspent** |
 
-The limiting level for hunt gating is **154**.
+Snapshot 2026-07-24 23:51. The limiting level for hunt gating is **163** — but no hunt unlocks
+between 154 and 163, so the 23-hunt reachable set and every ranking below are unchanged.
+
+> ⚠️ **34 unspent talent points across the party**, up from 15 a day earlier. That is roughly a fifth
+> of the druid's entire allocated tree sitting idle. Neither proposed respec has been applied.
 
 ## Damage profile
 
@@ -26,12 +30,30 @@ only reachable through attack runes or an elemental damage imbuement.
 Shares are from [`measurements/2026-07-25-glooth-baseline.md`](./measurements/2026-07-25-glooth-baseline.md)
 (42 min, 11,598 combat entries, Glooth Bandit hunt, pre-respec).
 
+## ⚠️ Every imbuement has expired
+
+The 2026-07-24 23:51 snapshot shows **not one imbuement on either character**, across all 17
+equipped items. A day earlier the paladin's bow carried Vampirism Powerful, Strike Powerful and
+Void Intricate with ~2.6h of hunt time left; the baseline capture alone burned 42 minutes of it.
+
+Two consequences, and the second is the important one:
+
+1. **Re-imbuing is the cheapest damage available right now** — no respec, no farming, no RNG. It is
+   also the party's entire life-leech and crit-chance layer.
+2. **The baseline capture was taken on a fully un-imbued party.** Every number below describes gear
+   weaker than normal operation. Re-imbuing before the post-respec capture would confound the
+   comparison with the respec's effect — imbue *and* re-baseline, or capture the "after" un-imbued.
+
 ## Measured facts
 
 From the same baseline. **These supersede any estimate elsewhere in the repo.**
 
-- **Party crit rate is 2.48%** (druid 1.75%, paladin 3.19%) — far below what the in-game bonuses
-  panel implies. Worth understanding how that panel computes its number before buying more crit.
+- **Party crit rate is 2.48%** (druid 1.75%, paladin 3.19%). For the paladin this now **reconciles
+  almost exactly** against the snapshot: tree `Keen Aim 2 + Precision 2 + Hawkeye 1` = 2.8%, plus
+  `Crit Chance` on the boots = 0.35%, **total 3.15% vs 3.19% measured**. The earlier "panel says
+  8.2%" reading is explained by Strike Powerful (+5% crit chance) having been live then and expired
+  now — the panel was not wrong. The druid does *not* reconcile as cleanly (0.85% predicted vs 1.75%
+  measured) and remains open.
 - **Crits do apply to spells.** `crit:true` appears on holy, earth, fire and ice lines, not just
   physical. Crit is a party-wide stat, not a paladin-only one.
 - The earlier claim that *holy crits noticeably more than physical* came from a 5½-minute slice and
@@ -117,8 +139,9 @@ there, making it a druid-carried hunt.
 |---|---|---|
 | 1 | Does the `rp-173` Divine Hybrid respec actually beat the glass cannon? | A post-respec capture on the same hunt, then `report.py --diff` against the baseline |
 | 2 | Spear + shield, or stay on the bow? | `Weapon Attack` on a spear (atk 25) vs a bow (atk 0) — the cleanest test of the zero-atk theory |
-| 3 | Does an attack rune still beat a holy spell in rotation slot 4 once the tree gives +15.6% holy? | Rune costs gold (~242k/h supply burn), the spell doesn't |
-| 4 | Lock the druid to ice — respec, and drop `exevo gran mas tera` from the rotation | Nothing; decision made, not executed |
+| 3 | **The druid, not the paladin, is running the rune.** Its rotation is `exevo gran mas tera` (≥4), `exevo gran mas frigo` (≥4), **`adori mas flam` (≥2)**, **`exori flam`** — half the slots are fire, and `adori mas flam` costs gold per cast. Fire was 15.2% of druid damage. Is it beating a third nature spell? | Nothing; compare in a capture |
+| 4 | Lock the druid to ice — respec, and drop `exevo gran mas tera` from the rotation | Nothing; decision made, not executed. Note both nature spells are gated at `≥4` mobs, so on small pulls the druid casts *only* fire |
+| 8 | **Re-imbue both characters** | Nothing. Highest value-per-effort item on this list |
 | 5 | Farm a rod with imbuement slots for the druid | The `springsprout rod` is tier 0 with **no slots at all**, so `Epiphany` is unavailable |
 | 6 | Roll an `Onslaught` attribute, then re-capture to get its real proc rate | Gear RNG |
-| 7 | Why does the in-game bonuses panel imply a much higher crit chance than the measured 2.48%? | Unknown — read the panel's computation in the bundle |
+| 7 | ~~Why does the bonuses panel disagree with measured crit?~~ **Largely answered** — the paladin reconciles to 3.15% predicted vs 3.19% measured once expired imbuements are accounted for. The druid's 0.85% vs 1.75% gap is still unexplained | Druid half only |
