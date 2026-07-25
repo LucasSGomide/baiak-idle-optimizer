@@ -89,7 +89,7 @@ python3 buildcode.py decode BT1-P171-0200081000...  # read an existing build bac
 
 `selftest` reproduces the real exported code in `builds/ed-147-damage-heal-duo.md`. If it ever fails, the node data is wrong and no generated code can be trusted.
 
-Node data is `scripts/nodes.json` (Paladin + Druid, from `wiki/05-arvore-de-talentos.md`). Knight/Sorcerer/Monk are **not** in it — scrape and add them before building those.
+Node data is `scripts/nodes.json`, covering **all five vocations** — Paladin + Druid documented in `wiki/05-arvore-de-talentos.md`, Knight/Sorcerer/Monk in `wiki/06-arvores-knight-sorcerer-monk.md`. It is **generated**, not hand-maintained: re-run `python3 scripts/extract_trees.py` from the repo root to refresh it from the client bundle after a deploy (`--check` diffs without writing). If a node looks wrong, re-extract before doubting the tree.
 
 Tell the user to paste the code into the simulator and confirm the point total **before** paying for a respec. The format is reverse-engineered.
 

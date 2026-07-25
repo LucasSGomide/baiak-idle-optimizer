@@ -13,7 +13,7 @@ apart on purpose, because the knowledge base is meant to serve any player.
 | `wiki/` | **The knowledge base.** Game mechanics, numbered and source-linked | **Generic** — no character names, no party-specific verdicts |
 | `data/` | **Generated.** 60 hunts, 276 monsters, 96 bosses, 9760 items, live server config | Generic |
 | `api/` | Postman collection for the tRPC API | Generic |
-| `scripts/` | Extract and refresh `data/` from the client bundle and public endpoints | Generic |
+| `scripts/` | Extract and refresh generated data (`data/`, the talent trees) from the client bundle and public endpoints | Generic |
 | `tools/socket-capture/` | Read-only capture of the game's Colyseus socket → measured combat numbers | Generic |
 | `party.md` | **This party**: roster, measured damage profile, hunt choice, open decisions | Specific |
 | `builds/` | Per-character builds — allocation, import code, attribute tier list, imbuement priorities | Specific |
@@ -38,6 +38,9 @@ goes in `party.md` or `builds/`. A number that was observed rather than derived 
 # refresh the extracted catalog and live server multipliers
 python3 scripts/extract_catalog.py        # -> data/{monsters,hunts,items,bosses}.json
 python3 scripts/fetch_server_config.py    # -> data/server-config.json  (needed: monsters run at 2x HP)
+
+# refresh all five talent trees from the bundle (--check diffs without writing)
+python3 scripts/extract_trees.py          # -> .claude/skills/tibia-idle-build/scripts/nodes.json
 
 # rank hunts for the party's measured damage mix
 python3 scripts/rank_hunts.py --level 154

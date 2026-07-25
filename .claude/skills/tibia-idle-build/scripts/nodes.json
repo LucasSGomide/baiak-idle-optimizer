@@ -1,95 +1,3156 @@
 {
-  "_comment": "Baiak Idle talent tree data. Source: wiki/05-arvore-de-talentos.md. Node ids are the app's internal ids; payload order in a build code is these ids sorted alphabetically. 'per_rank' effects are summed by rank for smalls; notables apply once.",
-  "P": {
-    "name": "Paladin",
-    "full_tree_cost": 4525,
-    "nodes": {
-      "p_might":        {"name": "Might",              "tier": 0,  "kind": "small",   "cost": 1,   "max": 10, "req": [],                              "per_rank": {"atkPct": 1.5}},
-      "p_aim":          {"name": "Keen Aim",           "tier": 0,  "kind": "small",   "cost": 1,   "max": 10, "req": [],                              "per_rank": {"critChance": 0.5}},
-      "p_vitality":     {"name": "Vitality",           "tier": 0,  "kind": "small",   "cost": 1,   "max": 10, "req": [],                              "per_rank": {"hpPct": 1.0}},
-      "p_faith":        {"name": "Faith",              "tier": 0,  "kind": "small",   "cost": 1,   "max": 10, "req": [],                              "per_rank": {"manaPct": 1.5}},
-      "p_rapid":        {"name": "Rapid Fire",         "tier": 1,  "kind": "small",   "cost": 1,   "max": 10, "req": ["p_might", "p_aim"],            "per_rank": {"attackSpeedPct": 1.5}},
-      "p_ward":         {"name": "Holy Ward",          "tier": 1,  "kind": "small",   "cost": 1,   "max": 10, "req": ["p_vitality", "p_faith"],       "per_rank": {"absorb_holy": 0.5}},
-      "p_piercing":     {"name": "Piercing Bolts",     "tier": 2,  "kind": "small",   "cost": 1,   "max": 10, "req": ["p_rapid"],                     "per_rank": {"dmg_physical": 1.0}},
-      "p_power":        {"name": "Power Shot",         "tier": 2,  "kind": "small",   "cost": 1,   "max": 10, "req": ["p_rapid"],                     "per_rank": {"critDmg": 2.0}},
-      "p_blessed":      {"name": "Blessed Ammunition", "tier": 2,  "kind": "small",   "cost": 1,   "max": 10, "req": ["p_ward"],                      "per_rank": {"dmg_holy": 1.0}},
-      "p_scavenger":    {"name": "Scavenger",          "tier": 2,  "kind": "small",   "cost": 1,   "max": 10, "req": ["p_ward"],                      "per_rank": {"lootPct": 1.0}},
-      "p_precision":    {"name": "Precision",          "tier": 3,  "kind": "small",   "cost": 1,   "max": 10, "req": ["p_piercing", "p_power"],       "per_rank": {"critChance": 0.5}},
-      "p_leech":        {"name": "Lifesteal Shot",     "tier": 3,  "kind": "small",   "cost": 1,   "max": 10, "req": ["p_power", "p_blessed"],        "per_rank": {"lifeLeech": 0.4}},
-      "p_pace":         {"name": "Hunter's Pace",      "tier": 3,  "kind": "small",   "cost": 1,   "max": 10, "req": ["p_scavenger", "p_blessed"],    "per_rank": {"expPct": 1.0}},
-      "p_positional":   {"name": "Positional Tactics", "tier": 4,  "kind": "notable", "cost": 50,  "max": 1,  "req": ["p_precision"],                 "per_rank": {"attackSpeedPct": 6.0, "critChance": 3.0}},
-      "p_swift":        {"name": "Swift Quiver",       "tier": 4,  "kind": "small",   "cost": 2,   "max": 10, "req": ["p_precision"],                 "per_rank": {"attackSpeedPct": 2.0}},
-      "p_caldera":      {"name": "Divine Caldera",     "tier": 4,  "kind": "notable", "cost": 50,  "max": 1,  "req": ["p_leech", "p_pace"],           "per_rank": {"spellDmgPct": 6.0, "dmg_holy": 4.0}},
-      "p_spirit":       {"name": "Spirit Sip",         "tier": 4,  "kind": "small",   "cost": 2,   "max": 10, "req": ["p_pace"],                      "per_rank": {"manaLeech": 0.3}},
-      "p_marksman":     {"name": "Marksman",           "tier": 5,  "kind": "small",   "cost": 2,   "max": 10, "req": ["p_positional", "p_swift"],     "per_rank": {"atkPct": 2.0}},
-      "p_sanctify":     {"name": "Sanctify",           "tier": 5,  "kind": "small",   "cost": 2,   "max": 10, "req": ["p_caldera", "p_leech"],        "per_rank": {"dmg_holy": 1.2}},
-      "p_aegis":        {"name": "Aegis",              "tier": 5,  "kind": "small",   "cost": 2,   "max": 10, "req": ["p_spirit", "p_caldera"],       "per_rank": {"absorb_all": 0.1}},
-      "p_precision1":   {"name": "Double Shot I",      "tier": 5,  "kind": "notable", "cost": 100, "max": 1,  "req": ["p_positional"],                "per_rank": {"special_precision": 6.0}},
-      "p_tactics":      {"name": "Battle Tactics",     "tier": 5,  "kind": "small",   "cost": 2,   "max": 10, "req": ["p_spirit"],                    "per_rank": {"special_tactics": 1.0}},
-      "p_sharpshooter": {"name": "Sharpshooter",       "tier": 6,  "kind": "notable", "cost": 100, "max": 1,  "req": ["p_marksman"],                  "per_rank": {"critDmg": 15.0, "critChance": 3.0}},
-      "p_deadly":       {"name": "Deadly Aim",         "tier": 6,  "kind": "small",   "cost": 2,   "max": 10, "req": ["p_marksman"],                  "per_rank": {"critDmg": 2.5}},
-      "p_grace":        {"name": "Divine Grace",       "tier": 6,  "kind": "small",   "cost": 2,   "max": 10, "req": ["p_sanctify", "p_aegis"],       "per_rank": {"hpPct": 1.2}},
-      "p_holy_ground":  {"name": "Holy Ground",        "tier": 6,  "kind": "small",   "cost": 2,   "max": 10, "req": ["p_aegis"],                     "per_rank": {"absorb_death": 0.6, "absorb_holy": 0.6}},
-      "p_volley":       {"name": "Volley",             "tier": 7,  "kind": "small",   "cost": 2,   "max": 10, "req": ["p_deadly", "p_sharpshooter"],  "per_rank": {"attackSpeedPct": 2.0}},
-      "p_zealot":       {"name": "Zealot",             "tier": 7,  "kind": "small",   "cost": 2,   "max": 10, "req": ["p_grace", "p_deadly"],         "per_rank": {"atkPct": 2.0}},
-      "p_reprisal":     {"name": "Reprisal",           "tier": 7,  "kind": "small",   "cost": 2,   "max": 10, "req": ["p_holy_ground", "p_grace"],    "per_rank": {"defFlat": 1.5}},
-      "p_precision2":   {"name": "Double Shot II",     "tier": 7,  "kind": "notable", "cost": 150, "max": 1,  "req": ["p_precision1"],                "per_rank": {"special_precision": 6.0}},
-      "p_ballistic":    {"name": "Ballistic Mastery",  "tier": 8,  "kind": "notable", "cost": 150, "max": 1,  "req": ["p_volley"],                    "per_rank": {"special_element_pierce": 20.0}},
-      "p_hawkeye":      {"name": "Hawkeye",            "tier": 8,  "kind": "small",   "cost": 3,   "max": 10, "req": ["p_volley"],                    "per_rank": {"critChance": 0.8}},
-      "p_crusader":     {"name": "Crusader",           "tier": 8,  "kind": "small",   "cost": 3,   "max": 10, "req": ["p_zealot", "p_reprisal"],      "per_rank": {"dmg_holy": 1.5}},
-      "p_bastion":      {"name": "Bastion",            "tier": 8,  "kind": "small",   "cost": 3,   "max": 10, "req": ["p_reprisal"],                  "per_rank": {"absorb_all": 0.15}},
-      "p_exec_throw":   {"name": "Culling Shot",       "tier": 9,  "kind": "notable", "cost": 200, "max": 1,  "req": ["p_hawkeye", "p_ballistic"],    "per_rank": {"special_execute": 35.0}},
-      "p_relentless":   {"name": "Relentless",         "tier": 9,  "kind": "small",   "cost": 3,   "max": 10, "req": ["p_hawkeye", "p_crusader"],     "per_rank": {"atkPct": 2.5}},
-      "p_sanctuary_p":  {"name": "Sacred Bulwark",     "tier": 9,  "kind": "small",   "cost": 3,   "max": 10, "req": ["p_bastion", "p_crusader"],     "per_rank": {"hpPct": 1.5}},
-      "p_grenade":      {"name": "Divine Grenade",     "tier": 10, "kind": "notable", "cost": 200, "max": 1,  "req": ["p_relentless", "p_exec_throw"],"per_rank": {"dmg_holy": 8.0, "spellDmgPct": 6.0}},
-      "p_lightbringer": {"name": "Lightbringer",       "tier": 10, "kind": "small",   "cost": 3,   "max": 10, "req": ["p_sanctuary_p", "p_relentless"],"per_rank": {"critDmg": 3.0}},
-      "p_precision3":   {"name": "Double Shot III",    "tier": 10, "kind": "notable", "cost": 200, "max": 1,  "req": ["p_precision2"],                "per_rank": {"special_precision": 6.0}},
-      "p_avatar_light": {"name": "Avatar of Light",    "tier": 11, "kind": "notable", "cost": 300, "max": 1,  "req": ["p_grenade", "p_lightbringer"], "per_rank": {"atkPct": 10.0, "dmg_holy": 6.0, "absorb_all": 1.0}}
+ "_comment": "Baiak Idle talent tree data for all five vocations, extracted from the game client bundle by scripts/extract_trees.py (re-run it after a deploy). Node ids are the app's internal ids; payload order in a build code is these ids sorted alphabetically. 'per_rank' effects are summed by rank for smalls; notables apply once. 'absorb_all'/'dmg_all' mean all seven elements at that value. Prose reference: wiki/05-arvore-de-talentos.md.",
+ "_source": "/tmp/claude-1000/-home-lucas-gomide-personal-tibia-idle/e4bebccb-def3-4f22-ae09-b74b24df87e3/scratchpad/bundle.js",
+ "K": {
+  "name": "Knight",
+  "full_tree_cost": 4745,
+  "nodes": {
+   "k_fury": {
+    "name": "Fury",
+    "tier": 0,
+    "col": 1,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "atkPct": 1.5
     }
-  },
-  "D": {
-    "name": "Druid",
-    "full_tree_cost": 4370,
-    "nodes": {
-      "d_nature":          {"name": "Nature's Wrath",         "tier": 0,  "kind": "small",   "cost": 1,   "max": 10, "req": [],                                    "per_rank": {"spellDmgPct": 2.0}},
-      "d_spring":          {"name": "Spring",                 "tier": 0,  "kind": "small",   "cost": 1,   "max": 10, "req": [],                                    "per_rank": {"manaPct": 1.5}},
-      "d_ice":             {"name": "Frost Attunement",       "tier": 1,  "kind": "small",   "cost": 1,   "max": 10, "req": ["d_nature"],                          "per_rank": {"dmg_ice": 1.0}},
-      "d_earth":           {"name": "Terra Attunement",       "tier": 1,  "kind": "small",   "cost": 1,   "max": 10, "req": ["d_nature", "d_spring"],              "per_rank": {"dmg_earth": 1.0}},
-      "d_bark":            {"name": "Barkskin",               "tier": 1,  "kind": "small",   "cost": 1,   "max": 10, "req": ["d_spring"],                          "per_rank": {"hpPct": 1.0}},
-      "d_frostbite":       {"name": "Frostbite",              "tier": 2,  "kind": "small",   "cost": 1,   "max": 10, "req": ["d_ice"],                             "per_rank": {"critDmg": 2.0}},
-      "d_mending":         {"name": "Mending",                "tier": 2,  "kind": "small",   "cost": 1,   "max": 10, "req": ["d_ice", "d_earth"],                  "per_rank": {"spellHealPct": 1.0}},
-      "d_fortune":         {"name": "Fortune",                "tier": 2,  "kind": "small",   "cost": 1,   "max": 10, "req": ["d_earth", "d_bark"],                 "per_rank": {"lootPct": 1.0}},
-      "d_leech":           {"name": "Sap Life",               "tier": 2,  "kind": "small",   "cost": 1,   "max": 10, "req": ["d_bark"],                            "per_rank": {"lifeLeech": 0.4}},
-      "d_crit":            {"name": "Wild Focus",             "tier": 3,  "kind": "small",   "cost": 1,   "max": 10, "req": ["d_frostbite", "d_mending"],          "per_rank": {"critChance": 0.5}},
-      "d_regen":           {"name": "Regrowth",               "tier": 3,  "kind": "small",   "cost": 1,   "max": 10, "req": ["d_mending", "d_fortune"],            "per_rank": {"hpRegenPct": 0.15}},
-      "d_herbalist":       {"name": "Herbalist",              "tier": 3,  "kind": "small",   "cost": 1,   "max": 10, "req": ["d_fortune", "d_leech"],              "per_rank": {"expPct": 1.0}},
-      "d_glacier":         {"name": "Glacier",                "tier": 4,  "kind": "small",   "cost": 2,   "max": 10, "req": ["d_crit", "d_frostbite"],             "per_rank": {"dmg_ice": 1.2}},
-      "d_grove":           {"name": "Blessing of the Grove",  "tier": 4,  "kind": "notable", "cost": 50,  "max": 1,  "req": ["d_regen", "d_crit"],                 "per_rank": {"hpPct": 6.0, "spellHealPct": 6.0}},
-      "d_thorns":          {"name": "Thorns",                 "tier": 4,  "kind": "small",   "cost": 2,   "max": 10, "req": ["d_regen", "d_herbalist"],            "per_rank": {"dmg_earth": 1.2}},
-      "d_lucky":           {"name": "Lucky Charm",            "tier": 4,  "kind": "small",   "cost": 2,   "max": 10, "req": ["d_herbalist", "d_leech"],            "per_rank": {"lootPct": 1.2}},
-      "d_winterheart":     {"name": "Winter Heart",           "tier": 5,  "kind": "small",   "cost": 2,   "max": 10, "req": ["d_glacier", "d_grove"],              "per_rank": {"spellDmgPct": 2.5}},
-      "d_lifebloom":       {"name": "Lifebloom",              "tier": 5,  "kind": "small",   "cost": 2,   "max": 10, "req": ["d_grove", "d_thorns"],               "per_rank": {"spellHealPct": 1.2}},
-      "d_windfall":        {"name": "Windfall",               "tier": 5,  "kind": "small",   "cost": 2,   "max": 10, "req": ["d_lucky", "d_thorns"],               "per_rank": {"expPct": 1.2}},
-      "d_chain1":          {"name": "Wild Chain I",           "tier": 5,  "kind": "notable", "cost": 150, "max": 1,  "req": ["d_glacier"],                         "per_rank": {"special_chain": 1.0}},
-      "d_tactics":         {"name": "Battle Tactics",         "tier": 5,  "kind": "small",   "cost": 2,   "max": 10, "req": ["d_lucky"],                           "per_rank": {"special_tactics": 1.0}},
-      "d_hailstorm":       {"name": "Hail Storm",             "tier": 6,  "kind": "notable", "cost": 100, "max": 1,  "req": ["d_winterheart"],                     "per_rank": {"dmg_ice": 8.0, "spellDmgPct": 4.0}},
-      "d_naturebond":      {"name": "Nature's Bond",          "tier": 6,  "kind": "small",   "cost": 2,   "max": 10, "req": ["d_winterheart", "d_lifebloom"],      "per_rank": {"manaPct": 2.0}},
-      "d_healing_link":    {"name": "Healing Link",           "tier": 6,  "kind": "notable", "cost": 100, "max": 1,  "req": ["d_lifebloom", "d_windfall"],         "per_rank": {"spellHealPct": 10.0, "manaPct": 4.0}},
-      "d_ice_ward":        {"name": "Ice Ward",               "tier": 6,  "kind": "small",   "cost": 2,   "max": 10, "req": ["d_windfall"],                        "per_rank": {"absorb_ice": 0.6, "absorb_earth": 0.6}},
-      "d_permafrost":      {"name": "Permafrost",             "tier": 7,  "kind": "small",   "cost": 2,   "max": 10, "req": ["d_hailstorm", "d_naturebond"],       "per_rank": {"critChance": 0.6}},
-      "d_overgrowth":      {"name": "Overgrowth",             "tier": 7,  "kind": "small",   "cost": 2,   "max": 10, "req": ["d_naturebond", "d_healing_link"],    "per_rank": {"dmg_earth": 1.2}},
-      "d_stoneskin":       {"name": "Stone Skin",             "tier": 7,  "kind": "small",   "cost": 2,   "max": 10, "req": ["d_ice_ward", "d_healing_link"],      "per_rank": {"absorb_all": 0.1}},
-      "d_chain2":          {"name": "Wild Chain II",          "tier": 7,  "kind": "notable", "cost": 150, "max": 1,  "req": ["d_chain1"],                          "per_rank": {"special_chain": 1.0}},
-      "d_wrath_nature":    {"name": "Wrath of Nature",        "tier": 8,  "kind": "notable", "cost": 150, "max": 1,  "req": ["d_permafrost"],                      "per_rank": {"dmg_earth": 8.0, "spellDmgPct": 5.0}},
-      "d_elder":           {"name": "Elder Wisdom",           "tier": 8,  "kind": "small",   "cost": 3,   "max": 10, "req": ["d_permafrost", "d_overgrowth"],      "per_rank": {"spellDmgPct": 3.0}},
-      "d_guardian_grove":  {"name": "Grove Guardian",         "tier": 8,  "kind": "small",   "cost": 3,   "max": 10, "req": ["d_overgrowth", "d_stoneskin"],       "per_rank": {"hpPct": 1.5}},
-      "d_deeproots":       {"name": "Deep Roots",             "tier": 8,  "kind": "small",   "cost": 3,   "max": 10, "req": ["d_stoneskin"],                       "per_rank": {"absorb_all": 0.15}},
-      "d_twin_bursts":     {"name": "Twin Bursts",            "tier": 9,  "kind": "notable", "cost": 200, "max": 1,  "req": ["d_elder", "d_wrath_nature"],         "per_rank": {"dmg_ice": 6.0, "dmg_earth": 6.0}},
-      "d_lifekeeper":      {"name": "Lifekeeper",             "tier": 9,  "kind": "small",   "cost": 3,   "max": 10, "req": ["d_elder", "d_guardian_grove"],       "per_rank": {"spellHealPct": 1.5}},
-      "d_worldtree":       {"name": "World Tree",             "tier": 9,  "kind": "small",   "cost": 3,   "max": 10, "req": ["d_guardian_grove", "d_deeproots"],   "per_rank": {"hpRegenPct": 0.25}},
-      "d_gift":            {"name": "Gift of Life",           "tier": 10, "kind": "notable", "cost": 200, "max": 1,  "req": ["d_lifekeeper", "d_twin_bursts"],     "per_rank": {"special_gift_of_life": 1.0}},
-      "d_evergreen":       {"name": "Evergreen",              "tier": 10, "kind": "small",   "cost": 3,   "max": 10, "req": ["d_worldtree", "d_lifekeeper"],       "per_rank": {"spellDmgPct": 3.0}},
-      "d_avatar_nature":   {"name": "Avatar of Nature",       "tier": 11, "kind": "notable", "cost": 300, "max": 1,  "req": ["d_gift", "d_evergreen"],             "per_rank": {"spellDmgPct": 10.0, "spellHealPct": 8.0, "absorb_all": 1.0}}
+   },
+   "k_vigor": {
+    "name": "Vigor",
+    "tier": 0,
+    "col": 3,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "hpPct": 1
     }
+   },
+   "k_plating": {
+    "name": "Plating",
+    "tier": 0,
+    "col": 5,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "armorFlat": 1
+    }
+   },
+   "k_haste": {
+    "name": "Battle Haste",
+    "tier": 1,
+    "col": 0,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "k_fury"
+    ],
+    "per_rank": {
+     "attackSpeedPct": 1.5
+    }
+   },
+   "k_sharp": {
+    "name": "Sharpened Steel",
+    "tier": 1,
+    "col": 2,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "k_fury",
+     "k_vigor"
+    ],
+    "per_rank": {
+     "critChance": 0.5
+    }
+   },
+   "k_toughness": {
+    "name": "Toughness",
+    "tier": 1,
+    "col": 4,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "k_vigor",
+     "k_plating"
+    ],
+    "per_rank": {
+     "hpPct": 1
+    }
+   },
+   "k_bulwark": {
+    "name": "Bulwark",
+    "tier": 1,
+    "col": 6,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "k_plating"
+    ],
+    "per_rank": {
+     "defFlat": 1
+    }
+   },
+   "k_warlord": {
+    "name": "Warlord's Edge",
+    "tier": 2,
+    "col": 0,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "k_haste"
+    ],
+    "per_rank": {
+     "atkPct": 1.5
+    }
+   },
+   "k_brutal": {
+    "name": "Brutality",
+    "tier": 2,
+    "col": 1,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "k_sharp"
+    ],
+    "per_rank": {
+     "critDmg": 2
+    }
+   },
+   "k_vampiric": {
+    "name": "Vampiric Blows",
+    "tier": 2,
+    "col": 3,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "k_vigor",
+     "k_sharp"
+    ],
+    "per_rank": {
+     "lifeLeech": 0.4
+    }
+   },
+   "k_fire_ward": {
+    "name": "Fire Ward",
+    "tier": 2,
+    "col": 5,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "k_bulwark",
+     "k_plating"
+    ],
+    "per_rank": {
+     "absorb_fire": 0.5
+    }
+   },
+   "k_death_ward": {
+    "name": "Death Ward",
+    "tier": 2,
+    "col": 6,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "k_bulwark"
+    ],
+    "per_rank": {
+     "absorb_death": 0.5
+    }
+   },
+   "k_combat_mastery": {
+    "name": "Combat Mastery",
+    "tier": 3,
+    "col": 1,
+    "kind": "notable",
+    "cost": 50,
+    "max": 1,
+    "req": [
+     "k_warlord",
+     "k_brutal"
+    ],
+    "per_rank": {
+     "atkPct": 8,
+     "armorFlat": 8
+    },
+    "desc": "Domínio total do corpo a corpo"
+   },
+   "k_second_wind": {
+    "name": "Second Wind",
+    "tier": 3,
+    "col": 3,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "k_vampiric"
+    ],
+    "per_rank": {
+     "hpRegenPct": 0.15
+    }
+   },
+   "k_resilience": {
+    "name": "Resilience",
+    "tier": 3,
+    "col": 5,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "k_fire_ward",
+     "k_death_ward"
+    ],
+    "per_rank": {
+     "absorb_all": 0.1
+    }
+   },
+   "k_smash": {
+    "name": "Skull Smash",
+    "tier": 4,
+    "col": 0,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "k_combat_mastery",
+     "k_warlord"
+    ],
+    "per_rank": {
+     "dmg_physical": 1
+    }
+   },
+   "k_cleave": {
+    "name": "Cleave",
+    "tier": 4,
+    "col": 2,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "k_combat_mastery",
+     "k_second_wind"
+    ],
+    "per_rank": {
+     "atkPct": 2
+    }
+   },
+   "k_battle_healing": {
+    "name": "Battle Healing",
+    "tier": 4,
+    "col": 4,
+    "kind": "notable",
+    "cost": 100,
+    "max": 1,
+    "req": [
+     "k_second_wind",
+     "k_toughness"
+    ],
+    "per_rank": {
+     "lifeLeech": 4,
+     "hpPct": 5
+    },
+    "desc": "O sangue derramado costura suas feridas"
+   },
+   "k_ice_ward": {
+    "name": "Ice Ward",
+    "tier": 4,
+    "col": 6,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "k_resilience"
+    ],
+    "per_rank": {
+     "absorb_ice": 0.6
+    }
+   },
+   "k_berserk": {
+    "name": "Berserk Mastery",
+    "tier": 5,
+    "col": 1,
+    "kind": "notable",
+    "cost": 100,
+    "max": 1,
+    "req": [
+     "k_smash",
+     "k_cleave"
+    ],
+    "per_rank": {
+     "atkPct": 6,
+     "critDmg": 10
+    },
+    "desc": "O grito de guerra do exori mas corre nas suas veias"
+   },
+   "k_bloodlust": {
+    "name": "Bloodlust",
+    "tier": 5,
+    "col": 3,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "k_battle_healing",
+     "k_second_wind"
+    ],
+    "per_rank": {
+     "lifeLeech": 0.5
+    }
+   },
+   "k_guardian": {
+    "name": "Guardian",
+    "tier": 5,
+    "col": 5,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "k_resilience",
+     "k_battle_healing"
+    ],
+    "per_rank": {
+     "defFlat": 1.5
+    }
+   },
+   "k_slash1": {
+    "name": "Cleaving Strikes I",
+    "tier": 5,
+    "col": 0,
+    "kind": "notable",
+    "cost": 100,
+    "max": 1,
+    "req": [
+     "k_smash"
+    ],
+    "per_rank": {
+     "special_slash": 40
+    },
+    "special": {
+     "key": "slash",
+     "value": 40
+    },
+    "desc": "Golpes corpo a corpo cortam os monstros ADJACENTES ao alvo por 40% do dano"
+   },
+   "k_tactics": {
+    "name": "Battle Tactics",
+    "tier": 5,
+    "col": 2,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "k_cleave"
+    ],
+    "per_rank": {
+     "special_tactics": 1
+    },
+    "special": {
+     "key": "tactics",
+     "value": 1
+    },
+    "desc": "Afia a IA de combate: mira, posicionamento e reação (+100 níveis de tática por rank)"
+   },
+   "k_rampage": {
+    "name": "Rampage",
+    "tier": 6,
+    "col": 0,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "k_berserk"
+    ],
+    "per_rank": {
+     "attackSpeedPct": 2
+    }
+   },
+   "k_precision": {
+    "name": "Cold Precision",
+    "tier": 6,
+    "col": 2,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "k_berserk",
+     "k_bloodlust"
+    ],
+    "per_rank": {
+     "critChance": 0.6
+    }
+   },
+   "k_juggernaut": {
+    "name": "Juggernaut",
+    "tier": 6,
+    "col": 4,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "k_bloodlust",
+     "k_guardian"
+    ],
+    "per_rank": {
+     "hpPct": 1.2
+    }
+   },
+   "k_energy_ward": {
+    "name": "Energy Ward",
+    "tier": 6,
+    "col": 6,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "k_ice_ward",
+     "k_guardian"
+    ],
+    "per_rank": {
+     "absorb_energy": 0.6
+    }
+   },
+   "k_overpower": {
+    "name": "Overpower",
+    "tier": 7,
+    "col": 1,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "k_rampage",
+     "k_precision"
+    ],
+    "per_rank": {
+     "critDmg": 2.5
+    }
+   },
+   "k_second_skin": {
+    "name": "Second Skin",
+    "tier": 7,
+    "col": 3,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "k_juggernaut",
+     "k_precision"
+    ],
+    "per_rank": {
+     "armorFlat": 1.5
+    }
+   },
+   "k_battle_instinct": {
+    "name": "Battle Instinct",
+    "tier": 7,
+    "col": 5,
+    "kind": "notable",
+    "cost": 150,
+    "max": 1,
+    "req": [
+     "k_guardian",
+     "k_juggernaut"
+    ],
+    "per_rank": {
+     "special_battle_instinct": 6
+    },
+    "special": {
+     "key": "battle_instinct",
+     "value": 6
+    },
+    "desc": "+6 def por monstro em melee range"
+   },
+   "k_slash2": {
+    "name": "Cleaving Strikes II",
+    "tier": 7,
+    "col": 0,
+    "kind": "notable",
+    "cost": 150,
+    "max": 1,
+    "req": [
+     "k_slash1"
+    ],
+    "per_rank": {
+     "special_slash": 15
+    },
+    "special": {
+     "key": "slash",
+     "value": 15
+    },
+    "desc": "O corte adjacente sobe pra 55% do dano"
+   },
+   "k_executioner": {
+    "name": "Executioner",
+    "tier": 8,
+    "col": 0,
+    "kind": "notable",
+    "cost": 150,
+    "max": 1,
+    "req": [
+     "k_overpower"
+    ],
+    "per_rank": {
+     "special_execute": 40
+    },
+    "special": {
+     "key": "execute",
+     "value": 40
+    },
+    "desc": "+40% de dano em monstros abaixo de 25% do HP"
+   },
+   "k_smite": {
+    "name": "Smite",
+    "tier": 8,
+    "col": 2,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "k_overpower",
+     "k_second_skin"
+    ],
+    "per_rank": {
+     "dmg_physical": 1.5
+    }
+   },
+   "k_vitality": {
+    "name": "Deep Vitality",
+    "tier": 8,
+    "col": 4,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "k_second_skin",
+     "k_battle_instinct"
+    ],
+    "per_rank": {
+     "hpPct": 1.5
+    }
+   },
+   "k_fortress": {
+    "name": "Fortress",
+    "tier": 8,
+    "col": 6,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "k_energy_ward",
+     "k_battle_instinct"
+    ],
+    "per_rank": {
+     "absorb_all": 0.15
+    }
+   },
+   "k_warlust": {
+    "name": "Warlust",
+    "tier": 9,
+    "col": 1,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "k_smite",
+     "k_executioner"
+    ],
+    "per_rank": {
+     "atkPct": 2.5
+    }
+   },
+   "k_gift_of_life": {
+    "name": "Gift of Life",
+    "tier": 9,
+    "col": 3,
+    "kind": "notable",
+    "cost": 200,
+    "max": 1,
+    "req": [
+     "k_vitality"
+    ],
+    "per_rank": {
+     "special_gift_of_life": 1
+    },
+    "special": {
+     "key": "gift_of_life",
+     "value": 60
+    },
+    "desc": "Sobrevive a um golpe letal curando 40% do HP (cooldown 60s)"
+   },
+   "k_iron_will": {
+    "name": "Iron Will",
+    "tier": 9,
+    "col": 5,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "k_fortress",
+     "k_vitality"
+    ],
+    "per_rank": {
+     "defFlat": 2
+    }
+   },
+   "k_carnage": {
+    "name": "Carnage",
+    "tier": 10,
+    "col": 2,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "k_warlust",
+     "k_gift_of_life"
+    ],
+    "per_rank": {
+     "critDmg": 3
+    }
+   },
+   "k_colossus": {
+    "name": "Colossus",
+    "tier": 10,
+    "col": 4,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "k_gift_of_life",
+     "k_iron_will"
+    ],
+    "per_rank": {
+     "hpPct": 1.5,
+     "absorb_all": 0.1
+    }
+   },
+   "k_slash3": {
+    "name": "Cleaving Strikes III",
+    "tier": 10,
+    "col": 0,
+    "kind": "notable",
+    "cost": 200,
+    "max": 1,
+    "req": [
+     "k_slash2"
+    ],
+    "per_rank": {
+     "special_slash": 15
+    },
+    "special": {
+     "key": "slash",
+     "value": 15
+    },
+    "desc": "O corte adjacente sobe pra 70% do dano"
+   },
+   "k_avatar_steel": {
+    "name": "Avatar of Steel",
+    "tier": 11,
+    "col": 3,
+    "kind": "notable",
+    "cost": 300,
+    "max": 1,
+    "req": [
+     "k_carnage",
+     "k_colossus"
+    ],
+    "per_rank": {
+     "atkPct": 10,
+     "hpPct": 8,
+     "absorb_all": 1
+    },
+    "desc": "Forma avatar do knight: mais dano causado e menos dano sofrido"
+   }
   }
+ },
+ "P": {
+  "name": "Paladin",
+  "full_tree_cost": 4525,
+  "nodes": {
+   "p_might": {
+    "name": "Might",
+    "tier": 0,
+    "col": 0,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "atkPct": 1.5
+    }
+   },
+   "p_aim": {
+    "name": "Keen Aim",
+    "tier": 0,
+    "col": 2,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "critChance": 0.5
+    }
+   },
+   "p_vitality": {
+    "name": "Vitality",
+    "tier": 0,
+    "col": 4,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "hpPct": 1
+    }
+   },
+   "p_faith": {
+    "name": "Faith",
+    "tier": 0,
+    "col": 6,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "manaPct": 1.5
+    }
+   },
+   "p_rapid": {
+    "name": "Rapid Fire",
+    "tier": 1,
+    "col": 1,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "p_might",
+     "p_aim"
+    ],
+    "per_rank": {
+     "attackSpeedPct": 1.5
+    }
+   },
+   "p_ward": {
+    "name": "Holy Ward",
+    "tier": 1,
+    "col": 5,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "p_vitality",
+     "p_faith"
+    ],
+    "per_rank": {
+     "absorb_holy": 0.5
+    }
+   },
+   "p_piercing": {
+    "name": "Piercing Bolts",
+    "tier": 2,
+    "col": 0,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "p_rapid"
+    ],
+    "per_rank": {
+     "dmg_physical": 1
+    }
+   },
+   "p_power": {
+    "name": "Power Shot",
+    "tier": 2,
+    "col": 2,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "p_rapid"
+    ],
+    "per_rank": {
+     "critDmg": 2
+    }
+   },
+   "p_blessed": {
+    "name": "Blessed Ammunition",
+    "tier": 2,
+    "col": 4,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "p_ward"
+    ],
+    "per_rank": {
+     "dmg_holy": 1
+    }
+   },
+   "p_scavenger": {
+    "name": "Scavenger",
+    "tier": 2,
+    "col": 6,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "p_ward"
+    ],
+    "per_rank": {
+     "lootPct": 1
+    }
+   },
+   "p_precision": {
+    "name": "Precision",
+    "tier": 3,
+    "col": 1,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "p_piercing",
+     "p_power"
+    ],
+    "per_rank": {
+     "critChance": 0.5
+    }
+   },
+   "p_leech": {
+    "name": "Lifesteal Shot",
+    "tier": 3,
+    "col": 3,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "p_power",
+     "p_blessed"
+    ],
+    "per_rank": {
+     "lifeLeech": 0.4
+    }
+   },
+   "p_pace": {
+    "name": "Hunter's Pace",
+    "tier": 3,
+    "col": 5,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "p_scavenger",
+     "p_blessed"
+    ],
+    "per_rank": {
+     "expPct": 1
+    }
+   },
+   "p_positional": {
+    "name": "Positional Tactics",
+    "tier": 4,
+    "col": 0,
+    "kind": "notable",
+    "cost": 50,
+    "max": 1,
+    "req": [
+     "p_precision"
+    ],
+    "per_rank": {
+     "attackSpeedPct": 6,
+     "critChance": 3
+    },
+    "desc": "Posicionamento perfeito: cadência e precisão"
+   },
+   "p_swift": {
+    "name": "Swift Quiver",
+    "tier": 4,
+    "col": 2,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "p_precision"
+    ],
+    "per_rank": {
+     "attackSpeedPct": 2
+    }
+   },
+   "p_caldera": {
+    "name": "Divine Caldera",
+    "tier": 4,
+    "col": 4,
+    "kind": "notable",
+    "cost": 50,
+    "max": 1,
+    "req": [
+     "p_leech",
+     "p_pace"
+    ],
+    "per_rank": {
+     "spellDmgPct": 6,
+     "dmg_holy": 4
+    },
+    "desc": "A caldera sagrada amplifica suas magias"
+   },
+   "p_spirit": {
+    "name": "Spirit Sip",
+    "tier": 4,
+    "col": 6,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "p_pace"
+    ],
+    "per_rank": {
+     "manaLeech": 0.3
+    }
+   },
+   "p_marksman": {
+    "name": "Marksman",
+    "tier": 5,
+    "col": 1,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "p_positional",
+     "p_swift"
+    ],
+    "per_rank": {
+     "atkPct": 2
+    }
+   },
+   "p_sanctify": {
+    "name": "Sanctify",
+    "tier": 5,
+    "col": 3,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "p_caldera",
+     "p_leech"
+    ],
+    "per_rank": {
+     "dmg_holy": 1.2
+    }
+   },
+   "p_aegis": {
+    "name": "Aegis",
+    "tier": 5,
+    "col": 5,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "p_spirit",
+     "p_caldera"
+    ],
+    "per_rank": {
+     "absorb_all": 0.1
+    }
+   },
+   "p_precision1": {
+    "name": "Double Shot I",
+    "tier": 5,
+    "col": 0,
+    "kind": "notable",
+    "cost": 100,
+    "max": 1,
+    "req": [
+     "p_positional"
+    ],
+    "per_rank": {
+     "special_precision": 6
+    },
+    "special": {
+     "key": "precision",
+     "value": 6
+    },
+    "desc": "6% de chance de disparar um SEGUNDO tiro completo"
+   },
+   "p_tactics": {
+    "name": "Battle Tactics",
+    "tier": 5,
+    "col": 6,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "p_spirit"
+    ],
+    "per_rank": {
+     "special_tactics": 1
+    },
+    "special": {
+     "key": "tactics",
+     "value": 1
+    },
+    "desc": "Afia a IA de combate: mira, posicionamento e reação (+100 níveis de tática por rank)"
+   },
+   "p_sharpshooter": {
+    "name": "Sharpshooter",
+    "tier": 6,
+    "col": 0,
+    "kind": "notable",
+    "cost": 100,
+    "max": 1,
+    "req": [
+     "p_marksman"
+    ],
+    "per_rank": {
+     "critDmg": 15,
+     "critChance": 3
+    },
+    "desc": "Nenhum tiro desperdiçado"
+   },
+   "p_deadly": {
+    "name": "Deadly Aim",
+    "tier": 6,
+    "col": 2,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "p_marksman"
+    ],
+    "per_rank": {
+     "critDmg": 2.5
+    }
+   },
+   "p_grace": {
+    "name": "Divine Grace",
+    "tier": 6,
+    "col": 4,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "p_sanctify",
+     "p_aegis"
+    ],
+    "per_rank": {
+     "hpPct": 1.2
+    }
+   },
+   "p_holy_ground": {
+    "name": "Holy Ground",
+    "tier": 6,
+    "col": 6,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "p_aegis"
+    ],
+    "per_rank": {
+     "absorb_death": 0.6,
+     "absorb_holy": 0.6
+    }
+   },
+   "p_volley": {
+    "name": "Volley",
+    "tier": 7,
+    "col": 1,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "p_deadly",
+     "p_sharpshooter"
+    ],
+    "per_rank": {
+     "attackSpeedPct": 2
+    }
+   },
+   "p_zealot": {
+    "name": "Zealot",
+    "tier": 7,
+    "col": 3,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "p_grace",
+     "p_deadly"
+    ],
+    "per_rank": {
+     "atkPct": 2
+    }
+   },
+   "p_reprisal": {
+    "name": "Reprisal",
+    "tier": 7,
+    "col": 5,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "p_holy_ground",
+     "p_grace"
+    ],
+    "per_rank": {
+     "defFlat": 1.5
+    }
+   },
+   "p_precision2": {
+    "name": "Double Shot II",
+    "tier": 7,
+    "col": 0,
+    "kind": "notable",
+    "cost": 150,
+    "max": 1,
+    "req": [
+     "p_precision1"
+    ],
+    "per_rank": {
+     "special_precision": 6
+    },
+    "special": {
+     "key": "precision",
+     "value": 6
+    },
+    "desc": "A chance do segundo tiro sobe pra 12%"
+   },
+   "p_ballistic": {
+    "name": "Ballistic Mastery",
+    "tier": 8,
+    "col": 0,
+    "kind": "notable",
+    "cost": 150,
+    "max": 1,
+    "req": [
+     "p_volley"
+    ],
+    "per_rank": {
+     "special_element_pierce": 20
+    },
+    "special": {
+     "key": "element_pierce",
+     "value": 20
+    },
+    "desc": "Ignora 20% da resistência elemental do monstro"
+   },
+   "p_hawkeye": {
+    "name": "Hawkeye",
+    "tier": 8,
+    "col": 2,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "p_volley"
+    ],
+    "per_rank": {
+     "critChance": 0.8
+    }
+   },
+   "p_crusader": {
+    "name": "Crusader",
+    "tier": 8,
+    "col": 4,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "p_zealot",
+     "p_reprisal"
+    ],
+    "per_rank": {
+     "dmg_holy": 1.5
+    }
+   },
+   "p_bastion": {
+    "name": "Bastion",
+    "tier": 8,
+    "col": 6,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "p_reprisal"
+    ],
+    "per_rank": {
+     "absorb_all": 0.15
+    }
+   },
+   "p_exec_throw": {
+    "name": "Culling Shot",
+    "tier": 9,
+    "col": 1,
+    "kind": "notable",
+    "cost": 200,
+    "max": 1,
+    "req": [
+     "p_hawkeye",
+     "p_ballistic"
+    ],
+    "per_rank": {
+     "special_execute": 35
+    },
+    "special": {
+     "key": "execute",
+     "value": 35
+    },
+    "desc": "+35% de dano em monstros abaixo de 25% do HP"
+   },
+   "p_relentless": {
+    "name": "Relentless",
+    "tier": 9,
+    "col": 3,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "p_hawkeye",
+     "p_crusader"
+    ],
+    "per_rank": {
+     "atkPct": 2.5
+    }
+   },
+   "p_sanctuary_p": {
+    "name": "Sacred Bulwark",
+    "tier": 9,
+    "col": 5,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "p_bastion",
+     "p_crusader"
+    ],
+    "per_rank": {
+     "hpPct": 1.5
+    }
+   },
+   "p_grenade": {
+    "name": "Divine Grenade",
+    "tier": 10,
+    "col": 2,
+    "kind": "notable",
+    "cost": 200,
+    "max": 1,
+    "req": [
+     "p_relentless",
+     "p_exec_throw"
+    ],
+    "per_rank": {
+     "dmg_holy": 8,
+     "spellDmgPct": 6
+    },
+    "desc": "Explosão sagrada devastadora"
+   },
+   "p_lightbringer": {
+    "name": "Lightbringer",
+    "tier": 10,
+    "col": 4,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "p_sanctuary_p",
+     "p_relentless"
+    ],
+    "per_rank": {
+     "critDmg": 3
+    }
+   },
+   "p_precision3": {
+    "name": "Double Shot III",
+    "tier": 10,
+    "col": 0,
+    "kind": "notable",
+    "cost": 200,
+    "max": 1,
+    "req": [
+     "p_precision2"
+    ],
+    "per_rank": {
+     "special_precision": 6
+    },
+    "special": {
+     "key": "precision",
+     "value": 6
+    },
+    "desc": "A chance do segundo tiro sobe pra 18%"
+   },
+   "p_avatar_light": {
+    "name": "Avatar of Light",
+    "tier": 11,
+    "col": 3,
+    "kind": "notable",
+    "cost": 300,
+    "max": 1,
+    "req": [
+     "p_grenade",
+     "p_lightbringer"
+    ],
+    "per_rank": {
+     "atkPct": 10,
+     "dmg_holy": 6,
+     "absorb_all": 1
+    },
+    "desc": "Forma avatar do paladin: mais dano causado e menos dano sofrido"
+   }
+  }
+ },
+ "S": {
+  "name": "Sorcerer",
+  "full_tree_cost": 4315,
+  "nodes": {
+   "s_arcane": {
+    "name": "Arcane Power",
+    "tier": 0,
+    "col": 1,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "spellDmgPct": 2
+    }
+   },
+   "s_crit": {
+    "name": "Arcane Focus",
+    "tier": 0,
+    "col": 3,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "critChance": 0.5
+    }
+   },
+   "s_mana": {
+    "name": "Deep Well",
+    "tier": 0,
+    "col": 5,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "manaPct": 1.5
+    }
+   },
+   "s_fire": {
+    "name": "Pyromancy",
+    "tier": 1,
+    "col": 0,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "s_arcane"
+    ],
+    "per_rank": {
+     "dmg_fire": 1
+    }
+   },
+   "s_energy": {
+    "name": "Voltaics",
+    "tier": 1,
+    "col": 2,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "s_arcane",
+     "s_crit"
+    ],
+    "per_rank": {
+     "dmg_energy": 1
+    }
+   },
+   "s_scholar": {
+    "name": "Scholar",
+    "tier": 1,
+    "col": 4,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "s_crit",
+     "s_mana"
+    ],
+    "per_rank": {
+     "expPct": 1
+    }
+   },
+   "s_mregen": {
+    "name": "Mind Spring",
+    "tier": 1,
+    "col": 6,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "s_mana"
+    ],
+    "per_rank": {
+     "mpRegenPct": 0.15
+    }
+   },
+   "s_ignite": {
+    "name": "Ignite",
+    "tier": 2,
+    "col": 1,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "s_fire",
+     "s_energy"
+    ],
+    "per_rank": {
+     "dmg_fire": 1
+    }
+   },
+   "s_devastate": {
+    "name": "Devastation",
+    "tier": 2,
+    "col": 3,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "s_energy",
+     "s_crit"
+    ],
+    "per_rank": {
+     "critDmg": 2
+    }
+   },
+   "s_drain": {
+    "name": "Essence Drain",
+    "tier": 2,
+    "col": 5,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "s_scholar",
+     "s_mregen"
+    ],
+    "per_rank": {
+     "manaLeech": 0.3
+    }
+   },
+   "s_wildfire": {
+    "name": "Wildfire",
+    "tier": 3,
+    "col": 0,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "s_ignite"
+    ],
+    "per_rank": {
+     "spellDmgPct": 2
+    }
+   },
+   "s_conduit": {
+    "name": "Conduit",
+    "tier": 3,
+    "col": 2,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "s_ignite",
+     "s_devastate"
+    ],
+    "per_rank": {
+     "dmg_energy": 1
+    }
+   },
+   "s_haste": {
+    "name": "Quickened Casting",
+    "tier": 3,
+    "col": 4,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "s_devastate",
+     "s_drain"
+    ],
+    "per_rank": {
+     "attackSpeedPct": 1.5
+    }
+   },
+   "s_ward": {
+    "name": "Energy Ward",
+    "tier": 3,
+    "col": 6,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "s_drain",
+     "s_mregen"
+    ],
+    "per_rank": {
+     "absorb_energy": 0.5
+    }
+   },
+   "s_focus_mastery": {
+    "name": "Focus Mastery",
+    "tier": 4,
+    "col": 1,
+    "kind": "notable",
+    "cost": 50,
+    "max": 1,
+    "req": [
+     "s_wildfire",
+     "s_conduit"
+    ],
+    "per_rank": {
+     "spellDmgPct": 10
+    },
+    "desc": "O conhecimento rúnico alimenta seu poder"
+   },
+   "s_necro": {
+    "name": "Necromancy",
+    "tier": 4,
+    "col": 3,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "s_conduit",
+     "s_haste"
+    ],
+    "per_rank": {
+     "dmg_death": 1.2
+    }
+   },
+   "s_barrier": {
+    "name": "Mana Barrier",
+    "tier": 4,
+    "col": 5,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "s_ward",
+     "s_haste"
+    ],
+    "per_rank": {
+     "hpPct": 1
+    }
+   },
+   "s_hellcore": {
+    "name": "Hell's Core",
+    "tier": 5,
+    "col": 0,
+    "kind": "notable",
+    "cost": 100,
+    "max": 1,
+    "req": [
+     "s_focus_mastery",
+     "s_wildfire"
+    ],
+    "per_rank": {
+     "dmg_fire": 8,
+     "spellDmgPct": 4
+    },
+    "desc": "O núcleo do inferno amplifica seu fogo"
+   },
+   "s_overchannel": {
+    "name": "Overchannel",
+    "tier": 5,
+    "col": 2,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "s_focus_mastery"
+    ],
+    "per_rank": {
+     "spellDmgPct": 2.5
+    }
+   },
+   "s_soulharvest": {
+    "name": "Soul Harvest",
+    "tier": 5,
+    "col": 4,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "s_necro"
+    ],
+    "per_rank": {
+     "lifeLeech": 0.4
+    }
+   },
+   "s_deepwell": {
+    "name": "Bottomless Well",
+    "tier": 5,
+    "col": 6,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "s_barrier",
+     "s_ward"
+    ],
+    "per_rank": {
+     "manaPct": 2
+    }
+   },
+   "s_scorch": {
+    "name": "Scorch",
+    "tier": 6,
+    "col": 1,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "s_hellcore",
+     "s_overchannel"
+    ],
+    "per_rank": {
+     "dmg_fire": 1.2
+    }
+   },
+   "s_lord_destruction": {
+    "name": "Lord of Destruction",
+    "tier": 6,
+    "col": 3,
+    "kind": "notable",
+    "cost": 100,
+    "max": 1,
+    "req": [
+     "s_overchannel",
+     "s_soulharvest"
+    ],
+    "per_rank": {
+     "critChance": 5,
+     "critDmg": 25
+    },
+    "desc": "Mestre das chamas, do trovão e da ruína"
+   },
+   "s_reaper": {
+    "name": "Reaper",
+    "tier": 6,
+    "col": 5,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "s_soulharvest",
+     "s_deepwell"
+    ],
+    "per_rank": {
+     "dmg_death": 1.2
+    }
+   },
+   "s_chain1": {
+    "name": "Chain Arc I",
+    "tier": 6,
+    "col": 0,
+    "kind": "notable",
+    "cost": 150,
+    "max": 1,
+    "req": [
+     "s_hellcore"
+    ],
+    "per_rank": {
+     "special_chain": 1
+    },
+    "special": {
+     "key": "chain",
+     "value": 1
+    },
+    "desc": "O auto-attack da wand SALTA pra +1 monstro próximo (60% do dano)"
+   },
+   "s_tactics": {
+    "name": "Battle Tactics",
+    "tier": 6,
+    "col": 4,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "s_soulharvest"
+    ],
+    "per_rank": {
+     "special_tactics": 1
+    },
+    "special": {
+     "key": "tactics",
+     "value": 1
+    },
+    "desc": "Afia a IA de combate: mira, posicionamento e reação (+100 níveis de tática por rank)"
+   },
+   "s_inferno": {
+    "name": "Inferno",
+    "tier": 7,
+    "col": 0,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "s_scorch"
+    ],
+    "per_rank": {
+     "spellDmgPct": 2.5
+    }
+   },
+   "s_stormcall": {
+    "name": "Stormcall",
+    "tier": 7,
+    "col": 2,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "s_lord_destruction",
+     "s_scorch"
+    ],
+    "per_rank": {
+     "dmg_energy": 1.2
+    }
+   },
+   "s_deathchill": {
+    "name": "Death Chill",
+    "tier": 7,
+    "col": 4,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "s_reaper",
+     "s_lord_destruction"
+    ],
+    "per_rank": {
+     "critDmg": 2.5
+    }
+   },
+   "s_fire_ward": {
+    "name": "Fire Ward",
+    "tier": 7,
+    "col": 6,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "s_deepwell"
+    ],
+    "per_rank": {
+     "absorb_fire": 0.6
+    }
+   },
+   "s_rage_skies": {
+    "name": "Rage of the Skies",
+    "tier": 8,
+    "col": 1,
+    "kind": "notable",
+    "cost": 150,
+    "max": 1,
+    "req": [
+     "s_inferno",
+     "s_stormcall"
+    ],
+    "per_rank": {
+     "dmg_energy": 8,
+     "spellDmgPct": 5
+    },
+    "desc": "A fúria dos céus corre nos seus encantamentos"
+   },
+   "s_archmage": {
+    "name": "Archmage",
+    "tier": 8,
+    "col": 3,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "s_stormcall",
+     "s_deathchill"
+    ],
+    "per_rank": {
+     "spellDmgPct": 3
+    }
+   },
+   "s_lich": {
+    "name": "Lichform",
+    "tier": 8,
+    "col": 5,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "s_deathchill",
+     "s_fire_ward"
+    ],
+    "per_rank": {
+     "dmg_death": 1.5
+    }
+   },
+   "s_beam": {
+    "name": "Beam Mastery",
+    "tier": 9,
+    "col": 2,
+    "kind": "notable",
+    "cost": 200,
+    "max": 1,
+    "req": [
+     "s_rage_skies",
+     "s_archmage"
+    ],
+    "per_rank": {
+     "spellDmgPct": 12
+    },
+    "desc": "Seus feixes varrem tudo"
+   },
+   "s_voidtouch": {
+    "name": "Void Touch",
+    "tier": 9,
+    "col": 4,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "s_archmage",
+     "s_lich"
+    ],
+    "per_rank": {
+     "critChance": 0.8
+    }
+   },
+   "s_nether_ward": {
+    "name": "Nether Ward",
+    "tier": 9,
+    "col": 6,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "s_lich"
+    ],
+    "per_rank": {
+     "absorb_all": 0.15
+    }
+   },
+   "s_chain2": {
+    "name": "Chain Arc II",
+    "tier": 9,
+    "col": 0,
+    "kind": "notable",
+    "cost": 150,
+    "max": 1,
+    "req": [
+     "s_chain1"
+    ],
+    "per_rank": {
+     "special_chain": 1
+    },
+    "special": {
+     "key": "chain",
+     "value": 1
+    },
+    "desc": "O arco salta pra mais +1 monstro"
+   },
+   "s_momentum": {
+    "name": "Momentum",
+    "tier": 10,
+    "col": 3,
+    "kind": "notable",
+    "cost": 200,
+    "max": 1,
+    "req": [
+     "s_beam",
+     "s_voidtouch"
+    ],
+    "per_rank": {
+     "special_momentum": 18
+    },
+    "special": {
+     "key": "momentum",
+     "value": 18
+    },
+    "desc": "18% de chance no auto-attack de reduzir 2s de todos os cooldowns de magia"
+   },
+   "s_cataclysm": {
+    "name": "Cataclysm",
+    "tier": 10,
+    "col": 5,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "s_voidtouch",
+     "s_nether_ward"
+    ],
+    "per_rank": {
+     "spellDmgPct": 3
+    }
+   },
+   "s_avatar_storm": {
+    "name": "Avatar of Storm",
+    "tier": 11,
+    "col": 4,
+    "kind": "notable",
+    "cost": 300,
+    "max": 1,
+    "req": [
+     "s_momentum",
+     "s_cataclysm"
+    ],
+    "per_rank": {
+     "spellDmgPct": 12,
+     "manaPct": 8,
+     "absorb_all": 1
+    },
+    "desc": "Forma avatar do sorcerer: mais dano causado e menos dano sofrido"
+   }
+  }
+ },
+ "D": {
+  "name": "Druid",
+  "full_tree_cost": 4370,
+  "nodes": {
+   "d_nature": {
+    "name": "Nature's Wrath",
+    "tier": 0,
+    "col": 2,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "spellDmgPct": 2
+    }
+   },
+   "d_spring": {
+    "name": "Spring",
+    "tier": 0,
+    "col": 4,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "manaPct": 1.5
+    }
+   },
+   "d_ice": {
+    "name": "Frost Attunement",
+    "tier": 1,
+    "col": 1,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "d_nature"
+    ],
+    "per_rank": {
+     "dmg_ice": 1
+    }
+   },
+   "d_earth": {
+    "name": "Terra Attunement",
+    "tier": 1,
+    "col": 3,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "d_nature",
+     "d_spring"
+    ],
+    "per_rank": {
+     "dmg_earth": 1
+    }
+   },
+   "d_bark": {
+    "name": "Barkskin",
+    "tier": 1,
+    "col": 5,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "d_spring"
+    ],
+    "per_rank": {
+     "hpPct": 1
+    }
+   },
+   "d_frostbite": {
+    "name": "Frostbite",
+    "tier": 2,
+    "col": 0,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "d_ice"
+    ],
+    "per_rank": {
+     "critDmg": 2
+    }
+   },
+   "d_mending": {
+    "name": "Mending",
+    "tier": 2,
+    "col": 2,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "d_ice",
+     "d_earth"
+    ],
+    "per_rank": {
+     "spellHealPct": 1
+    }
+   },
+   "d_fortune": {
+    "name": "Fortune",
+    "tier": 2,
+    "col": 4,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "d_earth",
+     "d_bark"
+    ],
+    "per_rank": {
+     "lootPct": 1
+    }
+   },
+   "d_leech": {
+    "name": "Sap Life",
+    "tier": 2,
+    "col": 6,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "d_bark"
+    ],
+    "per_rank": {
+     "lifeLeech": 0.4
+    }
+   },
+   "d_crit": {
+    "name": "Wild Focus",
+    "tier": 3,
+    "col": 1,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "d_frostbite",
+     "d_mending"
+    ],
+    "per_rank": {
+     "critChance": 0.5
+    }
+   },
+   "d_regen": {
+    "name": "Regrowth",
+    "tier": 3,
+    "col": 3,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "d_mending",
+     "d_fortune"
+    ],
+    "per_rank": {
+     "hpRegenPct": 0.15
+    }
+   },
+   "d_herbalist": {
+    "name": "Herbalist",
+    "tier": 3,
+    "col": 5,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "d_fortune",
+     "d_leech"
+    ],
+    "per_rank": {
+     "expPct": 1
+    }
+   },
+   "d_glacier": {
+    "name": "Glacier",
+    "tier": 4,
+    "col": 0,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "d_crit",
+     "d_frostbite"
+    ],
+    "per_rank": {
+     "dmg_ice": 1.2
+    }
+   },
+   "d_grove": {
+    "name": "Blessing of the Grove",
+    "tier": 4,
+    "col": 2,
+    "kind": "notable",
+    "cost": 50,
+    "max": 1,
+    "req": [
+     "d_regen",
+     "d_crit"
+    ],
+    "per_rank": {
+     "hpPct": 6,
+     "spellHealPct": 6
+    },
+    "desc": "O bosque cura os seus"
+   },
+   "d_thorns": {
+    "name": "Thorns",
+    "tier": 4,
+    "col": 4,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "d_regen",
+     "d_herbalist"
+    ],
+    "per_rank": {
+     "dmg_earth": 1.2
+    }
+   },
+   "d_lucky": {
+    "name": "Lucky Charm",
+    "tier": 4,
+    "col": 6,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "d_herbalist",
+     "d_leech"
+    ],
+    "per_rank": {
+     "lootPct": 1.2
+    }
+   },
+   "d_winterheart": {
+    "name": "Winter Heart",
+    "tier": 5,
+    "col": 1,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "d_glacier",
+     "d_grove"
+    ],
+    "per_rank": {
+     "spellDmgPct": 2.5
+    }
+   },
+   "d_lifebloom": {
+    "name": "Lifebloom",
+    "tier": 5,
+    "col": 3,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "d_grove",
+     "d_thorns"
+    ],
+    "per_rank": {
+     "spellHealPct": 1.2
+    }
+   },
+   "d_windfall": {
+    "name": "Windfall",
+    "tier": 5,
+    "col": 5,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "d_lucky",
+     "d_thorns"
+    ],
+    "per_rank": {
+     "expPct": 1.2
+    }
+   },
+   "d_chain1": {
+    "name": "Wild Chain I",
+    "tier": 5,
+    "col": 0,
+    "kind": "notable",
+    "cost": 150,
+    "max": 1,
+    "req": [
+     "d_glacier"
+    ],
+    "per_rank": {
+     "special_chain": 1
+    },
+    "special": {
+     "key": "chain",
+     "value": 1
+    },
+    "desc": "O auto-attack da rod SALTA pra +1 monstro próximo (60% do dano)"
+   },
+   "d_tactics": {
+    "name": "Battle Tactics",
+    "tier": 5,
+    "col": 6,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "d_lucky"
+    ],
+    "per_rank": {
+     "special_tactics": 1
+    },
+    "special": {
+     "key": "tactics",
+     "value": 1
+    },
+    "desc": "Afia a IA de combate: mira, posicionamento e reação (+100 níveis de tática por rank)"
+   },
+   "d_hailstorm": {
+    "name": "Hail Storm",
+    "tier": 6,
+    "col": 0,
+    "kind": "notable",
+    "cost": 100,
+    "max": 1,
+    "req": [
+     "d_winterheart"
+    ],
+    "per_rank": {
+     "dmg_ice": 8,
+     "spellDmgPct": 4
+    },
+    "desc": "A tempestade de granizo anda com você"
+   },
+   "d_naturebond": {
+    "name": "Nature's Bond",
+    "tier": 6,
+    "col": 2,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "d_winterheart",
+     "d_lifebloom"
+    ],
+    "per_rank": {
+     "manaPct": 2
+    }
+   },
+   "d_healing_link": {
+    "name": "Healing Link",
+    "tier": 6,
+    "col": 4,
+    "kind": "notable",
+    "cost": 100,
+    "max": 1,
+    "req": [
+     "d_lifebloom",
+     "d_windfall"
+    ],
+    "per_rank": {
+     "spellHealPct": 10,
+     "manaPct": 4
+    },
+    "desc": "O elo vital flui entre você e a natureza"
+   },
+   "d_ice_ward": {
+    "name": "Ice Ward",
+    "tier": 6,
+    "col": 6,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "d_windfall"
+    ],
+    "per_rank": {
+     "absorb_ice": 0.6,
+     "absorb_earth": 0.6
+    }
+   },
+   "d_permafrost": {
+    "name": "Permafrost",
+    "tier": 7,
+    "col": 1,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "d_hailstorm",
+     "d_naturebond"
+    ],
+    "per_rank": {
+     "critChance": 0.6
+    }
+   },
+   "d_overgrowth": {
+    "name": "Overgrowth",
+    "tier": 7,
+    "col": 3,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "d_naturebond",
+     "d_healing_link"
+    ],
+    "per_rank": {
+     "dmg_earth": 1.2
+    }
+   },
+   "d_stoneskin": {
+    "name": "Stone Skin",
+    "tier": 7,
+    "col": 5,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "d_ice_ward",
+     "d_healing_link"
+    ],
+    "per_rank": {
+     "absorb_all": 0.1
+    }
+   },
+   "d_chain2": {
+    "name": "Wild Chain II",
+    "tier": 7,
+    "col": 0,
+    "kind": "notable",
+    "cost": 150,
+    "max": 1,
+    "req": [
+     "d_chain1"
+    ],
+    "per_rank": {
+     "special_chain": 1
+    },
+    "special": {
+     "key": "chain",
+     "value": 1
+    },
+    "desc": "Os cipós saltam pra mais +1 monstro"
+   },
+   "d_wrath_nature": {
+    "name": "Wrath of Nature",
+    "tier": 8,
+    "col": 0,
+    "kind": "notable",
+    "cost": 150,
+    "max": 1,
+    "req": [
+     "d_permafrost"
+    ],
+    "per_rank": {
+     "dmg_earth": 8,
+     "spellDmgPct": 5
+    },
+    "desc": "A ira da natureza floresce em cada feitiço"
+   },
+   "d_elder": {
+    "name": "Elder Wisdom",
+    "tier": 8,
+    "col": 2,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "d_permafrost",
+     "d_overgrowth"
+    ],
+    "per_rank": {
+     "spellDmgPct": 3
+    }
+   },
+   "d_guardian_grove": {
+    "name": "Grove Guardian",
+    "tier": 8,
+    "col": 4,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "d_overgrowth",
+     "d_stoneskin"
+    ],
+    "per_rank": {
+     "hpPct": 1.5
+    }
+   },
+   "d_deeproots": {
+    "name": "Deep Roots",
+    "tier": 8,
+    "col": 6,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "d_stoneskin"
+    ],
+    "per_rank": {
+     "absorb_all": 0.15
+    }
+   },
+   "d_twin_bursts": {
+    "name": "Twin Bursts",
+    "tier": 9,
+    "col": 1,
+    "kind": "notable",
+    "cost": 200,
+    "max": 1,
+    "req": [
+     "d_elder",
+     "d_wrath_nature"
+    ],
+    "per_rank": {
+     "dmg_ice": 6,
+     "dmg_earth": 6
+    },
+    "desc": "Gelo e terra explodem em dobro"
+   },
+   "d_lifekeeper": {
+    "name": "Lifekeeper",
+    "tier": 9,
+    "col": 3,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "d_elder",
+     "d_guardian_grove"
+    ],
+    "per_rank": {
+     "spellHealPct": 1.5
+    }
+   },
+   "d_worldtree": {
+    "name": "World Tree",
+    "tier": 9,
+    "col": 5,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "d_guardian_grove",
+     "d_deeproots"
+    ],
+    "per_rank": {
+     "hpRegenPct": 0.25
+    }
+   },
+   "d_gift": {
+    "name": "Gift of Life",
+    "tier": 10,
+    "col": 2,
+    "kind": "notable",
+    "cost": 200,
+    "max": 1,
+    "req": [
+     "d_lifekeeper",
+     "d_twin_bursts"
+    ],
+    "per_rank": {
+     "special_gift_of_life": 1
+    },
+    "special": {
+     "key": "gift_of_life",
+     "value": 60
+    },
+    "desc": "Sobrevive a um golpe letal curando 40% do HP (cooldown 60s)"
+   },
+   "d_evergreen": {
+    "name": "Evergreen",
+    "tier": 10,
+    "col": 4,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "d_worldtree",
+     "d_lifekeeper"
+    ],
+    "per_rank": {
+     "spellDmgPct": 3
+    }
+   },
+   "d_avatar_nature": {
+    "name": "Avatar of Nature",
+    "tier": 11,
+    "col": 3,
+    "kind": "notable",
+    "cost": 300,
+    "max": 1,
+    "req": [
+     "d_gift",
+     "d_evergreen"
+    ],
+    "per_rank": {
+     "spellDmgPct": 10,
+     "spellHealPct": 8,
+     "absorb_all": 1
+    },
+    "desc": "Forma avatar do druid: mais dano causado e menos dano sofrido"
+   }
+  }
+ },
+ "M": {
+  "name": "Monk",
+  "full_tree_cost": 4425,
+  "nodes": {
+   "m_fists": {
+    "name": "Iron Fists",
+    "tier": 0,
+    "col": 0,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "atkPct": 1.5
+    }
+   },
+   "m_iron": {
+    "name": "Iron Body",
+    "tier": 0,
+    "col": 3,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "hpPct": 1
+    }
+   },
+   "m_focus": {
+    "name": "Inner Focus",
+    "tier": 0,
+    "col": 6,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [],
+    "per_rank": {
+     "critChance": 0.5
+    }
+   },
+   "m_flow": {
+    "name": "Flow",
+    "tier": 1,
+    "col": 1,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "m_fists",
+     "m_iron"
+    ],
+    "per_rank": {
+     "attackSpeedPct": 1.5
+    }
+   },
+   "m_stone": {
+    "name": "Stone Skin",
+    "tier": 1,
+    "col": 4,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "m_iron"
+    ],
+    "per_rank": {
+     "armorFlat": 1
+    }
+   },
+   "m_chi": {
+    "name": "Chi Drain",
+    "tier": 1,
+    "col": 5,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "m_focus",
+     "m_iron"
+    ],
+    "per_rank": {
+     "lifeLeech": 0.4
+    }
+   },
+   "m_palm": {
+    "name": "Open Palm",
+    "tier": 2,
+    "col": 0,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "m_flow"
+    ],
+    "per_rank": {
+     "dmg_physical": 1
+    }
+   },
+   "m_balancefoot": {
+    "name": "Balanced Stance",
+    "tier": 2,
+    "col": 2,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "m_flow",
+     "m_stone"
+    ],
+    "per_rank": {
+     "defFlat": 1
+    }
+   },
+   "m_pressure": {
+    "name": "Pressure Points",
+    "tier": 2,
+    "col": 4,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "m_stone",
+     "m_chi"
+    ],
+    "per_rank": {
+     "critDmg": 2
+    }
+   },
+   "m_serenity": {
+    "name": "Serenity",
+    "tier": 2,
+    "col": 6,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "m_chi"
+    ],
+    "per_rank": {
+     "manaPct": 1.5
+    }
+   },
+   "m_tigerstyle": {
+    "name": "Tiger Style",
+    "tier": 3,
+    "col": 1,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "m_palm",
+     "m_balancefoot"
+    ],
+    "per_rank": {
+     "atkPct": 1.5
+    }
+   },
+   "m_crane": {
+    "name": "Crane Style",
+    "tier": 3,
+    "col": 3,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "m_balancefoot",
+     "m_pressure"
+    ],
+    "per_rank": {
+     "hpPct": 1
+    }
+   },
+   "m_meditation": {
+    "name": "Meditation",
+    "tier": 3,
+    "col": 5,
+    "kind": "small",
+    "cost": 1,
+    "max": 10,
+    "req": [
+     "m_pressure",
+     "m_serenity"
+    ],
+    "per_rank": {
+     "hpRegenPct": 0.15
+    }
+   },
+   "m_combat_mastery": {
+    "name": "Iron Discipline",
+    "tier": 4,
+    "col": 0,
+    "kind": "notable",
+    "cost": 50,
+    "max": 1,
+    "req": [
+     "m_tigerstyle"
+    ],
+    "per_rank": {
+     "atkPct": 8,
+     "armorFlat": 8
+    },
+    "desc": "A disciplina do monge endurece corpo e golpe"
+   },
+   "m_swiftstrikes": {
+    "name": "Swift Strikes",
+    "tier": 4,
+    "col": 2,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "m_tigerstyle",
+     "m_crane"
+    ],
+    "per_rank": {
+     "attackSpeedPct": 2
+    }
+   },
+   "m_guard": {
+    "name": "Guard",
+    "tier": 4,
+    "col": 4,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "m_crane",
+     "m_meditation"
+    ],
+    "per_rank": {
+     "defFlat": 1.5
+    }
+   },
+   "m_stillmind": {
+    "name": "Still Mind",
+    "tier": 4,
+    "col": 6,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "m_meditation"
+    ],
+    "per_rank": {
+     "mpRegenPct": 0.15
+    }
+   },
+   "m_sacred": {
+    "name": "Sacred Fist",
+    "tier": 5,
+    "col": 1,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "m_combat_mastery",
+     "m_swiftstrikes"
+    ],
+    "per_rank": {
+     "dmg_holy": 1.2
+    }
+   },
+   "m_ironlungs": {
+    "name": "Iron Lungs",
+    "tier": 5,
+    "col": 3,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "m_swiftstrikes",
+     "m_guard"
+    ],
+    "per_rank": {
+     "hpPct": 1.2
+    }
+   },
+   "m_guiding": {
+    "name": "Guiding Presence",
+    "tier": 5,
+    "col": 5,
+    "kind": "notable",
+    "cost": 100,
+    "max": 1,
+    "req": [
+     "m_guard",
+     "m_stillmind"
+    ],
+    "per_rank": {
+     "expPct": 5,
+     "lootPct": 5
+    },
+    "desc": "Sua presença guia o grupo à prosperidade"
+   },
+   "m_tactics": {
+    "name": "Battle Tactics",
+    "tier": 5,
+    "col": 0,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "m_combat_mastery"
+    ],
+    "per_rank": {
+     "special_tactics": 1
+    },
+    "special": {
+     "key": "tactics",
+     "value": 1
+    },
+    "desc": "Afia a IA de combate: mira, posicionamento e reação (+100 níveis de tática por rank)"
+   },
+   "m_dragonfist": {
+    "name": "Dragon Fist",
+    "tier": 6,
+    "col": 0,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "m_sacred"
+    ],
+    "per_rank": {
+     "dmg_physical": 1.2
+    }
+   },
+   "m_flurry": {
+    "name": "Flurry",
+    "tier": 6,
+    "col": 2,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "m_sacred",
+     "m_ironlungs"
+    ],
+    "per_rank": {
+     "critChance": 0.6
+    }
+   },
+   "m_ward": {
+    "name": "Tranquility Ward",
+    "tier": 6,
+    "col": 4,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "m_ironlungs",
+     "m_guiding"
+    ],
+    "per_rank": {
+     "absorb_all": 0.1
+    }
+   },
+   "m_soulflow": {
+    "name": "Soul Flow",
+    "tier": 6,
+    "col": 6,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "m_guiding",
+     "m_stillmind"
+    ],
+    "per_rank": {
+     "manaLeech": 0.3
+    }
+   },
+   "m_grandslam": {
+    "name": "Grand Slam",
+    "tier": 7,
+    "col": 1,
+    "kind": "notable",
+    "cost": 100,
+    "max": 1,
+    "req": [
+     "m_dragonfist",
+     "m_flurry"
+    ],
+    "per_rank": {
+     "atkPct": 6,
+     "critDmg": 12
+    },
+    "desc": "O punho supremo do monge ecoa em cada golpe"
+   },
+   "m_innerpeace": {
+    "name": "Inner Peace",
+    "tier": 7,
+    "col": 3,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "m_flurry",
+     "m_ward"
+    ],
+    "per_rank": {
+     "hpRegenPct": 0.2
+    }
+   },
+   "m_spiritguard": {
+    "name": "Spirit Guard",
+    "tier": 7,
+    "col": 5,
+    "kind": "small",
+    "cost": 2,
+    "max": 10,
+    "req": [
+     "m_ward",
+     "m_soulflow"
+    ],
+    "per_rank": {
+     "absorb_holy": 0.6,
+     "absorb_death": 0.6
+    }
+   },
+   "m_precision1": {
+    "name": "Twin Palms I",
+    "tier": 7,
+    "col": 0,
+    "kind": "notable",
+    "cost": 100,
+    "max": 1,
+    "req": [
+     "m_dragonfist"
+    ],
+    "per_rank": {
+     "special_precision": 5
+    },
+    "special": {
+     "key": "precision",
+     "value": 5
+    },
+    "desc": "5% de chance de um SEGUNDO golpe completo"
+   },
+   "m_hundredfists": {
+    "name": "Hundred Fists",
+    "tier": 8,
+    "col": 0,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "m_grandslam"
+    ],
+    "per_rank": {
+     "attackSpeedPct": 2.5
+    }
+   },
+   "m_ascendant": {
+    "name": "Ascendant",
+    "tier": 8,
+    "col": 2,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "m_grandslam",
+     "m_innerpeace"
+    ],
+    "per_rank": {
+     "atkPct": 2.5
+    }
+   },
+   "m_sanctuary": {
+    "name": "Sanctuary",
+    "tier": 8,
+    "col": 4,
+    "kind": "notable",
+    "cost": 150,
+    "max": 1,
+    "req": [
+     "m_innerpeace",
+     "m_spiritguard"
+    ],
+    "per_rank": {
+     "special_dodge": 10
+    },
+    "special": {
+     "key": "dodge",
+     "value": 10
+    },
+    "desc": "10% de chance de tomar 0 de dano"
+   },
+   "m_zenith": {
+    "name": "Zenith",
+    "tier": 8,
+    "col": 6,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "m_spiritguard"
+    ],
+    "per_rank": {
+     "absorb_all": 0.15
+    }
+   },
+   "m_spiritual": {
+    "name": "Spiritual Outburst",
+    "tier": 9,
+    "col": 1,
+    "kind": "notable",
+    "cost": 200,
+    "max": 1,
+    "req": [
+     "m_hundredfists",
+     "m_ascendant"
+    ],
+    "per_rank": {
+     "atkPct": 6,
+     "dmg_holy": 6
+    },
+    "desc": "A explosão espiritual do punho desperto"
+   },
+   "m_harmony": {
+    "name": "Harmony",
+    "tier": 9,
+    "col": 3,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "m_ascendant",
+     "m_sanctuary"
+    ],
+    "per_rank": {
+     "critDmg": 3
+    }
+   },
+   "m_transcend": {
+    "name": "Transcendence",
+    "tier": 9,
+    "col": 5,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "m_sanctuary",
+     "m_zenith"
+    ],
+    "per_rank": {
+     "hpPct": 1.5
+    }
+   },
+   "m_ascetic": {
+    "name": "Ascetic",
+    "tier": 10,
+    "col": 2,
+    "kind": "notable",
+    "cost": 200,
+    "max": 1,
+    "req": [
+     "m_spiritual",
+     "m_harmony"
+    ],
+    "per_rank": {
+     "atkPct": 8,
+     "hpPct": 8
+    },
+    "desc": "O desapego fortalece corpo e espírito"
+   },
+   "m_enlightened": {
+    "name": "Enlightened",
+    "tier": 10,
+    "col": 4,
+    "kind": "small",
+    "cost": 3,
+    "max": 10,
+    "req": [
+     "m_harmony",
+     "m_transcend"
+    ],
+    "per_rank": {
+     "critChance": 0.8
+    }
+   },
+   "m_precision2": {
+    "name": "Twin Palms II",
+    "tier": 10,
+    "col": 0,
+    "kind": "notable",
+    "cost": 200,
+    "max": 1,
+    "req": [
+     "m_precision1"
+    ],
+    "per_rank": {
+     "special_precision": 5
+    },
+    "special": {
+     "key": "precision",
+     "value": 5
+    },
+    "desc": "A chance do segundo golpe sobe pra 10%"
+   },
+   "m_avatar_balance": {
+    "name": "Avatar of Balance",
+    "tier": 11,
+    "col": 3,
+    "kind": "notable",
+    "cost": 300,
+    "max": 1,
+    "req": [
+     "m_ascetic",
+     "m_enlightened"
+    ],
+    "per_rank": {
+     "atkPct": 10,
+     "hpPct": 8,
+     "absorb_all": 1
+    },
+    "desc": "Forma avatar do monk: mais dano causado e menos dano sofrido"
+   }
+  }
+ }
 }
