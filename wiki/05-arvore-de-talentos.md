@@ -1,14 +1,19 @@
-# Build System Reference — Paladin & Druid Trees (knowledge base)
+# Talent tree reference — node data, cost model, build codes
 
 > Source: https://baiakidle.com/#/build (data extracted from the app JS bundle + verified live in-simulator)
-> Scraped: 2026-07-24 · Purpose: complete system map to plan/simulate ANY build combination and generate importable build codes.
-> Companion file: `06-build-analysis-paladin-druid.md` (the actual build recommendations).
+> Scraped: 2026-07-24 · Purpose: complete system map to plan/simulate any build combination and generate importable build codes.
+>
+> Covers the **Paladin and Druid** trees only. Knight, Sorcerer and Monk have not been extracted.
+> [`wiki/02`](./02-build-tree.md) is the vocation-agnostic overview (node types, respec costs, themes);
+> this file is the extracted detail. The machine-readable copy of the node tables below lives in
+> `.claude/skills/tibia-idle-build/scripts/nodes.json` and is what `buildcode.py` reads — **that file
+> is canonical**; keep the two in sync if either changes.
 
 ---
 
 ## Point budget & cost model (VERIFIED)
 
-- **You get 1 talent point per level** (retroactive). At **level 200 → 200 points** available per character (confirmed in-simulator: "+200 disponíveis").
+- **You get 1 talent point per level** (retroactive). Level N → N points available per character (confirmed in-simulator).
 - **Small node:** ranks 1..maxRank(10). **Rank r costs `r × cost`** points.
   - Verified live: Might (cost 1) — rank1=1, rank2=+2, rank3=+3, rank4=+4 (cumulative 1/3/6/10).
   - Maxing a small node to rank 10 costs `55 × cost`: **55 pts (cost 1), 110 pts (cost 2), 165 pts (cost 3)**.
@@ -21,7 +26,14 @@
 > **Why it matters:** deep nodes are considerably cheaper to reach than the all-of reading implied. `Divine Caldera` needs `Lifesteal Shot` **or** `Hunter's Pace`, not both — so the whole `Scavenger → Hunter's Pace` branch can be skipped. `buildcode.py` has been fixed to match.
 - **Full-tree cost (all ranks + all notables):** Paladin **4,525**, Druid **4,370** (formula reproduces the app's displayed totals exactly).
 
-**Implication for level 200:** 200 points ≈ 4.4% of a full tree. This is a *tight selection* problem — you can afford roughly ~2–4 notables plus a handful of small nodes at low ranks, OR concentrate points. Early ranks are far more point-efficient than late ranks (rank 1–4 of a cost-1 small = 10 pts for 4 ranks; rank 10 alone = 10 pts for 1 rank).
+**Every build is a tight selection problem.** A full tree costs ~4,400–4,500 points, so even a
+level-200 character has ~4.4% of one. At any realistic level you can afford roughly 2–4 notables plus
+a spread of small nodes at low ranks, *or* concentrate points into fewer nodes at high ranks.
+
+**The efficiency law:** a small node's rank *r* costs `r × baseCost`, so **rank 1 is always the best
+value and rank 10 the worst**. Ranks 1–4 of a cost-1 node buy 4 ranks for 10 points; rank 10 alone
+buys 1 rank for 10 points. Spreading low ranks across several cheap nodes beats maxing one node,
+unless a specific node is far and away your best multiplier.
 
 ### Rough per-target rank costs (cumulative, to reach rank R)
 | Reach rank R | cost 1 node | cost 2 node | cost 3 node |
@@ -163,20 +175,23 @@ Build code prefix: `BT1-D200-`
 
 ---
 
-## Quick observations (pre-optimization, for the level-200 sim)
+## Reading the trees
 
-**Paladin — the deep notables are the payoff but expensive:**
-- The signature **Double Shot** chain (I=100, II=150, III=200) + prereqs is a huge point sink but is the Paladin's defining multiplier (up to 18% chance of a full second shot). Reaching Double Shot I alone requires Precision→Positional Tactics(50)→Double Shot I(100) plus the small-node prereqs.
-- **Culling Shot** (execute +35%) sits deep at tier 9 (needs Hawkeye + Ballistic Mastery), likely out of reach at 200 pts without skipping almost everything else.
-- Cheap high-value early smalls: Might (atk), Keen Aim + Precision + Power Shot (crit), Rapid Fire (atk speed), Lifesteal Shot (leech).
+**Cost of reaching a notable** = the notable's fixed cost + rank 1 on the single cheapest chain of
+prerequisites leading to it (prereqs being ANY-of, not all-of). `buildcode.py` computes this; don't
+estimate it by eye, and don't assume a deep node needs its whole column.
 
-**Druid — two axes: damage (Ice/Earth + spell dmg) vs sustain/support (heal + HP + Gift of Life):**
-- **Wild Chain I/II** (150+150) turns the rod auto-attack into an AoE cleaver — strong for idle farming but pure point sink.
-- **Gift of Life** (tier 10, 200) + its prereqs is very deep; probably unreachable at 200 pts alongside meaningful damage.
-- Cheap high-value early smalls: Nature's Wrath (spell dmg), Frost/Terra Attunement (element dmg), Mending/Lifebloom (heal), Wild Focus (crit), Sap Life (leech).
-- Notables in reach at ~200 pts: Blessing of the Grove (50), Hail Storm (100), Healing Link (100).
+**Two notables can share a prerequisite chain**, so the second one costs less than its standalone
+unlock number. That is usually the deciding factor between two candidate directions.
 
-**Key tension for a 200-point build:** you cannot both go deep for a capstone/late notable AND spread into many smalls. The optimal build depends on your goal (raw DPS? AoE farm speed? survivability? support for the duo?).
+**Both trees fork the same way:** a signature mechanic that is expensive and transformative
+(Paladin **Double Shot I→II→III**, Druid **Wild Chain I→II**) versus a wide spread of percentage
+scaling. The signature chains only pay once you can afford more than the first link — a single
+`Double Shot I` at 100 points buys +6% second-shot chance, which loses to 100 points spread across
+cost-1 smalls at most levels. They become correct several hundred points later, not at the moment
+they first become affordable.
+
+The cost-1 tier-0 to tier-3 nodes are where the point-efficiency lives in both trees.
 
 ---
 
