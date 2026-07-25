@@ -5,8 +5,11 @@ Rank hunts for a specific party using the extracted catalog.
 Run scripts/extract_catalog.py first.
 
     python3 scripts/rank_hunts.py --level 154
-    python3 scripts/rank_hunts.py --level 154 --druid earth
-    python3 scripts/rank_hunts.py --all            # ignore the level gate
+    python3 scripts/rank_hunts.py --level 154 --compare   # ice vs earth side by side
+    python3 scripts/rank_hunts.py --all                   # ignore the level gate
+
+The party's damage mix is DEFAULT_MIX below and is measured, not assumed.
+Conclusions for the current party live in party.md; the method is in wiki/10.
 
 Resistance convention (confirmed against known Tibia monsters - dragons are
 ice:-10/earth:80, undead dragon holy:-25):
@@ -23,9 +26,15 @@ DATA = ROOT / "data"
 
 ELEMENTS = ["physical", "holy", "ice", "earth", "fire", "energy", "death"]
 
-# This party's damage sources (see wiki/06). The druid element is the open
-# ice-vs-earth decision, so it is a parameter rather than a constant.
-DEFAULT_MIX = {"physical": 0.25, "holy": 0.25}  # paladin; druid gets the rest
+# The party's damage mix: share of total party damage dealt in each element.
+# MEASURED, not assumed - measurements/2026-07-25-glooth-baseline.md, 11,598
+# combat entries. The paladin is 34.2% of party damage, split holy 65 / physical
+# 35; the druid is the remaining 65.8% and its element is the --druid flag.
+#
+# Re-measure after a respec or a weapon change rather than editing this by feel.
+# See party.md. Rankings are not very sensitive to small errors here, because
+# monsters resist elements in groups.
+DEFAULT_MIX = {"physical": 0.118, "holy": 0.224}  # paladin; druid gets the rest
 
 
 def load():
@@ -157,8 +166,11 @@ def hunt_stats(hunt, monsters, items, mix, mult_cfg=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--level", type=int, default=154, help="party's limiting level")
-    ap.add_argument("--druid", choices=["ice", "earth"], default=None,
-                    help="lock the druid element (default: report both)")
+    ap.add_argument("--druid", choices=["ice", "earth"], default="ice",
+                    help="the caster's element (default: ice, the settled choice "
+                         "- pass 'earth' or --compare to revisit it)")
+    ap.add_argument("--compare", action="store_true",
+                    help="report both ice and earth instead of just --druid")
     ap.add_argument("--all", action="store_true", help="ignore the level gate")
     ap.add_argument("--top", type=int, default=12)
     args = ap.parse_args()
@@ -171,11 +183,11 @@ def main():
     else:
         print("WARNING: data/server-config.json missing - using BASE stats from the "
               "bundle, which the live server scales. Run scripts/fetch_server_config.py.")
-    scenarios = [args.druid] if args.druid else ["ice", "earth"]
+    scenarios = ["ice", "earth"] if args.compare else [args.druid]
 
     for druid_el in scenarios:
         mix = dict(DEFAULT_MIX)
-        mix[druid_el] = mix.get(druid_el, 0) + 0.5
+        mix[druid_el] = mix.get(druid_el, 0) + (1.0 - sum(DEFAULT_MIX.values()))
         rows = [hunt_stats(h, monsters, items, mix, mult_cfg) for h in hunts]
         if not args.all:
             rows = [r for r in rows if r["minLevel"] <= args.level]
@@ -204,7 +216,8 @@ def main():
 
     # Which Protect imbuement, across the reachable hunts.
     print(f"\n{'='*100}\nDAMAGE TAKEN BY ELEMENT (drives the Protect choice)\n{'='*100}")
-    mix = dict(DEFAULT_MIX); mix["ice"] = 0.5
+    mix = dict(DEFAULT_MIX)
+    mix[scenarios[0]] = mix.get(scenarios[0], 0) + (1.0 - sum(DEFAULT_MIX.values()))
     rows = [hunt_stats(h, monsters, items, mix, mult_cfg) for h in hunts]
     if not args.all:
         rows = [r for r in rows if r["minLevel"] <= args.level]
