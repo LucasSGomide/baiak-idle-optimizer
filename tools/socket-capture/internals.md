@@ -69,18 +69,32 @@ dies on reload.
 
 ## `combatlog` entry schema
 
-The server pushes `onMessage("combatlog", entries[])` — an array of per-hit events:
+The server pushes `onMessage("combatlog", entries[])` — an array of per-hit events. This is the
+highest-fidelity build data available anywhere in the game: the `Server Log` chat line is a lossy,
+locale-formatted rendering of exactly these objects.
 
-| Field | Meaning |
-|---|---|
-| `k` | `dealt` · `taken` · `healSelf` |
-| `voc` | which of your characters |
-| `amount` | damage dealt |
-| `el` | `physical` `energy` `earth` `fire` `ice` `holy` `death` |
-| `foe` | `{kind:"mob", name}` or `{kind, voc, name}` |
-| `crit` / `fatal` | critical · **Onslaught proc** |
-| `killed` | this hit killed the target |
-| `hp` / `mana` | life lost · absorbed by Magic Shield (`k:"taken"`) |
+**Five `k` values, and that is the complete set** — verified against the bundle's formatter (`m4`) and
+observed live 2026-07-25. An earlier version of this table listed only three and cost a re-run.
+
+| `k` | Fields | Meaning |
+|---|---|---|
+| `dealt` | `voc` `amount` `el` `foe` `crit` `fatal` `killed` | You hit something |
+| `taken` | `voc` `el` `foe` `hp` `mana` **`crit`** | Something hit you |
+| `healSelf` | `voc` `amount` | Self-heal |
+| `healOther` | `voc` `amount` **`target`** | Healing a party member — `target` is their **character name**, not a vocation |
+| `potion` | `voc` `amount` **`mana`** (bool) | Potion used; `mana:true` = mana potion, else health |
+
+| Field | Type | Meaning |
+|---|---|---|
+| `voc` | vocation key | Which of your characters |
+| `amount` | number | Damage / healing / restored |
+| `el` | `physical` \| `energy` \| `earth` \| `fire` \| `ice` \| `holy` \| `death` | Damage element |
+| `foe` | `{kind:"mob", name}` or `{kind, voc, name}` | Target / attacker |
+| `crit` | bool | Critical hit — **present on `taken` too**: mobs crit you |
+| `fatal` | bool | **Onslaught proc**. Only fires if an Onslaught rarity attribute is rolled — with none on the gear it is `false` on every hit, which is a fact about the gear, not a capture failure |
+| `killed` | bool | This hit killed the target |
+| `hp` | number | Life lost (`k:"taken"`) |
+| `mana` | number | Absorbed by Magic Shield before HP (`k:"taken"`) — but a **bool** on `k:"potion"` |
 
 Rooms that push `combatlog`: the main hunt/party room, plus `warzone` and `arena`.
 
@@ -113,11 +127,14 @@ Constants at the top of the userscript:
 ## What the report answers
 
 Damage by actor and share of party damage · damage by element per actor (the auto-attack vs spell
-split — remember `exori con` / `exori gran con` are **physical**, only `exevo mas san` and
-`exori dir san` are holy) · measured crit rate and `fatal`/Onslaught proc rate · damage taken by
-element (which `Protect` to imbue) · whether `crit` ever appears on a holy line · and, for free,
-whether an earth hit lands on a glooth mob for nonzero damage (would close the `wiki/10` immunity
-conflict as `OVERRIDE`).
+split — the game derives a spell's element from its words, so `exori con` / `exori gran con` are
+**physical** and only the `san` spells are holy) · measured crit rate and `fatal`/Onslaught proc
+rate · healing and potion burn per actor · damage taken by element (which `Protect` to imbue) ·
+whether `crit` ever appears on a spell line · and whether an earth hit lands on a glooth mob for
+nonzero damage (the `wiki/10` immunity conflict — **closed as `OVERRIDE`** by the 2026-07-25 capture).
+
+Reports go in [`measurements/`](../../measurements/), which is the source of truth for every measured
+number quoted elsewhere in this repo.
 
 ## Safety rules
 
