@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Extract the hunt list, monster table and item-value table from the Baiak Idle
+Extract the hunt list, monster table and runtime item table from the Baiak Idle
 client bundle into data/hunts.json, data/monsters.json, data/items.json.
 
 The bundle is minified and its hash changes on every deploy, so nothing here is
@@ -98,6 +98,21 @@ def literal_after(s, pos):
     return match_literal(s, pos)
 
 
+def biggest_literal(s, name):
+    """
+    The largest literal ever assigned to `name`. Minifiers reuse short names
+    freely, so size is what disambiguates the data table from the noise.
+    """
+    best = None
+    for d in re.finditer(r"(?<![\w$.])" + name + r"\s*=\s*(?=[\{\[])", s):
+        lit = match_literal(s, d.end())
+        if best is None or len(lit) > len(best):
+            best = lit
+    if not best:
+        raise SystemExit(f"literal for {name} not found")
+    return best
+
+
 def locate_monster_tables(s):
     """
     The bundle builds its final monster table with, in effect:
@@ -118,18 +133,7 @@ def locate_monster_tables(s):
     if not m:
         raise SystemExit("monster merge expression not found - bundle shape changed")
     base_name, override_name = m.group(1), m.group(5)
-
-    def biggest_literal(name):
-        best = None
-        for d in re.finditer(r"(?<![\w$.])" + name + r"\s*=\s*(?=[\{\[])", s):
-            lit = match_literal(s, d.end())
-            if best is None or len(lit) > len(best):
-                best = lit
-        if not best:
-            raise SystemExit(f"literal for {name} not found")
-        return best
-
-    return biggest_literal(base_name), biggest_literal(override_name)
+    return biggest_literal(s, base_name), biggest_literal(s, override_name)
 
 
 def locate_hunts(s):
@@ -140,19 +144,78 @@ def locate_hunts(s):
 
 
 def locate_items(s):
-    m = re.search(r'\{\s*"gold coin"\s*:\s*\{\s*value\s*:', s)
+    """
+    Recover the *runtime* item table, not the small hand-written value table.
+
+    The client keeps items in two layers and merges them at start-up:
+
+        CATALOG  ~9.7k entries, the Cyclopedia table. Keyed by name, holds the
+                 real stats: id, slot, wt, atk/elementAtk, def/arm, level, vocs,
+                 skills, absorb, imb{slots,cats}, augments, ...
+        VALUES   ~195 entries. Only the things the catalog has no opinion on:
+                 value, color, abbr, missile, hitEffect, goldCost, area,
+                 stackable, breakChance, quiver.
+
+        for (const [t, e] of Object.entries(CATALOG)) {
+          const a = VALUES[t];
+          ...
+          VALUES[t] = { value: a?.value || P1[t] || P2[t] || P3[t] || 0, ... }
+        }
+
+    The merge is what the game actually plays with, and the catalog wins on
+    every combat stat, so extracting VALUES alone (as this script used to)
+    yields a table that is both 50x too small and wrong for ~30 items.
+
+    Returns (catalog_name, values_name, price_names, merge_src) - all recovered
+    from the merge expression itself, never hardcoded.
+    """
+    m = re.search(
+        r"for\(const\[(\w+),(\w+)\]of Object\.entries\((\w+)\)\)\{const (\w+)=(\w+)\[\1\]",
+        s,
+    )
     if not m:
-        raise SystemExit("item value table not found - bundle shape changed")
-    return match_literal(s, m.start())
+        raise SystemExit("item merge loop not found - bundle shape changed")
+    catalog, values = m.group(3), m.group(5)
+
+    # value: a?.value || P1[t] || P2[t] || P3[t] || 0   - the price fallbacks.
+    p = re.search(
+        r"value:\w+\?\.value(?:\|\|(\w+)\[\w+\])(?:\|\|(\w+)\[\w+\])?"
+        r"(?:\|\|(\w+)\[\w+\])?\|\|0",
+        s[m.start() : m.start() + 4000],
+    )
+    if not p:
+        raise SystemExit("price fallback chain not found - bundle shape changed")
+    prices = [g for g in p.groups() if g]
+
+    # Take the merge verbatim rather than reimplementing it: from the skills
+    # helper that folds sword/axe/club into `melee`, through the ammo fixup.
+    start = re.search(r"function \w+\(\w+\)\{if\(!\w+\)return;const\{sword:", s)
+    end = re.search(
+        r'for\(const \w+ of Object\.values\(' + values + r'\)\)'
+        r'\w+\.slot==="ammo"&&\(\w+\.vocs=\["paladin"\]\);',
+        s,
+    )
+    if not start or not end or not (start.start() < m.start() < end.end()):
+        raise SystemExit("merge block not found - bundle shape changed")
+
+    return catalog, values, prices, s[start.start() : end.end()]
 
 
 def eval_js(base, override, hunts, items):
-    """Evaluate the four literals in node and emit plain JSON."""
+    """Evaluate the literals in node and emit plain JSON."""
+    catalog_name, values_name, price_names, merge_src, literals = items
+    decls = "\n".join(f"const {n} = {lit};" for n, lit in literals.items())
     script = f"""
 const BASE = {base};
 const OVERRIDE = {override};
 const HUNTS = {hunts};
-const ITEMS = {items};
+
+// The two item layers plus the price-fallback tables, declared under their
+// own minified names so the merge below can run verbatim.
+{decls}
+{merge_src}
+const ITEMS = {values_name};   // mutated in place by the merge
+const CATALOG_SIZE = Object.keys({catalog_name}).length;
 
 // Same shallow merge the client performs: OVERRIDE wins key-by-key.
 const monsters = Object.fromEntries(Object.entries(BASE).map(([k, a]) => {{
@@ -164,6 +227,7 @@ process.stdout.write(JSON.stringify({{
   monsters,
   hunts: HUNTS,
   items: ITEMS,
+  _catalog_size: CATALOG_SIZE,
   _base_only: Object.fromEntries(Object.entries(BASE).map(([k, a]) => [k, a.resist ?? null])),
 }}));
 """
@@ -197,8 +261,18 @@ def main():
 
     base, override = locate_monster_tables(src)
     hunts = locate_hunts(src)
-    items = locate_items(src)
-    data = eval_js(base, override, hunts, items)
+
+    catalog_name, values_name, price_names, merge_src = locate_items(src)
+    literals = {
+        name: biggest_literal(src, name)
+        for name in [catalog_name, values_name, *price_names]
+    }
+    data = eval_js(
+        base,
+        override,
+        hunts,
+        (catalog_name, values_name, price_names, merge_src, literals),
+    )
 
     DATA.mkdir(exist_ok=True)
     meta = {"_source": origin, "_note": "extracted by scripts/extract_catalog.py"}
@@ -230,7 +304,8 @@ def main():
 
     print(
         f"monsters={len(data['monsters'])} hunts={len(data['hunts'])} "
-        f"items={len(data['items'])} resist_conflicts={len(disagree)}",
+        f"items={len(data['items'])} (catalog={data['_catalog_size']}) "
+        f"resist_conflicts={len(disagree)}",
         file=sys.stderr,
     )
 

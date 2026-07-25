@@ -11,7 +11,7 @@ apart on purpose, because the knowledge base is meant to serve any player.
 | Path | What's in it | Scope |
 |---|---|---|
 | `wiki/` | **The knowledge base.** Game mechanics, numbered and source-linked | **Generic** — no character names, no party-specific verdicts |
-| `data/` | **Generated.** 60 hunts, 276 monsters, 195 items, live server config | Generic |
+| `data/` | **Generated.** 60 hunts, 276 monsters, 9760 items, live server config | Generic |
 | `api/` | Postman collection for the tRPC API | Generic |
 | `scripts/` | Extract and refresh `data/` from the client bundle and public endpoints | Generic |
 | `tools/socket-capture/` | Read-only capture of the game's Colyseus socket → measured combat numbers | Generic |
