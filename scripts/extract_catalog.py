@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Extract the hunt list, monster table and runtime item table from the Baiak Idle
-client bundle into data/hunts.json, data/monsters.json, data/items.json.
+Extract the hunt list, monster table, runtime item table and boss roster from
+the Baiak Idle client bundle into data/{hunts,monsters,items,bosses}.json.
 
 The bundle is minified and its hash changes on every deploy, so nothing here is
 allowed to depend on a filename, a byte offset, or a minified variable name.
@@ -143,6 +143,53 @@ def locate_hunts(s):
     return literal_after(s, m.start(1))
 
 
+def locate_bosses(s):
+    """
+    The Auto-Boss / Bosstiary roster.
+
+    Distinct from the per-hunt bosses already carried on `hunts[].bossKey`:
+    those 42 spawn inside a hunt, these 96 are standalone encounters. The two
+    sets do not overlap. Both point into the monster table by `bossKey`, so
+    stats and loot come from monsters.json - what lives here is the roster
+    metadata (display name, minLevel, summons, rarity).
+
+    Declared as a literal and then extended with a second batch:
+
+        const Ga = [{id:"oberon",...}, ...];
+        Ga.push({id:"shadowpelt",...,rarity:"archfoe"}, ...);
+
+    Taking only the literal would silently miss the pushed entries, so both
+    are collected.
+    """
+    m = re.search(
+        r'(?<![\w$.])(\w+)=(\[\{id:"[^"]+",name:"[^"]+",minLevel:\d+,bossKey:)', s
+    )
+    if not m:
+        raise SystemExit("boss roster not found - bundle shape changed")
+    name = m.group(1)
+    literal = match_literal(s, m.start(2))
+
+    pushes = []
+    for p in re.finditer(r"(?<![\w$.])" + name + r"\.push\(", s):
+        depth, i = 0, p.end() - 1
+        while i < len(s):
+            c = s[i]
+            if c in "\"'`":
+                q = c
+                i += 1
+                while s[i] != q:
+                    i += 2 if s[i] == "\\" else 1
+            elif c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        pushes.append(s[p.end() : i])
+    return literal, pushes
+
+
 def locate_items(s):
     """
     Recover the *runtime* item table, not the small hand-written value table.
@@ -201,14 +248,18 @@ def locate_items(s):
     return catalog, values, prices, s[start.start() : end.end()]
 
 
-def eval_js(base, override, hunts, items):
+def eval_js(base, override, hunts, items, bosses):
     """Evaluate the literals in node and emit plain JSON."""
     catalog_name, values_name, price_names, merge_src, literals = items
     decls = "\n".join(f"const {n} = {lit};" for n, lit in literals.items())
+    boss_lit, boss_pushes = bosses
+    boss_src = "\n".join(f"BOSSES.push({a});" for a in boss_pushes)
     script = f"""
 const BASE = {base};
 const OVERRIDE = {override};
 const HUNTS = {hunts};
+const BOSSES = {boss_lit};
+{boss_src}
 
 // The two item layers plus the price-fallback tables, declared under their
 // own minified names so the merge below can run verbatim.
@@ -223,10 +274,19 @@ const monsters = Object.fromEntries(Object.entries(BASE).map(([k, a]) => {{
   return [k, {{ ...a, ...o }}];
 }}));
 
+// Rarity is optional in the roster; the client falls back to monster hp with
+// these thresholds, so materialise what the Bosstiary actually displays.
+const bosses = BOSSES.map((b) => {{
+  const hp = monsters[b.bossKey]?.hp ?? 0;
+  const derived = hp < 5e4 ? "bane" : hp < 3e5 ? "archfoe" : "nemesis";
+  return {{ ...b, rarity: b.rarity ?? derived, rarityDerived: !b.rarity }};
+}});
+
 process.stdout.write(JSON.stringify({{
   monsters,
   hunts: HUNTS,
   items: ITEMS,
+  bosses,
   _catalog_size: CATALOG_SIZE,
   _base_only: Object.fromEntries(Object.entries(BASE).map(([k, a]) => [k, a.resist ?? null])),
 }}));
@@ -272,6 +332,7 @@ def main():
         override,
         hunts,
         (catalog_name, values_name, price_names, merge_src, literals),
+        locate_bosses(src),
     )
 
     DATA.mkdir(exist_ok=True)
@@ -298,6 +359,9 @@ def main():
     (DATA / "items.json").write_text(
         json.dumps({**meta, "items": data["items"]}, indent=1, ensure_ascii=False)
     )
+    (DATA / "bosses.json").write_text(
+        json.dumps({**meta, "bosses": data["bosses"]}, indent=1, ensure_ascii=False)
+    )
     (DATA / "resist-table-conflicts.json").write_text(
         json.dumps({**meta, "conflicts": disagree}, indent=1, ensure_ascii=False)
     )
@@ -305,7 +369,7 @@ def main():
     print(
         f"monsters={len(data['monsters'])} hunts={len(data['hunts'])} "
         f"items={len(data['items'])} (catalog={data['_catalog_size']}) "
-        f"resist_conflicts={len(disagree)}",
+        f"bosses={len(data['bosses'])} resist_conflicts={len(disagree)}",
         file=sys.stderr,
     )
 

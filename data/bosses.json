@@ -1,0 +1,880 @@
+{
+ "_source": "https://baiakidle.com/jogar/assets/index-Bso2MvjM.js",
+ "_note": "extracted by scripts/extract_catalog.py",
+ "bosses": [
+  {
+   "id": "oberon",
+   "name": "Grand Master Oberon",
+   "minLevel": 100,
+   "bossKey": "grand_master_oberon",
+   "summons": [
+    "falcon_knight",
+    "falcon_paladin"
+   ],
+   "summonCount": 4,
+   "rarity": "archfoe",
+   "rarityDerived": true
+  },
+  {
+   "id": "brokul",
+   "name": "Brokul",
+   "minLevel": 50,
+   "bossKey": "brokul",
+   "summons": [
+    "neutral_deepling_warrior"
+   ],
+   "summonCount": 5,
+   "rarity": "archfoe",
+   "rarityDerived": true
+  },
+  {
+   "id": "urmahlullu",
+   "name": "Urmahlullu the Weakened",
+   "minLevel": 90,
+   "bossKey": "urmahlullu",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": true
+  },
+  {
+   "id": "scarlett",
+   "name": "Scarlett Etzel",
+   "minLevel": 80,
+   "bossKey": "scarlett_etzel",
+   "summons": [],
+   "rarity": "bane",
+   "rarityDerived": true
+  },
+  {
+   "id": "ratmiral",
+   "name": "Ratmiral Blackwhiskers",
+   "minLevel": 100,
+   "bossKey": "ratmiral",
+   "summons": [
+    "elite_pirat"
+   ],
+   "summonCount": 4,
+   "rarity": "archfoe",
+   "rarityDerived": true
+  },
+  {
+   "id": "nightmare_beast",
+   "name": "The Nightmare Beast",
+   "minLevel": 210,
+   "bossKey": "nightmare_beast",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": true
+  },
+  {
+   "id": "shadowpelt",
+   "name": "Shadowpelt",
+   "minLevel": 5,
+   "bossKey": "shadowpelt",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "brain_head",
+   "name": "Brain Head",
+   "minLevel": 70,
+   "bossKey": "brain_head",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_time_guardian",
+   "name": "The Time Guardian",
+   "minLevel": 80,
+   "bossKey": "the_time_guardian",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "black_vixen",
+   "name": "Black Vixen",
+   "minLevel": 20,
+   "bossKey": "black_vixen",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "sharpclaw",
+   "name": "Sharpclaw",
+   "minLevel": 20,
+   "bossKey": "sharpclaw",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "darkfang",
+   "name": "Darkfang",
+   "minLevel": 15,
+   "bossKey": "darkfang",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "bloodback",
+   "name": "Bloodback",
+   "minLevel": 15,
+   "bossKey": "bloodback",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "ghulosh",
+   "name": "Ghulosh",
+   "minLevel": 110,
+   "bossKey": "ghulosh",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "lokathmor",
+   "name": "Lokathmor",
+   "minLevel": 110,
+   "bossKey": "lokathmor",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "mazzinor",
+   "name": "Mazzinor",
+   "minLevel": 110,
+   "bossKey": "mazzinor",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "prince_drazzak",
+   "name": "Prince Drazzak",
+   "minLevel": 140,
+   "bossKey": "prince_drazzak",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "utua_stone_sting",
+   "name": "Utua Stone Sting",
+   "minLevel": 35,
+   "bossKey": "utua_stone_sting",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_blazing_rose",
+   "name": "The Blazing Rose",
+   "minLevel": 5,
+   "bossKey": "the_blazing_rose",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "bonelords_phylactery",
+   "name": "Bonelord's Phylactery",
+   "minLevel": 230,
+   "bossKey": "bonelords_phylactery",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  },
+  {
+   "id": "ahau",
+   "name": "Ahau",
+   "minLevel": 60,
+   "bossKey": "ahau",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_last_lore_keeper",
+   "name": "The Last Lore Keeper",
+   "minLevel": 200,
+   "bossKey": "the_last_lore_keeper",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_lily_of_night",
+   "name": "The Lily of Night",
+   "minLevel": 15,
+   "bossKey": "the_lily_of_night",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_scourge_of_oblivion",
+   "name": "The Scourge of Oblivion",
+   "minLevel": 180,
+   "bossKey": "the_scourge_of_oblivion",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_diamond_blossom",
+   "name": "The Diamond Blossom",
+   "minLevel": 15,
+   "bossKey": "the_diamond_blossom",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "ferumbras_mortal_shell",
+   "name": "Ferumbras Mortal Shell",
+   "minLevel": 230,
+   "bossKey": "ferumbras_mortal_shell",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  },
+  {
+   "id": "neferi_the_spy",
+   "name": "Neferi the Spy",
+   "minLevel": 70,
+   "bossKey": "neferi_the_spy",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "irgix_the_flimsy",
+   "name": "Irgix The Flimsy",
+   "minLevel": 60,
+   "bossKey": "irgix_the_flimsy",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "sister_hetai",
+   "name": "Sister Hetai",
+   "minLevel": 70,
+   "bossKey": "sister_hetai",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "leiden",
+   "name": "Leiden",
+   "minLevel": 25,
+   "bossKey": "leiden",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  },
+  {
+   "id": "amenef_the_burning",
+   "name": "Amenef the Burning",
+   "minLevel": 50,
+   "bossKey": "amenef_the_burning",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "unaz_the_mean",
+   "name": "Unaz the Mean",
+   "minLevel": 60,
+   "bossKey": "unaz_the_mean",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "megasylvan_yselda",
+   "name": "Megasylvan Yselda",
+   "minLevel": 90,
+   "bossKey": "megasylvan_yselda",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "vok_the_freakish",
+   "name": "Vok the Freakish",
+   "minLevel": 60,
+   "bossKey": "vok_the_freakish",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "tanjis",
+   "name": "Tanjis",
+   "minLevel": 60,
+   "bossKey": "tanjis",
+   "summons": [],
+   "rarity": "bane",
+   "rarityDerived": false
+  },
+  {
+   "id": "kusuma",
+   "name": "Kusuma",
+   "minLevel": 60,
+   "bossKey": "kusuma",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "obujos",
+   "name": "Obujos",
+   "minLevel": 90,
+   "bossKey": "obujos",
+   "summons": [],
+   "rarity": "bane",
+   "rarityDerived": false
+  },
+  {
+   "id": "solid_frozen_horror",
+   "name": "Solid Frozen Horror",
+   "minLevel": 50,
+   "bossKey": "solid_frozen_horror",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  },
+  {
+   "id": "shulgrax",
+   "name": "Shulgrax",
+   "minLevel": 130,
+   "bossKey": "shulgrax",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "dragonking_zyrtarch",
+   "name": "Dragonking Zyrtarch",
+   "minLevel": 80,
+   "bossKey": "dragonking_zyrtarch",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  },
+  {
+   "id": "lloyd",
+   "name": "Lloyd",
+   "minLevel": 80,
+   "bossKey": "lloyd",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "dragon_pack",
+   "name": "Dragon Pack",
+   "minLevel": 130,
+   "bossKey": "dragon_pack",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "drume",
+   "name": "Drume",
+   "minLevel": 90,
+   "bossKey": "drume",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "vladrukh",
+   "name": "Vladrukh",
+   "minLevel": 90,
+   "bossKey": "vladrukh",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "mounted_thorn_knight",
+   "name": "Mounted Thorn Knight",
+   "minLevel": 80,
+   "bossKey": "mounted_thorn_knight",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  },
+  {
+   "id": "foreshock",
+   "name": "Foreshock",
+   "minLevel": 80,
+   "bossKey": "foreshock",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  },
+  {
+   "id": "faceless_bane",
+   "name": "Faceless Bane",
+   "minLevel": 100,
+   "bossKey": "faceless_bane",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "sir_nictros",
+   "name": "Sir Nictros",
+   "minLevel": 80,
+   "bossKey": "sir_nictros",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "jaul",
+   "name": "Jaul",
+   "minLevel": 120,
+   "bossKey": "jaul",
+   "summons": [],
+   "rarity": "bane",
+   "rarityDerived": false
+  },
+  {
+   "id": "lord_retro",
+   "name": "Lord Retro",
+   "minLevel": 140,
+   "bossKey": "lord_retro",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "timira_the_many_headed",
+   "name": "Timira the Many-Headed",
+   "minLevel": 90,
+   "bossKey": "timira_the_many_headed",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_dread_maiden",
+   "name": "The Dread Maiden",
+   "minLevel": 110,
+   "bossKey": "the_dread_maiden",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "lady_tenebris",
+   "name": "Lady Tenebris",
+   "minLevel": 100,
+   "bossKey": "lady_tenebris",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "count_vlarkorth",
+   "name": "Count Vlarkorth",
+   "minLevel": 110,
+   "bossKey": "count_vlarkorth",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "duke_krule",
+   "name": "Duke Krule",
+   "minLevel": 100,
+   "bossKey": "duke_krule",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_brainstealer",
+   "name": "The Brainstealer",
+   "minLevel": 110,
+   "bossKey": "the_brainstealer",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "rupture",
+   "name": "Rupture",
+   "minLevel": 100,
+   "bossKey": "rupture",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "earl_osam",
+   "name": "Earl Osam",
+   "minLevel": 110,
+   "bossKey": "earl_osam",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "lord_azaram",
+   "name": "Lord Azaram",
+   "minLevel": 110,
+   "bossKey": "lord_azaram",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_fear_feaster",
+   "name": "The Fear Feaster",
+   "minLevel": 150,
+   "bossKey": "the_fear_feaster",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_unwelcome",
+   "name": "The Unwelcome",
+   "minLevel": 150,
+   "bossKey": "the_unwelcome",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "court_warlock",
+   "name": "Court Warlock",
+   "minLevel": 130,
+   "bossKey": "court_warlock",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "fatal_bug",
+   "name": "Fatal Bug",
+   "minLevel": 230,
+   "bossKey": "fatal_bug",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  },
+  {
+   "id": "alptramun",
+   "name": "Alptramun",
+   "minLevel": 110,
+   "bossKey": "alptramun",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_primal_menace",
+   "name": "The Primal Menace",
+   "minLevel": 150,
+   "bossKey": "the_primal_menace",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "anomaly",
+   "name": "Anomaly",
+   "minLevel": 100,
+   "bossKey": "anomaly",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "magma_bubble",
+   "name": "Magma Bubble",
+   "minLevel": 140,
+   "bossKey": "magma_bubble",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_gravedigger",
+   "name": "The Gravedigger",
+   "minLevel": 230,
+   "bossKey": "the_gravedigger",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "mitmah_vanguard",
+   "name": "Mitmah Vanguard",
+   "minLevel": 210,
+   "bossKey": "mitmah_vanguard",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_pale_worm",
+   "name": "The Pale Worm",
+   "minLevel": 150,
+   "bossKey": "the_pale_worm",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "eradicator",
+   "name": "Eradicator",
+   "minLevel": 160,
+   "bossKey": "eradicator",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "outburst",
+   "name": "Outburst",
+   "minLevel": 130,
+   "bossKey": "outburst",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "razzagorn",
+   "name": "Razzagorn",
+   "minLevel": 130,
+   "bossKey": "razzagorn",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "tarbaz",
+   "name": "Tarbaz",
+   "minLevel": 130,
+   "bossKey": "tarbaz",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "ragiaz",
+   "name": "Ragiaz",
+   "minLevel": 140,
+   "bossKey": "ragiaz",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "plagirath",
+   "name": "Plagirath",
+   "minLevel": 140,
+   "bossKey": "plagirath",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "eldritch_dragon_lord",
+   "name": "Eldritch Dragon Lord",
+   "minLevel": 240,
+   "bossKey": "eldritch_dragon_lord",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "ice_horror",
+   "name": "Ice Horror",
+   "minLevel": 230,
+   "bossKey": "ice_horror",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "arbaziloth",
+   "name": "Arbaziloth",
+   "minLevel": 130,
+   "bossKey": "arbaziloth",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_rootkraken",
+   "name": "The Rootkraken",
+   "minLevel": 150,
+   "bossKey": "the_rootkraken",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "urmahlullu_the_immaculate",
+   "name": "Urmahlullu the Immaculate",
+   "minLevel": 140,
+   "bossKey": "urmahlullu_the_immaculate",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "gorzindel",
+   "name": "Gorzindel",
+   "minLevel": 130,
+   "bossKey": "gorzindel",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "goshnars_cruelty",
+   "name": "Goshnar's Cruelty",
+   "minLevel": 190,
+   "bossKey": "goshnars_cruelty",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "the_monster",
+   "name": "The Monster",
+   "minLevel": 130,
+   "bossKey": "the_monster",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "goshnars_greed",
+   "name": "Goshnar's Greed",
+   "minLevel": 200,
+   "bossKey": "goshnars_greed",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "goshnars_hatred",
+   "name": "Goshnar's Hatred",
+   "minLevel": 220,
+   "bossKey": "goshnars_hatred",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "goshnars_malice",
+   "name": "Goshnar's Malice",
+   "minLevel": 220,
+   "bossKey": "goshnars_malice",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "goshnars_spite",
+   "name": "Goshnar's Spite",
+   "minLevel": 220,
+   "bossKey": "goshnars_spite",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "world_devourer",
+   "name": "World Devourer",
+   "minLevel": 160,
+   "bossKey": "world_devourer",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  },
+  {
+   "id": "king_zelos",
+   "name": "King Zelos",
+   "minLevel": 160,
+   "bossKey": "king_zelos",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "chagorz",
+   "name": "Chagorz",
+   "minLevel": 240,
+   "bossKey": "chagorz",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "ichgahal",
+   "name": "Ichgahal",
+   "minLevel": 210,
+   "bossKey": "ichgahal",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "murcion",
+   "name": "Murcion",
+   "minLevel": 240,
+   "bossKey": "murcion",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "vemiath",
+   "name": "Vemiath",
+   "minLevel": 240,
+   "bossKey": "vemiath",
+   "summons": [],
+   "rarity": "archfoe",
+   "rarityDerived": false
+  },
+  {
+   "id": "goshnars_megalomania",
+   "name": "Goshnar's Megalomania",
+   "minLevel": 240,
+   "bossKey": "goshnars_megalomania",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  },
+  {
+   "id": "bakragore",
+   "name": "Bakragore",
+   "minLevel": 340,
+   "bossKey": "bakragore",
+   "summons": [],
+   "rarity": "nemesis",
+   "rarityDerived": false
+  }
+ ]
+}
