@@ -21,7 +21,7 @@ Steps 1–3 take about five minutes the first time. After that, every capture is
 Open a terminal in the project folder and run:
 
 ```bash
-python3 tools/socket-capture/sink.py
+make socket-capture
 ```
 
 You should see:
@@ -29,11 +29,21 @@ You should see:
 ```
 [sink] listening on http://127.0.0.1:8787/ingest
 [sink] writing to /home/.../tools/socket-capture/captures
+[sink] will record 15m00s from the first combat frame — reload the game tab now
 [sink] ctrl-c to stop
 ```
 
 **Leave this terminal open.** If you close it, recording stops. Everything else happens in the
-browser or in a *second* terminal.
+browser.
+
+It records a fixed **15-minute window**, and the clock only starts when the first combat frame
+arrives — so the time you spend on steps 2 and 3 costs you nothing. When the window closes it writes
+the report by itself; that's Step 4, and you don't have to do anything for it.
+
+```bash
+make socket-capture duration=30m       # longer window — better for rare procs
+make socket-capture label=post-respec  # name the run after what changed
+```
 
 > This program does nothing but sit there and write to a file. It is not connected to the game.
 
@@ -100,17 +110,17 @@ Then look at your Step 1 terminal. Within a few seconds of the game connecting i
 
 ## Step 4 — Get your report
 
-Hunt for as long as you like. Then, in a **second** terminal (leave the recorder running):
+Hunt. When the 15 minutes are up the recorder stops on its own and writes the report:
 
-```bash
-python3 tools/socket-capture/report.py
+```
+[sink] window complete — 4108 combat frames
+wrote /home/.../measurements/2026-07-25-glooth-cave.json
+wrote /home/.../measurements/2026-07-25-glooth-cave.md
 ```
 
-That picks the newest recording automatically and prints the report. To save it:
-
-```bash
-python3 tools/socket-capture/report.py -o before.json --md before.md
-```
+The name comes out of the capture itself — the date you played and the hunt id the game sent. If a
+file with that name already exists (same hunt, same day) it stops rather than overwrite; re-run with
+`label=` to say what was different, or `force=1` if you really meant to replace it.
 
 You get:
 
@@ -124,19 +134,23 @@ You get:
 
 This is the whole point: prove a build change actually helped.
 
-1. Capture a hunt on the old build → `python3 tools/socket-capture/report.py -o before.json`
-2. Respec, then hunt **the same place** for a similar length of time
-3. Capture again → `python3 tools/socket-capture/report.py -o after.json`
+1. Capture a hunt on the old build → `make socket-capture label=pre-respec`
+2. Respec, then hunt **the same place** — same 15-minute window, so the two are comparable
+3. Capture again → `make socket-capture label=post-respec`
 4. Compare:
 
 ```bash
-python3 tools/socket-capture/report.py --diff before.json after.json
+make capture-compare \
+    before=measurements/2026-07-25-glooth-cave-pre-respec.json \
+    after=measurements/2026-07-26-glooth-cave-post-respec.json
 ```
 
-Each hunt writes its own file, so step 3 automatically picks up the newer one.
+That writes `measurements/2026-07-26-glooth-cave-compare.md`. Either side can also be a raw
+`.ndjson` straight out of `captures/`.
 
 > For the comparison to mean anything: same hunt, same party, similar duration. The numbers are per
-> second of *wall clock*, so lots of walking or waiting for respawn drags the average down.
+> second of *wall clock*, so lots of walking or waiting for respawn drags the average down. The
+> comparison checks both of those and prints a warning at the top if they don't hold.
 
 ---
 

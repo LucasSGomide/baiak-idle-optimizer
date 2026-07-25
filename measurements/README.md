@@ -18,22 +18,30 @@ The `.json` is the machine-readable form — feed two of them to `report.py --di
 ## Adding one
 
 ```bash
-python3 tools/socket-capture/sink.py                     # record (see the tool's README)
-python3 tools/socket-capture/report.py <capture>.ndjson \
-    -o measurements/<date>-<hunt>-<label>.json \
-    --md measurements/<date>-<hunt>-<label>.md
+make socket-capture label=<what-changed>     # 15 min, then writes both files here
+make socket-capture duration=30m label=<what-changed>
 ```
 
-Name it `<date>-<hunt>-<label>` — never `before`/`after`. A capture is only meaningful next to the
-hunt and the character state it was taken under, and "before" stops meaning anything after the second
-respec.
+Then compare two of them:
+
+```bash
+make capture-compare before=<file> after=<file>   # .json or raw .ndjson
+```
+
+Files are named `<date>-<hunt>[-<label>]` — never `before`/`after`. A capture is only meaningful next
+to the hunt and the character state it was taken under, and "before" stops meaning anything after the
+second respec. The date and hunt come out of the capture (the game sends the hunt id on join), so
+only the label is yours to choose; make it say what was different about the run. A second capture of
+the same hunt on the same day without a label is refused rather than overwritten.
 
 ## Rules
 
-- **Re-run the report when the capture file grows.** The sink appends for as long as the game is
-  open. The first version of the baseline above was generated 5½ minutes in and reported a **5.6%**
-  crit rate; the finished 42-minute capture says **2.48%**. Short samples on rare procs are badly
-  noisy — that difference propagated into four documents before it was caught.
+- **The window is fixed at 15 minutes and starts at the first combat frame.** Longer is better for
+  rare procs — pass `duration=`. The first version of the baseline above was generated 5½ minutes in
+  and reported a **5.6%** crit rate; the finished 42-minute capture says **2.48%**. Short samples on
+  rare procs are badly noisy — that difference propagated into four documents before it was caught.
+- **With `duration=0` the sink runs until ctrl-c and keeps appending** for as long as the game is
+  open. Re-run the report if the capture file grew after the report was written.
 - **A measurement describes one hunt and one gear/tree state.** Record both. Damage taken by element
   is a property of the *hunt*, not of the character.
 - **Rare procs need long captures.** `fatal` (Onslaught) did not fire once in 11,598 hits, which is a
