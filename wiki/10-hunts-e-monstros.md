@@ -71,8 +71,8 @@ Confirmed against monsters whose Tibia behaviour is known: dragons are `ice:-10`
 
 ### ⚠️ The immunity conflict — 60 monsters
 
-**Status: probable, not proven.** In-game bestiary evidence (2026-07-24) supports `OVERRIDE`. See
-the verification below.
+**Status: ✅ RESOLVED — `OVERRIDE` wins, on the server too.** Settled 2026-07-25 by a live combat-log
+capture; the bestiary evidence below was right. See "Closed by capture" at the end of this section.
 
 The two tables disagree on exactly one thing, and always in the same direction: **`BASE` records a
 100% immunity that `OVERRIDE` drops.** Note the shape of the diff — `OVERRIDE` does not reduce the
@@ -111,160 +111,70 @@ Both land on raw, and the sign test is decisive — the UI does render negatives
 exactly the element the table calls a weakness. **The bestiary displays raw stored values in this
 document's convention, and therefore renders `OVERRIDE`.**
 
-#### What is still open
+#### ✅ Closed by capture (2026-07-25)
 
-The client resolves the conflict to neutral on both the merge path and the display path. What this
-does *not* establish is what the **server** loads — combat is server-authoritative and the client
-contains no damage formula (see [`wiki/09`](./09-api-e-combat-log.md)).
+The bestiary settled what the *client* believes; it could not settle what the **server** loads, since
+combat is server-authoritative (see [`wiki/09`](./09-api-trpc.md)). The one surviving scenario
+was "server runs `BASE`, client displays `OVERRIDE`" — i.e. the game showing `0%` earth on Glooth
+Bandit while silently applying total immunity.
 
-The only surviving scenario in which the immunities are live is: **the server loads `BASE` while the
-client displays `OVERRIDE`** — i.e. the game shows `0%` earth on Glooth Bandit while silently
-applying total immunity. Possible, but it requires the game to display actively wrong information on
-this party's main hunt.
+A socket capture of the Glooth hunt kills that scenario outright. `BASE` records `glooth_bandit`
+earth 100 — total immunity — and a caster throwing earth at them landed **2,115 earth hits for
+1,729,672 damage, none of them zero**
+([`measurements/2026-07-25-glooth-baseline.md`](../measurements/2026-07-25-glooth-baseline.md)).
 
-- Affected monsters include `glooth_bandit` (the current home hunt) and `giant_spider`.
-- If the server does run `BASE`, earth gets worse than ranked below — **the headline ice-over-earth
-  call does not flip either way.** Earth's real problem on the good hunts is undisputed: `wyrm`
-  earth 75, `dragon`/`dragon_lord` earth 80 are in `OVERRIDE` and not in conflict.
-- What is actually at stake is narrow: whether earth does **zero** on Glooth Bandit, or normal damage.
+**The server runs `OVERRIDE`.** This catalog is correct as written, and the 60 conflicting immunities
+in `BASE` can be ignored.
 
-**Remaining confirmation:** one earth-element hit on a Glooth Bandit in the combat log — nonzero
-damage confirms `OVERRIDE`. This comes for free from the first captured hunt (roadmap item 2) and no
-longer justifies building capture tooling on its own.
+Method worth reusing: to test whether a stored immunity is real, throw that element at the monster and
+read the wire. One nonzero hit settles it. Note that a *stage boss* averaging far less damage per hit
+is not evidence of resistance — it carries 300% HP and 300% def multipliers.
 
 ---
 
-## Verdicts for this party
+## How to rank hunts for a party
 
-Party: **Finório** (Royal Paladin, lvl 173 — physical + holy) and **Finéco**
-(Elder Druid, lvl 154 — ice or earth). The limiting level for hunt gating is **154**.
+`scripts/rank_hunts.py` scores every hunt against a party's damage mix. The method, so the numbers
+are interpretable:
 
-Damage mix assumed for ranking: **25% physical, 25% holy, 50% druid element**
-(a flag in `rank_hunts.py`; the conclusions are not sensitive to it).
+### The damage mix
 
-### 1. Druid element: **ICE**, decisively
+A party is described as a dict of `{element: share}` summing to 1 — the fraction of total party
+damage dealt in each element. Measure it rather than assuming it: a few minutes of combat capture
+gives the exact split (see [`measurements/`](../measurements/)). Getting it roughly right is enough;
+rankings are not sensitive to small errors, because most hunts resist elements in groups.
 
-Averaged over all 23 reachable hunts, ice gives a party damage multiplier of **0.971 vs earth's
-0.881** — about **10% more total party damage**, before considering that earth's failures are
-concentrated on the best hunts:
+### The two regimes, and why one number can't rank hunts
 
-| Hunt | ice | earth |
-|---|---:|---:|
-| Dragon Lair | **1.05** | 0.20 |
-| Wyrm | **1.01** | 0.25 |
-| Werehyaena | **1.12** | 0.60 |
-| Werebadge | **1.00** | 0.74 |
-| Asuras | **0.98** | 0.84 |
+Which metric matters depends entirely on which bottleneck you are against:
 
-Ice wins 14 hunts, earth wins 6, 2 tie — and earth's wins are all small (≤0.05). Earth is heavily
-resisted by dragons, wyrms and hyaenas; nothing reachable is meaningfully weak to it.
-**Lock the druid into ice.**
-
-### 2. Best hunts
-
-`xp/ehp` = exp per *effective* HP (HP adjusted by how much your elements are resisted) — the metric
-when **your damage** is the bottleneck. `xp/h cap` and `gp/h cap` are the spawn-rate ceilings — the
-metric when you kill faster than the hunt respawns. On hunts far below your level you are always
-spawn-capped, which is why low-level hunts look good on `xp/ehp` and terrible on the ceiling.
-
-HP figures are **live** (base × 2.0 from `monsterMult`).
-
-| Rank | Hunt | Lvl | mult | live HP | xp/ehp | xp/h cap | gp/h cap | Verdict |
-|---:|---|---:|---:|---:|---:|---:|---:|---|
-| 1 | **Asuras** | 150 | 0.98 | 6,333 | 0.552 | 5,863,636 | 813,131 | **Best all-round.** Top-3 on every metric, near-neutral resists |
-| 2 | **Dark Torturer** | 150 | 0.90 | 11,567 | 0.314 | 6,627,273 | 1,032,531 | Highest ceilings, but 11.5k HP per mob — only if your DPS can reach them |
-| 3 | **Grim Reaper** | 130 | 0.82 | 4,167 | 0.560 | 4,636,364 | 225,286 | Best pure XP density; poor gold, resists physical hard (0.62) |
-| 4 | **Werehyaena** | 140 | 1.12 | 5,200 | 0.476 | 3,600,000 | 583,812 | Best multiplier of any reachable hunt — takes +20% from ice |
-| 5 | **Wyrm** | 130 | 1.01 | 4,525 | 0.453 | 3,313,636 | 373,889 | Solid neutral filler |
-| — | Glooth Bandit | 60 | 0.93 | 5,000 | 0.361 | 3,190,909 | 583,197 | *Current hunt* — respectable gold, but Asuras beats it on both axes |
-
-**Recommendation: move to Asuras (`asura-lair`, lvl 150).** Against the current Glooth Bandit hunt it
-is roughly **+84% XP ceiling and +39% gold ceiling**, with a better damage multiplier (0.98 vs 0.93).
-Dark Torturer has the higher ceiling but 1.8× the HP per mob; take it once XP/h at Asuras stops
-climbing with gear.
-
-### 3. Protect imbuement: **Protect Physical**, then Protect Death
-
-Share of monster damage by element, averaged across the 23 reachable hunts:
-
-| Element | Share |
-|---|---:|
-| **physical** | **42.0%** |
-| **death** | **19.9%** |
-| earth | 14.0% |
-| fire | 8.6% |
-| energy | 5.3% |
-| ice | 1.4% |
-
-Physical is the single biggest source almost everywhere. **Death is the one to run if you commit to
-the top XP hunts specifically** — Grim Reaper is 83% death, Werebadge 82%, Werehyaena 71%,
-Asuras 63%. So: *Protect Physical* as the general-purpose choice, *Protect Death* if you settle on
-Asuras / Grim Reaper as the home hunt.
-
-### 4. Paladin elemental damage imbuement
-
-The weapon takes one element. Per hunt, the best available choice (multipliers ≥1.00 mean the
-monsters take extra):
-
-| Hunt | phys | holy | ice | earth | fire | energy | death | Best imbue |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| Asuras | 1.00 | 0.83 | 1.03 | 0.77 | 0.83 | 1.02 | 0.95 | **energy** (1.02) — or leave physical |
-| Dark Torturer | 1.00 | 1.18 | 0.70 | 0.70 | 1.00 | 0.83 | 0.97 | **holy** (1.18) |
-| Grim Reaper | 0.62 | 1.12 | 0.78 | 0.87 | 1.06 | 1.06 | 0.73 | **holy** (1.12) |
-| Werehyaena | 1.00 | 1.10 | 1.20 | 0.60 | 0.62 | 1.00 | 1.02 | **holy** (1.10) |
-| Wyrm | 1.00 | 1.00 | 1.02 | 0.25 | 0.75 | 1.00 | 1.02 | neutral — skip |
-| Glooth Bandit | 0.88 | 1.02 | 0.90 | 1.00 | 1.02 | 0.78 | 0.82 | **fire/holy** (1.02) |
-
-**Holy is already the paladin's second school and it is the best or tied-best elemental option on
-4 of 6 shortlisted hunts** — including both level-150 targets. Skew the build toward holy rather than
-buying an off-element imbuement. Note Grim Reaper resists physical at 0.62, so the paladin's
-spear damage is nearly halved there; it is a druid-carried hunt.
-
-> Not modelled: the paladin talent `p_ballistic` (**Ballistic Mastery**, ignores 20% of monster
-> elemental resistance) is **not** in the current build, so no pierce is applied above. If it were
-> taken, every resisted element above improves and the high-resist hunts get relatively better.
-
----
-
-## Is there a richer API for this data? No.
-
-`characters.list` was far richer than UI scraping, so the same was worth checking here. The full
-tRPC surface was re-enumerated from the **game** bundle's call sites — **14 routers, ~80 procedures**
-(listed in [`wiki/09`](./09-api-e-combat-log.md)). There is **no hunt, monster, or bestiary router**,
-and no procedure returns monster stats. This is now a confirmed dead end, not an assumption.
-
-The reason is structural: hunt and monster definitions are *static content* compiled into the client,
-while combat is resolved server-side from the same definitions. There is nothing per-account to
-serve, so no endpoint exists.
-
-What the API *did* add is the tuning layer on top of the static data:
-
-| Endpoint | Auth | Adds |
+| Metric | Meaning | Binding when |
 |---|---|---|
-| `adminConfig.monsterMult` | none | **The 2× HP / 2× atk multipliers above** — without it every HP number is half the truth |
-| `adminConfig.events` | none | Live global events (an active *Bonus Skill* +25% skill event was running at extraction) |
-| `market.config` / `auction.config` | none | Trading is currently `enabled: false`, so item price discovery is unavailable |
-| `boss.activeFor` | **token** | Boss availability/timers — still the open gap for Legendary/Mythical sourcing |
+| `xp/ehp`, `gold/ehp` | reward per unit of **effective HP** — HP adjusted for how much your elements are resisted | **you are the bottleneck** (damage-capped) |
+| `xp/h cap`, `gp/h cap` | `reward × 3,600,000 / spawnMs` — the spawn-rate ceiling | **the hunt is the bottleneck** (spawn-capped) |
 
-Refresh the unauthenticated ones with `scripts/fetch_server_config.py` → `data/server-config.json`.
+On hunts far below your level you are always spawn-capped, which is why low-level hunts score well on
+`xp/ehp` and terribly on the ceiling. **A hunt is only worth taking if it wins on the metric matching
+your regime**, and the honest read is to check both columns.
 
-## Caveats
+`effective HP = HP / Σ(share × multiplier)` where `multiplier = 1 − resist/100` per element. It is the
+one number that combines a monster's bulk with your ability to hurt it.
 
-- **Client data, server truth.** These are the numbers the client ships for display. Combat resolves
-  server-side and the damage formula is not in the bundle. The immunity conflict above is the known
-  discrepancy; there may be others.
-- **Gold estimates are partial.** Only 195 items carry a value in the client, so loot the client
-  cannot price is excluded — gold figures are a floor, and hunts dropping many exotic items are
-  understated. `rank_hunts.py` tracks per-hunt pricing coverage.
-- **Ceilings are ceilings.** `xp/h cap` assumes one kill per `spawnMs` with zero downtime, no travel,
-  no deaths, no supply runs. Real throughput is lower; the *ratios* between hunts are the usable part.
-- **Bosses are listed, not modelled.** 42 of 60 hunts carry a `bossKey`; boss stats are in
-  `data/monsters.json` but drop rates and spawn conditions are not in the bundle. Legendary/Mythical
-  drop sourcing — the original goal — still needs `boss.activeFor` from the tRPC API.
+### What the ranking also decides
 
----
+Three separate build decisions fall out of the same data, and all three are hunt-dependent rather
+than character-dependent:
 
-## Hunt table — all 60
+1. **Which `Protect <element>` to imbue** — from the monsters' damage *dealt*, aggregated over the
+   hunts you actually run. Not from their resistances.
+2. **Which single elemental damage imbuement to run** — from the monsters' *weaknesses*. Only the
+   first active damage imbuement counts, so this is a one-slot decision.
+3. **Which element to commit a caster to** — whichever element the hunts worth farming are least
+   resistant to, weighted by how much time you'll spend there.
+
+Because all three change with the hunt, they are worth re-running whenever the home hunt moves.
+
+### Hunt table — all 60
 
 `minLevel` is the gate. `spawnMs` is the respawn interval → the throughput ceiling is `3600000/spawnMs` kills/h.
 
@@ -331,7 +241,7 @@ Refresh the unauthenticated ones with `scripts/fetch_server_config.py` → `data
 | Afflicted Strider | `afflictedstrider-cave` | 610 | `afflicted_strider`, `eyeless_devourer`, `blemished_spawn` | 4 | 2200 | 1636 | `afflicted_strider` |
 | Varnished Diremaw | `varnisheddiremaw-cave` | 610 | `cave_chimera`, `varnished_diremaw`, `tremendous_tyrant` | 4 | 2200 | 1636 | `varnished_diremaw` |
 
-## Monster table — the 61 monsters in reachable hunts (≤ lvl 154)
+## Monster table — the 61 monsters in hunts up to level 154
 
 Resist values as stored: **positive = % damage reduced, negative = % extra damage taken, blank = neutral**. Full table for all 276 monsters in [`data/monsters.json`](../data/monsters.json).
 
