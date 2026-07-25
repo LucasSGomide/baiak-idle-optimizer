@@ -81,6 +81,10 @@ nothing, which is exactly what "sink is up but no sessions" looks like.
 The script should now show in the dashboard list, named *"Baiak Idle — Colyseus socket capture"*,
 with its toggle **enabled** (green).
 
+> **Already have an older copy installed?** Re-paste it (same steps, over the existing script) if
+> yours shows a version below **1.3.0** in the dashboard. 1.3.0 is what records your rotation, attack
+> speed and mana — an older script still captures damage, but those sections come out empty.
+
 ---
 
 ## Step 3 — Reload the game and check
@@ -129,6 +133,11 @@ You get:
 - your **real** crit rate and Onslaught (`fatal`) proc rate
 - what's hurting you, by element → which `Protect` imbuement to run
 - whether crits ever land on spells
+- **your rotation** — how many times each spell actually fired, and whether your big cooldowns are
+  idling instead of being recast
+- **your real attack speed**, measured per character against the 2000 ms base
+- **mana and HP restored** per character — whether your mana is actually keeping up
+- **xp/h and gold/h**, plus level-ups and skill advances in the window
 
 ### Before and after a respec
 
@@ -179,6 +188,8 @@ Other useful console commands:
 
 ```js
 __baiakCapture.combatlog(5)   // peek at the last 5 combat messages
+__baiakCapture.fx(10, 'cd')   // watch your rotation fire, spell by spell
+__baiakCapture.stats.byFx     // what the fx channel is carrying, by subtype
 __baiakCapture.flush()        // send everything buffered, right now
 ```
 

@@ -98,6 +98,53 @@ observed live 2026-07-25. An earlier version of this table listed only three and
 
 Rooms that push `combatlog`: the main hunt/party room, plus `warzone` and `arena`.
 
+## `fx` — misleadingly named, and half of it is build data
+
+`fx` is ~94% of stored frames, which makes it look like a firehose to discard. It is actually a
+**multiplexed channel**, keyed on `payload.t`, and four of its subtypes carry numbers that exist
+nowhere else on the wire. Counts below are from the 2026-07-25 15-minute Glooth Bandit capture.
+
+| `t` | Count | Fields | Verdict |
+|---|---:|---|---|
+| `effect` | 115,570 | `effectId` `x` `y` | **dropped** — sprite id only |
+| `hit` | 21,721 | `targetId` `amount` `crit` `element` | **dropped** — subsumed by `combatlog` (below) |
+| `heal` | 11,263 | `targetId` `kind`(`hp`/`mana`) `amount` | **kept** — the only mana-sustain source |
+| `projectile` | 9,587 | `missileId` `fromX/Y` `toX/Y` | **dropped** — no amount attached |
+| `say` | 8,227 | `text` `color` `x` `y` | **kept** — buffs and skill advances |
+| `cd` | 5,644 | `words` `group` `cd` `gcd` `slot` | **kept** — the rotation |
+| `atk` | 5,062 | `memberId` `cd` | **kept** — measured attack speed |
+| `xp` | 4,248 | `amount` | **kept** — xp/h |
+| `death` | 2,124 | `x` `y` | **dropped** — exactly equals `combatlog`'s `killed` count |
+| `gold` | 2,124 | `amount` | **kept** — gold/h |
+| `levelup` | 5 | `memberId` | **kept** |
+
+Dropping those four cuts ~80% of stored frames and loses nothing.
+
+**Why `hit` is redundant, checked rather than assumed.** Its element histogram matched
+`combatlog`'s `dealt` exactly on every element *except* physical, where it had 2,587 extra. Those
+extras are all `targetId: 0` — damage *taken*. So `hit` = dealt ∪ taken, but strictly poorer: it has
+no `foe`, `voc`, `fatal` or `killed`, and its taken half is a **subset** (2,587 vs `combatlog`'s
+3,233) because a hit fully absorbed by Magic Shield renders no number. Non-zero `targetId` values are
+mob ids.
+
+**`cd.slot` == `atk.memberId` == `heal.targetId` — the party-member index.** Established by joining
+the two streams on healing: slot 1's 576 `exura sio` casts matched `combatlog` `healOther` exactly,
+and slot 0's 18 `exura gran san` matched `healSelf`. `report.py` uses precisely that correspondence
+to name members with a `voc`, and leaves them as `member N` when the match is ambiguous.
+
+Two more traps:
+
+1. **`say` duplicates `cd` for every spell** — same word, same count. What's left after subtracting
+   the `cd` words is the payload: buffs like `utamo vita` (100 casts) emit **no `cd` frame at all**,
+   plus skill advances (`Magic 88!`) and the potion `Aaaaah...` that `combatlog` already covers.
+   A targeted cast is said as `exura sio "Finório"` but cd-framed as bare `exura sio`.
+2. **`fxDrop` is a denylist, not an allowlist.** A new data-bearing subtype must survive by default;
+   `stats.byFx` counts every subtype seen *before* the drop, so it's the place to look first.
+
+`fx` also finally answers the spell-attribution problem this file notes above: `combatlog` gives only
+an element, so `exori con` and `exori gran con` are indistinguishable there. `cd.words` separates
+them.
+
 ## Storage format
 
 `sink.py` writes one JSON object per line (NDJSON) to `captures/<session>.ndjson`:
@@ -108,8 +155,9 @@ Rooms that push `combatlog`: the main hunt/party room, plus `warzone` and `arena
 {"kind":"protocol","socket":1,"code":10,"bytes":57,"seq":1,"t":1769...}
 ```
 
-`report.py` reads only `kind:"msg"` with `type:"combatlog"`; everything else is counted so you can
-see what else the socket carries (loot, forge results, boss state, deaths, XP).
+`report.py` reads `kind:"msg"` with `type:"combatlog"` (damage) and `type:"fx"` (rotation, attack
+speed, sustain, yield); everything else is counted so you can see what else the socket carries (loot,
+forge results, boss state).
 
 ## Tuning
 
@@ -121,7 +169,8 @@ Constants at the top of the userscript:
 | `flushMs` / `flushAt` | 2000 ms / 200 events | How eagerly batches are posted |
 | `maxBuffer` | 50000 | Events held in the page while the sink is unreachable |
 | `ringSize` | 5000 | Kept for `__baiakCapture.tail()` |
-| `skipTypes` | `[]` | Set to `['fx']` to drop the visual-effect firehose |
+| `skipTypes` | `['chat']` | Whole message types to drop. `chat` is global player chatter — `geral`/`help`/`market` only, no combat data |
+| `fxDrop` | `['effect','projectile','hit','death']` | `fx` subtypes to drop — see the `fx` section above. Denylist on purpose |
 | `verbose` | `false` | Log every decoded message type to the console |
 
 ## What the report answers
@@ -132,6 +181,12 @@ split — the game derives a spell's element from its words, so `exori con` / `e
 rate · healing and potion burn per actor · damage taken by element (which `Protect` to imbue) ·
 whether `crit` ever appears on a spell line · and whether an earth hit lands on a glooth mob for
 nonzero damage (the `wiki/10` immunity conflict — **closed as `OVERRIDE`** by the 2026-07-25 capture).
+
+From `fx`: casts per spell per character with cooldown uptime (`casts × cd ÷ window` — a big
+cooldown sitting well under 100% is idling) · measured auto-attack interval vs the 2000 ms base ·
+mana and HP actually restored per character · xp/h and gold/h · level-ups and skill advances. The
+before/after `--diff` covers attack interval, per-spell casts/min and yield too, since a respec
+usually shows up there before it shows up in dps.
 
 Reports go in [`measurements/`](../../measurements/), which is the source of truth for every measured
 number quoted elsewhere in this repo.

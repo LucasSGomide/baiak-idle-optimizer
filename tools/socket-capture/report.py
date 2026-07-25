@@ -12,8 +12,9 @@ Normally you don't call this directly — `make socket-capture` runs it on the c
     # ad-hoc, anywhere
     python3 tools/socket-capture/report.py captures/2026-07-24T....ndjson -o out.json --md out.md
 
-Input is the NDJSON written by sink.py. Only `combatlog` messages are analysed; every other message
-type is counted so you can see what else the socket carries.
+Input is the NDJSON written by sink.py. `combatlog` carries damage; `fx` carries the rotation,
+attack speed, mana sustain and hunt yield (see internals.md). Every other message type is counted so
+you can see what else the socket is carrying.
 
 Answers, per the report spec in roadmap.md item 1:
   * damage by actor and share of party damage
@@ -22,6 +23,12 @@ Answers, per the report spec in roadmap.md item 1:
   * damage taken grouped by element (which Protect imbuement to run)
   * whether crit:true ever appears on a holy line (do crits apply to spells?)
   * whether an earth hit ever landed on a glooth bandit (immunity OVERRIDE vs REPLACE)
+
+and from fx:
+  * rotation — casts per spell per character, with cooldown uptime (is a big cooldown idling?)
+  * measured auto-attack interval per character vs the 2000 ms base
+  * mana and HP restored per character (regen ticks + potions), which combatlog never shows
+  * xp/h and gold/h, level-ups and skill advances
 """
 
 from __future__ import annotations
@@ -36,6 +43,12 @@ from pathlib import Path
 
 SPELL_ELEMENTS = ("holy", "fire", "ice", "earth", "energy", "death")
 IMMUNITY_PROBE = ("glooth", "earth")  # foe substring, element — see wiki/10
+
+BASE_ATTACK_MS = 2000  # unmodified auto-attack interval; fx.atk.cd is the measured one
+# fx subtypes the userscript keeps (v1.3.0 drops effect/projectile/hit/death). A capture taken with
+# an older script still has them — they're simply ignored here.
+SKILL_ADVANCE = re.compile(r"^(Magic|Distance|Sword|Axe|Club|Shielding|Fishing|Fist)\s+(\d+)!$")
+POTION_SAY = "Aaaaah..."  # what the client makes you say on a potion; combatlog already has it
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MEASUREMENTS = REPO_ROOT / "measurements"
@@ -144,6 +157,169 @@ def foe_name(entry: dict) -> str:
     if isinstance(foe, dict):
         return str(foe.get("name") or foe.get("voc") or foe.get("kind") or "?")
     return str(foe or "?")
+
+
+def member_vocations(rotation: dict, healed: dict) -> dict[str, str]:
+    """Map the fx member index (`cd.slot`, `atk.memberId`, `heal.targetId`) onto a combatlog `voc`.
+
+    The two streams identify characters differently and nothing on the wire joins them, so this is
+    inferred: healing casts are the one event that appears in both. A slot's `group:"heal"` casts are
+    counted against each voc's heal count from combatlog, and a slot is named only when exactly one
+    voc matches. Verified on the 2026-07-25 capture, where slot 1's 576 `exura sio` casts matched
+    healOther and slot 0's 18 `exura gran san` matched healSelf.
+
+    Ambiguous or heal-less captures simply stay unmapped — a wrong name is worse than no name.
+    """
+    heal_casts = {
+        slot: sum(s["casts"] for s in row["spells"].values() if s["group"] == "heal")
+        for slot, row in rotation.items()
+    }
+    voc_heals = {
+        voc: row["self_count"] + row["other_count"]
+        for voc, row in healed.items()
+        if row["self_count"] + row["other_count"]
+    }
+    out = {}
+    for slot, casts in heal_casts.items():
+        if not casts:
+            continue
+        matches = [voc for voc, n in voc_heals.items() if n == casts]
+        if len(matches) == 1:
+            out[slot] = matches[0]
+    return out
+
+
+def analyse_fx(events: list[dict], duration_s: float) -> dict:
+    """Rotation, attack speed, sustain and yield — everything combatlog cannot see.
+
+    `fx` is a multiplexed channel; only the data-bearing subtypes are read here. See the fx note at
+    the top of the userscript for why the name is misleading.
+    """
+    rotation: dict = defaultdict(lambda: {"casts": 0, "spells": {}})
+    attacks: dict = defaultdict(lambda: defaultdict(int))   # member -> interval_ms -> count
+    restored: dict = defaultdict(lambda: defaultdict(lambda: {"amount": 0.0, "count": 0}))
+    xp_total = xp_count = 0
+    gold_total = gold_count = 0
+    levelups = Counter()
+    skill_advances = []
+    buff_says = Counter()
+    seen = Counter()
+
+    for ev in events:
+        if ev.get("kind") != "msg" or ev.get("type") != "fx":
+            continue
+        p = ev.get("payload")
+        if not isinstance(p, dict):
+            continue
+        sub = str(p.get("t"))
+        seen[sub] += 1
+
+        if sub == "cd":
+            slot = str(p.get("slot"))
+            words = str(p.get("words") or "?")
+            row = rotation[slot]
+            row["casts"] += 1
+            spell = row["spells"].setdefault(words, {
+                "casts": 0,
+                "cd_ms": p.get("cd"),
+                "gcd_ms": p.get("gcd"),
+                "group": str(p.get("group") or "?"),
+            })
+            spell["casts"] += 1
+        elif sub == "atk":
+            attacks[str(p.get("memberId"))][p.get("cd")] += 1
+        elif sub == "heal":
+            kind = str(p.get("kind") or "?")
+            row = restored[str(p.get("targetId"))][kind]
+            row["amount"] += p.get("amount") or 0
+            row["count"] += 1
+        elif sub == "xp":
+            xp_total += p.get("amount") or 0
+            xp_count += 1
+        elif sub == "gold":
+            gold_total += p.get("amount") or 0
+            gold_count += 1
+        elif sub == "levelup":
+            levelups[str(p.get("memberId"))] += 1
+        elif sub == "say":
+            text = str(p.get("text") or "")
+            m = SKILL_ADVANCE.match(text)
+            if m:
+                skill_advances.append({"skill": m.group(1), "level": int(m.group(2))})
+            elif text != POTION_SAY:
+                # A targeted cast is said as `exura sio "Finório"` but the cd frame carries only
+                # `exura sio`, so strip the target before comparing the two streams.
+                buff_says[text.split('"')[0].strip()] += 1
+
+    per_hour = (3600 / duration_s) if duration_s else 0
+
+    # Every spell is BOTH said and cd-framed, so `say` on its own is redundant. What's left after
+    # removing the cd-framed words is the interesting part: buffs like utamo vita, which emit no
+    # cooldown frame at all and would otherwise be invisible.
+    cast_words = {w for row in rotation.values() for w in row["spells"]}
+    buffs = Counter({w: n for w, n in buff_says.items() if w not in cast_words})
+
+    def finish_rotation(row: dict) -> dict:
+        out = {"casts": row["casts"], "casts_per_min": round(60 * row["casts"] / duration_s, 1)
+               if duration_s else None, "spells": {}}
+        for words, s in sorted(row["spells"].items(), key=lambda kv: -kv[1]["casts"]):
+            cd_ms = s["cd_ms"] or 0
+            # How much of the window this spell's own cooldown was actually being spent. 100% means
+            # it was recast the instant it came up; well under that means it sat idle — either the
+            # rotation never reached it, or it lost the global cooldown to something else.
+            uptime = (100 * s["casts"] * cd_ms / (duration_s * 1000)) if duration_s and cd_ms else None
+            out["spells"][words] = {
+                "casts": s["casts"],
+                "group": s["group"],
+                "cd_ms": s["cd_ms"],
+                "gcd_ms": s["gcd_ms"],
+                "casts_per_min": round(60 * s["casts"] / duration_s, 1) if duration_s else None,
+                "cooldown_uptime_pct": round(uptime, 1) if uptime is not None else None,
+            }
+        return out
+
+    def finish_attacks(intervals: dict) -> dict:
+        total = sum(intervals.values())
+        # The interval is a server-side float; the mode is the character's actual attack speed.
+        mode = max(intervals.items(), key=lambda kv: kv[1])[0] if intervals else None
+        return {
+            "attacks": total,
+            "interval_ms": round(mode, 2) if isinstance(mode, (int, float)) else mode,
+            "vs_base_pct": round(100 * (mode - BASE_ATTACK_MS) / BASE_ATTACK_MS, 2)
+            if isinstance(mode, (int, float)) else None,
+            "attacks_per_min": round(60 * total / duration_s, 1) if duration_s else None,
+            "distinct_intervals": {str(k): v for k, v in sorted(intervals.items(), key=lambda kv: -kv[1])},
+        }
+
+    return {
+        "subtypes_seen": dict(seen.most_common()),
+        "rotation": {slot: finish_rotation(row) for slot, row in sorted(rotation.items())},
+        "attack_speed": {m: finish_attacks(iv) for m, iv in sorted(attacks.items())},
+        "restored": {
+            member: {
+                kind: {
+                    "amount": round(v["amount"], 1),
+                    "count": v["count"],
+                    "per_s": round(v["amount"] / duration_s, 1) if duration_s else None,
+                }
+                for kind, v in sorted(kinds.items())
+            }
+            for member, kinds in sorted(restored.items())
+        },
+        "yield": {
+            "xp": xp_total,
+            "xp_events": xp_count,
+            "xp_per_hour": round(xp_total * per_hour) if per_hour else None,
+            "gold": gold_total,
+            "gold_events": gold_count,
+            "gold_per_hour": round(gold_total * per_hour) if per_hour else None,
+            "levelups": dict(levelups),
+            "skill_advances": skill_advances,
+        },
+        # Spells the client says but that emit no `cd` frame — buffs like utamo vita. Worth seeing:
+        # they consume the global cooldown without ever showing up in the rotation table.
+        "buffs_without_cooldown": dict(buffs.most_common()),
+    }
 
 
 def analyse(events: list[dict]) -> dict:
@@ -311,6 +487,9 @@ def analyse(events: list[dict]) -> dict:
         el: v for el, v in crit_by_element.items() if el in SPELL_ELEMENTS and v["crits"] > 0
     }
 
+    fx = analyse_fx(events, duration_s)
+    fx["member_vocations"] = member_vocations(fx["rotation"], healed)
+
     return {
         "capture": capture_meta(events),
         "window": {
@@ -351,6 +530,7 @@ def analyse(events: list[dict]) -> dict:
             }
             for actor in sorted(set(healed) | set(potions))
         },
+        "fx": fx,
         "kills_by_foe": dict(kills.most_common()),
         "damage_by_foe": dict(damage_to_foe.most_common(20)),
         "open_questions": {
@@ -377,6 +557,104 @@ def analyse(events: list[dict]) -> dict:
         },
         "unknown_entry_kinds": dict(unknown_kinds),
     }
+
+
+def fx_markdown(fx: dict) -> list[str]:
+    """Rotation / attack speed / sustain / yield. Empty for a capture taken before fx was kept."""
+    if not fx or not any(fx.get(k) for k in ("rotation", "attack_speed", "restored")):
+        return []
+
+    vocs = fx.get("member_vocations") or {}
+
+    def who(member: str) -> str:
+        return f"{vocs[member]} (member {member})" if member in vocs else f"member {member}"
+
+    def num(v) -> str:
+        """Rates are None on a zero-length window (a one-frame capture, or the selftest)."""
+        return "—" if v is None else f"{v:,}"
+
+    L = ["## Rotation — casts per spell", ""]
+    if not fx.get("rotation"):
+        L += ["_no `fx.cd` frames in this capture._", ""]
+    for slot, row in fx["rotation"].items():
+        L += [
+            f"### {who(slot)} — {row['casts']} casts ({num(row['casts_per_min'])}/min)",
+            "",
+            "| Spell | Group | Casts | /min | Cooldown | GCD | Cooldown uptime |",
+            "|---|---|---:|---:|---:|---:|---:|",
+        ]
+        for words, s in row["spells"].items():
+            uptime = f"{s['cooldown_uptime_pct']}%" if s["cooldown_uptime_pct"] is not None else "—"
+            L.append(
+                f"| `{words}` | {s['group']} | {s['casts']} | {num(s['casts_per_min'])} | "
+                f"{s['cd_ms']} ms | {s['gcd_ms']} ms | {uptime} |"
+            )
+        L.append("")
+    if fx.get("rotation"):
+        L += [
+            "> Cooldown uptime is `casts × cooldown ÷ window`. Near 100% means the spell was recast "
+            "the moment it came off cooldown; well below means it idled — the rotation never reached "
+            "it, or it kept losing the global cooldown to something else.",
+            "",
+        ]
+
+    if fx.get("buffs_without_cooldown"):
+        L += [
+            "Spoken but emitting no cooldown frame (buffs — they still consume the GCD): "
+            + ", ".join(f"`{k}` ×{v}" for k, v in fx["buffs_without_cooldown"].items()),
+            "",
+        ]
+
+    if fx.get("attack_speed"):
+        L += [
+            "## Auto-attack speed", "",
+            "| Character | Attacks | /min | Interval | vs 2000 ms base |",
+            "|---|---:|---:|---:|---:|",
+        ]
+        for member, a in fx["attack_speed"].items():
+            vs = f"{a['vs_base_pct']:+.2f}%" if a["vs_base_pct"] is not None else "—"
+            L.append(
+                f"| {who(member)} | {a['attacks']} | {num(a['attacks_per_min'])} | "
+                f"{a['interval_ms']} ms | {vs} |"
+            )
+        L += ["", "> Negative is faster. This is the server's own interval, so it already includes "
+                  "every talent, gear and imbuement effect on attack speed.", ""]
+
+    if fx.get("restored"):
+        L += [
+            "## Mana and HP restored", "",
+            "_Regen ticks plus potion and heal effects, as the server applied them — `combatlog` "
+            "only records that a heal or potion was **cast**._", "",
+            "| Character | Kind | Restored | Events | Per second |",
+            "|---|---|---:|---:|---:|",
+        ]
+        for member, kinds in fx["restored"].items():
+            for kind, v in kinds.items():
+                L.append(
+                    f"| {who(member)} | {kind} | {v['amount']:,.0f} | {v['count']} | {num(v['per_s'])} |"
+                )
+        L.append("")
+
+    y = fx.get("yield") or {}
+    if y.get("xp") or y.get("gold"):
+        L += [
+            "## Hunt yield", "",
+            f"- **xp**: {y['xp']:,} → **{y['xp_per_hour']:,}/h**" if y.get("xp_per_hour")
+            else f"- xp: {y.get('xp', 0):,}",
+            f"- **gold**: {y['gold']:,} → **{y['gold_per_hour']:,}/h**" if y.get("gold_per_hour")
+            else f"- gold: {y.get('gold', 0):,}",
+        ]
+        if y.get("levelups"):
+            L.append("- level-ups: " + ", ".join(f"{who(m)} ×{n}" for m, n in y["levelups"].items()))
+        if y.get("skill_advances"):
+            L.append("- skill advances: " + ", ".join(
+                f"{a['skill']} {a['level']}" for a in y["skill_advances"]))
+        L.append("")
+
+    if fx.get("subtypes_seen"):
+        L += ["fx subtypes stored: " + ", ".join(
+            f"`{k}` ×{v}" for k, v in fx["subtypes_seen"].items()), ""]
+    return L
 
 
 def to_markdown(rep: dict, title: str) -> str:
@@ -440,6 +718,8 @@ def to_markdown(rep: dict, title: str) -> str:
             for tgt, v in s["heal_other"]["by_target"].items():
                 L.append(f"\n{actor} healed **{tgt}** for {v['amount']:,} over {v['count']} casts.")
         L.append("")
+
+    L += fx_markdown(rep.get("fx") or {})
 
     q = rep["open_questions"]
     L += [
@@ -534,6 +814,48 @@ def diff(before: dict, after: dict) -> str:
             ad = round(a_el.get(el, {}).get("damage", 0) / adur, 1)
             pct = f"{100 * (ad - bd) / bd:+.1f}%" if bd else "new"
             L.append(f"| {actor} | {el} | {bd} | {ad} | {pct} |")
+
+    bfx, afx = before.get("fx") or {}, after.get("fx") or {}
+    if bfx or afx:
+        vocs = {**(bfx.get("member_vocations") or {}), **(afx.get("member_vocations") or {})}
+
+        def who(m: str) -> str:
+            return vocs.get(m, f"member {m}")
+
+        by, ay = bfx.get("yield") or {}, afx.get("yield") or {}
+        if by.get("xp_per_hour") or ay.get("xp_per_hour"):
+            L += [
+                "", "## Yield", "",
+                f"- **xp/h**: {delta(by.get('xp_per_hour'), ay.get('xp_per_hour'))}",
+                f"- **gold/h**: {delta(by.get('gold_per_hour'), ay.get('gold_per_hour'))}",
+            ]
+
+        bas, aas = bfx.get("attack_speed") or {}, afx.get("attack_speed") or {}
+        if bas or aas:
+            L += ["", "## Auto-attack interval", "",
+                  "| Character | Before | After | Δ |", "|---|---:|---:|---:|"]
+            for m in sorted(set(bas) | set(aas)):
+                bi = bas.get(m, {}).get("interval_ms")
+                ai = aas.get(m, {}).get("interval_ms")
+                d = f"{100 * (ai - bi) / bi:+.2f}%" if bi and ai else "—"
+                L.append(f"| {who(m)} | {bi or '—'} ms | {ai or '—'} ms | {d} |")
+            L += ["", "> Lower is faster.", ""]
+
+        brot, arot = bfx.get("rotation") or {}, afx.get("rotation") or {}
+        if brot or arot:
+            L += ["## Rotation (casts per minute)", "",
+                  "| Character | Spell | Before | After | Δ |", "|---|---|---:|---:|---:|"]
+            for m in sorted(set(brot) | set(arot)):
+                bs = brot.get(m, {}).get("spells", {})
+                a_s = arot.get(m, {}).get("spells", {})
+                for words in sorted(set(bs) | set(a_s)):
+                    b = bs.get(words, {}).get("casts_per_min") or 0
+                    a = a_s.get(words, {}).get("casts_per_min") or 0
+                    d = f"{100 * (a - b) / b:+.1f}%" if b else ("new" if a else "—")
+                    L.append(f"| {who(m)} | `{words}` | {b} | {a} | {d} |")
+            L += ["", "> A spell that vanished or appeared here is the respec showing up directly. "
+                      "Casts/min falling across the board with dps flat usually means a slower "
+                      "window (walking, respawn), not a worse build.", ""]
 
     L += [
         "",
