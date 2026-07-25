@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Turn a captured socket session into build numbers.
 
-    # single capture -> JSON + markdown
-    python3 tools/socket-capture/report.py captures/2026-07-24T....ndjson -o before.json --md before.md
+Normally you don't call this directly — `make socket-capture` runs it on the capture it just took.
 
-    # before/after the respec
-    python3 tools/socket-capture/report.py --diff before.json after.json
+    # newest capture -> measurements/{date}-{hunt}[-{label}].{json,md}, named from the capture itself
+    python3 tools/socket-capture/report.py --measurement --label post-respec
+
+    # before/after the respec (either side may be a report .json or a raw .ndjson)
+    python3 tools/socket-capture/report.py --diff before.json after.json --measurement
+
+    # ad-hoc, anywhere
+    python3 tools/socket-capture/report.py captures/2026-07-24T....ndjson -o out.json --md out.md
 
 Input is the NDJSON written by sink.py. Only `combatlog` messages are analysed; every other message
 type is counted so you can see what else the socket carries.
@@ -22,13 +27,102 @@ Answers, per the report spec in roadmap.md item 1:
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
+import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 SPELL_ELEMENTS = ("holy", "fire", "ice", "earth", "energy", "death")
 IMMUNITY_PROBE = ("glooth", "earth")  # foe substring, element — see wiki/10
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+MEASUREMENTS = REPO_ROOT / "measurements"
+CAPTURES = Path(__file__).resolve().parent / "captures"
+HUNT_CATALOG = REPO_ROOT / "data" / "hunts.json"
+SLUG = re.compile(r"[^a-z0-9]+")
+SEARCH_DIRS = (CAPTURES, MEASUREMENTS)
+
+
+def resolve_input(path: Path, extensions: tuple[str, ...] = (".ndjson", ".json")) -> Path:
+    """Find a capture or report given a bare name.
+
+    Nobody wants to type `tools/socket-capture/captures/` — a name is looked up there and in
+    measurements/, with the extension filled in when it's missing. `extensions` bounds what a
+    suffix-less name may resolve to, so the capture argument can't land on a report JSON.
+    """
+    if path.exists():
+        if path.suffix and path.suffix not in extensions:
+            raise SystemExit(
+                f"error: {path} is a {path.suffix} file, expected one of {', '.join(extensions)}"
+            )
+        return path
+    candidates = []
+    for directory in SEARCH_DIRS:
+        if path.suffix:
+            candidates.append(directory / path.name)
+        else:
+            candidates += [directory / f"{path.name}{ext}" for ext in extensions]
+    for candidate in candidates:
+        if candidate.exists():
+            print(f"resolved {path} -> {candidate}", file=sys.stderr)
+            return candidate
+    raise SystemExit(
+        f"error: no such capture or report: {path}\n"
+        f"       looked in {CAPTURES} and {MEASUREMENTS} for "
+        f"{path.name if path.suffix else path.name + '{' + ','.join(extensions) + '}'}"
+    )
+
+
+def slugify(text: str) -> str:
+    return SLUG.sub("-", str(text).lower()).strip("-")
+
+
+def hunt_names() -> dict[str, str]:
+    """id -> display name, from the extracted client catalog. Empty if it isn't there."""
+    try:
+        catalog = json.loads(HUNT_CATALOG.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return {h["id"]: h.get("name", h["id"]) for h in catalog.get("hunts", []) if h.get("id")}
+
+
+def capture_meta(events: list[dict]) -> dict:
+    """Which hunt, and which day — read off the capture so reports can name themselves.
+
+    `joined` carries the hunt id outright; the wave `log` line carries the display name, which is
+    the fallback when a capture starts mid-hunt and never sees a join.
+    """
+    hunt_id = hunt_name = None
+    for ev in events:
+        if ev.get("kind") != "msg":
+            continue
+        payload = ev.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        if ev.get("type") == "joined" and payload.get("huntId"):
+            hunt_id = str(payload["huntId"])
+            break
+        if ev.get("type") == "log" and hunt_name is None:
+            params = payload.get("params")
+            if isinstance(params, dict) and params.get("hunt"):
+                hunt_name = str(params["hunt"])
+
+    names = hunt_names()
+    if hunt_id:
+        hunt_name = names.get(hunt_id, hunt_name or hunt_id)
+    elif hunt_name:
+        by_name = {v.lower(): k for k, v in names.items()}
+        hunt_id = by_name.get(hunt_name.lower()) or slugify(hunt_name)
+    else:
+        hunt_id, hunt_name = "unknown-hunt", "unknown hunt"
+
+    times = [ev["t"] for ev in events if ev.get("t")]
+    date = dt.datetime.fromtimestamp(min(times) / 1000).date().isoformat() if times else \
+        dt.date.today().isoformat()
+
+    return {"hunt_id": hunt_id, "hunt_name": hunt_name, "date": date}
 
 
 def load_events(path: Path) -> list[dict]:
@@ -218,6 +312,7 @@ def analyse(events: list[dict]) -> dict:
     }
 
     return {
+        "capture": capture_meta(events),
         "window": {
             "entries": len(entries),
             "duration_s": duration_s,
@@ -287,6 +382,9 @@ def analyse(events: list[dict]) -> dict:
 def to_markdown(rep: dict, title: str) -> str:
     L = [f"# Combat log report — {title}", ""]
     w, p = rep["window"], rep["party"]
+    c = rep.get("capture")
+    if c:
+        L += [f"**{c['hunt_name']}** (`{c['hunt_id']}`) · {c['date']}", ""]
     L += [
         f"**{w['entries']} combat entries** over **{w['duration_s']}s** · "
         f"party damage **{p['total_damage']:,}** ({p['dps']} dps) · "
@@ -365,6 +463,25 @@ def to_markdown(rep: dict, title: str) -> str:
     return "\n".join(L)
 
 
+def comparability_warnings(before: dict, after: dict) -> list[str]:
+    """The footer caveat, checked instead of just stated."""
+    out = []
+    bc, ac = before.get("capture"), after.get("capture")
+    if bc and ac and bc["hunt_id"] != ac["hunt_id"]:
+        out.append(
+            f"different hunts — `{bc['hunt_id']}` vs `{ac['hunt_id']}`. Damage taken by element is a "
+            "property of the hunt, and mob HP/armour differ, so these numbers are not comparable."
+        )
+    bd = before["window"]["duration_s"] or 0
+    ad = after["window"]["duration_s"] or 0
+    if bd and ad and abs(ad - bd) / bd > 0.25:
+        out.append(
+            f"window lengths differ by more than 25% ({bd}s vs {ad}s). Rare procs (crit, fatal) in "
+            "the shorter capture are noisy — see measurements/README.md."
+        )
+    return out
+
+
 def diff(before: dict, after: dict) -> str:
     def delta(a, b, unit="", pct=True):
         if a in (None, 0) and b in (None, 0):
@@ -377,6 +494,11 @@ def diff(before: dict, after: dict) -> str:
         return f"{fmt}{rel}"
 
     L = ["# Before / after", ""]
+    bc, ac = before.get("capture"), after.get("capture")
+    if bc and ac:
+        L += [f"`{bc['hunt_id']}` {bc['date']} → `{ac['hunt_id']}` {ac['date']}", ""]
+    for warning in comparability_warnings(before, after):
+        L += [f"> ⚠️ {warning}", ""]
     bp, ap = before["party"], after["party"]
     L += [
         f"- window: {before['window']['duration_s']}s → {after['window']['duration_s']}s "
@@ -423,6 +545,34 @@ def diff(before: dict, after: dict) -> str:
     return "\n".join(L)
 
 
+def load_report(path: Path) -> dict:
+    """A report JSON, or a raw .ndjson capture analysed on the spot."""
+    path = resolve_input(path)
+    if path.suffix == ".ndjson":
+        return analyse(load_events(path))
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def measurement_stem(rep: dict, label: str | None, suffix: str = "") -> str:
+    c = rep.get("capture") or {}
+    parts = [c.get("date") or dt.date.today().isoformat(), c.get("hunt_id") or "unknown-hunt"]
+    if suffix:
+        parts.append(suffix)
+    if label:
+        parts.append(slugify(label))
+    return "-".join(parts)
+
+
+def claim(path: Path, force: bool) -> Path:
+    """Refuse to clobber a measurement — same hunt, same day, no label is the collision."""
+    if path.exists() and not force:
+        raise SystemExit(
+            f"error: {path} already exists. Pass label=<what-changed> to name this one, "
+            f"or force=1 to overwrite."
+        )
+    return path
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("capture", nargs="?", type=Path,
@@ -431,39 +581,58 @@ def main() -> int:
     ap.add_argument("-o", "--out", type=Path, help="write the report JSON here")
     ap.add_argument("--md", type=Path, help="write a markdown report here")
     ap.add_argument("--diff", nargs=2, type=Path, metavar=("BEFORE", "AFTER"),
-                    help="two report JSON files produced by -o")
+                    help="two reports to compare — report JSON from -o, or raw .ndjson captures")
+    ap.add_argument("--measurement", action="store_true",
+                    help="write into measurements/ named {date}-{hunt}[-{label}], "
+                         "taking the date and hunt from the capture itself")
+    ap.add_argument("--label", help="what was different about this run, e.g. post-respec")
+    ap.add_argument("--force", action="store_true", help="overwrite an existing measurement")
     args = ap.parse_args()
 
     if args.diff:
-        before = json.loads(args.diff[0].read_text(encoding="utf-8"))
-        after = json.loads(args.diff[1].read_text(encoding="utf-8"))
+        before = load_report(args.diff[0])
+        after = load_report(args.diff[1])
         out = diff(before, after)
         print(out)
-        if args.md:
-            args.md.write_text(out, encoding="utf-8")
-            print(f"\nwrote {args.md}", file=sys.stderr)
+        for warning in comparability_warnings(before, after):
+            print(f"warning: {warning}", file=sys.stderr)
+        target = args.md
+        if args.measurement:
+            MEASUREMENTS.mkdir(parents=True, exist_ok=True)
+            target = claim(MEASUREMENTS / f"{measurement_stem(after, args.label, 'compare')}.md",
+                           args.force)
+        if target:
+            target.write_text(out, encoding="utf-8")
+            print(f"\nwrote {target}", file=sys.stderr)
         return 0
 
-    capture = args.capture or (Path(__file__).parent / "captures")
+    capture = args.capture or CAPTURES
     if capture.is_dir():
         candidates = sorted(capture.glob("*.ndjson"), key=lambda p: p.stat().st_mtime)
         if not candidates:
             ap.error(f"no .ndjson captures in {capture} — is sink.py running and the userscript live?")
         capture = candidates[-1]
         print(f"using newest capture: {capture}", file=sys.stderr)
-    elif not capture.exists():
-        ap.error(f"no such capture: {capture}")
+    else:
+        capture = resolve_input(capture, extensions=(".ndjson",))
 
     report = analyse(load_events(capture))
-    md = to_markdown(report, capture.stem)
+    out_json, out_md = args.out, args.md
+    if args.measurement:
+        MEASUREMENTS.mkdir(parents=True, exist_ok=True)
+        stem = measurement_stem(report, args.label)
+        out_json = claim(MEASUREMENTS / f"{stem}.json", args.force)
+        out_md = claim(MEASUREMENTS / f"{stem}.md", args.force)
 
-    if args.out:
-        args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"wrote {args.out}", file=sys.stderr)
-    if args.md:
-        args.md.write_text(md, encoding="utf-8")
-        print(f"wrote {args.md}", file=sys.stderr)
-    if not args.out and not args.md:
+    md = to_markdown(report, (out_md or capture).stem)
+
+    if out_json:
+        out_json.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"wrote {out_json}", file=sys.stderr)
+    if out_md:
+        out_md.write_text(md, encoding="utf-8")
+        print(f"wrote {out_md}", file=sys.stderr)
+    if not out_json and not out_md:
         print(md)
     else:
         print(md, file=sys.stderr)

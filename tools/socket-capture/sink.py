@@ -6,6 +6,11 @@ captures/<session>.ndjson. Stdlib only, no dependencies.
 
     python3 tools/socket-capture/sink.py            # writes to tools/socket-capture/captures/
     python3 tools/socket-capture/sink.py --out /tmp/hunt --port 8787
+    python3 tools/socket-capture/sink.py --duration 0    # run until ctrl-c
+
+By default it records a fixed 15-minute window that starts at the *first combat frame*, not at
+start-up — you have to reload the game tab after the sink is listening, and that setup time must not
+eat into the sample.
 
 Read-only by design: it accepts data, it never talks to the game.
 """
@@ -22,6 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 SAFE = re.compile(r"[^A-Za-z0-9._-]")
+DURATION = re.compile(r"(\d+(?:\.\d+)?)\s*([smh]?)")
 
 state = {
     "out_dir": Path(__file__).parent / "captures",
@@ -30,7 +36,24 @@ state = {
     "started": time.time(),
     "lock": threading.Lock(),
     "quiet": False,
+    "duration_s": 0.0,    # 0 = no window, run until ctrl-c
+    "deadline": None,     # wall clock when the window closes; None = unarmed
+    "combat_entries": 0,
 }
+
+
+def parse_duration(text: str) -> float:
+    """'900' / '15m' / '1h30m' -> seconds. 0 disables the window."""
+    parts = [m for m in DURATION.finditer(text.strip()) if m.group(0).strip()]
+    if not parts or "".join(m.group(0) for m in parts).replace(" ", "") != text.strip():
+        raise argparse.ArgumentTypeError(f"bad duration {text!r} — try 900, 15m or 1h30m")
+    unit = {"": 1, "s": 1, "m": 60, "h": 3600}
+    return sum(float(m.group(1)) * unit[m.group(2)] for m in parts)
+
+
+def human(seconds: float) -> str:
+    seconds = max(0, int(round(seconds)))
+    return f"{seconds // 60}m{seconds % 60:02d}s"
 
 
 def handle_file(session: str):
@@ -100,13 +123,24 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {"error": "events must be a list"})
             return
 
+        combat = sum(1 for ev in events if ev.get("type") == "combatlog")
+
         with state["lock"]:
             name, fh = handle_file(session)
             for ev in events:
                 fh.write(json.dumps(ev, ensure_ascii=False, separators=(",", ":")) + "\n")
             fh.flush()
             state["counts"][name] += len(events)
+            state["combat_entries"] += combat
             total = state["counts"][name]
+            # The window starts at the first combat frame, so waiting for the tab reload is free.
+            armed = False
+            if combat and state["duration_s"] and state["deadline"] is None:
+                state["deadline"] = time.time() + state["duration_s"]
+                armed = True
+
+        if armed:
+            print(f"[sink] window armed — recording {human(state['duration_s'])}", flush=True)
 
         if not state["quiet"]:
             kinds = {}
@@ -122,20 +156,49 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+def watchdog(server: ThreadingHTTPServer) -> None:
+    """Wait for the window to be armed, count it down, then stop the server."""
+    hinted = False
+    while True:
+        time.sleep(1)
+        deadline = state["deadline"]
+        if deadline is None:
+            if not hinted and time.time() - state["started"] > 60:
+                hinted = True
+                print("[sink] still no combat frames after 60s — is the game tab reloaded "
+                      "and hunting? (see README, step 3)", flush=True)
+            continue
+        left = deadline - time.time()
+        if left <= 0:
+            print(f"[sink] window complete — {state['combat_entries']} combat frames", flush=True)
+            server.shutdown()
+            return
+        if left >= 55 and round(left) % 60 == 0:
+            print(f"[sink] {human(left)} left", flush=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--out", type=Path, default=state["out_dir"], help="directory for .ndjson captures")
     ap.add_argument("--quiet", action="store_true", help="do not print per-batch summaries")
+    ap.add_argument("--duration", type=parse_duration, default=15 * 60.0,
+                    help="how long to record once the first combat frame arrives "
+                         "(900, 15m, 1h30m; 0 = until ctrl-c). Default 15m")
     args = ap.parse_args()
 
     state["out_dir"] = args.out
     state["quiet"] = args.quiet
+    state["duration_s"] = args.duration
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"[sink] listening on http://{args.host}:{args.port}/ingest", flush=True)
     print(f"[sink] writing to {args.out.resolve()}", flush=True)
+    if state["duration_s"]:
+        print(f"[sink] will record {human(state['duration_s'])} from the first combat frame — "
+              "reload the game tab now", flush=True)
+        threading.Thread(target=watchdog, args=(server,), daemon=True).start()
     print("[sink] ctrl-c to stop", flush=True)
     try:
         server.serve_forever()
