@@ -1,0 +1,58 @@
+# 04 — Capture ingestion
+
+## Context
+- Captures are 30–40 MB NDJSON files that only `report.py` can read. This feature loads them into
+  queryable tables at **wave grain** — the segment boundaries the game itself announces — so combat
+  can be sliced by wave, by boss vs trash, and by the character state that was live. It also records
+  the server multipliers and events active at capture time, without which cross-time comparison is
+  unsound.
+
+## Technical Details:
+- **Back-end** — CLI command `capture:load <file.ndjson>` under `entry-point/cli/`. Not an HTTP
+  upload: `docs/architecture-api.md` already has a CLI layer and a 37 MB body through Fastify on
+  Lambda is the wrong shape.
+- **Back-end** — streaming NDJSON parser; the loader must tolerate **both** userscript versions —
+  v1.2.0 captures still contain `effect`/`projectile`/`hit`/`death`, v1.3.0 drops them.
+- **Back-end** — wave segmentation from `log` frames (`{hunt, w, total, boss}`); `boss: " (BOSS)"`
+  marks the stage boss on wave 10 of 10. ~500 waves per 2h capture.
+- **Back-end** — actor resolution: `combatlog` identifies the actor by vocation string only, `fx`
+  by `memberId`/`slot`. Both resolve to a character because the game forbids two characters of the
+  same vocation in one party. Verified: `exura sio` (slot 1) = 576 casts = 576 `healOther`.
+- **Database** — `capture` (file sha256, started_at, ended_at, hunt_id, `game_snapshot_id`,
+  `start_snapshot_id`, `end_snapshot_id`, userscript version).
+- **Database** — `wave(capture_id, cycle, wave_no, is_boss, started_at, ended_at)`.
+- **Database** — `combat_event(wave_id, character_id, kind, foe_name, monster_id, element, amount,
+  hp, mana, crit, fatal, killed, at)` — kinds `dealt | taken | healOther | healSelf | potion`.
+- **Database** — `cast_event(wave_id, character_id, words, cd_ms, gcd_ms, group, at)` from `fx.cd`;
+  `attack_tick(wave_id, character_id, interval_ms, at)` from `fx.atk`; `yield_event` from
+  `fx.xp` / `fx.gold`; `levelup_event` from `fx.levelup`.
+- **Database** — volume budget: ~28k rows/hour of play; 100 hours ≈ 2.8M rows. Raw NDJSON stays on
+  disk with its hash recorded, so anything dropped is re-derivable.
+- **Front-end** — capture list with hunt, duration, character state and a heterogeneity warning.
+- **Seeders** — none.
+
+### Technical References:
+- `tools/socket-capture/internals.md` — wire format, sharded socket path (`/rt2-9/…`), plain msgpack.
+- Userscript v1.3.0 `fxDrop = ['effect','projectile','hit','death']` — a denylist, so an unknown new
+  subtype survives and shows up in `stats.byFx`.
+- `combatlog` entry kinds and fields: `dealt {voc, foe, amount, el, crit, fatal, killed}`,
+  `taken {voc, foe, el, mana, hp, crit}`, `healOther {voc, target, amount}`, `healSelf {voc, amount}`,
+  `potion {voc, amount, mana}`.
+- `fx.cd` = `{slot, words, cd, group, gcd}`, e.g. `exori dir san` cd 4000 gcd 2000 group `attack`.
+- `fx.atk` = `{memberId, cd}` — measured auto-attack interval, e.g. 1606.43 ms.
+- `foe.name` is the **display** name (`Glooth Bandit`), joinable to `monster.name`; boss variants
+  append ` Boss` and have no monster row — see doc 12.
+- `joined` frame carries `{huntId, wave, group}`; one hunt per capture observed so far.
+- Mid-capture state changes are real: 8 `levelup` frames in one 123-minute capture, and imbuements
+  can expire mid-run. Start and end snapshots detect both.
+- Observed rates: 33,768 combatlog entries / 123 min; 511 waves; ~14 s per wave.
+- `measurements/README.md` — fixed 15-minute window starting at the first combat frame, naming rules.
+
+## Blockers:
+- Docs 01, 02 and 03 (snapshots must exist for a capture to reference).
+- Decide capture file storage: local disk path vs object storage, with the sha256 as identity.
+- A capture whose start and end snapshots disagree must be handled — split at the expiry/levelup
+  timestamp, or flag as heterogeneous. Pick one before loading real data.
+
+## Estimate Value:
+- 10
