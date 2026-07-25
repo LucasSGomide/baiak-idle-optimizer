@@ -8,7 +8,7 @@ game knowledge and should stay that way; anything that names Finório or Finéco
 
 | Character | Vocation | Level | Live state | Build |
 |---|---|---:|---|---|
-| **Finório** | Royal Paladin | **183** | [`characters/finorio-paladin.md`](./characters/finorio-paladin.md) | still on `rp-165`, **18 points unspent** · proposed: [`rp-173`](./builds/rp-173-divine-hybrid-spear-shield.md) |
+| **Finório** | Royal Paladin | **183** | [`characters/finorio-paladin.md`](./characters/finorio-paladin.md) | still on `rp-165`, **18 points unspent** · proposed: [`rp-183`](./builds/rp-183-divine-hybrid-spear-shield.md) |
 | **Finéco** | Elder Druid | **163** | [`characters/fineco-druid.md`](./characters/fineco-druid.md) | still on [`ed-147`](./builds/ed-147-damage-heal-duo.md), **16 points unspent** |
 
 Snapshot 2026-07-24 23:51. The limiting level for hunt gating is **163** — but no hunt unlocks
@@ -137,7 +137,7 @@ there, making it a druid-carried hunt.
 
 | # | Question | Blocked on |
 |---|---|---|
-| 1 | Does the `rp-173` Divine Hybrid respec actually beat the glass cannon? | A post-respec capture on the same hunt, then `report.py --diff` against the baseline |
+| 1 | Does the `rp-183` Divine Hybrid respec actually beat the glass cannon? | A post-respec capture on the same hunt, then `make capture-compare` against the baseline |
 | 2 | Spear + shield, or stay on the bow? | `Weapon Attack` on a spear (atk 25) vs a bow (atk 0) — the cleanest test of the zero-atk theory |
 | 3 | **The druid, not the paladin, is running the rune.** Its rotation is `exevo gran mas tera` (≥4), `exevo gran mas frigo` (≥4), **`adori mas flam` (≥2)**, **`exori flam`** — half the slots are fire, and `adori mas flam` costs gold per cast. Fire was 15.2% of druid damage. Is it beating a third nature spell? | Nothing; compare in a capture |
 | 4 | Lock the druid to ice — respec, and drop `exevo gran mas tera` from the rotation | Nothing; decision made, not executed. Note both nature spells are gated at `≥4` mobs, so on small pulls the druid casts *only* fire |

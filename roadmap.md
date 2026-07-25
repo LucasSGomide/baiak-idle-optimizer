@@ -4,8 +4,9 @@ Planned work on this repo's tooling and knowledge base. Decisions about the part
 [`party.md`](./party.md), not here.
 
 **Where to start:** everything below is built. The outstanding work is the **post-respec capture** —
-respec the Paladin to [`rp-173`](./builds/rp-173-divine-hybrid-spear-shield.md), hunt the same place
-for a comparable window, and `report.py --diff` it against the baseline in
+respec the Paladin to [`rp-183`](./builds/rp-183-divine-hybrid-spear-shield.md), hunt the same place
+for a comparable window (`make socket-capture label=post-respec`), and `make capture-compare` it
+against the baseline in
 [`measurements/`](./measurements/). That diff is the only honest test of the build.
 
 ---
@@ -69,7 +70,7 @@ for 1.7M damage across 2,115 hits on a monster `BASE` records as fully immune.
 
 | # | Item | Notes |
 |---|---|---|
-| 1 | **Post-respec capture + diff** | The one thing blocking a verdict on `rp-173`. Needs a respec first |
+| 1 | **Post-respec capture + diff** | The one thing blocking a verdict on `rp-183`. Needs a respec first |
 | 2 | `boss.activeFor` | Token-gated. Boss timers → Legendary/Mythical drop sourcing |
 | 3 | Extract the Knight / Sorcerer / Monk trees | `nodes.json` and `wiki/05` cover Paladin and Druid only. Needed before this knowledge base is useful to anyone else |
 | 4 | Find how the in-game bonuses panel computes crit chance | It disagrees with the measured 2.48% by a wide margin. Either the panel is wrong or the model is |

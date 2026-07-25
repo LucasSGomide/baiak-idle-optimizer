@@ -54,13 +54,25 @@ Check and mention these every time:
 
 **Early ranks are cheap, late ranks are not.** Ranks 1–4 of a cost-1 node = 10 pts for 4 ranks; rank 10 alone = 10 pts for 1 rank. Spreading beats deepening until you have a reason.
 
-**Compare stat-per-point across node costs, not headline numbers.** The same stat appears at different costs on different tiers:
+**Compare stat-per-point at the margin, not node-vs-node.** The same stat appears at different costs on different tiers:
 
-> `Blessed Ammunition` holy +1.0%/rank at **cost 1** → 8 ranks = 36 pts for +8%
-> `Sanctify` holy +1.2%/rank at **cost 2** → 4 ranks = 20 pts for +4.8%
+> `Blessed Ammunition` holy +1.0%/rank at **cost 1**
+> `Sanctify` holy +1.2%/rank at **cost 2**
 > `Crusader` holy +1.5%/rank at **cost 3**
 
-The cheap node wins decisively. Always check whether a deep node's stat is available cheaper near the roots.
+> **🔴 CORRECTION (2026-07-25).** This section used to conclude *"8 ranks of Blessed Ammunition (36 pts for +8%) beats 4 ranks of Sanctify (20 pts for +4.8%) — the cheap node wins decisively."* **That comparison is invalid**, because it prices whole blocks instead of ranks. Rank cost scales with rank, so the correct unit is **stat per point at rank `r`**, which is `per_rank / (cost × r)`:
+>
+> | node | cost | r1 | r2 | r3 | r4 | r5 | r6 | r7 | r8 |
+> |---|---|---|---|---|---|---|---|---|---|
+> | Blessed Ammunition | 1 | 1.00 | 0.50 | 0.33 | 0.25 | 0.20 | 0.17 | 0.14 | 0.13 |
+> | Sanctify | 2 | 0.60 | 0.30 | 0.20 | 0.15 | 0.12 | 0.10 | 0.09 | 0.08 |
+> | Crusader | 3 | 0.50 | 0.25 | 0.17 | 0.13 | 0.10 | 0.08 | 0.07 | 0.06 |
+>
+> Blessed ranks 7–8 (15 pts, +2.0%) are **worse** than Sanctify ranks 1–3 (12 pts, +3.6%) and worse than Crusader ranks 1–2 (9 pts, +2.5%). The cheap node wins **early ranks**, not the whole budget. This error cost the `rp-183` draft ~4.7% holy damage before it was caught.
+
+**Method:** build the full marginal ladder (`per_rank_value / (cost × r)`) across every candidate node, sort descending, and buy down the list until the budget runs out. The point where you stop is the same for every node — that cut line is what decides ranks, not any node-level verdict. `scripts/` has no allocator; write the ladder out in the build file so the cut line is auditable.
+
+**Never dismiss a node by its category — only by its marginal rate.** The same draft dropped `Piercing Bolts` as "physical only" while physical was 34.5% of measured damage; its first three ranks (6 pts) outrank the 8th rank of anything holy. Likewise a cost-3 tier-8 node (`Crusader`) can beat a cost-2 tier-5 node (`Marksman`) outright. Combined with the ANY-of prereq rule, deep nodes are routinely 4 points of gateway away — check the reachability cost before assuming a tier is out of budget.
 
 **Notables must beat the smalls they displace.** `Double Shot I` = 100 points for +6% second-shot chance; the same 100 points spread across cost-1 smalls buys far more. `Divine Caldera` at 50 wins because it opens a new damage *type* rather than scaling an existing one. Absorb notables are traps — `Aegis` maxed is 110 points for +1% absorb-all, worse than one shield.
 
@@ -100,7 +112,7 @@ Two tables per build file: rarity attributes and imbuements per slot.
 
 ## Step 5 — Write the file
 
-Use `reference/build-file-template.md`. Naming: `builds/<voc>-<level>-<concept>.md` (e.g. `rp-173-divine-hybrid-spear-shield.md`).
+Use `reference/build-file-template.md`. Naming: `builds/<voc>-<level>-<concept>.md` (e.g. `rp-183-divine-hybrid-spear-shield.md`).
 
 When a build supersedes an older one, add a banner at the top of the old file listing **which assumptions broke**, and link forward. Don't delete it — the reasoning trail is useful.
 

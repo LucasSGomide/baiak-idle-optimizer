@@ -2,13 +2,18 @@
 
 > # 🗄️ DEPRECATED — do not build from this file
 >
-> **Superseded by [rp-173-divine-hybrid-spear-shield.md](./rp-173-divine-hybrid-spear-shield.md).**
+> **Superseded by [rp-183-divine-hybrid-spear-shield.md](./rp-183-divine-hybrid-spear-shield.md).**
 > Retained as a record of what was tried and why it was abandoned — every rating below was reached
 > honestly from what was known at the time, and the failure was in the premises, not the arithmetic.
 >
-> **Still the tree applied in-game** as of 2026-07-25 (165 of Finório's 173 points, 8 unspent), so it
-> is also the "before" side of the pending respec comparison. Live state:
+> **Still the tree applied in-game** as of 2026-07-25 (165 of Finório's **183** points, **18 unspent**),
+> so it is also the "before" side of the pending respec comparison. Live state:
 > [`characters/finorio-paladin.md`](../characters/finorio-paladin.md).
+>
+> **The measured verdict (2026-07-25):** this tree puts ~93 of its 165 points into `atkPct`,
+> `attackSpeedPct` and `dmg_physical`, and **zero** into holy — while the combat log shows holy is
+> **65.5%** of this character's damage. That is the quantitative statement of the failure
+> ([baseline report](../measurements/2026-07-25-glooth-baseline.md)).
 >
 > ### The three premises that were wrong
 >
