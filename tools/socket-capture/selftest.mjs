@@ -153,6 +153,22 @@ const frames = [
     { k: 'healSelf', voc: 'druid', amount: 500 },
   ]),
   roomData('notify', { text: 'loot', params: { item: 'gold coin' } }),
+  // fx is multiplexed. The data-bearing subtypes must survive; the decorative ones must not.
+  roomData('fx', { t: 'cd', words: 'exori gran con', group: 'attack', cd: 8000, gcd: 2000, slot: 0 }),
+  roomData('fx', { t: 'atk', memberId: 0, cd: 1877.9342723004695 }),
+  roomData('fx', { t: 'heal', targetId: 0, kind: 'mana', amount: 400, x: 2, y: 4 }),
+  roomData('fx', { t: 'xp', amount: 2424, x: 3, y: 5 }),
+  roomData('fx', { t: 'gold', amount: 393, x: 3, y: 5 }),
+  roomData('fx', { t: 'say', text: 'utamo vita', color: 8026879, x: 2, y: 4 }),
+  roomData('fx', { t: 'levelup', memberId: 1 }),
+  roomData('fx', { t: 'effect', effectId: 319, x: 8, y: 5 }),        // dropped
+  roomData('fx', { t: 'projectile', missileId: 38, fromX: 3, fromY: 5, toX: 9, toY: 7 }), // dropped
+  roomData('fx', { t: 'hit', targetId: 0, amount: 125, crit: false, element: 'physical', x: 3, y: 6 }), // dropped
+  roomData('fx', { t: 'death', x: 7, y: 3 }),                        // dropped
+  // An fx subtype we've never seen must be KEPT — fxDrop is a denylist on purpose.
+  roomData('fx', { t: 'someNewThing', amount: 7 }),
+  // Global player chatter: skipTypes must drop it before it ever reaches the sink.
+  roomData('chat', { id: 'abc', ch: 'geral', name: 'MPiovesan', lvl: 144, text: 'spring?', voc: 'ED' }),
   concat(Uint8Array.from([15]), new Uint8Array(64)), // state patch — must be counted, not stored
 ];
 for (const f of frames) ws.emit('message', { data: f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) });
@@ -190,6 +206,23 @@ check('state patch not stored', !events.some((e) => e.kind === 'protocol' && e.c
 check('state patch counted', stats.byProtocol['15'] === 1, stats.byProtocol);
 check('no decode errors', stats.decodeErrors === 0, stats.lastError);
 check('binaryType untouched by us', ws.binaryType === 'blob');
+
+// ---- fx sub-filtering: keep the analytics, drop the sprites -------------------------------------
+const fxKept = events.filter((e) => e.type === 'fx').map((e) => e.payload.t);
+for (const sub of ['cd', 'atk', 'heal', 'xp', 'gold', 'say', 'levelup']) {
+  check(`fx '${sub}' kept`, fxKept.includes(sub), fxKept);
+}
+for (const sub of ['effect', 'projectile', 'hit', 'death']) {
+  check(`fx '${sub}' dropped`, !fxKept.includes(sub), fxKept);
+}
+check('unknown fx subtype kept (denylist, not allowlist)', fxKept.includes('someNewThing'), fxKept);
+check('fxDropped counted', stats.fxDropped === 4, stats.fxDropped);
+check('byFx counts BEFORE dropping', stats.byFx.effect === 1 && stats.byFx.cd === 1, stats.byFx);
+check('rotation words survive the cd frame',
+  events.find((e) => e.payload?.t === 'cd')?.payload?.words === 'exori gran con');
+check('attack interval survives as a float',
+  events.find((e) => e.payload?.t === 'atk')?.payload?.cd === 1877.9342723004695);
+check('chat dropped wholesale', !events.some((e) => e.type === 'chat'));
 
 // An unrelated socket must be ignored, and must say so loudly enough to debug.
 const other = new fakeWindow.WebSocket('wss://example.com/analytics');

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Baiak Idle — Colyseus socket capture (read-only)
 // @namespace    tibia-idle
-// @version      1.2.0
+// @version      1.3.0
 // @description  Tees every frame received on wss://<host>/rt into a local sink. Observe-only: it never sends a frame, never calls room.send, never touches the tRPC API.
 // @author       tibia-idle repo
 // @match        https://baiakidle.com/*
@@ -28,6 +28,20 @@
  *
  * Protocols 14/15 are @colyseus/schema binary state patches. They are counted, not stored:
  * decoding them needs the room's schema and they are by far the highest-volume frames.
+ *
+ * `fx` IS NOT PURELY COSMETIC — it is a multiplexed channel and the name misleads. It is ~94% of
+ * all stored frames, but four things live in there and nowhere else:
+ *   - `cd`    spell words + cooldown + gcd + slot → the rotation, per character
+ *   - `atk`   auto-attack interval per member     → measured attack speed
+ *   - `heal`  mana/hp restored per member         → mana sustain (combatlog only sees casts)
+ *   - `xp` / `gold` / `levelup`                   → hunt efficiency
+ * `cd.slot` and `atk.memberId` are the same party-member index: verified 2026-07-25, where
+ * `exura sio` (slot 1) = 576 casts exactly matched combatlog healOther, and `exura gran san`
+ * (slot 0) = 18 matched healSelf.
+ *
+ * So we drop fx by SUBTYPE, via `fxDrop` — a denylist, deliberately. An allowlist would silently
+ * discard any new data-bearing subtype the game adds; this way an unknown subtype is kept and shows
+ * up in `stats.byFx`, which is where you look when a report goes quiet.
  */
 
 (function () {
@@ -44,7 +58,17 @@
     flushAt: 200,                  // events buffered before an early flush
     maxBuffer: 50000,              // hard cap; oldest dropped, counted in stats
     ringSize: 5000,                // kept in-page for manual drain via __baiakCapture
-    skipTypes: [],                 // e.g. ['fx'] to drop the visual-effect firehose
+    // Whole message types to drop. `chat` is global player chatter (geral/help/market) — it carries
+    // no combat data at all; the Server Log line the game shows you is rendered from `combatlog`.
+    skipTypes: ['chat'],
+    // `fx` subtypes to drop — see the fx note in the header. All four of these are decoration or
+    // strictly redundant, and together they are ~80% of stored frames:
+    //   effect/projectile  sprite ids and coordinates, no amounts
+    //   hit                subsumed by combatlog: the dealt half matched it element-for-element,
+    //                      and the taken half (targetId 0) is a SUBSET — 2587 vs 3233, because a
+    //                      hit fully absorbed by Magic Shield renders no number
+    //   death              exactly equals combatlog's `killed` count, and carries only x/y
+    fxDrop: ['effect', 'projectile', 'hit', 'death'],
     verbose: false,                // log every decoded message type to the console
   };
 
@@ -163,6 +187,8 @@
     decodeErrors: 0,
     byType: {},
     byProtocol: {},
+    byFx: {},            // every fx subtype seen, counted before fxDrop is applied — an unfamiliar
+    fxDropped: 0,        // key here is the game adding one, and worth reading before it's dropped
     lastError: null,
   };
 
@@ -249,6 +275,7 @@
   // ------------------------------------------------------------------- hook --
   const NativeWebSocket = root.WebSocket;
   const skip = new Set(CONFIG.skipTypes);
+  const fxDrop = new Set(CONFIG.fxDrop);
 
   function attach(ws, url) {
     const socketId = ++stats.sockets;
@@ -291,6 +318,17 @@
           return;
         }
         const payload = u8.length > offset ? decodeMsgpack(u8, offset).value : undefined;
+
+        // fx is multiplexed: count every subtype, then drop only the decorative/redundant ones.
+        if (type === 'fx' && payload && typeof payload === 'object' && !Array.isArray(payload)) {
+          const sub = String(payload.t);
+          stats.byFx[sub] = (stats.byFx[sub] || 0) + 1;
+          if (fxDrop.has(sub)) {
+            stats.fxDropped++;
+            return;
+          }
+        }
+
         record({ kind: 'msg', socket: socketId, type, payload });
       } catch (e) {
         stats.decodeErrors++;
@@ -345,6 +383,11 @@
     },
     combatlog(n = 50) {
       return this.tail(n, 'combatlog');
+    },
+    // Last n fx events, optionally one subtype: __baiakCapture.fx(10, 'cd') to watch the rotation.
+    fx(n = 50, sub) {
+      const src = ring.filter((e) => e.type === 'fx' && (!sub || (e.payload && e.payload.t === sub)));
+      return JSON.parse(JSON.stringify(src.slice(-n)));
     },
     flush,
     config: CONFIG,
