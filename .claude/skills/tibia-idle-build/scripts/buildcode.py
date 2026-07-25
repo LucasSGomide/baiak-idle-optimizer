@@ -16,7 +16,7 @@ Usage:
   # confirm the encoder still reproduces a known-good code
   ./buildcode.py selftest
 
-Code format (from wiki/05-build-simulator-paladin-druid.md):
+Code format (from wiki/05-arvore-de-talentos.md):
   BT1-<VOC><LEVEL>-<PAYLOAD>
   VOC     one of K P S D M
   LEVEL   decimal digits, or "F" for "all points unlocked"

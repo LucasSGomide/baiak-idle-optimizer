@@ -89,6 +89,8 @@ rotation, Helper settings, respec, Store or market.
 
 ## Related
 
-- Damage share, crit rate and Onslaught proc rate are **not** in this data — they come from the
-  combat log. See [`wiki/09-api-e-combat-log.md`](../../../wiki/09-api-e-combat-log.md).
-- Full API reference and Postman collection: [`api/`](../../../api/).
+- Damage share, crit rate and Onslaught proc rate are **not** in this data — they are measured off
+  the game socket by [`tools/socket-capture/`](../../../tools/socket-capture/), and the resulting
+  numbers live in [`measurements/`](../../../measurements/).
+- Full API reference: [`wiki/09-api-trpc.md`](../../../wiki/09-api-trpc.md) · Postman collection:
+  [`api/`](../../../api/).

@@ -14,7 +14,7 @@ they are the ones that caught real errors.
 BT1-<V><N>-<payload>
 ​```
 
-> ⚠️ Code generated from the documented format in [05-build-simulator](../wiki/05-build-simulator-paladin-druid.md#import--export--build-code-format-reverse-engineered--verified).
+> ⚠️ Code generated from the documented format in [talent tree reference](../wiki/05-arvore-de-talentos.md#import--export--build-code-format-reverse-engineered--verified).
 > **Paste it into the simulator and confirm it reads <N>/<N> before spending gold on a respec.**
 
 - **Vocation:** <...> · **Level:** <N> (<N> talent points, all spent)

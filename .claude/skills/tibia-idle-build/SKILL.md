@@ -5,7 +5,9 @@ description: Create, revise, or audit a Baiak Idle character build — talent tr
 
 # Baiak Idle build creation
 
-Builds live in `builds/`, game knowledge lives in `wiki/`. A build file is only as good as the mechanics it assumes — **most bad builds in this project came from unverified assumptions, not bad math.**
+Builds live in `builds/`, generic game knowledge lives in `wiki/`, party-wide decisions live in
+`party.md`, and anything **measured** lives in `measurements/` and is linked rather than restated.
+Keep `wiki/` free of character names and party-specific verdicts — it is meant to serve any player. A build file is only as good as the mechanics it assumes — **most bad builds in this project came from unverified assumptions, not bad math.**
 
 ## Order of work
 
@@ -75,7 +77,7 @@ python3 buildcode.py decode BT1-P171-0200081000...  # read an existing build bac
 
 `selftest` reproduces the real exported code in `builds/ed-147-damage-heal-duo.md`. If it ever fails, the node data is wrong and no generated code can be trusted.
 
-Node data is `scripts/nodes.json` (Paladin + Druid, from `wiki/05-build-simulator-paladin-druid.md`). Knight/Sorcerer/Monk are **not** in it — scrape and add them before building those.
+Node data is `scripts/nodes.json` (Paladin + Druid, from `wiki/05-arvore-de-talentos.md`). Knight/Sorcerer/Monk are **not** in it — scrape and add them before building those.
 
 Tell the user to paste the code into the simulator and confirm the point total **before** paying for a respec. The format is reverse-engineered.
 
@@ -98,7 +100,7 @@ Two tables per build file: rarity attributes and imbuements per slot.
 
 ## Step 5 — Write the file
 
-Use `reference/build-file-template.md`. Naming: `builds/<voc>-<level>-<concept>.md` (e.g. `rp-171-divine-hybrid-spear-shield.md`).
+Use `reference/build-file-template.md`. Naming: `builds/<voc>-<level>-<concept>.md` (e.g. `rp-173-divine-hybrid-spear-shield.md`).
 
 When a build supersedes an older one, add a banner at the top of the old file listing **which assumptions broke**, and link forward. Don't delete it — the reasoning trail is useful.
 

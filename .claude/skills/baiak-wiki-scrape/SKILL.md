@@ -106,11 +106,20 @@ The bonuses panel sums items + build + boosts. Run the build through
 
 This is how you audit gear without opening a single item tooltip.
 
+⚠️ **The panel's crit number does not match measured crit rate** — it implied several times the
+2.48% seen on the wire. Use the subtraction above to identify *which* imbuements and rolls are
+present, but do not treat the panel's percentages as the effective rate.
+
 ### The combat log — best data in the game
-The server pushes per-hit events (`amount`, `el`, `crit`, `fatal`, `killed`, `foe`) that render into the
-**Server Log** chat tab. Scrape that tab to measure the auto-attack vs spell split, real crit rate,
-Onslaught proc rate, and which element is actually damaging you. Full schema and capture notes:
-[wiki/09-api-e-combat-log.md](../../../wiki/09-api-e-combat-log.md).
+The server pushes per-hit events (`amount`, `el`, `crit`, `fatal`, `killed`, `foe`) over the game
+socket. Capturing them measures the auto-attack vs spell split, real crit rate, Onslaught proc rate,
+and which element is actually damaging you.
+
+**Do not scrape the `Server Log` chat tab** — it evicts old lines rather than accumulating, and its
+numbers are locale-formatted and rounded. Use [`tools/socket-capture/`](../../../tools/socket-capture/)
+instead; the entry schema is in
+[its internals doc](../../../tools/socket-capture/internals.md#combatlog-entry-schema) and reports
+belong in [`measurements/`](../../../measurements/).
 
 **Capture a baseline before any respec** — a before/after on the same hunt is the only honest
 measure of whether a build change worked.

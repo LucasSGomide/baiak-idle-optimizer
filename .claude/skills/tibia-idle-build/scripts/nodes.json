@@ -1,5 +1,5 @@
 {
-  "_comment": "Baiak Idle talent tree data. Source: wiki/05-build-simulator-paladin-druid.md. Node ids are the app's internal ids; payload order in a build code is these ids sorted alphabetically. 'per_rank' effects are summed by rank for smalls; notables apply once.",
+  "_comment": "Baiak Idle talent tree data. Source: wiki/05-arvore-de-talentos.md. Node ids are the app's internal ids; payload order in a build code is these ids sorted alphabetically. 'per_rank' effects are summed by rank for smalls; notables apply once.",
   "P": {
     "name": "Paladin",
     "full_tree_cost": 4525,
