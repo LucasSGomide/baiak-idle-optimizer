@@ -6,7 +6,7 @@
 BT1-P173-0100081000100006006000000005003000000501
 ```
 
-> ⚠️ Code generated from the documented format in [05-build-simulator](../wiki/05-build-simulator-paladin-druid.md#import--export--build-code-format-reverse-engineered--verified). **Paste it into the simulator and confirm it reads 173/173 before spending gold on a respec.**
+> ⚠️ Code generated from the documented format in [talent tree reference](../wiki/05-arvore-de-talentos.md#import--export--build-code-format-reverse-engineered--verified). **Paste it into the simulator and confirm it reads 173/173 before spending gold on a respec.**
 
 - **Vocation:** Royal Paladin · **Level:** 173 (173 talent points, all spent)
 - **Goal:** Two damage sources (physical spear + holy spells) with survivability bought off-budget via the shield
@@ -14,7 +14,7 @@ BT1-P173-0100081000100006006000000005003000000501
 - **Loadout:** **spear** (atk 25) + **shield** — *not* bow/crossbow (atk 0)
 - **Current skills:** distance 86 · shielding 79 · HP 1,830 · mana 2,658
 - **Live state:** [characters/finorio-paladin.md](../characters/finorio-paladin.md) (auto-generated from the API)
-- **Baseline to beat:** measured **RP ~788/s vs ED ~1,371/s** — the Paladin is only ~36% of party damage
+- **Baseline to beat:** measured **RP 743 dps vs ED 1,430 dps** — the Paladin is **34.2%** of party damage ([full report](../measurements/2026-07-25-glooth-baseline.md))
 
 ## Why this build exists
 
@@ -85,7 +85,9 @@ Imbuements confirmed live on the bow: **Vampirism Powerful**, **Strike Powerful*
 ## Rarity Attribute Tier List
 
 > Tiering assumes the spear loadout and that damage is split between physical auto-attacks and holy/spell casts.
-> **Measured crit chance is 8.2%** (not the ~12% first estimated) — see [the live snapshot](../characters/finorio-paladin.md).
+> **Measured crit rate is 3.19% for this character** (party-wide 2.48%) — see
+> [`measurements/`](../measurements/2026-07-25-glooth-baseline.md). The in-game bonuses panel implies
+> considerably more; the wire disagrees with it, and the wire wins.
 > **Known unknown:** the exact auto-attack vs spell damage ratio isn't documented. S/A ratings below hold under any plausible split; the ordering *within* A is the part that would shift.
 
 | Tier | Attribute | Per level | Why |
@@ -97,11 +99,11 @@ Imbuements confirmed live on the bow: **Vampirism Powerful**, **Strike Powerful*
 | **A** | Life Leech | +0.4% | You take full damage, have no Magic Shield, and the Druid can't cover everything. Scales *with* your damage instead of against it |
 | **B** | Frenzy | +0.25% | Same mechanic as Attack Speed at half rate. Fine filler |
 | **B** | Onslaught | +0.5% | +60% proc, no setup required — unlike Crit Damage it's good at your actual crit chance |
-| **B** | Crit Chance | +0.35% | Worth more than before if crits apply to spells (**untested**); safe at B either way |
+| **B** | Crit Chance | +0.35% | **Crits do apply to spells (measured)**, so this scales the whole kit, not just the spear. But the measured base rate is only 3.2% — this is the bottleneck stat for the entire crit branch |
 | **B** | Protect \<hunt element\> | +0.5% | Armor is physical-only. This is what stops dragons and casters. Swap per hunt |
 | **B** | Max HP | +0.5% | 10 HP/level base; 1,830 HP at 173 |
 | **B** | Loot / Exp | +1.0% | Biggest raw numbers in the pool, zero combat value. Keep on a piece that rolled nothing else |
-| **C** | Crit Damage | +1.5% | At the **measured 8.2%** crit chance that's ~+0.12% DPS/level — 1 hit in 12. Flips to A/S above ~30% crit. You already run Powerful Strike (+40%), so the *chance* is the bottleneck, not the damage |
+| **C** | Crit Damage | +1.5% | At the **measured 3.2%** crit rate that's ~+0.05% DPS/level — 1 hit in 31. Flips to A/S above ~30% crit. You already run Powerful Strike (+40%), so the *chance* is the bottleneck, not the damage |
 | **C** | Max Mana / Mana Leech | +0.5% / +0.4% | Now *actually relevant* — four spells on a 2s cooldown draw real mana. Take it if the rotation is starving, ignore otherwise |
 | **C** | Defense / Armor | +2 / +1 flat | Physical-only, and you still kite. The shield already covers this axis |
 | **C** | Protect All | +0.17% | A third of a targeted Protect; for slots you won't re-gear per hunt |
@@ -115,7 +117,8 @@ Imbuements confirmed live on the bow: **Vampirism Powerful**, **Strike Powerful*
 
 ## Imbuement Priority by Slot
 
-> Basic 7,500g · Intricate 60,000g · Powerful 250,000g · 24h of **hunt time** (pauses in town). Slot count and accepted categories are decided by the item.
+> Tier costs, durations and the full imbuement list are in [wiki/03](../wiki/03-imbuements.md).
+> Slot count and accepted categories are decided by the item. This table is priority order only.
 
 | Slot | 1st | 2nd | 3rd | Notes |
 |---|---|---|---|---|
@@ -130,25 +133,47 @@ Imbuements confirmed live on the bow: **Vampirism Powerful**, **Strike Powerful*
 
 **One imbuement per item** — Precision, Vampirism and Strike must occupy separate slots on the same spear and none can be doubled.
 
-**Protection cheat-sheet:** Dragon Hide = fire · Quara Scale = ice · Cloud Fabric = energy · Snake Skin = earth · Demon Presence = holy · Lich Shroud = death (weaker: 2/5/10%).
+**Cost discipline:** Powerful `Precision` + Powerful `Vampirism` live on the spear permanently. Everything else Basic while scouting a hunt; upgrade the protection matching whatever is actually killing you. **On the current hunt that is `Protect Physical`, measured** — see [`party.md`](../party.md#3-protect-imbuement).
 
-**Cost discipline:** Powerful `Precision` + Powerful `Vampirism` live on the spear permanently. Everything else Basic while scouting a hunt; upgrade the protection matching whatever is actually killing you.
+## Respec triggers
 
-## Respec triggers (respec cost: 1,000 + 200 × points spent)
+> Respec costs are in [wiki/02](../wiki/02-build-tree.md#respec-redistribute-points).
 
 1. **If holy turns out to be a small share of your damage:** pull `Sanctify` and some `Blessed Ammunition` ranks into `Might` / `Rapid Fire`. Check the numbers before committing further into holy.
 2. **Gear reaches ~30%+ crit chance:** `Power Shot`, `Deadly Aim`, `Sharpshooter` come alive — crit damage flips from C-tier to top-tier.
 3. **~Level 215+:** `Double Shot I → II` and `Culling Shot` (execute +35%) come into budget — the real Paladin DPS ceiling.
 4. **~Level 250+:** `Divine Grenade` (200: holy +8%, spell +6%) is the natural capstone for *this* build specifically, on the way to `Avatar of Light`.
 
-## Open questions worth testing
+## What the baseline measured, and what it means for this build
 
-> **All of these are now measurable.** The server pushes a per-hit combat log (damage, element, crit, fatal, killed) into the **Server Log** chat tab — see [09-api-e-combat-log.md](../wiki/09-api-e-combat-log.md). **Capture a baseline on this hunt before respeccing**, then re-capture after; that before/after is the only honest test of this build.
->
-> ⚠️ **`exori con` / `exori gran con` (Ethereal Spear) are PHYSICAL, not holy** — the game derives spell element from the words, and only `san` spells are holy. So the holy branch buffs Divine Caldera and Divine Barrage only.
+> Full report: [`measurements/2026-07-25-glooth-baseline.md`](../measurements/2026-07-25-glooth-baseline.md)
+> — 42 minutes on the Glooth hunt, 11,598 combat entries, taken **before** this respec. Re-capture the
+> same hunt afterwards and `report.py --diff` the two. That diff is the only honest test of this build.
 
-- **Do crits apply to spells?** Undocumented. If yes, `Keen Aim`/`Precision`/crit gear move up a tier for this build.
-- **Does `Weapon Attack` scale the spear's atk 25 as expected?** Compare a `Weapon Attack` roll on spear vs bow — this is the cleanest test of the zero-atk theory.
-- **Auto-attack vs spell damage share.** Drives respec trigger 1. The snapshot shows **physical is only ~10% of party damage**, which hints the spear shot is a small slice and `Might`'s 6 ranks may be over-invested — re-measure after the respec.
-- **Does an attack rune still beat a holy spell in slot 4** once the tree gives +15.6% holy? The rune costs gold; the spell doesn't.
-- **Does the spear consume ammo or cost gold per throw?** If not, it also removes the bow's per-shot gold drain from the Supply Analyser.
+- ✅ **Holy carries this character.** The paladin is 34.2% of party damage, and holy is **65%** of the
+  paladin's output — physical (spear/bow auto-attacks + Ethereal Spear) is only **~12% of party
+  damage**. This is the quantified case for the whole build: the holy branch is scaling the big slice
+  and `Might`'s 6 ranks are scaling the small one. **Consider moving those points into
+  `Blessed Ammunition` after the respec settles.**
+- ✅ **Crits apply to spells**, so crit is a whole-kit stat here, not just a spear stat.
+- ⚠️ **But the measured crit rate is 3.19%**, far under what the bonuses panel implies. The crit
+  branch is therefore weaker than the tier list above would suggest at face value — `Crit Chance`
+  is the bottleneck and `Crit Damage` is nearly dead until it moves.
+- ✅ **`Protect Physical` for this hunt** — 100% of 1,109 hits taken were physical. Re-measure when
+  the hunt changes; the [hunt table](../party.md#3-protect-imbuement) says death takes over at Asuras.
+- ⚠️ **`Onslaught` is unmeasured, not disproven.** `fatal` was false on all 11,598 hits because there
+  is no Onslaught attribute on the gear. Roll one, then re-capture.
+- ⚠️ **Sustain is entirely one-way and expensive.** The druid spent 270 casts and 896 mana potions
+  keeping this character alive, and it took 241k HP raw with no Magic Shield. Any survivability this
+  build buys itself pays back twice — once here, once in druid uptime.
+
+### Still open
+
+- **Does `Weapon Attack` scale the spear's atk 25 as expected?** Compare a `Weapon Attack` roll on a
+  spear vs a bow — the cleanest test of the zero-atk theory, and the thing the whole loadout rests on.
+- **Does an attack rune still beat a holy spell in slot 4** once the tree gives +15.6% holy? The rune
+  costs gold (~242k/h supply burn); the spell doesn't.
+- **Does the spear consume ammo or cost gold per throw?** If not, it also removes the bow's per-shot
+  gold drain from the Supply Analyser.
+- **Why does the bonuses panel disagree with the measured crit rate?** Until that is understood, don't
+  buy crit on the strength of the panel's number.

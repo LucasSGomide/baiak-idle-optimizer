@@ -1,11 +1,28 @@
 # Royal Paladin — Level 165 — Glass-Cannon DPS
 
-> **⚠️ SUPERSEDED — under revision.** Three assumptions in this file are now known to be wrong:
-> 1. **"Spell damage is dead for Paladin"** — false. The Paladin has 4 spells (Ethereal Spear, Divine Caldera, Divine Barrage, Salvation), all scaling on **distance skill**. See [07-magias.md](../wiki/07-magias.md).
-> 2. **`Weapon Attack` rated S-tier** — a **bow's atk is 0** (all damage comes from ammo), so the attribute may be multiplying zero. Works properly on a **spear (atk 25)**. See [08-equipamentos.md](../wiki/08-equipamentos.md).
-> 3. **No shield slot** — the Paladin *can* equip a shield (verified in-game).
+> # 🗄️ DEPRECATED — do not build from this file
 >
-> **Replaced by [rp-171-divine-hybrid-spear-shield.md](./rp-171-divine-hybrid-spear-shield.md).** Kept for reference only.
+> **Superseded by [rp-173-divine-hybrid-spear-shield.md](./rp-173-divine-hybrid-spear-shield.md).**
+> Retained as a record of what was tried and why it was abandoned — every rating below was reached
+> honestly from what was known at the time, and the failure was in the premises, not the arithmetic.
+>
+> **Still the tree applied in-game** as of 2026-07-25 (165 of Finório's 173 points, 8 unspent), so it
+> is also the "before" side of the pending respec comparison. Live state:
+> [`characters/finorio-paladin.md`](../characters/finorio-paladin.md).
+>
+> ### The three premises that were wrong
+>
+> | Assumed | Actually |
+> |---|---|
+> | Spell damage is dead for a Paladin | **False.** Four spells (Ethereal Spear, Divine Caldera, Divine Barrage, Salvation), all scaling on **distance skill** — see [wiki/07](../wiki/07-magias.md) |
+> | `Weapon Attack` is S-tier | **A bow's atk is 0.** The attribute multiplies nothing on a bow; it works as advertised on a spear (atk 25) — see [wiki/08](../wiki/08-equipamentos.md) |
+> | The Paladin has no shield slot | **False**, verified in-game. Defense can be bought with gold instead of talent points |
+>
+> A fourth correction landed later: tree prerequisites are **ANY-of**, not all-of, so several nodes
+> taken here as gateways were never required.
+>
+> **The lesson, and the reason this file is kept:** all three were plausible Tibia intuitions that
+> nobody checked against the game. The build's arithmetic was fine and it still underperformed.
 
 > Import code (paste into "Carregar de um código"):
 

@@ -4,9 +4,9 @@
 > The allocation below is still exactly what's applied in-game, but three things need action:
 > 1. **7 unspent talent points** (147/154).
 > 2. **The rod cannot be imbued at all.** `springsprout rod` is tier 0 with **no imbuement slots** (confirmed in-game), so `Epiphany` — the single highest-value Druid imbuement, since magic level scales every spell *and* heal — is unavailable until a rod with slots is farmed. **This makes "farm a rod with imbuement slots" a top-priority gear target**, ahead of chasing rarity tiers on the same slot. Magic skill is 85.
-> 3. **Element still undecided**, so respec trigger 1 has never fired. The live rotation runs *both* `exevo gran mas tera` (earth) and `exevo gran mas frigo` (ice), which is exactly the split this build hedged for — but it means no element attribute or notable is paying full value.
+> 3. **Element is now decided: ICE** ([`party.md`](../party.md#1-druid-element-ice-decided) — ice averages 0.973 party damage multiplier against earth's 0.854 over the 23 reachable hunts). Respec trigger 1 has therefore **fired**, but has not been acted on: the live rotation still runs *both* `exevo gran mas tera` and `exevo gran mas frigo`, so no element attribute or notable is paying full value.
 >
-> Also note the prereq rule was corrected to **ANY-of** (see [wiki/05](../wiki/05-build-simulator-paladin-druid.md)) — cheaper routes to deep nodes exist than when this was written. Regenerate with `buildcode.py` before respeccing.
+> Also note the prereq rule was corrected to **ANY-of** (see [wiki/05](../wiki/05-arvore-de-talentos.md)) — cheaper routes to deep nodes exist than when this was written. Regenerate with `buildcode.py` before respeccing.
 
 > Import code (paste into "Carregar de um código"):
 
@@ -48,8 +48,9 @@ Roughly **~55% damage / ~30% heal / ~15% survival**.
 
 ## Rarity Attribute Tier List (farm targets)
 
-> Values from [Tiers e Raridade](../wiki/01-tiers-raridade.md). "Per level" = gain per applied attribute gem level.
-> Tier count = rarity: Uncommon 1 attr → Mythical 5 attrs. **Legendary/Mythical only drop from room bosses.**
+> Per-level values, tier counts and drop sources are in [Tiers e Raridade](../wiki/01-tiers-raridade.md).
+> This table is the ranking for *this* character; the ratings assume a rod loadout and a spell-based
+> damage profile.
 
 | Tier | Attribute | Per level | Why |
 |---|---|---|---|
@@ -65,7 +66,8 @@ Roughly **~55% damage / ~30% heal / ~15% survival**.
 | **C** | HP Regen / MP Regen | +0.08% | 6× weaker than the leech/max attributes; only matters between pulls |
 | **C** | Life Leech | +0.4% | Procs off spell damage so it isn't dead, but Sap Life already covers self-sustain and your healing is the real lever |
 | **C** | Defense / Armor | +2 / +1 flat | Physical-only mitigation on a character that kites and never takes melee by design |
-| **F** | Weapon Attack, Crit Chance, Crit Damage, Onslaught, Attack Speed, Frenzy, Execute | — | All of these scale the **basic rod hit**, which is a rounding error next to your spells. Ignore completely |
+| **C** | Crit Chance | +0.35% | ⚠️ **Revised.** Crits *do* apply to spells (measured — see [`party.md`](../party.md#measured-facts)), so this is not dead. But the measured druid crit rate is **1.75%**, so it is scaling almost nothing today; it needs a large investment before it pays |
+| **F** | Weapon Attack, Crit Damage, Onslaught, Attack Speed, Frenzy, Execute | — | These scale the **basic rod hit**, which is a rounding error next to your spells. Ignore completely |
 | **F** | Fire / Energy / Holy / Death Damage | +0.5% | Dead unless your spell school changes |
 
 **Forge discipline:** attribute gems are the scarce resource, not items. Only level S/A attributes. A Rare (2 attrs) rolling `Spell Damage` + `Ice Damage` beats an Epic (3 attrs) rolling `Spell Damage` + `Armor` + `HP Regen`.
@@ -74,8 +76,9 @@ Roughly **~55% damage / ~30% heal / ~15% survival**.
 
 ## Imbuement Priority by Slot
 
-> Cost per application: Basic 7.5k / Intricate 60k / Powerful 250k · 24h of **hunt time**, pauses in town.
-> Slot count and accepted categories are decided by the item — this is priority order, fill top-down with what the piece accepts.
+> Costs, durations and the full imbuement list are in [wiki/03](../wiki/03-imbuements.md).
+> Slot count and accepted categories are decided by the item — this is priority order, fill top-down
+> with what the piece accepts.
 
 | Slot | 1st | 2nd | 3rd | Notes |
 |---|---|---|---|---|
@@ -89,11 +92,11 @@ Roughly **~55% damage / ~30% heal / ~15% survival**.
 
 **Elemental damage imbuements (Frost/Venom/Reap/…) are a trap on this build** — they convert a slice of the **basic hit** only, not spells. Zero value on a rod you're not auto-attacking with.
 
-**Protection element cheat-sheet:** Dragon Hide = fire · Quara Scale = ice · Cloud Fabric = energy · Snake Skin = earth · Demon Presence = holy · Lich Shroud = death (weaker: 2/5/10%).
+**Cost discipline:** Powerful Epiphany on the rod permanently; everything else Basic while scouting a hunt, upgrade the protection matching the element that's actually killing you. **Currently `Protect Physical`, measured** — see [`party.md`](../party.md#3-protect-imbuement).
 
-**Cost discipline:** Powerful Epiphany on the rod permanently; everything else Basic while scouting a hunt, upgrade the protection matching the element that's actually killing you.
+## Respec triggers
 
-## Respec triggers (respec cost: 1,000 + 200 × points spent)
+> Respec costs are in [wiki/02](../wiki/02-build-tree.md#respec-redistribute-points).
 
 1. **Once element is locked:** if **ice** → swap toward Hail Storm + Glacier/Permafrost; if **earth** → push Terra/Thorns/Overgrowth toward Wrath of Nature (~lvl 161).
 2. **~Level 155+:** Wild Chain I becomes affordable — rod-cleave AoE farm identity for idle grinding.
