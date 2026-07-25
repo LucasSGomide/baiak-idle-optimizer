@@ -1,7 +1,7 @@
 # Vocações (Vocations)
 
 > Source: https://baiakidle.com/#/wiki/vocacoes
-> Scraped: 2026-07-24 · Focus: Elder Druid + Royal Paladin optimization
+> Scraped: 2026-07-24
 
 Each vocation defines your combat role, how you gain HP/mana, and which spells/weapons you use. Formulas follow classic Tibia.
 
@@ -47,24 +47,45 @@ Promoted names: **Elite Knight, Royal Paladin, Master Sorcerer, Elder Druid, Exa
 
 ---
 
-## Notes for my Druid + Paladin build
+## How durable each vocation actually is
 
-### Role reality
-- **Both are shooters/casters — neither is a tank.** No frontline; both kite. In a duo, there's no dedicated Knight/Monk soaking hits, so survivability leans on kiting, Dodge/Gift of Life (tree), and elemental protection (items + imbuements).
-- **Elder Druid = the support anchor:** gets the **10% role damage reduction** (support) AND heals. The Druid should carry party sustain (healing spells, Spell Healing gear) and soak the risky moments.
-- **Royal Paladin = the DPS carry:** takes **full damage** (no role reduction), so must kite disciplined and lean on gear/tree for survival (elemental protect, Life Leech, Dodge). Rewards: fast distance skill training + double-shot (Precision) / Culling Shot from the tree.
-  - **Shield slot is available** (verified in-game, contra the wiki) — a `spear + shield` loadout gives the Paladin an extra attribute/imbuement slot and flat defense for **zero talent points**. This is the cheapest fix for "the Paladin dies before the Druid," since the Paladin also lacks Magic Shield (see [07-magias.md](./07-magias.md)).
+The comparison table's HP/level column is only one of **three** stacking mechanics, and it is the
+least important of them. The full picture:
 
-### Stat implications (both lvl-based)
-- **Druid:** 5 HP / 30 mana per level → glass but huge mana pool (lvl 100 ≈ 600 HP / 3,050 mana). Fragile — protect via role reduction + healing + kiting. Mana is abundant, so lean into high-cost spells; still stack Max Mana / Mana Leech / MP Regen for uptime.
-- **Paladin:** 10 HP / 15 mana per level → tankier than Druid but no role reduction, so effectively the more exposed of the two. Prioritize Max HP, Life Leech, and elemental protects to stay alive while dealing damage.
+| Vocation | HP/level | Role reduction | Magic Shield | Net |
+|---|---:|---|---|---|
+| Knight | 15 | 10% (tank) | ❌ | Most durable by a wide margin |
+| Monk | 13 | 10% (tank) | ❌ | Close second |
+| Druid | 5 | **10% (support)** | ✅ | Paper HP, but two mitigations on top |
+| Sorcerer | 5 | none | ✅ | Paper HP, one mitigation |
+| **Paladin** | 10 | **none** | **❌** | **The only vocation with neither** |
 
-### Promotion (already my classes)
-- **Elder Druid** and **Royal Paladin** are the promoted forms — confirm both are promoted (20k gold each) to unlock promo spells + 1.5× regen. Non-negotiable for efficiency.
+**The Paladin is the outlier.** It has more raw HP than a caster and is nonetheless the harder of the
+two to keep alive, because a Druid's 5 HP/level is backed by a 10% flat reduction *and* a mana pool
+six times larger that `utamo vita` converts into an HP buffer. A Paladin has a bigger number and
+nothing behind it.
 
-### Training focus
-- **Druid:** grind Magic Level (fast for Druid) → scales all spell damage and healing.
-- **Paladin:** grind Distance skill (fast for Paladin) → scales bow/crossbow shots.
+The practical consequence: **a Paladin has to buy survivability that other vocations are given.** Its
+compensation is its own strong heal, life leech, elemental protection from gear and imbuements, the
+shield slot (see [Equipamentos](./08-equipamentos.md#armor-and-shield)), and disciplined kiting. None
+of that is optional, and in a party the healer's attention goes there first.
 
-### Synergy summary
-Druid = AoE + heals + damage-reduced support that keeps the duo alive; Paladin = single-target/double-shot burst DPS. Gear the Druid for spell power + party sustain (Spell Damage, Spell Healing, Epiphany/magic level), and the Paladin for crit/attack-speed distance DPS (Strike, Precision, Vampirism) — both wearing element-matched Protect gear since neither can tank.
+### Stat growth is level-driven, so levels are gear
+
+Max HP = `100 + (HP/level) × level`, Max Mana = `50 + (mana/level) × level`. Both are pure functions
+of level with no gear or tree input other than percentage multipliers on top — so `Max HP` / `Max
+Mana` attributes are worth more the higher the level, and a caster's mana pool is effectively free
+and enormous (a level-100 Sorcerer has 3,050 mana against a Knight's 550).
+
+### Train the skill the vocation trains fast
+
+Each vocation gains one skill quickly, and that skill scales both its basic attack **and** its spells
+(see [Magias](./07-magias.md)). There is no split-stat dilemma in this game: Magic Level for
+Sorcerer/Druid, distance for Paladin, weapon skill for Knight/Monk. Skillboost imbuements target
+exactly this.
+
+### Promote as soon as you can afford it
+
+20,000 gold, once, from level 20. It buys **1.5× regeneration** — meaning fewer potions and longer
+hunts, which pays for itself quickly — and unlocks the `promo` spells, which are the strongest in
+each vocation's kit. There is no reason to delay it.

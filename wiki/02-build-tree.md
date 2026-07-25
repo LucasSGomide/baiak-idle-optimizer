@@ -1,7 +1,7 @@
 # Árvore de Build (Build / Talent Tree)
 
 > Source: https://baiakidle.com/#/wiki/build-tree
-> Scraped: 2026-07-24 · Focus: Elder Druid + Royal Paladin optimization
+> Scraped: 2026-07-24
 
 The Build Tree is the game's talent system, inspired by Wheel of Destiny / Path of Exile-style trees. Shapes your character beyond gear.
 
@@ -54,10 +54,21 @@ Each vocation has its own capstone-avatar and theme:
 
 ---
 
-## Notes for my Druid + Paladin build
+## How to approach a tree
 
-- **Two separate trees** — each character invests independently, 1 pt/level. No shared pool, so level both to fund both trees.
-- **Druid tree priorities:** `Gift of Life` (survivability while kiting), **ice-chain** perks (AoE clear on ice spells), plus smalls feeding Spell Damage / Max Mana / Mana Leech / elemental absorption wards. As a support-role caster the Druid also gets the 10% role damage reduction (see Vocações).
-- **Paladin tree priorities:** `Culling Shot` and `Precision` (double shot) are the signature payoff — huge with high Crit/Weapon Attack from gear. Feed smalls into attack speed, crit, life leech, and elemental absorption wards.
-- **Synergy angle:** Druid provides AoE (ice chain) + healing/support and soaks with Gift of Life; Paladin provides single-target/double-shot burst. Build the Druid to sustain the party and the Paladin to maximize DPS. Both want Dodge / elemental wards since neither is a true tank.
-- Respec is cheap early — test ice-chain vs single-target Druid, and Culling/double-shot vs sustain Paladin, before committing points at high level.
+- **Trees are per-character, not per-account.** There is no shared pool: a party funds each tree
+  separately, so an under-levelled member is under-built as well as under-statted.
+- **The signature perk is not the starting point.** Each vocation's identity mechanic (Paladin double
+  shot, Druid ice chain, Knight cleave, Sorcerer beam, Monk twin palms) sits deep and costs 100–300
+  points for its first link. Early on, the same points spread across cheap percentage nodes almost
+  always win; the signature chain becomes correct once you can afford more than its first tier.
+- **Elemental absorption nodes are usually a trap.** They cost 2–3 points per rank for a fraction of
+  a percent, and the same protection is available from gear attributes and imbuements for zero talent
+  points (see [Tiers e Raridade](./01-tiers-raridade.md) and [Imbuements](./03-imbuements.md)).
+  **Buy defense with gold where you can, and spend talent points on what gold cannot buy.**
+- **Respec while it's cheap.** At `1,000 + 200 × points spent`, a 50-point tree costs 11,000 gold to
+  redo and a 200-point tree costs 41,000. Experiment early, commit late — and note that returning
+  ranks one at a time (`400 × points`) is strictly worse per point than a full respec.
+- **Verify a mechanic before you build around it.** Node effects and their prerequisites are in
+  [`wiki/05`](./05-arvore-de-talentos.md); several widely-assumed facts about this tree turned out to
+  be false when checked against the live API.

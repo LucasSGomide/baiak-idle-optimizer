@@ -1,7 +1,7 @@
 # Imbuements
 
 > Source: https://baiakidle.com/#/wiki/imbuements
-> Scraped: 2026-07-24 · Focus: Elder Druid + Royal Paladin optimization
+> Scraped: 2026-07-24
 
 Imbuements enchant an equippable item with a combat bonus: leech, crit, damage, elemental protection, skill, or speed. Unlike rarity (rolled on drop), imbuements you **choose and pay for** — and they **expire with hunt time**.
 
@@ -86,11 +86,39 @@ Every skillboost gives **+1 / +2 / +4** at Basic / Intricate / Powerful. Slash, 
 
 ---
 
-## Notes for my Druid + Paladin build
+## Choosing imbuements
 
-- **Druid (caster) weapon (rod):** elemental damage imbuements (Frost/Venom/Reap etc.) convert only the **basic hit**, not spells — so on a pure spellcaster their value is limited to the wand/rod auto-shot. More valuable: **Epiphany** (+magic level → stronger spells) if the rod accepts it, and **Void** (mana leech) to sustain casting. **Vampirism** on the Druid feeds Gift-of-Life-style sustain.
-- **Paladin (distance) weapon (bow/crossbow):** this is where imbuements shine — shots are basic attacks. Stack **Strike** (crit dmg + crit chance), **Vampirism** (life leech), and **one** elemental damage imbuement (Frost/Scorch/etc.) matched to the hunt. **Precision** skillboost (+distance) directly raises shot damage.
-- **Armor/shield (both chars):** apply elemental **protection** imbuements matched to the hunt's damage type — critical since neither char tanks and armor doesn't stop magic. Match to whichever element the current boss/hunt deals.
-- **Shield (Paladin — verified in-game):** the Paladin **can** equip a shield despite the wiki claiming Knight-only (see [08-equipamentos.md](./08-equipamentos.md#armor-and-shield)). That makes **`Blockade`** (+1/+2/+4 shielding) a real Paladin option, and adds a free extra slot for an elemental **protection** imbuement — a different element than the armor's, to cover two damage types at once. Only worth Powerful `Blockade` if the Paladin's shielding skill actually trains at a usable rate (untested).
-- **Swiftness** helps both kite (they're ranged and reposition to avoid being cornered).
-- **Cost discipline:** 24h of *active hunt time* per imbuement. Use Basic to test hunts/bosses; reserve Powerful for sustained farm sessions on your main pieces.
+**The skillboost is almost always the best imbuement on a weapon**, because the skill it raises
+scales more than the basic hit. A vocation's spells scale on its own combat skill (see
+[Magias](./07-magias.md#what-a-spell-scales-on-is-the-vocations-own-skill-not-magic-level)), so:
+
+| Weapon | Skillboost | Scales |
+|---|---|---|
+| Distance (bow, crossbow, spear) | **Precision** (+distance) | the shot **and** all four Paladin spells |
+| Rod / wand | **Epiphany** (+magic level) | every spell **and** every heal |
+| Melee / fist | Slash-Chop-Bash / Punch | the hit |
+
+Those are permanent, whole-kit multipliers and are worth Powerful on a main weapon.
+
+**Elemental damage imbuements convert a slice of the basic hit only — never spells.** That makes them
+strong on a weapon whose damage *is* the basic hit (a distance weapon), and close to worthless on a
+rod belonging to a character who does their damage through spells. **Only the first active damage
+imbuement counts**, so never run two on the same weapon.
+
+**Protection imbuements go on defensive slots, matched to what is actually hitting you.** Armor
+mitigates physical only, so elemental protection is the whole answer against casters and dragons.
+Put a *different* element on the shield than the armor to cover two damage types at once. What the
+hunt actually deals is measurable rather than guessable — see [`wiki/10`](./10-hunts-e-monstros.md)
+for the catalog's per-hunt damage split, or capture a few minutes of combat.
+
+**Sustain imbuements scale with your damage, not against it.** `Vampirism` (life leech) and `Void`
+(mana leech) both pay more the harder you hit, which makes them a defensive option that costs no
+offensive stat. Note the area-leech penalty from [`wiki/01`](./01-tiers-raridade.md#sustain): only the
+first target of a multi-target hit gives full leech.
+
+**Swiftness is survivability for anything that kites**, not a convenience stat.
+
+**Cost discipline:** 24h of *active hunt time* per application, and the tiers are 7.5k / 60k / 250k
+gold. Use Basic while scouting a hunt or a boss; reserve Powerful for the permanent picks on the
+pieces you have settled on. An imbuement is bound to the item, so re-gearing that slot means buying
+it again.

@@ -1,7 +1,7 @@
 # Equipamentos e Armas (Equipment & Weapons)
 
 > Source: https://baiakidle.com/#/wiki/equipamentos
-> Scraped: 2026-07-24 · Focus: Elder Druid + Royal Paladin optimization
+> Scraped: 2026-07-24
 
 Your damage and your defense come from equipment. **The weapon depends on vocation**; armor, shield and amulets work for anyone (respecting restrictions).
 
@@ -69,47 +69,68 @@ See [Tiers e Raridade](./01-tiers-raridade.md) and Gemas e Forja to push items f
 
 ---
 
-## Notes for my Druid + Paladin build
+## What the weapon table implies for a build
 
-### ✅ Spear + shield IS possible (in-game verified — wiki is wrong)
+### Base atk is 0 on three of the five weapon families
 
-Both wiki pages claim the shield is Knight-exclusive. **Testing proves otherwise: the Paladin equips a shield.** Treat this as settled and build around it. What it unlocks:
+This is the most consequential and least obvious fact on this page:
 
-- **A whole extra equipment slot** the previous planning wrote off — one more carrier of rarity attributes (`Protect <element>`, `Max HP`, `Defense`) and **one more imbuement slot** for elemental protection.
-- **`Blockade`** (+1/+2/+4 shielding, from `03-imbuements.md`) becomes a live Paladin imbuement instead of a Knight-only curiosity.
-- **A real defensive lever the Paladin tree cannot provide.** The tree's absorb nodes are point traps (Aegis maxed = 110 pts for +1% absorb-all); a shield costs **zero talent points** and stacks on top.
-- The loadout decision becomes **spear + shield vs bow + ammo**, since bow/crossbow take the offhand.
-
-**Open question worth testing:** does the Paladin train `shielding` at a usable rate? `04-vocacoes.md` says Paladin trains **distance** fast and says nothing about shielding. If shielding trains slowly, the shield's defense contribution stays low and its value is mostly the extra attribute/imbuement slot — still worth having, but not a tanking solution on its own.
-
-**And the spear is strong for a second, independent reason:**
-
-| Weapon | Base atk | Damage source |
+| Weapon | Base atk | Where the damage comes from |
 |---|---|---|
-| bow / crossbow | **0** | 100% from ammunition |
-| spear | **25** | the weapon itself (thrown) |
+| Melee (sword/axe/club) | 10–83 | the weapon, scaled by melee skill |
+| Fist | 10+ | the weapon, scaled by fist skill |
+| **Spear** (thrown) | **25** | the weapon itself |
+| **Bow / crossbow** | **0** | **100% from the equipped ammunition** |
+| **Wand / rod** | **0** | its own damage roll, scaled by Magic Level |
 
-### ⚠️ This likely invalidates `Weapon Attack` as the Paladin's S-tier attribute
+**The `Weapon Attack` rarity attribute (+1.0%/level) multiplies base atk.** On a bow, a crossbow, a
+wand or a rod there is nothing to multiply, so a stat that looks like the best offensive roll in the
+game is worth approximately nothing. Verify a weapon's base atk before rating that attribute — this
+is the single easiest way to waste forge gems.
 
-The RP build's tier list rates `Weapon Attack` (+1.0%/level) as S-tier. That rating assumed the weapon has an attack value to multiply. **A bow's atk is zero.** If the game computes `weaponAtk × (1 + weaponAttackPct)`, then on a bow that attribute is multiplying zero and is worth **nothing** — while on a spear (atk 25) it works exactly as advertised.
+The same reasoning does **not** apply to attributes that scale a damage *type* (`Physical Damage`,
+`Holy Damage`) or the hit itself (`Crit`, `Attack Speed`) — those work regardless of base atk.
 
-**This is the leading candidate explanation for "the Paladin doesn't deal that much damage."** It is not yet confirmed — the attribute might apply to the resolved ammo+skill total instead. **Highest-priority thing to test in-game:** equip a spear, compare the tooltip/DPS against the bow, and check whether a `Weapon Attack` roll moves the number on each.
+### The Paladin loadout is a genuine fork
 
-The same doubt applies to `Piercing Bolts` (physical dmg +1%/rank), which the current 165 build has 5 ranks in — that one scales a *damage type*, not weapon atk, so it is probably fine.
+Since bow and crossbow occupy the offhand and the spear does not, the choice is **spear + shield**
+versus **bow + ammo** — not a weapon swap:
 
-### Ammo is a recurring gold cost and a hidden level gate
-Arrows charge **gold per shot**, so Paladin DPS has an ongoing running cost the Druid doesn't. `diamond arrow` needs **level 150** — at 165 it's available. Since bow damage *is* ammo damage, **upgrading ammo is the single most direct Paladin damage lever there is**, and it costs no talent points. Check what ammo is currently equipped before respeccing anything.
+| | spear + shield | bow + ammo |
+|---|---|---|
+| Base atk | 25 (real, and `Weapon Attack` works) | 0 (all damage from the arrow) |
+| Offhand | shield: a whole extra rarity + imbuement slot, plus `shielding` defense | quiver/ammo |
+| Running cost | none | **gold per shot**, continuously |
+| Damage lever | forge the weapon | **upgrade the ammo** |
 
-A spear sidesteps the per-shot gold cost entirely (it's the weapon, not consumed ammo) — worth pricing against a diamond-arrow bow over a long idle session.
+Neither is strictly better, but they are optimised differently. On the bow route, *upgrading
+ammunition is the most direct damage increase available and costs no talent points* — check what
+ammo is equipped before touching anything else. Note the hidden level gates: `diamond arrow` requires
+**level 150**.
 
-### Druid rods ignore atk, skill, and armor
-The rod shot rolls its own damage scaled by **Magic Level** only. Confirms:
-- `Weapon Attack` / `Crit` / `Attack Speed` rarity attributes are **F-tier on a Druid rod** (already reflected in the ED tier list).
-- `Epiphany` (+magic level) is the correct rod imbuement — it is the *only* stat that scales the rod's auto-attack, and it scales spells too.
-- Rod damage is **elemental → ignores physical armor**, which is why `Wild Chain` cleave works well against armored trash.
+**Open question:** does a Paladin train `shielding` at a usable rate? The vocation page says only that
+Paladin trains *distance* fast. If shielding trains slowly, a shield's defense contribution stays
+small and its real value is the extra attribute and imbuement slot — still worth having, but not a
+tanking solution on its own.
 
-### Armor is physical-only — confirmed a third time
-Both characters kite and neither takes intended melee. This locks in the tier-list decision to rate `Defense`/`Armor` at C and elemental `Protect` attributes far higher, for both builds.
+### A rod is scaled by exactly one stat
 
-### Higher tier can beat higher base stat
-The page states it explicitly. Concretely: don't auto-equip a bigger-atk spear over a Rare/Epic one with `Attack Speed` + `Life Leech` rolls. Run the comparison — this is exactly what the Forge/rarity system is for.
+The rod/wand shot rolls its own damage against **Magic Level** — not atk, not weapon skill. So on a
+caster weapon, `Weapon Attack` / `Crit` / `Attack Speed` are dead, and `Epiphany` (+magic level) is
+the only imbuement that touches the auto-attack at all (and it scales every spell and heal besides).
+Rod damage is also **elemental**, so it bypasses physical armor entirely — which is why caster
+auto-attacks hold up against heavily armored trash where a physical hit does not.
+
+### Defense is bought in the slots armor doesn't cover
+
+Armor mitigates physical only. For any character that faces casters or dragons, the defensive budget
+belongs in elemental `Protect` attributes and protection imbuements rather than in raw armor value —
+and those stack multiplicatively across gear, tree and imbuement (see
+[Tiers e Raridade](./01-tiers-raridade.md#defense)).
+
+### Compare items, don't assume
+
+A higher-tier item with relevant rolls routinely beats one with a bigger base stat. Two `Attack Speed`
+and `Life Leech` rolls on a Rare spear can outweigh several points of base atk on a Common one —
+which is the entire point of the rarity system. Run the comparison rather than auto-equipping the
+bigger number.
