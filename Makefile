@@ -13,7 +13,7 @@ FORCE_ARG = $(if $(force),--force)
 
 .DEFAULT_GOAL := help
 .PHONY: help socket-capture capture-compare \
-	setup db-up db-down db-reset db-generate db-migrate db-psql \
+	setup db-up db-down db-reset db-generate db-migrate db-seed-reference db-psql \
 	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check \
 	check check-fast test test-unit test-integration test-coverage
 
@@ -52,6 +52,9 @@ db-generate:  ## name=<migration-name> — generate a migration from the drizzle
 
 db-migrate:  ## apply the committed migrations to the local Postgres
 	$(API) db:migrate
+
+db-seed-reference:  ## load the committed reference data (idempotent — re-run after a game deploy)
+	$(API) db:seed:reference
 
 db-psql:  ## open a psql shell on the local Postgres
 	docker compose exec postgres psql -U tibia -d tibia_idle
