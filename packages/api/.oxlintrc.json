@@ -12,6 +12,8 @@
   },
   "rules": {
     "no-console": "error",
+    // `_source` / `_fetched` are the provenance keys the extractor writes into `data/*.json`.
+    "no-underscore-dangle": ["error", { "allow": ["_source", "_fetched"] }],
     "eqeqeq": "error",
     "no-await-in-loop": "off",
     "typescript/no-explicit-any": "error",

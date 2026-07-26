@@ -50,6 +50,8 @@ source.
 | Mapper (domain ↔ persistence) | `.mapper.ts` |
 | Injectable validator (DB-read validation) | `.validator.ts` |
 | Test mock factory | `.mock.ts` |
+| CLI command (`entry-point/cli/`) | `.cli.ts` |
+| Source loader (reads committed data files) | `.loader.ts` |
 | Test harness (containers, app bootstrap) | `.harness.ts` |
 | Architecture rule test (layer boundaries) | `.architecture.test.ts` |
 

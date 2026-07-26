@@ -1,18 +1,54 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import type { databaseSchema } from '../database.schema';
+import type { ReferenceSources } from './reference-source.loader';
+import { seedHunts } from './reference/hunts.seeder';
+import { seedItems } from './reference/items.seeder';
+import { seedMonsters } from './reference/monsters.seeder';
+import { seedServerConfig } from './reference/server-config.seeder';
+import { seedTalentNodes } from './reference/talent-nodes.seeder';
 
 export type SeederDatabase = NodePgDatabase<typeof databaseSchema>;
 
-export type Seeder = (db: SeederDatabase) => Promise<void>;
+/**
+ * What every seeder is handed: the connection, the **parsed** sources (never a file path) and the
+ * `game_snapshot` this run resolved. The snapshot id is written as `first_seen_snapshot_id` on
+ * insert and `last_seen_snapshot_id` on both insert and update, so a row that stopped appearing in
+ * the game is detectable without versioning the table.
+ */
+export interface SeederContext {
+  readonly db: SeederDatabase;
+  readonly sources: ReferenceSources;
+  readonly snapshotId: number;
+}
 
-// Baseline reference rows land here in roadmap 02. The structure exists now so the harness contract
-// (`seedStaticData()`) is complete from the first slice. Barrels are banned — each seeder is
-// imported explicitly and appended to this list.
-const seeders: Seeder[] = [];
+export type Seeder = (context: SeederContext) => Promise<void>;
 
-export async function runSeeders(db: SeederDatabase): Promise<void> {
+// Barrels are banned — each seeder is imported explicitly and appended to this list. Order matters:
+// hunts FK against monsters.
+const seeders: Seeder[] = [seedServerConfig, seedMonsters, seedHunts, seedItems, seedTalentNodes];
+
+export async function runSeeders(context: SeederContext): Promise<void> {
   for (const seed of seeders) {
-    await seed(db);
+    await seed(context);
   }
+}
+
+/**
+ * Postgres caps a statement at 65,535 bound parameters, and the catalog is wide enough to hit it —
+ * reference inserts go in batches. A completed run is the goal, not a single statement.
+ */
+export function chunked<T>(rows: readonly T[], size = 500): T[][] {
+  const batches: T[][] = [];
+
+  for (let index = 0; index < rows.length; index += size) {
+    batches.push(rows.slice(index, index + size));
+  }
+
+  return batches;
+}
+
+/** The seeder names reported in the run summary, in the order they execute. */
+export function seederNames(): string[] {
+  return seeders.map((seed) => seed.name);
 }

@@ -5,6 +5,8 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 
 import { databaseSchema } from './database.schema';
+import { resolveGameSnapshot } from './seeders/game-snapshot.seeder';
+import { loadReferenceSources } from './seeders/reference-source.loader';
 import { runSeeders } from './seeders/static-data.seeder';
 
 export type IntegrationTestDatabase = NodePgDatabase<typeof databaseSchema>;
@@ -42,8 +44,17 @@ export class IntegrationTestHarness {
     return new IntegrationTestHarness(container, pool, db);
   }
 
-  async seedStaticData(): Promise<void> {
-    await runSeeders(this.db);
+  /**
+   * The real ingest, over the committed `data/*.json` — the same code path `db:seed:reference`
+   * runs, so a seeder suite asserts on production behaviour rather than on a fixture.
+   */
+  async seedStaticData(): Promise<number> {
+    const sources = loadReferenceSources();
+    const { snapshotId } = await resolveGameSnapshot(this.db, sources);
+
+    await runSeeders({ db: this.db, sources, snapshotId });
+
+    return snapshotId;
   }
 
   async truncateAll(): Promise<void> {
