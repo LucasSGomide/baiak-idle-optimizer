@@ -12,6 +12,8 @@
 - **Back-end** — scaffold `packages/api` per `docs/architecture-api.md`; Drizzle schemas live in
   `config/database/schemas/`, never imported by `domain/`.
 - **Back-end** — `config` module reads `DATABASE_URL`; no `process.env` at call sites.
+- **Infra** — Postgres runs locally via `docker compose` (official `postgres` image, named volume for
+  persistence). `DATABASE_URL` points at `localhost`; no managed database provider.
 - **Database** — reference tables: `monster`, `monster_resist`, `monster_loot`, `hunt`,
   `hunt_monster`, `item`, `item_attr`, `talent_node`, `talent_node_effect`, `spell`, `imbuement`.
 - **Database** — provenance: `game_snapshot` (bundle url + sha256, fetched_at, `monster_mult` jsonb,
@@ -23,7 +25,7 @@
   are unique constraints, not primary keys, so a later multi-account migration is additive.
 - **Database** — every exposed enum gets an explicit `enumName` (gotcha #2): `Vocation`, `Element`,
   `EquipSlot`, `CombatEventKind`, `Tier`, `ImbuementTier`.
-- **Dependencies** — `drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `@nestjs/*`,
+- **Dependencies** — `drizzle-orm`, `drizzle-kit`, `pg` (node-postgres driver), `@nestjs/*`,
   `@testcontainers/postgresql`.
 - **Seeders** — `config/database/seeders/` structure only; actual data loading is doc 02.
 - **Front-end** — none.
@@ -34,7 +36,8 @@
   case imports a use case).
 - `docs/naming.md` — file naming for schemas, mappers, use cases.
 - Drizzle `pgEnum` + `drizzle-kit generate` — migrations are generated and committed.
-- Neon free tier is ~0.5 GB; see doc 04 for the row-volume budget that keeps us inside it.
+- Storage is local disk, so there is no hard size ceiling; doc 04's row-volume budget still applies
+  as a sanity check on query cost.
 - `data/server-config.json` — shape of `adminConfig.monsterMult` and `adminConfig.events` that
   `game_snapshot` stores verbatim.
 - Element set is fixed at seven: `physical, energy, earth, fire, ice, holy, death`.
@@ -44,4 +47,5 @@
 
 ## Blockers:
 - None. This is the root of the dependency tree.
-- Decide the Neon project/branch strategy before the first migration is generated.
+- Commit the `docker-compose.yml` (Postgres version pinned) before the first migration is generated,
+  so every run targets the same server version.

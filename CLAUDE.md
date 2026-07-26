@@ -13,7 +13,7 @@ Two things live in this repo:
 ```
 sst.config.ts
 packages/
-  api/    NestJS + Fastify + Drizzle + Neon Postgres
+  api/    NestJS + Fastify + Drizzle + Postgres (local, Docker Compose)
   web/    React + Vite + Tanstack Router/Query + Shadcn + Tailwind
 ```
 
@@ -27,7 +27,8 @@ packages/
 | [docs/gotchas.md](docs/gotchas.md) | build/deploy config, enums, codegen, DI, env vars |
 
 Skills: `/api-feature` scaffolds a back-end slice, `/web-feature` scaffolds a front-end feature,
-`/roadmap-plan-item` grills an idea into `docs/roadmap/`, `docs/explorations/` or `docs/ditched/`.
+`/roadmap-plan-item` grills an idea into `docs/roadmap/`, `docs/explorations/` or `docs/ditched/`,
+`/roadmap-task-breakdown` splits a roadmap item into implementable tasks under `docs/tasks/`.
 
 ## Tooling
 

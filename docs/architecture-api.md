@@ -1,6 +1,6 @@
 # Back-end architecture — `packages/api`
 
-Stack: NestJS (Fastify adapter), Drizzle ORM, Neon Postgres, class-validator + class-transformer,
+Stack: NestJS (Fastify adapter), Drizzle ORM, local Postgres via Docker Compose, class-validator + class-transformer,
 `@nestjs/swagger`, SST v3 for deploy, `@testcontainers/postgresql` for integration tests.
 
 ## Layout
