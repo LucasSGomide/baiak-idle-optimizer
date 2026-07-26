@@ -29,7 +29,8 @@ packages/
 Skills: `/api-feature` scaffolds a back-end slice, `/api-test` writes back-end unit/integration
 tests, `/web-feature` scaffolds a front-end feature,
 `/roadmap-plan-item` grills an idea into `docs/roadmap/`, `docs/explorations/` or `docs/ditched/`,
-`/roadmap-task-breakdown` splits a roadmap item into implementable tasks under `docs/tasks/`.
+`/roadmap-task-breakdown` splits a roadmap item into implementable tasks under `docs/tasks/`,
+`/commit` checks work in as small semantic commits.
 
 ## Tooling
 
