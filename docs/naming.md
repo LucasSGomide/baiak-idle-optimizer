@@ -13,9 +13,14 @@ create-character.dto.ts
 Tests sit next to the file they test and repeat its full name:
 
 ```
-create-character.use-case.test.ts               unit
+create-character.use-case.test.ts                    unit
 character.drizzle.repository.integration.test.ts     integration (real DB / MSW)
+character.repository.mock.ts                         reusable mock factory (unit)
+character.repository.integration.mock.ts             seed helper (integration only)
 ```
+
+There is **no `test/` or `tests/` subfolder** — test and mock files sit directly beside their
+source.
 
 ## Purpose suffixes
 
@@ -43,6 +48,8 @@ character.drizzle.repository.integration.test.ts     integration (real DB / MSW)
 | Interface | `.interface.ts` |
 | Config | `.config.ts` |
 | Mapper (domain ↔ persistence) | `.mapper.ts` |
+| Test mock factory | `.mock.ts` |
+| Test harness (containers, app bootstrap) | `.harness.ts` |
 
 Not listed? Pick a short, singular, lowercase noun for the role and add it to this table in the same
 change. Don't invent a second suffix for a role that already has one.

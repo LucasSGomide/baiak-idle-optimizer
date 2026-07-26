@@ -35,8 +35,8 @@ wrong even though it works.
    field; `@ApiProperty` on every field; `enumName` on every enum (gotcha #2); declared response
    types and status codes.
 7. **Wiring** — bind interface tokens to implementations in `config/modules/`.
-8. **Tests** — unit for domain + use case with hand-written fakes; `.integration.test.ts` with
-   `@testcontainers/postgresql` for the infrastructure and the controller route.
+8. **Tests** — unit for domain + use case; `.integration.test.ts` with `@testcontainers/postgresql`
+   for the infrastructure and the controller route. Use `/api-test` — it owns the conventions.
 
 ## Before you call it done
 

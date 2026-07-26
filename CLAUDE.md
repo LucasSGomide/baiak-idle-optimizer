@@ -26,7 +26,8 @@ packages/
 | [docs/naming.md](docs/naming.md) | naming any new file, in either package |
 | [docs/gotchas.md](docs/gotchas.md) | build/deploy config, enums, codegen, DI, env vars |
 
-Skills: `/api-feature` scaffolds a back-end slice, `/web-feature` scaffolds a front-end feature,
+Skills: `/api-feature` scaffolds a back-end slice, `/api-test` writes back-end unit/integration
+tests, `/web-feature` scaffolds a front-end feature,
 `/roadmap-plan-item` grills an idea into `docs/roadmap/`, `docs/explorations/` or `docs/ditched/`,
 `/roadmap-task-breakdown` splits a roadmap item into implementable tasks under `docs/tasks/`.
 

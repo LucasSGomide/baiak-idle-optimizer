@@ -78,12 +78,19 @@ shaped for the response. Do not load aggregates to serve a read.
 
 ## Testing
 
-- **Unit** — domain objects and use cases, with hand-written fakes for repository/DAO interfaces.
-  No database, no Nest test module.
+- **Unit** — domain objects and use cases. No database.
+  - Domain objects are built through their own static factory, with **no mocks at all**.
+  - Use cases are built through `Test.createTestingModule`, with typed mocks (`jest.Mocked`) bound
+    to the real DI tokens — so the test also proves the wiring. Mock factories live in colocated
+    `.mock.ts` files.
 - **Integration** — anything in `infrastructure/` and the migrations, against a real Postgres via
   `@testcontainers/postgresql`. Run migrations, seed with `config/database/seeders`, assert on real
-  rows. File suffix `.integration.test.ts`.
+  rows. File suffix `.integration.test.ts`. All integration tests share one container per Jest
+  worker via `config/database/integration-test.harness.ts`.
 - Controllers are covered by integration tests through the Nest app, not by unit tests with mocks.
+
+The `/api-test` skill is the full standard: `makeSut` factories, mock naming and placement, the
+read/write split, and the harness contract.
 
 ## OpenAPI
 
