@@ -25,6 +25,7 @@ src/
   entry-point/
     http/
       controller/
+      decorator/           composite @ApiProperty / enum decorators
       dto/
       guards/
       filters/
@@ -176,6 +177,21 @@ read/write split, and the harness contract.
 
 ## OpenAPI
 
-Every controller route declares response types and status codes; every DTO property has
-`@ApiProperty`. Enums always pass `enumName` (gotcha #2) — the generated Orval client in
+Every controller route declares response types, status codes and error responses; every DTO property
+has `@ApiProperty`. Enums always pass `enumName` (gotcha #2) — the generated Orval client in
 `packages/web` depends on it.
+
+Because gotcha #2 is violated by copy-paste more than by ignorance, **every exposed enum is wrapped
+once** in `entry-point/http/decorator/api-enums.decorator.ts` and DTOs use the wrapper, never a raw
+`@ApiProperty({ enum })`:
+
+```ts
+export const ApiVocationProperty = () =>
+  applyDecorators(
+    ApiProperty({ enum: Vocation, enumName: 'Vocation' }),
+    IsEnum(Vocation),
+  );
+```
+
+The same applies to any `@ApiProperty` + `class-validator` pairing repeated across more than one DTO
+— define the composite in `entry-point/http/decorator/api-properties.decorator.ts` instead.
