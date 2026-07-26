@@ -48,6 +48,7 @@ source.
 | Interface | `.interface.ts` |
 | Config | `.config.ts` |
 | Mapper (domain ↔ persistence) | `.mapper.ts` |
+| Injectable validator (DB-read validation) | `.validator.ts` |
 | Test mock factory | `.mock.ts` |
 | Test harness (containers, app bootstrap) | `.harness.ts` |
 

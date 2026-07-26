@@ -74,7 +74,13 @@ Rules:
 - One use case per file, one public method (`execute`).
 - **Never import a use case from another use case.** If two commands must run together, that is a
   new pattern (domain event, orchestrator/saga) and must be agreed before being introduced.
-- Aggregates are the only transaction boundary. Repositories persist whole aggregates.
+- Aggregates are the only transaction boundary. Repositories persist whole aggregates. A command
+  that must persist a second aggregate is the same "new pattern to be agreed first" case as above.
+- Validation that needs a database read (uniqueness, existence of a referenced row) does not belong
+  in the aggregate — it cannot be decided from the aggregate's own state. Extract it into an
+  `@Injectable()` validator class in `application/write/`, injected into the use case:
+  `character-name-available.validator.ts`. The use case stays one public method; the validator is
+  independently testable and reusable across commands.
 
 ## Read path (queries)
 
