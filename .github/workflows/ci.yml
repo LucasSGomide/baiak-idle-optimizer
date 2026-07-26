@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Format, lint, typecheck and build. No Docker, so it fails fast on the cheap mistakes.
+  static:
+    name: static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: install
+        run: pnpm install --frozen-lockfile
+
+      - name: format
+        run: pnpm format:check
+
+      - name: lint
+        run: pnpm --filter api lint
+
+      - name: typecheck
+        run: pnpm --filter api typecheck
+
+      - name: build
+        run: pnpm --filter api build
+
+  test:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: install
+        run: pnpm install --frozen-lockfile
+
+      - name: unit
+        run: pnpm --filter api test
+
+      # Testcontainers boots its own Postgres against the runner's Docker daemon — no service
+      # container and no DATABASE_URL needed.
+      - name: integration
+        run: pnpm --filter api test:integration
