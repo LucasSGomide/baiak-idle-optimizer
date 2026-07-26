@@ -5,11 +5,19 @@
 import * as enums from './schemas/enums.schema';
 import * as gameSnapshot from './schemas/game-snapshot.schema';
 import * as hunt from './schemas/hunt.schema';
+import * as imbuement from './schemas/imbuement.schema';
+import * as item from './schemas/item.schema';
 import * as monster from './schemas/monster.schema';
+import * as spell from './schemas/spell.schema';
+import * as talentNode from './schemas/talent-node.schema';
 
 export const databaseSchema = {
   ...enums,
   ...gameSnapshot,
   ...hunt,
+  ...imbuement,
+  ...item,
   ...monster,
+  ...spell,
+  ...talentNode,
 };

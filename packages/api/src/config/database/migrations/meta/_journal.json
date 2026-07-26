@@ -15,6 +15,13 @@
       "when": 1785099373625,
       "tag": "0001_monster_and_hunt",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1785099533725,
+      "tag": "0002_item_talent_spell_imbuement",
+      "breakpoints": true
     }
   ]
 }
