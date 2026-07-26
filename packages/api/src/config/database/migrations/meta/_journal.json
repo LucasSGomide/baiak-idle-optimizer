@@ -29,6 +29,13 @@
       "when": 1785099639555,
       "tag": "0003_character_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1785099640245,
+      "tag": "0004_capture_and_events",
+      "breakpoints": true
     }
   ]
 }
