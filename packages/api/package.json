@@ -12,6 +12,7 @@
     "test:integration": "jest --selectProjects integration --runInBand",
     "test:coverage": "jest --selectProjects unit --coverage",
     "db:seed:reference": "node -r ts-node/register src/entry-point/cli/seed-reference.cli.ts",
+    "character:snapshot": "node -r ts-node/register src/entry-point/cli/snapshot-characters.cli.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },
@@ -20,6 +21,7 @@
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.6",
     "@nestjs/platform-fastify": "^11.1.6",
+    "@nestjs/swagger": "^11.4.6",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
     "dotenv": "^17.4.2",
