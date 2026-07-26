@@ -38,6 +38,28 @@ wrong even though it works.
 8. **Tests** — unit for domain + use case; `.integration.test.ts` with `@testcontainers/postgresql`
    for the infrastructure and the controller route. Use `/api-test` — it owns the conventions.
 
+## The quality gate
+
+**Run `make check-fast` before you report the slice as done, and `make check` if you touched
+anything under `infrastructure/`, `config/database/` or a controller.** These are not optional and
+not a formality — CI runs the same targets, and the pre-commit hook runs a subset.
+
+| Target | Runs | When |
+| --- | --- | --- |
+| `make check-fast` | format, lint, typecheck, unit tests | after every slice — no Docker needed |
+| `make check` | the above + `tsc` build + integration tests | before handing off; needs Docker |
+| `make api-lint-fix` / `make api-format` | oxlint `--fix`, then prettier | to clear what the gate reports |
+
+Two failure modes to expect, because they are easy to misread:
+
+- **`no-restricted-imports`** is the dependency rule from `docs/architecture-api.md`, encoded in
+  `packages/api/.oxlintrc.json`. The error message names the gotcha. It is never fixed by adding an
+  override — it means the code is in the wrong layer.
+- **`make api-build` passing does not mean the code typechecks.** `tsconfig.build.json` excludes
+  every `*.test.ts`, `*.mock.ts` and `*.harness.ts`. Only `make api-typecheck` covers those.
+
+Report the real output. Never claim a gate passed without having run it.
+
 ## Before you call it done
 
 - [ ] Nothing in `domain/` or `application/` imports Nest, Drizzle, or a DTO.
@@ -45,4 +67,4 @@ wrong even though it works.
 - [ ] Every enum crossing the API boundary has a shared `enumName`.
 - [ ] No `process.env` outside `config/`.
 - [ ] Migration generated and committed; seeder updated if the new table needs baseline data.
-- [ ] `pnpm --filter api lint` (oxlint) and the test suites pass — report real output, not a claim.
+- [ ] `make check-fast` is green (or `make check` — see above), with the output shown.

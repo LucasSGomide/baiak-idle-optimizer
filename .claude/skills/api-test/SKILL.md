@@ -50,15 +50,29 @@ can reuse the mock factories the earlier ones established.
    - Present the stubs and **wait for confirmation** before implementing.
    - Then implement exactly the approved stubs — no extras.
 
-3. **Verify.** Read `packages/api/package.json` for the actual script names, then run typecheck,
-   `oxlint --fix`, `prettier --write`, and the test file itself:
+3. **Verify.** Run the file you just wrote, then the gate:
 
    ```
-   pnpm --filter api test <path>
+   pnpm --filter api test <path>              # unit
+   pnpm --filter api test:integration <path>  # integration — needs Docker
+   make check-fast                            # format, lint, typecheck, unit tests
    ```
 
-   Integration tests need Docker running. Fix every reported error before moving to the next file.
-   Report the real output — never claim a suite passes without having run it.
+   `make api-lint-fix` then `make api-format` clears most of what the gate reports. Fix every error
+   before moving to the next file. Report the real output — never claim a suite passes without
+   having run it.
+
+   **Typecheck is not optional for tests, and `make api-build` does not cover them.**
+   `tsconfig.build.json` excludes every `*.test.ts`, `*.mock.ts` and `*.harness.ts`; only
+   `make api-typecheck` typechecks what you just wrote.
+
+   Two strict flags shape how test code has to be written:
+
+   - **`noUncheckedIndexedAccess`** — `rows[0]` is `T | undefined`. Use `firstRow(...)` from
+     `config/database/integration-test.harness.ts` rather than `!`; it fails with a real message
+     when a query returns nothing.
+   - **`exactOptionalPropertyTypes`** — a mock cannot pass `{ foo: undefined }` for `foo?: string`.
+     Omit the key instead.
 
 ## Non-negotiables
 
@@ -73,3 +87,5 @@ can reuse the mock factories the earlier ones established.
    object has a dependency it shouldn't have.
 6. **Integration tests share one Postgres harness** — never boot `PostgreSqlContainer` inline in a
    test file (Integration reference).
+7. **A test file is not done until `make check-fast` is green.** Lint and typecheck cover test files
+   too; a suite that passes but does not typecheck is a failure.
