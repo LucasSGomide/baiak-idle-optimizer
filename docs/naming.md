@@ -51,6 +51,7 @@ source.
 | Injectable validator (DB-read validation) | `.validator.ts` |
 | Test mock factory | `.mock.ts` |
 | Test harness (containers, app bootstrap) | `.harness.ts` |
+| Architecture rule test (layer boundaries) | `.architecture.test.ts` |
 
 Not listed? Pick a short, singular, lowercase noun for the role and add it to this table in the same
 change. Don't invent a second suffix for a role that already has one.
