@@ -1,4 +1,5 @@
-import { ArgumentsHost, HttpStatus, Logger, NotFoundException } from '@nestjs/common';
+import type { ArgumentsHost } from '@nestjs/common';
+import { HttpStatus, Logger, NotFoundException } from '@nestjs/common';
 
 import { GlobalExceptionFilter } from './global-exception.filter';
 

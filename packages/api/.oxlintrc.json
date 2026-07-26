@@ -1,9 +1,10 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "import"],
+  "plugins": ["typescript", "import", "jest"],
   "categories": {
     "correctness": "error",
-    "suspicious": "error"
+    "suspicious": "error",
+    "perf": "error"
   },
   "env": {
     "node": true,
@@ -12,9 +13,125 @@
   "rules": {
     "no-console": "error",
     "eqeqeq": "error",
+    "no-await-in-loop": "off",
     "typescript/no-explicit-any": "error",
     "typescript/no-extraneous-class": ["error", { "allowWithDecorator": true }],
-    "import/no-unassigned-import": ["error", { "allow": ["reflect-metadata"] }]
+    "typescript/consistent-type-imports": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["reflect-metadata"] }],
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "process",
+        "property": "env",
+        "message": "gotcha #6 — read env vars through src/config/environment.config.ts, never process.env at a call site."
+      }
+    ]
   },
+  "overrides": [
+    {
+      "files": ["src/domain/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["drizzle-orm", "drizzle-orm/*", "**/config/database/**", "pg"],
+                "message": "gotcha #3 — domain never imports Drizzle or a DB schema. Repositories map between them."
+              },
+              {
+                "group": ["**/application/**", "**/entry-point/**", "**/infrastructure/**"],
+                "message": "Dependency rule — domain/ imports nothing from other layers."
+              },
+              {
+                "group": [
+                  "@nestjs/core",
+                  "@nestjs/config",
+                  "@nestjs/swagger",
+                  "@nestjs/platform-fastify",
+                  "@nestjs/testing"
+                ],
+                "message": "Dependency rule — domain/ is framework-free. Only @nestjs/common HTTP exceptions are allowed (architecture-api.md, Errors)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/application/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/application/read/**",
+                  "**/application/write/**",
+                  "../read/*",
+                  "../write/*",
+                  "./*.use-case"
+                ],
+                "message": "gotcha #4 — a use case never imports another use case. Multi-command flows are a new pattern to be agreed first."
+              },
+              {
+                "group": ["drizzle-orm", "drizzle-orm/*", "**/config/database/**", "pg"],
+                "message": "gotcha #3 — application/ depends on repository and DAO interfaces, never on Drizzle."
+              },
+              {
+                "group": ["**/entry-point/**", "**/infrastructure/**"],
+                "message": "Dependency rule — a use case never imports a DTO, a controller or a concrete repository."
+              },
+              {
+                "group": [
+                  "@nestjs/core",
+                  "@nestjs/config",
+                  "@nestjs/swagger",
+                  "@nestjs/platform-fastify"
+                ],
+                "message": "Dependency rule — application/ stays framework-free apart from @nestjs/common (@Injectable, @Inject, exceptions)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/infrastructure/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/entry-point/**"],
+                "message": "Dependency rule — infrastructure/ implements domain and application interfaces; it never imports a DTO or controller."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/config/environment.config.ts"],
+      "rules": {
+        "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.mock.ts",
+        "**/*.harness.ts",
+        "jest.config.ts",
+        "drizzle.config.ts"
+      ],
+      "rules": {
+        "no-restricted-properties": "off",
+        "no-restricted-imports": "off"
+      }
+    }
+  ],
   "ignorePatterns": ["dist", "node_modules", "src/config/database/migrations"]
 }
