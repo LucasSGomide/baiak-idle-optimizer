@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 
-import { IntegrationTestHarness } from './integration-test.harness';
+import { firstRow, IntegrationTestHarness } from './integration-test.harness';
 
 async function makeSut() {
   const harness = await IntegrationTestHarness.getInstance();
@@ -27,7 +27,7 @@ describe('IntegrationTestHarness', () => {
         ) AS exists
       `);
 
-      expect(result.rows[0].exists).toBe(true);
+      expect(firstRow(result.rows).exists).toBe(true);
     });
   });
 

@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 
 import { PG_ERROR, rejectedDatabaseError } from '../database-error.harness';
-import { IntegrationTestHarness } from '../integration-test.harness';
+import { firstRow, IntegrationTestHarness } from '../integration-test.harness';
 import { capture, castEvent, combatEvent, wave } from './capture.schema';
 import { seedGameSnapshotFactory } from './game-snapshot.schema.integration.mock';
 
@@ -23,22 +23,26 @@ async function seedCapture(db: Awaited<ReturnType<typeof makeSut>>['sut']) {
   const { seedSnapshotId } = await seedGameSnapshotFactory(db);
   const { mockCapture } = await makeSut();
 
-  const [captureRow] = await db
-    .insert(capture)
-    .values({ ...mockCapture, gameSnapshotId: seedSnapshotId })
-    .returning({ id: capture.id });
+  const captureRow = firstRow(
+    await db
+      .insert(capture)
+      .values({ ...mockCapture, gameSnapshotId: seedSnapshotId })
+      .returning({ id: capture.id }),
+  );
 
-  const [waveRow] = await db
-    .insert(wave)
-    .values({
-      captureId: captureRow.id,
-      cycle: 1,
-      waveNo: 10,
-      isBoss: true,
-      startedAt: new Date('2026-01-01T00:02:20.000Z'),
-      endedAt: new Date('2026-01-01T00:02:34.000Z'),
-    })
-    .returning({ id: wave.id });
+  const waveRow = firstRow(
+    await db
+      .insert(wave)
+      .values({
+        captureId: captureRow.id,
+        cycle: 1,
+        waveNo: 10,
+        isBoss: true,
+        startedAt: new Date('2026-01-01T00:02:20.000Z'),
+        endedAt: new Date('2026-01-01T00:02:34.000Z'),
+      })
+      .returning({ id: wave.id }),
+  );
 
   return { captureId: captureRow.id, waveId: waveRow.id, gameSnapshotId: seedSnapshotId };
 }
@@ -115,15 +119,17 @@ describe('capture, wave and event schema', () => {
       const { sut } = await makeSut();
       const { captureId, waveId } = await seedCapture(sut);
 
-      const [otherWave] = await sut
-        .insert(wave)
-        .values({
-          captureId,
-          cycle: 1,
-          waveNo: 9,
-          startedAt: new Date('2026-01-01T00:02:00.000Z'),
-        })
-        .returning({ id: wave.id });
+      const otherWave = firstRow(
+        await sut
+          .insert(wave)
+          .values({
+            captureId,
+            cycle: 1,
+            waveNo: 9,
+            startedAt: new Date('2026-01-01T00:02:00.000Z'),
+          })
+          .returning({ id: wave.id }),
+      );
 
       // Enough rows that the planner prefers the index over a scan of the whole table.
       await sut.execute(sql`

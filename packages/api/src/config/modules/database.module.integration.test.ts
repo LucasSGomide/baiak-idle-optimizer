@@ -2,8 +2,9 @@ import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { sql } from 'drizzle-orm';
 
-import { IntegrationTestHarness } from '../database/integration-test.harness';
-import { AppDatabase, DATABASE, DatabaseModule } from './database.module';
+import { firstRow, IntegrationTestHarness } from '../database/integration-test.harness';
+import type { AppDatabase } from './database.module';
+import { DATABASE, DatabaseModule } from './database.module';
 
 async function makeSut() {
   const harness = await IntegrationTestHarness.getInstance();
@@ -30,7 +31,7 @@ describe('DatabaseModule', () => {
 
     const result = await sut.execute<{ value: number }>(sql`SELECT 1 AS value`);
 
-    expect(result.rows[0].value).toBe(1);
+    expect(firstRow(result.rows).value).toBe(1);
 
     await module.close();
   });

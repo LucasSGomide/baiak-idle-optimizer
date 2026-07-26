@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 
 import { PG_ERROR, rejectedDatabaseError } from '../database-error.harness';
-import { IntegrationTestHarness } from '../integration-test.harness';
+import { firstRow, IntegrationTestHarness } from '../integration-test.harness';
 import {
   COMBAT_EVENT_KIND_VALUES,
   ELEMENT_VALUES,
@@ -67,7 +67,7 @@ describe('game_snapshot schema', () => {
       const { sut, mockSnapshot } = await makeSut();
 
       await sut.insert(gameSnapshot).values(mockSnapshot);
-      const [row] = await sut.select().from(gameSnapshot);
+      const row = firstRow(await sut.select().from(gameSnapshot));
 
       expect(row.monsterMult).toEqual(mockSnapshot.monsterMult);
       expect(row.activeEvents).toEqual(mockSnapshot.activeEvents);

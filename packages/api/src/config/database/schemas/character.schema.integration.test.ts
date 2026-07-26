@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 
 import { PG_ERROR, rejectedDatabaseError } from '../database-error.harness';
-import { IntegrationTestHarness } from '../integration-test.harness';
+import { firstRow, IntegrationTestHarness } from '../integration-test.harness';
 import { character, characterSnapshot, snapshotStat } from './character.schema';
 import { seedGameSnapshotFactory } from './game-snapshot.schema.integration.mock';
 
@@ -23,16 +23,18 @@ async function seedSnapshotFor(
   gameSnapshotId: number,
   capturedAt: string,
 ) {
-  const [row] = await db
-    .insert(characterSnapshot)
-    .values({
-      characterId,
-      gameSnapshotId,
-      capturedAt: new Date(capturedAt),
-      level: 250,
-      buildHash: 'any-build-hash',
-    })
-    .returning({ id: characterSnapshot.id });
+  const row = firstRow(
+    await db
+      .insert(characterSnapshot)
+      .values({
+        characterId,
+        gameSnapshotId,
+        capturedAt: new Date(capturedAt),
+        level: 250,
+        buildHash: 'any-build-hash',
+      })
+      .returning({ id: characterSnapshot.id }),
+  );
 
   return row.id;
 }
@@ -61,10 +63,9 @@ describe('character schema', () => {
     it('should retain two snapshots of the same character rather than upserting', async () => {
       const { sut, mockCharacter } = await makeSut();
       const { seedSnapshotId } = await seedGameSnapshotFactory(sut);
-      const [characterRow] = await sut
-        .insert(character)
-        .values(mockCharacter)
-        .returning({ id: character.id });
+      const characterRow = firstRow(
+        await sut.insert(character).values(mockCharacter).returning({ id: character.id }),
+      );
 
       await seedSnapshotFor(sut, characterRow.id, seedSnapshotId, '2026-01-01T00:00:00.000Z');
       await seedSnapshotFor(sut, characterRow.id, seedSnapshotId, '2026-01-02T00:00:00.000Z');
@@ -74,10 +75,9 @@ describe('character schema', () => {
 
     it('should reject a snapshot referencing a non-existent game_snapshot', async () => {
       const { sut, mockCharacter } = await makeSut();
-      const [characterRow] = await sut
-        .insert(character)
-        .values(mockCharacter)
-        .returning({ id: character.id });
+      const characterRow = firstRow(
+        await sut.insert(character).values(mockCharacter).returning({ id: character.id }),
+      );
 
       const error = await rejectedDatabaseError(
         seedSnapshotFor(sut, characterRow.id, 999_999, '2026-01-01T00:00:00.000Z'),
@@ -90,10 +90,9 @@ describe('character schema', () => {
     it('should cascade a snapshot delete to its snapshot_stat rows', async () => {
       const { sut, mockCharacter } = await makeSut();
       const { seedSnapshotId } = await seedGameSnapshotFactory(sut);
-      const [characterRow] = await sut
-        .insert(character)
-        .values(mockCharacter)
-        .returning({ id: character.id });
+      const characterRow = firstRow(
+        await sut.insert(character).values(mockCharacter).returning({ id: character.id }),
+      );
       const snapshotId = await seedSnapshotFor(
         sut,
         characterRow.id,

@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 
 import { PG_ERROR, rejectedDatabaseError } from '../database-error.harness';
-import { IntegrationTestHarness } from '../integration-test.harness';
+import { firstRow, IntegrationTestHarness } from '../integration-test.harness';
 import { seedGameSnapshotFactory } from './game-snapshot.schema.integration.mock';
 import { imbuement } from './imbuement.schema';
 import { item, itemAttr } from './item.schema';
@@ -121,7 +121,7 @@ describe('item, talent, spell and imbuement schema', () => {
       const rows = await sut.select().from(item);
 
       expect(rows).toHaveLength(1);
-      expect(rows[0].atk).toBe(61);
+      expect(firstRow(rows).atk).toBe(61);
     });
   });
 
@@ -135,7 +135,7 @@ describe('item, talent, spell and imbuement schema', () => {
         firstSeenSnapshotId: seedSnapshotId,
         lastSeenSnapshotId: seedSnapshotId,
       });
-      const [row] = await sut.select().from(item);
+      const row = firstRow(await sut.select().from(item));
 
       expect(row.absorb).toEqual(mockItem.absorb);
       expect(row.skills).toEqual(mockItem.skills);
@@ -171,26 +171,32 @@ describe('item, talent, spell and imbuement schema', () => {
         lastSeenSnapshotId: seedSnapshotId,
       };
 
-      const [itemRow] = await sut
-        .insert(item)
-        .values({ ...mockItem, ...provenance })
-        .returning({ id: item.id });
-      await sut.insert(itemAttr).values({ itemId: itemRow.id, attrKey: 'absorb.energy', value: 12 });
+      const itemRow = firstRow(
+        await sut
+          .insert(item)
+          .values({ ...mockItem, ...provenance })
+          .returning({ id: item.id }),
+      );
+      await sut
+        .insert(itemAttr)
+        .values({ itemId: itemRow.id, attrKey: 'absorb.energy', value: 12 });
 
-      const [nodeRow] = await sut
-        .insert(talentNode)
-        .values({
-          gameKey: 'k_fury',
-          vocation: 'knight',
-          name: 'Fury',
-          tier: 0,
-          col: 1,
-          kind: 'small',
-          cost: 1,
-          maxRank: 10,
-          ...provenance,
-        })
-        .returning({ id: talentNode.id });
+      const nodeRow = firstRow(
+        await sut
+          .insert(talentNode)
+          .values({
+            gameKey: 'k_fury',
+            vocation: 'knight',
+            name: 'Fury',
+            tier: 0,
+            col: 1,
+            kind: 'small',
+            cost: 1,
+            maxRank: 10,
+            ...provenance,
+          })
+          .returning({ id: talentNode.id }),
+      );
       await sut
         .insert(talentNodeEffect)
         .values({ nodeId: nodeRow.id, effectKey: 'atkPct', value: 1.5 });

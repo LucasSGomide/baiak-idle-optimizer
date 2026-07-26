@@ -63,3 +63,18 @@ export class IntegrationTestHarness {
     IntegrationTestHarness.instance = undefined;
   }
 }
+
+/**
+ * Reads the row a query is expected to have returned. `noUncheckedIndexedAccess` types `rows[0]` as
+ * possibly-undefined; asserting it here fails with a real message instead of a
+ * `Cannot read properties of undefined` several lines further down the test.
+ */
+export function firstRow<T>(rows: readonly T[]): T {
+  const [row] = rows;
+
+  if (row === undefined) {
+    throw new Error('Expected the query to return at least one row, but it returned none');
+  }
+
+  return row;
+}

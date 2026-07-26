@@ -17,7 +17,7 @@ export const ENV_FILE_PATH = resolve(__dirname, '../../.env');
 export class EnvironmentConfig {
   @IsString()
   @IsNotEmpty()
-  DATABASE_URL: string;
+  DATABASE_URL!: string;
 }
 
 export function validateEnvironment(raw: Record<string, unknown>): EnvironmentConfig {

@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 
 import { PG_ERROR, rejectedDatabaseError } from '../database-error.harness';
-import { IntegrationTestHarness } from '../integration-test.harness';
+import { firstRow, IntegrationTestHarness } from '../integration-test.harness';
 import { seedGameSnapshotFactory } from './game-snapshot.schema.integration.mock';
 import { hunt, huntMonster } from './hunt.schema';
 import { monster, monsterLoot, monsterResist } from './monster.schema';
@@ -13,18 +13,20 @@ async function makeSut() {
 }
 
 async function seedMonster(db: Awaited<ReturnType<typeof makeSut>>['sut'], snapshotId: number) {
-  const [row] = await db
-    .insert(monster)
-    .values({
-      gameKey: 'glooth_bandit',
-      name: 'Glooth Bandit',
-      hp: 1000,
-      exp: 900,
-      armor: 30,
-      firstSeenSnapshotId: snapshotId,
-      lastSeenSnapshotId: snapshotId,
-    })
-    .returning({ id: monster.id });
+  const row = firstRow(
+    await db
+      .insert(monster)
+      .values({
+        gameKey: 'glooth_bandit',
+        name: 'Glooth Bandit',
+        hp: 1000,
+        exp: 900,
+        armor: 30,
+        firstSeenSnapshotId: snapshotId,
+        lastSeenSnapshotId: snapshotId,
+      })
+      .returning({ id: monster.id }),
+  );
 
   return row.id;
 }
@@ -70,7 +72,7 @@ describe('monster and hunt schema', () => {
       const rows = await sut.select().from(monster);
 
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toEqual(expect.objectContaining({ hp: 1500, exp: 1200 }));
+      expect(firstRow(rows)).toEqual(expect.objectContaining({ hp: 1500, exp: 1200 }));
     });
   });
 
@@ -95,16 +97,18 @@ describe('monster and hunt schema', () => {
       const { sut } = await makeSut();
       const { seedSnapshotId } = await seedGameSnapshotFactory(sut);
       const monsterId = await seedMonster(sut, seedSnapshotId);
-      const [huntRow] = await sut
-        .insert(hunt)
-        .values({
-          gameKey: 'troll-cave',
-          name: 'Troll Cave',
-          minLevel: 1,
-          firstSeenSnapshotId: seedSnapshotId,
-          lastSeenSnapshotId: seedSnapshotId,
-        })
-        .returning({ id: hunt.id });
+      const huntRow = firstRow(
+        await sut
+          .insert(hunt)
+          .values({
+            gameKey: 'troll-cave',
+            name: 'Troll Cave',
+            minLevel: 1,
+            firstSeenSnapshotId: seedSnapshotId,
+            lastSeenSnapshotId: seedSnapshotId,
+          })
+          .returning({ id: hunt.id }),
+      );
 
       await sut.insert(monsterResist).values({ monsterId, element: 'earth', value: -10 });
       await sut
@@ -146,7 +150,7 @@ describe('monster and hunt schema', () => {
 
       await sut.delete(monster).where(eq(monster.id, monsterId));
 
-      const [row] = await sut.select().from(hunt);
+      const row = firstRow(await sut.select().from(hunt));
 
       expect(row.bossMonsterId).toBeNull();
     });
@@ -167,7 +171,7 @@ describe('monster and hunt schema', () => {
         sql`SELECT count(*)::text AS count FROM monster_loot`,
       );
 
-      expect(result.rows[0].count).toBe('2');
+      expect(firstRow(result.rows).count).toBe('2');
     });
   });
 });

@@ -1,9 +1,14 @@
 {
+  // What ships to `dist/` — and what the SST Lambda handler points at (gotcha #1).
+  // `types` drops `jest`, so a stray `describe()` in production source fails the build.
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "tsBuildInfoFile": "./dist/.tsbuildinfo.build"
+  },
   "exclude": [
     "node_modules",
     "dist",
-    "test",
     "drizzle.config.ts",
     "jest.config.ts",
     "**/*.test.ts",
