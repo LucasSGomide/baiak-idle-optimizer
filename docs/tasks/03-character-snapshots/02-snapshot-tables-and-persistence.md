@@ -26,18 +26,18 @@
   (non-negotiable 1 / gotcha #3); the repository writes the aggregate in one transaction.
 
 ## Acceptance criteria
-- [ ] `(integration)` the migration creates the four child tables; deleting a `character_snapshot`
+- [x] `(integration)` the migration creates the four child tables; deleting a `character_snapshot`
       cascades to all of them
-- [ ] `(integration)` a `snapshot_talent` row referencing an unknown `talent_node` is rejected
-- [ ] `(integration)` persisting a snapshot writes the snapshot row plus its talent, equipment,
+- [x] `(integration)` a `snapshot_talent` row referencing an unknown `talent_node` is rejected
+- [x] `(integration)` persisting a snapshot writes the snapshot row plus its talent, equipment,
       equipment-attr and imbuement rows in one transaction
-- [ ] `(integration)` persisting the same build twice leaves one snapshot row, with `volatile` and
+- [x] `(integration)` persisting the same build twice leaves one snapshot row, with `volatile` and
       `ms_remaining` refreshed to the second capture's values
-- [ ] `(integration)` a changed talent rank produces a second snapshot row and both are retained
-- [ ] `(unit)` `build_hash` is order-independent — permuting node ranks or equipment entries yields
+- [x] `(integration)` a changed talent rank produces a second snapshot row and both are retained
+- [x] `(unit)` `build_hash` is order-independent — permuting node ranks or equipment entries yields
       the same hash
-- [ ] `(unit)` changing `ms_remaining` or any volatile field does not change `build_hash`
-- [ ] `(unit)` the snapshot domain aggregate and its mapper import nothing from
+- [x] `(unit)` changing `ms_remaining` or any volatile field does not change `build_hash`
+- [x] `(unit)` the snapshot domain aggregate and its mapper import nothing from
       `config/database/schemas/` (gotcha #3)
 
 ## References

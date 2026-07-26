@@ -28,17 +28,17 @@
   (gotcha #3).
 
 ## Acceptance criteria
-- [ ] `(unit)` a per-rank talent effect contributes `value × rank`; a notable effect contributes
+- [x] `(unit)` a per-rank talent effect contributes `value × rank`; a notable effect contributes
       its value once
-- [ ] `(unit)` `absorb_all` expands into seven per-element stat rows, `dmg_all` likewise
-- [ ] `(unit)` a rolled equipment attribute contributes `per_level × level` with
+- [x] `(unit)` `absorb_all` expands into seven per-element stat rows, `dmg_all` likewise
+- [x] `(unit)` a rolled equipment attribute contributes `per_level × level` with
       `source = rarity_attr`
-- [ ] `(unit)` item base stats contribute with `source = item_base`
-- [ ] `(unit)` a snapshot with imbuements produces no `source = imbuement` rows and does not fail
-- [ ] `(unit)` the same `stat_key` from two sources stays two rows — totals remain explainable
-- [ ] `(integration)` flattening a persisted snapshot writes `snapshot_stat` rows, and re-running
+- [x] `(unit)` item base stats contribute with `source = item_base`
+- [x] `(unit)` a snapshot with imbuements produces no `source = imbuement` rows and does not fail
+- [x] `(unit)` the same `stat_key` from two sources stays two rows — totals remain explainable
+- [x] `(integration)` flattening a persisted snapshot writes `snapshot_stat` rows, and re-running
       replaces them instead of duplicating
-- [ ] `(integration)` the snapshot use case run flattens each newly inserted snapshot
+- [x] `(integration)` the snapshot use case run flattens each newly inserted snapshot
 
 ## References
 - `packages/api/src/config/database/schemas/character.schema.ts` — `snapshot_stat` and its unique

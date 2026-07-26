@@ -24,16 +24,16 @@
   `imb.slots` does. An empty array means "none applied", never "none possible".
 
 ## Acceptance criteria
-- [ ] `(unit)` the request carries the browser UA header and the token from config — no
+- [x] `(unit)` the request carries the browser UA header and the token from config — no
       `process.env` read at the call site
-- [ ] `(unit)` the tRPC batch envelope of a recorded `characters.list` response unwraps into one
+- [x] `(unit)` the tRPC batch envelope of a recorded `characters.list` response unwraps into one
       parsed character per entry
-- [ ] `(unit)` a parsed character carries level, skills, tree ranks, and equipment with tier,
+- [x] `(unit)` a parsed character carries level, skills, tree ranks, and equipment with tier,
       rarity attributes and imbuements as `{id, tier, ms}`
-- [ ] `(unit)` an equipment piece with an empty imbuement array parses as "none applied", not an
+- [x] `(unit)` an equipment piece with an empty imbuement array parses as "none applied", not an
       error
-- [ ] `(unit)` a 401 response throws `UnauthorizedException` from `@nestjs/common`
-- [ ] `(unit)` no `console.*`; failures log through `new Logger(X.name)` with structured context
+- [x] `(unit)` a 401 response throws `UnauthorizedException` from `@nestjs/common`
+- [x] `(unit)` no `console.*`; failures log through `new Logger(X.name)` with structured context
       (non-negotiable 6)
 
 ## References

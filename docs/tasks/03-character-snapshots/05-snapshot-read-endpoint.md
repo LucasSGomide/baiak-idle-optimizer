@@ -20,13 +20,13 @@
   read/write split.
 
 ## Acceptance criteria
-- [ ] `(integration)` `GET /characters` returns each character with its latest snapshot's level,
+- [x] `(integration)` `GET /characters` returns each character with its latest snapshot's level,
       talent ranks and equipment
-- [ ] `(integration)` the response includes the stat vector with a `source` on every entry
-- [ ] `(integration)` a character with two snapshots returns only the most recent one
-- [ ] `(integration)` a character with no snapshots is listed with a null snapshot
-- [ ] `(integration)` the response nowhere contains the configured token value
-- [ ] `(unit)` the response DTO maps from the domain read model without importing
+- [x] `(integration)` the response includes the stat vector with a `source` on every entry
+- [x] `(integration)` a character with two snapshots returns only the most recent one
+- [x] `(integration)` a character with no snapshots is listed with a null snapshot
+- [x] `(integration)` the response nowhere contains the configured token value
+- [x] `(unit)` the response DTO maps from the domain read model without importing
       `config/database/schemas/` (gotcha #3)
 
 ## References

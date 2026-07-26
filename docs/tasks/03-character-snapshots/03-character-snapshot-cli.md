@@ -22,14 +22,14 @@
   deduped (non-negotiable 6).
 
 ## Acceptance criteria
-- [ ] `(integration)` running the use case against a stubbed client response creates the
+- [x] `(integration)` running the use case against a stubbed client response creates the
       `character` row and a full snapshot with talent, equipment and imbuement children
-- [ ] `(integration)` a second run with a renamed but otherwise unchanged character refreshes the
+- [x] `(integration)` a second run with a renamed but otherwise unchanged character refreshes the
       character's name and adds no snapshot row
-- [ ] `(integration)` a run after a gear change inserts a new snapshot linked to the latest
+- [x] `(integration)` a run after a gear change inserts a new snapshot linked to the latest
       `game_snapshot`
-- [ ] `(unit)` the command delegates to the use case and imports no repository or client directly
-- [ ] `(unit)` the use case imports no other use case (gotcha #4)
+- [x] `(unit)` the command delegates to the use case and imports no repository or client directly
+- [x] `(unit)` the use case imports no other use case (gotcha #4)
 
 ## References
 - `packages/api` — the `db:seed:reference` command, as the CLI wiring precedent.
