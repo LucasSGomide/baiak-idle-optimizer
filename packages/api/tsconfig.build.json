@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "dist",
+    "test",
+    "drizzle.config.ts",
+    "jest.config.ts",
+    "**/*.test.ts",
+    "**/*.mock.ts",
+    "**/*.harness.ts"
+  ]
+}
