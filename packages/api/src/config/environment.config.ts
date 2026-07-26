@@ -18,6 +18,18 @@ export class EnvironmentConfig {
   @IsString()
   @IsNotEmpty()
   DATABASE_URL!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  BAIAK_API_URL: string = 'https://baiakidle.com/api/trpc';
+
+  /**
+   * Copied from the browser session (`localStorage["baiak-idle-token"]`). Empty means "not
+   * configured" — only the snapshot CLI needs it, so the HTTP server boots without one. The token
+   * stays server-side; it is never exposed through any endpoint (roadmap 03 blocker).
+   */
+  @IsString()
+  BAIAK_TOKEN: string = '';
 }
 
 export function validateEnvironment(raw: Record<string, unknown>): EnvironmentConfig {

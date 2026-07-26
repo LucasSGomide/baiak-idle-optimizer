@@ -51,6 +51,8 @@ source.
 | Injectable validator (DB-read validation) | `.validator.ts` |
 | Test mock factory | `.mock.ts` |
 | CLI command (`entry-point/cli/`) | `.cli.ts` |
+| Outbound API client interface / impl | `.client.ts` |
+| Injectable application service (computation shared by use cases) | `.service.ts` |
 | Source loader (reads committed data files) | `.loader.ts` |
 | Test harness (containers, app bootstrap) | `.harness.ts` |
 | Architecture rule test (layer boundaries) | `.architecture.test.ts` |
