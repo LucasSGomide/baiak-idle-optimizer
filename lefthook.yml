@@ -1,0 +1,30 @@
+# Local quality gate. The authoritative gate is `make check` in CI — this is the fast subset that
+# catches the common mistakes before they leave the machine.
+#
+# Install after cloning:  pnpm install  (the root `prepare` script wires the git hooks)
+# Bypass in an emergency: git commit --no-verify
+
+pre-commit:
+  # Sequential on purpose: `oxlint --fix` rewrites imports without regard to print width, so
+  # prettier has to run after it, not alongside it.
+  piped: true
+  jobs:
+    - name: oxlint
+      glob: 'packages/api/**/*.ts'
+      run: pnpm --filter api lint:fix
+      stage_fixed: true
+
+    - name: prettier
+      glob: '*.{ts,tsx,js,json,yml,yaml}'
+      run: pnpm exec prettier --write {staged_files}
+      stage_fixed: true
+
+    # Not scoped to staged files on purpose: a type error usually surfaces in a file you did not touch.
+    - name: typecheck
+      glob: 'packages/api/**/*.ts'
+      run: pnpm --filter api typecheck
+
+pre-push:
+  jobs:
+    - name: unit tests
+      run: pnpm --filter api test

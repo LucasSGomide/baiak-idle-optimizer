@@ -6,10 +6,12 @@
     "node": ">=22"
   },
   "scripts": {
+    "prepare": "lefthook install",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "lefthook": "^2.1.10",
     "prettier": "^3.6.2"
   }
 }
