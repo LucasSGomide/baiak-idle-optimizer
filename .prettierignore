@@ -1,0 +1,16 @@
+node_modules
+dist
+pnpm-lock.yaml
+packages/api/src/config/database/migrations
+
+# The knowledge base and the capture tooling predate Prettier and are hand-formatted.
+data
+wiki
+builds
+characters
+measurements
+docs
+scripts
+tools
+api
+*.md
