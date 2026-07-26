@@ -50,8 +50,16 @@ infrastructure ┘                  ↑
   (`NotFoundException`, `ConflictException`, …) may be imported and thrown anywhere. See
   [Errors](#errors) — this is a chosen trade, not an oversight.
 - `entry-point/` and `infrastructure/` are the only layers that know about frameworks.
-- `config/modules/` binds interfaces to implementations. Interfaces are the DI tokens' contract;
-  use a `Symbol`/string token per interface and provide it in the module.
+- `config/modules/` binds interfaces to implementations. Each interface declares its own DI token as
+  a `Symbol` constant **in the same file as the interface**, named in `SCREAMING_SNAKE_CASE`:
+
+  ```ts
+  // domain/repository/character.repository.ts
+  export const CHARACTER_REPOSITORY = Symbol('CharacterRepository');
+  export interface CharacterRepository { … }
+  ```
+
+  The token cannot be imported without the contract being visible at the same import site.
 
 ## Write path (commands)
 

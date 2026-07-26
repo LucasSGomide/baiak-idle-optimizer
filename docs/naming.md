@@ -63,5 +63,16 @@ change. Don't invent a second suffix for a role that already has one.
 - **Class names mirror the file**: `create-character.use-case.ts` exports `CreateCharacterUseCase`.
   Interfaces are not prefixed with `I` — `CharacterRepository` is the interface,
   `DrizzleCharacterRepository` the implementation.
+- **DAOs are entity-shaped, not query-shaped**: one `character.dao.ts` exporting a `CharacterDao`
+  with a method per read, implemented by `character.drizzle.dao.ts`. Not one file and one DI token
+  per query (`get-character-summary.dao.ts`) — the file count is not worth it at this size. The
+  trade-off is a widening interface; when a DAO's methods stop sharing a subject, split it by
+  subject rather than by query.
+- **Interface files are not `.port.ts`.** The interface takes the role suffix (`.repository.ts`,
+  `.dao.ts`) and the implementation prefixes its technology into the same base name. One rule, not
+  two.
+- **DI tokens are `SCREAMING_SNAKE_CASE` `Symbol` constants declared beside their interface**:
+  `export const CHARACTER_REPOSITORY = Symbol('CharacterRepository')` in
+  `character.repository.ts`. Never a bare string, never a separate `tokens.ts`.
 - **Barrel files (`index.ts`) are not used.** Import from the concrete path; it keeps the layer of an
   import visible at the call site.
