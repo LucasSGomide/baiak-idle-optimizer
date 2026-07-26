@@ -1,0 +1,80 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { eq, inArray } from 'drizzle-orm';
+
+import { item, itemAttr } from '../../config/database/schemas/item.schema';
+import { rarityAttribute } from '../../config/database/schemas/rarity-attribute.schema';
+import { talentNode, talentNodeEffect } from '../../config/database/schemas/talent-node.schema';
+import { DATABASE, type AppDatabase } from '../../config/modules/database.module';
+import type {
+  ItemBaseStatReadModel,
+  RarityAttributeReadModel,
+  StatReferenceDao,
+  TalentEffectReadModel,
+} from '../../application/dao/stat-reference.dao';
+
+@Injectable()
+export class DrizzleStatReferenceDao implements StatReferenceDao {
+  constructor(@Inject(DATABASE) private readonly db: AppDatabase) {}
+
+  async findTalentEffects(nodeGameKeys: string[]): Promise<TalentEffectReadModel[]> {
+    if (nodeGameKeys.length === 0) return [];
+
+    return this.db
+      .select({
+        nodeGameKey: talentNode.gameKey,
+        effectKey: talentNodeEffect.effectKey,
+        value: talentNodeEffect.value,
+        isPerRank: talentNodeEffect.isPerRank,
+      })
+      .from(talentNodeEffect)
+      .innerJoin(talentNode, eq(talentNodeEffect.nodeId, talentNode.id))
+      .where(inArray(talentNode.gameKey, nodeGameKeys));
+  }
+
+  async findRarityAttributes(gameIds: number[]): Promise<RarityAttributeReadModel[]> {
+    if (gameIds.length === 0) return [];
+
+    return this.db
+      .select({
+        gameId: rarityAttribute.gameId,
+        name: rarityAttribute.name,
+        perLevel: rarityAttribute.perLevel,
+      })
+      .from(rarityAttribute)
+      .where(inArray(rarityAttribute.gameId, gameIds));
+  }
+
+  /**
+   * The flattened `item_attr` rows (`absorb.energy`, `skills.melee`, `bonus.critChance`) plus the
+   * scalar `atk` / `def` columns — the base stats a worn piece contributes regardless of rolls.
+   */
+  async findItemBaseStats(itemGameKeys: string[]): Promise<ItemBaseStatReadModel[]> {
+    if (itemGameKeys.length === 0) return [];
+
+    const attrRows = await this.db
+      .select({
+        itemGameKey: item.gameKey,
+        statKey: itemAttr.attrKey,
+        value: itemAttr.value,
+      })
+      .from(itemAttr)
+      .innerJoin(item, eq(itemAttr.itemId, item.id))
+      .where(inArray(item.gameKey, itemGameKeys));
+
+    const scalarRows = await this.db
+      .select({ itemGameKey: item.gameKey, atk: item.atk, def: item.def })
+      .from(item)
+      .where(inArray(item.gameKey, itemGameKeys));
+
+    const scalars = scalarRows.flatMap((row) => {
+      const stats: ItemBaseStatReadModel[] = [];
+      if (row.atk !== null)
+        stats.push({ itemGameKey: row.itemGameKey, statKey: 'atk', value: row.atk });
+      if (row.def !== null)
+        stats.push({ itemGameKey: row.itemGameKey, statKey: 'def', value: row.def });
+      return stats;
+    });
+
+    return [...attrRows, ...scalars];
+  }
+}
