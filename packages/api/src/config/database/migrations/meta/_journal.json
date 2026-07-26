@@ -8,6 +8,13 @@
       "when": 1785099257211,
       "tag": "0000_enums_and_game_snapshot",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1785099373625,
+      "tag": "0001_monster_and_hunt",
+      "breakpoints": true
     }
   ]
 }

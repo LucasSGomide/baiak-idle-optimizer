@@ -4,8 +4,12 @@
 
 import * as enums from './schemas/enums.schema';
 import * as gameSnapshot from './schemas/game-snapshot.schema';
+import * as hunt from './schemas/hunt.schema';
+import * as monster from './schemas/monster.schema';
 
 export const databaseSchema = {
   ...enums,
   ...gameSnapshot,
+  ...hunt,
+  ...monster,
 };

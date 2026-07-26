@@ -1,0 +1,771 @@
+{
+  "id": "9bcae383-9965-41eb-8e7e-49950c7169c7",
+  "prevId": "c1f610a1-4aac-4340-99b2-1e44790c67cd",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.game_snapshot": {
+      "name": "game_snapshot",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "game_snapshot_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "bundle_url": {
+          "name": "bundle_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fetched_at": {
+          "name": "fetched_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monster_mult": {
+          "name": "monster_mult",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "active_events": {
+          "name": "active_events",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "game_snapshot_sha256_key": {
+          "name": "game_snapshot_sha256_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "sha256"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.hunt": {
+      "name": "hunt",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "hunt_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "game_key": {
+          "name": "game_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "min_level": {
+          "name": "min_level",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "max_alive": {
+          "name": "max_alive",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "spawn_ms": {
+          "name": "spawn_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "boss_monster_id": {
+          "name": "boss_monster_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "first_seen_snapshot_id": {
+          "name": "first_seen_snapshot_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_seen_snapshot_id": {
+          "name": "last_seen_snapshot_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "hunt_boss_monster_id_monster_id_fk": {
+          "name": "hunt_boss_monster_id_monster_id_fk",
+          "tableFrom": "hunt",
+          "tableTo": "monster",
+          "columnsFrom": [
+            "boss_monster_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "hunt_first_seen_snapshot_id_game_snapshot_id_fk": {
+          "name": "hunt_first_seen_snapshot_id_game_snapshot_id_fk",
+          "tableFrom": "hunt",
+          "tableTo": "game_snapshot",
+          "columnsFrom": [
+            "first_seen_snapshot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "hunt_last_seen_snapshot_id_game_snapshot_id_fk": {
+          "name": "hunt_last_seen_snapshot_id_game_snapshot_id_fk",
+          "tableFrom": "hunt",
+          "tableTo": "game_snapshot",
+          "columnsFrom": [
+            "last_seen_snapshot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "hunt_game_key_key": {
+          "name": "hunt_game_key_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "game_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.hunt_monster": {
+      "name": "hunt_monster",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "hunt_monster_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "hunt_id": {
+          "name": "hunt_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monster_id": {
+          "name": "monster_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "weight": {
+          "name": "weight",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "hunt_monster_hunt_id_hunt_id_fk": {
+          "name": "hunt_monster_hunt_id_hunt_id_fk",
+          "tableFrom": "hunt_monster",
+          "tableTo": "hunt",
+          "columnsFrom": [
+            "hunt_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "hunt_monster_monster_id_monster_id_fk": {
+          "name": "hunt_monster_monster_id_monster_id_fk",
+          "tableFrom": "hunt_monster",
+          "tableTo": "monster",
+          "columnsFrom": [
+            "monster_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "hunt_monster_hunt_monster_key": {
+          "name": "hunt_monster_hunt_monster_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "hunt_id",
+            "monster_id"
+          ]
+        },
+        "hunt_monster_hunt_position_key": {
+          "name": "hunt_monster_hunt_position_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "hunt_id",
+            "position"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.monster": {
+      "name": "monster",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "monster_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "game_key": {
+          "name": "game_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hp": {
+          "name": "hp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "exp": {
+          "name": "exp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "armor": {
+          "name": "armor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "speed": {
+          "name": "speed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "size": {
+          "name": "size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dmg_min": {
+          "name": "dmg_min",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dmg_max": {
+          "name": "dmg_max",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ranged": {
+          "name": "ranged",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "missile": {
+          "name": "missile",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hit_effect": {
+          "name": "hit_effect",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "look_type": {
+          "name": "look_type",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "look_type_ex": {
+          "name": "look_type_ex",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outfit": {
+          "name": "outfit",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "abilities": {
+          "name": "abilities",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "first_seen_snapshot_id": {
+          "name": "first_seen_snapshot_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_seen_snapshot_id": {
+          "name": "last_seen_snapshot_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "monster_name_idx": {
+          "name": "monster_name_idx",
+          "columns": [
+            {
+              "expression": "name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "monster_first_seen_snapshot_id_game_snapshot_id_fk": {
+          "name": "monster_first_seen_snapshot_id_game_snapshot_id_fk",
+          "tableFrom": "monster",
+          "tableTo": "game_snapshot",
+          "columnsFrom": [
+            "first_seen_snapshot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "monster_last_seen_snapshot_id_game_snapshot_id_fk": {
+          "name": "monster_last_seen_snapshot_id_game_snapshot_id_fk",
+          "tableFrom": "monster",
+          "tableTo": "game_snapshot",
+          "columnsFrom": [
+            "last_seen_snapshot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "monster_game_key_key": {
+          "name": "monster_game_key_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "game_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.monster_loot": {
+      "name": "monster_loot",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "monster_loot_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "monster_id": {
+          "name": "monster_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entry_index": {
+          "name": "entry_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "item_key": {
+          "name": "item_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chance": {
+          "name": "chance",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "max_amount": {
+          "name": "max_amount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "monster_loot_item_key_idx": {
+          "name": "monster_loot_item_key_idx",
+          "columns": [
+            {
+              "expression": "item_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "monster_loot_monster_id_monster_id_fk": {
+          "name": "monster_loot_monster_id_monster_id_fk",
+          "tableFrom": "monster_loot",
+          "tableTo": "monster",
+          "columnsFrom": [
+            "monster_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "monster_loot_monster_entry_key": {
+          "name": "monster_loot_monster_entry_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "monster_id",
+            "entry_index"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.monster_resist": {
+      "name": "monster_resist",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "monster_resist_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "monster_id": {
+          "name": "monster_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "element": {
+          "name": "element",
+          "type": "Element",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "monster_resist_monster_id_monster_id_fk": {
+          "name": "monster_resist_monster_id_monster_id_fk",
+          "tableFrom": "monster_resist",
+          "tableTo": "monster",
+          "columnsFrom": [
+            "monster_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "monster_resist_monster_element_key": {
+          "name": "monster_resist_monster_element_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "monster_id",
+            "element"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.CombatEventKind": {
+      "name": "CombatEventKind",
+      "schema": "public",
+      "values": [
+        "dealt",
+        "taken",
+        "healOther",
+        "healSelf",
+        "potion"
+      ]
+    },
+    "public.Element": {
+      "name": "Element",
+      "schema": "public",
+      "values": [
+        "physical",
+        "energy",
+        "earth",
+        "fire",
+        "ice",
+        "holy",
+        "death"
+      ]
+    },
+    "public.EquipSlot": {
+      "name": "EquipSlot",
+      "schema": "public",
+      "values": [
+        "weapon",
+        "ammo",
+        "shield",
+        "helmet",
+        "armor",
+        "legs",
+        "boots",
+        "amulet",
+        "ring",
+        "trinket"
+      ]
+    },
+    "public.ImbuementTier": {
+      "name": "ImbuementTier",
+      "schema": "public",
+      "values": [
+        "basic",
+        "intricate",
+        "powerful"
+      ]
+    },
+    "public.Tier": {
+      "name": "Tier",
+      "schema": "public",
+      "values": [
+        "common",
+        "uncommon",
+        "rare",
+        "epic",
+        "legendary",
+        "mythical"
+      ]
+    },
+    "public.Vocation": {
+      "name": "Vocation",
+      "schema": "public",
+      "values": [
+        "knight",
+        "paladin",
+        "sorcerer",
+        "druid",
+        "monk"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
