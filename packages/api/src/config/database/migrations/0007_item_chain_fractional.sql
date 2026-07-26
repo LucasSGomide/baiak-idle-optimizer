@@ -1,0 +1,1 @@
+ALTER TABLE "item" ALTER COLUMN "chain" SET DATA TYPE double precision;

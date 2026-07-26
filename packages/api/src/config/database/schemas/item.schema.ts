@@ -51,7 +51,8 @@ export const item = pgTable(
     moveSpeed: integer('move_speed'),
     reflect: doublePrecision('reflect'),
     cleave: doublePrecision('cleave'),
-    chain: integer('chain'),
+    // Fractional in the source — `hellforged axe` carries `chain: 0.9`.
+    chain: doublePrecision('chain'),
     area: integer('area'),
     missile: integer('missile'),
     hitEffect: integer('hit_effect'),

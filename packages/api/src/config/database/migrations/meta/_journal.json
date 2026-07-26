@@ -36,6 +36,27 @@
       "when": 1785099640245,
       "tag": "0004_capture_and_events",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1785104664039,
+      "tag": "0005_vocation_and_rarity_attribute",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1785104831784,
+      "tag": "0006_resist_conflict",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1785106035578,
+      "tag": "0007_item_chain_fractional",
+      "breakpoints": true
     }
   ]
 }
