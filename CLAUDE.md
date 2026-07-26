@@ -40,6 +40,27 @@ tests, `/web-feature` scaffolds a front-end feature,
 - Deploy: **SST v3**, Lambda entry-point via `@fastify/aws-lambda`. See gotcha #1 — the Lambda
   handler points at the *built* Nest output, never at TypeScript source.
 
+## Quality gate
+
+`make check` is the gate. GitHub Actions runs it on every push and PR; a lefthook pre-commit hook
+runs the fast subset locally (`pnpm install` wires it, `--no-verify` bypasses it).
+
+| Command | Runs |
+| --- | --- |
+| `make check-fast` | format, lint, typecheck, unit tests — no Docker |
+| `make check` | the above + `tsc` build + integration tests |
+| `make api-lint-fix`, `make api-format` | clear what the gate reports |
+
+Two things that look redundant and are not:
+
+- **`make api-build` is not a typecheck.** `tsconfig.build.json` excludes every `*.test.ts`,
+  `*.mock.ts` and `*.harness.ts`, and drops the `jest` types so a stray `describe()` in production
+  source fails the build. `make api-typecheck` is what covers test files.
+- **The dependency rule is enforced by oxlint, not by convention.** `packages/api/.oxlintrc.json`
+  encodes non-negotiables 1, 2, 4 and 6 as `no-restricted-imports` / `no-restricted-properties`
+  overrides per layer. A violation names its gotcha in the error message. The fix is moving the
+  code, never adding an override.
+
 ## Non-negotiables
 
 1. Domain objects never import Drizzle schemas — map between them (gotcha #3).

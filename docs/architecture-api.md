@@ -62,6 +62,25 @@ infrastructure ┘                  ↑
 
   The token cannot be imported without the contract being visible at the same import site.
 
+### How the rule is enforced
+
+The dependency rule is not a convention — `packages/api/.oxlintrc.json` encodes it as per-layer
+`no-restricted-imports` overrides, and every violation names its gotcha in the error message:
+
+| Layer | May not import |
+| --- | --- |
+| `domain/**` | Drizzle, `pg`, `config/database/**`, any other layer, any `@nestjs/*` except `@nestjs/common` |
+| `application/**` | Drizzle, `pg`, `config/database/**`, `entry-point/**`, `infrastructure/**`, another use case |
+| `infrastructure/**` | `entry-point/**` |
+
+`process.env` is a `no-restricted-properties` error everywhere except `config/environment.config.ts`
+(gotcha #6). Test, mock and harness files opt out of both — they legitimately reach across layers.
+
+The one rule oxlint cannot express is gotcha #3's *mapping* requirement, which is why
+`domain/persistence-isolation.architecture.test.ts` exists alongside it.
+
+`make check` runs this plus format, typecheck, build and both test suites; CI runs the same target.
+
 ## Write path (commands)
 
 1. Controller receives a **DTO** (`class-validator` decorators + `@ApiProperty`).
