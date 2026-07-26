@@ -47,3 +47,6 @@ tests, `/web-feature` scaffolds a front-end feature,
 3. Every exposed enum has an explicit `enumName` shared across all usages (gotcha #2).
 4. Environment variables are read only through the package's `config` module — never `process.env`
    at a call site.
+5. No custom error hierarchy — throw the built-in `@nestjs/common` exceptions, from any layer.
+6. No `console.*`. Construct `new Logger(X.name)` where it's used and pass context as a structured
+   object, never interpolated into the message.

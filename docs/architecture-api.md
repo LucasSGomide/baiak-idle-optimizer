@@ -45,7 +45,10 @@ infrastructure ┘                  ↑
 ```
 
 - `domain/` imports nothing from other layers. No Nest decorators, no Drizzle, no DTOs.
-- `application/` imports `domain/` only. It never imports Nest HTTP types or Drizzle.
+- `application/` imports `domain/` only. No Nest decorators, no Drizzle, no DTOs.
+- **One deliberate exception, both layers:** the exception classes from `@nestjs/common`
+  (`NotFoundException`, `ConflictException`, …) may be imported and thrown anywhere. See
+  [Errors](#errors) — this is a chosen trade, not an oversight.
 - `entry-point/` and `infrastructure/` are the only layers that know about frameworks.
 - `config/modules/` binds interfaces to implementations. Interfaces are the DI tokens' contract;
   use a `Symbol`/string token per interface and provide it in the module.
@@ -69,6 +72,77 @@ Rules:
 Queries bypass the domain entirely: `application/read` use cases depend on `application/dao`
 interfaces, and `infrastructure/dao` implements them with Drizzle queries returning read models
 shaped for the response. Do not load aggregates to serve a read.
+
+## Errors
+
+There is **no custom error base class and no shared error package.** Throw the built-in
+`@nestjs/common` HTTP exceptions, from any layer including `domain/`.
+
+```ts
+// domain/aggregate/character.aggregate.ts
+if (this.level < requirement) {
+  throw new BadRequestException('Character level too low for this equipment');
+}
+```
+
+Why this over the usual `ApiError` + `ErrorTypeEnum` + custom filter stack: one API, one HTTP
+entry-point, and the built-ins already carry the status code and serialise correctly. A parallel
+error hierarchy would exist only to be mapped back onto the one it replaced.
+
+What it costs, stated so nobody rediscovers it:
+
+- HTTP status codes are now baked into domain rules. A future CLI or Lambda-event entry-point
+  inherits vocabulary it has no use for.
+- The front-end discriminates on **status code plus message**, not on a stable `type` field. If a
+  screen ever needs targeted per-error feedback, that is the moment to revisit this decision — not a
+  reason to hand-roll a `type` field onto one endpoint.
+
+Rules that still hold:
+
+- A `GlobalExceptionFilter` in `entry-point/http/filters/` catches everything that is *not* an
+  `HttpException`, logs it with the stack, and returns a bare `500`. Internal details never reach a
+  response body.
+- `infrastructure/` never throws domain-meaningful errors. Catch the Drizzle/driver exception, log
+  it with the query context, rethrow as `InternalServerErrorException`. A unique-constraint violation
+  surfacing as a `409` is the *use case's* decision, made from a prior read — not the repository's.
+- Every controller route declares its error responses with `@ApiResponse`, so the generated Orval
+  client knows the shape.
+
+## Logging
+
+Nest's `Logger` is **constructed where it is used** — not injected, and not abstracted behind a port:
+
+```ts
+private readonly logger = new Logger(CreateCharacterUseCase.name);
+```
+
+Injection buys testability we do not need (a logger call is not an assertion) at the cost of a
+constructor parameter in every class. Same reasoning as the errors section: skip the indirection
+until something demands it.
+
+Hard rules:
+
+- **`console.log` / `console.error` are banned.** Oxlint enforces it.
+- Context is always a **structured object**, never interpolated into the message. The message is a
+  constant string; the variables are data.
+
+  ```ts
+  // ✅
+  this.logger.error('Failed to persist character', { characterId, error });
+  // ❌
+  this.logger.error(`Failed to persist character ${characterId}: ${error.message}`);
+  ```
+
+- Log at **boundaries only** — request in/out, external calls, persistence failures, fallback paths.
+  Never inside a loop (log one summary after), never in getters or trivial mappers.
+- Never log credentials, tokens or session data.
+- Levels: `debug` local-only diagnostics, `info` completion of meaningful work, `warn` handled-but-
+  unexpected, `error` operation failed (always pass the error object so the stack survives).
+
+**Known gap:** a per-class `new Logger()` has no request scope, so lines from one request are not
+correlated by a `requestId`. When CloudWatch grepping gets painful, the fix is an `AsyncLocalStorage`
+store populated in a Fastify `onRequest` hook and read by a small logger factory — not a `LoggerPort`
+threaded through the domain.
 
 ## Persistence
 
