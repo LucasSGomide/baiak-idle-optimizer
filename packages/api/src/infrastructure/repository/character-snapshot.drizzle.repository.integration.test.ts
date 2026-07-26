@@ -1,0 +1,215 @@
+import { NotFoundException } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
+
+import {
+  character,
+  characterSnapshot,
+  snapshotEquipment,
+  snapshotEquipmentAttr,
+  snapshotImbuement,
+  snapshotStat,
+  snapshotTalent,
+} from '../../config/database/schemas/character.schema';
+import { imbuement } from '../../config/database/schemas/imbuement.schema';
+import { PG_ERROR, rejectedDatabaseError } from '../../config/database/database-error.harness';
+import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
+import { mockCharacterSnapshotAggregateFactory } from '../../domain/aggregate/character-snapshot.aggregate.mock';
+import { StatSource } from '../../domain/value-object/stat-source.enum';
+import { DrizzleCharacterSnapshotRepository } from './character-snapshot.drizzle.repository';
+
+async function makeSut() {
+  const harness = await IntegrationTestHarness.getInstance();
+
+  const sut = new DrizzleCharacterSnapshotRepository(harness.db);
+
+  return { sut, harness, db: harness.db };
+}
+
+describe('DrizzleCharacterSnapshotRepository', () => {
+  // The reference catalog is seeded once — tests only write snapshot-owned tables, so cleaning
+  // `character` (cascading to every snapshot child) and the observed imbuement rows between tests
+  // keeps them independent without paying the full seed per test.
+  beforeAll(async () => {
+    const { harness } = await makeSut();
+    await harness.truncateAll();
+    await harness.seedStaticData();
+  }, 120_000);
+
+  afterEach(async () => {
+    const { db } = await makeSut();
+    await db.delete(character);
+    await db.delete(imbuement);
+  });
+
+  afterAll(async () => {
+    const { harness } = await makeSut();
+    await harness.truncateAll();
+  });
+
+  describe('save', () => {
+    it('should write the character, snapshot, talent, equipment, attribute and imbuement rows in one transaction', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
+
+      const result = await sut.save(mockCharacterSnapshot);
+
+      expect(result.deduplicated).toBe(false);
+
+      const characterRow = firstRow(await db.select().from(character));
+      expect(characterRow.gameId).toBe('any-game-id');
+      expect(characterRow.vocation).toBe('paladin');
+
+      const snapshotRow = firstRow(await db.select().from(characterSnapshot));
+      expect(snapshotRow.id).toBe(result.snapshotId);
+      expect(snapshotRow.level).toBe(120);
+      expect(snapshotRow.buildHash).toBe(mockCharacterSnapshot.buildHash);
+
+      expect(await db.select().from(snapshotTalent)).toHaveLength(2);
+      expect(await db.select().from(snapshotEquipment)).toHaveLength(2);
+      expect(await db.select().from(snapshotEquipmentAttr)).toHaveLength(2);
+      expect(await db.select().from(snapshotImbuement)).toHaveLength(2);
+    });
+
+    it('should leave no partial rows when a reference row is unknown', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory({
+        talents: [{ nodeGameKey: 'not-a-real-node', rank: 3 }],
+      });
+
+      await expect(sut.save(mockCharacterSnapshot)).rejects.toThrow(NotFoundException);
+
+      expect(await db.select().from(character)).toHaveLength(0);
+      expect(await db.select().from(characterSnapshot)).toHaveLength(0);
+    });
+
+    it('should dedupe an unchanged build, refreshing volatile and imbuement time remaining', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot: first } = mockCharacterSnapshotAggregateFactory();
+      const { mockCharacterSnapshot: second } = mockCharacterSnapshotAggregateFactory({
+        capturedAt: new Date('2026-01-02T00:00:00.000Z'),
+        volatile: { exp: 2_000_000, gold: 5, stamina: 100 },
+        equipment: [...first.equipment].map((piece) => ({
+          ...piece,
+          attributes: [...piece.attributes],
+          imbuements: piece.imbuements.map((applied) => ({
+            ...applied,
+            msRemaining: 1_000_000,
+          })),
+        })),
+      });
+
+      const firstResult = await sut.save(first);
+      const secondResult = await sut.save(second);
+
+      expect(secondResult).toEqual({ ...firstResult, deduplicated: true });
+
+      const snapshotRows = await db.select().from(characterSnapshot);
+      expect(snapshotRows).toHaveLength(1);
+      expect(firstRow(snapshotRows).volatile).toEqual({ exp: 2_000_000, gold: 5, stamina: 100 });
+      expect(firstRow(snapshotRows).capturedAt).toEqual(new Date('2026-01-02T00:00:00.000Z'));
+
+      const imbuementRows = await db.select().from(snapshotImbuement);
+      expect(imbuementRows).toHaveLength(2);
+      for (const row of imbuementRows) {
+        expect(row.msRemaining).toBe(1_000_000);
+      }
+    });
+
+    it('should insert a second snapshot when a talent rank changes, retaining both', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot: first } = mockCharacterSnapshotAggregateFactory();
+      const { mockCharacterSnapshot: respecced } = mockCharacterSnapshotAggregateFactory({
+        capturedAt: new Date('2026-01-02T00:00:00.000Z'),
+        talents: [
+          { nodeGameKey: 'p_might', rank: 9 },
+          { nodeGameKey: 'p_aim', rank: 6 },
+        ],
+      });
+
+      const firstResult = await sut.save(first);
+      const secondResult = await sut.save(respecced);
+
+      expect(secondResult.deduplicated).toBe(false);
+      expect(secondResult.snapshotId).not.toBe(firstResult.snapshotId);
+      expect(await db.select().from(characterSnapshot)).toHaveLength(2);
+      expect(await db.select().from(character)).toHaveLength(1);
+    });
+
+    it('should refresh the character name on a rename without adding a snapshot', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot: first } = mockCharacterSnapshotAggregateFactory();
+      const { mockCharacterSnapshot: renamed } = mockCharacterSnapshotAggregateFactory({
+        name: 'other-name',
+      });
+
+      await sut.save(first);
+      const result = await sut.save(renamed);
+
+      expect(result.deduplicated).toBe(true);
+      expect(firstRow(await db.select().from(character)).name).toBe('other-name');
+      expect(await db.select().from(characterSnapshot)).toHaveLength(1);
+    });
+
+    it('should get-or-create imbuement reference rows for observed imbuements', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
+
+      await sut.save(mockCharacterSnapshot);
+
+      const imbuementRows = await db.select().from(imbuement);
+      expect(imbuementRows.map((row) => row.gameKey).sort()).toEqual([
+        'strike:powerful',
+        'vampirism:intricate',
+      ]);
+    });
+  });
+
+  describe('replaceStats', () => {
+    it('should write the stat rows and replace them wholesale on a re-run', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
+      const { snapshotId } = await sut.save(mockCharacterSnapshot);
+
+      await sut.replaceStats(snapshotId, [
+        { statKey: 'atkPct', value: 15, source: StatSource.TALENT },
+        { statKey: 'critChance', value: 1.05, source: StatSource.RARITY_ATTR },
+      ]);
+      await sut.replaceStats(snapshotId, [
+        { statKey: 'atkPct', value: 12, source: StatSource.TALENT },
+      ]);
+
+      const statRows = await db.select().from(snapshotStat);
+      expect(statRows).toHaveLength(1);
+      expect(firstRow(statRows)).toEqual(
+        expect.objectContaining({ statKey: 'atkPct', value: 12, source: 'talent' }),
+      );
+    });
+  });
+
+  describe('schema', () => {
+    it('should cascade a character_snapshot delete to all four child tables', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
+      const { snapshotId } = await sut.save(mockCharacterSnapshot);
+
+      await db.delete(characterSnapshot).where(eq(characterSnapshot.id, snapshotId));
+
+      expect(await db.select().from(snapshotTalent)).toHaveLength(0);
+      expect(await db.select().from(snapshotEquipment)).toHaveLength(0);
+      expect(await db.select().from(snapshotEquipmentAttr)).toHaveLength(0);
+      expect(await db.select().from(snapshotImbuement)).toHaveLength(0);
+    });
+
+    it('should reject a snapshot_talent row referencing an unknown talent_node', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
+      const { snapshotId } = await sut.save(mockCharacterSnapshot);
+
+      const error = await rejectedDatabaseError(
+        db.insert(snapshotTalent).values({ snapshotId, nodeId: 999_999, rank: 1 }),
+      );
+
+      expect(error.code).toBe(PG_ERROR.FOREIGN_KEY_VIOLATION);
+    });
+  });
+});

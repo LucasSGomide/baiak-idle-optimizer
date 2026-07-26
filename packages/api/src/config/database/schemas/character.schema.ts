@@ -10,8 +10,12 @@ import {
   unique,
 } from 'drizzle-orm/pg-core';
 
-import { vocationEnum } from './enums.schema';
+import { equipSlotEnum, imbuementTierEnum, tierEnum, vocationEnum } from './enums.schema';
 import { gameSnapshot } from './game-snapshot.schema';
+import { imbuement } from './imbuement.schema';
+import { item } from './item.schema';
+import { rarityAttribute } from './rarity-attribute.schema';
+import { talentNode } from './talent-node.schema';
 
 /**
  * The first owned table. `game_id` is the character's id in the game, held as a **unique
@@ -58,6 +62,88 @@ export const characterSnapshot = pgTable(
   },
   (table) => [
     index('character_snapshot_character_captured_idx').on(table.characterId, table.capturedAt),
+  ],
+);
+
+/** The talent allocation the snapshot proves. FK into `talent_node` — only known nodes. */
+export const snapshotTalent = pgTable(
+  'snapshot_talent',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    snapshotId: bigint('snapshot_id', { mode: 'number' })
+      .notNull()
+      .references(() => characterSnapshot.id, { onDelete: 'cascade' }),
+    nodeId: bigint('node_id', { mode: 'number' })
+      .notNull()
+      .references(() => talentNode.id),
+    rank: integer('rank').notNull(),
+  },
+  (table) => [unique('snapshot_talent_snapshot_node_key').on(table.snapshotId, table.nodeId)],
+);
+
+/**
+ * One row per worn piece. Rolled attributes and imbuements hang off this row, not the snapshot —
+ * they belong to the piece.
+ */
+export const snapshotEquipment = pgTable(
+  'snapshot_equipment',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    snapshotId: bigint('snapshot_id', { mode: 'number' })
+      .notNull()
+      .references(() => characterSnapshot.id, { onDelete: 'cascade' }),
+    slot: equipSlotEnum('slot').notNull(),
+    itemId: bigint('item_id', { mode: 'number' })
+      .notNull()
+      .references(() => item.id),
+    tier: tierEnum('tier').notNull(),
+  },
+  (table) => [unique('snapshot_equipment_snapshot_slot_key').on(table.snapshotId, table.slot)],
+);
+
+/** A rolled rarity attribute on a worn piece — `per_level × level` is what flattening reads. */
+export const snapshotEquipmentAttr = pgTable(
+  'snapshot_equipment_attr',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    snapshotEquipmentId: bigint('snapshot_equipment_id', { mode: 'number' })
+      .notNull()
+      .references(() => snapshotEquipment.id, { onDelete: 'cascade' }),
+    rarityAttributeId: bigint('rarity_attribute_id', { mode: 'number' })
+      .notNull()
+      .references(() => rarityAttribute.id),
+    level: integer('level').notNull(),
+  },
+  (table) => [
+    unique('snapshot_equipment_attr_equipment_attribute_key').on(
+      table.snapshotEquipmentId,
+      table.rarityAttributeId,
+    ),
+  ],
+);
+
+/**
+ * An applied imbuement on a worn piece. `ms_remaining` is hunt time left — volatile, outside the
+ * build hash, refreshed in place when an unchanged build dedupes.
+ */
+export const snapshotImbuement = pgTable(
+  'snapshot_imbuement',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    snapshotEquipmentId: bigint('snapshot_equipment_id', { mode: 'number' })
+      .notNull()
+      .references(() => snapshotEquipment.id, { onDelete: 'cascade' }),
+    imbuementId: bigint('imbuement_id', { mode: 'number' })
+      .notNull()
+      .references(() => imbuement.id),
+    tier: imbuementTierEnum('tier').notNull(),
+    msRemaining: integer('ms_remaining').notNull(),
+  },
+  (table) => [
+    unique('snapshot_imbuement_equipment_imbuement_key').on(
+      table.snapshotEquipmentId,
+      table.imbuementId,
+    ),
   ],
 );
 
