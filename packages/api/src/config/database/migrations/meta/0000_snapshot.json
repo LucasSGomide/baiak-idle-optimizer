@@ -1,0 +1,167 @@
+{
+  "id": "c1f610a1-4aac-4340-99b2-1e44790c67cd",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.game_snapshot": {
+      "name": "game_snapshot",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "game_snapshot_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "bundle_url": {
+          "name": "bundle_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fetched_at": {
+          "name": "fetched_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monster_mult": {
+          "name": "monster_mult",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "active_events": {
+          "name": "active_events",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "game_snapshot_sha256_key": {
+          "name": "game_snapshot_sha256_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "sha256"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.CombatEventKind": {
+      "name": "CombatEventKind",
+      "schema": "public",
+      "values": [
+        "dealt",
+        "taken",
+        "healOther",
+        "healSelf",
+        "potion"
+      ]
+    },
+    "public.Element": {
+      "name": "Element",
+      "schema": "public",
+      "values": [
+        "physical",
+        "energy",
+        "earth",
+        "fire",
+        "ice",
+        "holy",
+        "death"
+      ]
+    },
+    "public.EquipSlot": {
+      "name": "EquipSlot",
+      "schema": "public",
+      "values": [
+        "weapon",
+        "ammo",
+        "shield",
+        "helmet",
+        "armor",
+        "legs",
+        "boots",
+        "amulet",
+        "ring",
+        "trinket"
+      ]
+    },
+    "public.ImbuementTier": {
+      "name": "ImbuementTier",
+      "schema": "public",
+      "values": [
+        "basic",
+        "intricate",
+        "powerful"
+      ]
+    },
+    "public.Tier": {
+      "name": "Tier",
+      "schema": "public",
+      "values": [
+        "common",
+        "uncommon",
+        "rare",
+        "epic",
+        "legendary",
+        "mythical"
+      ]
+    },
+    "public.Vocation": {
+      "name": "Vocation",
+      "schema": "public",
+      "values": [
+        "knight",
+        "paladin",
+        "sorcerer",
+        "druid",
+        "monk"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
