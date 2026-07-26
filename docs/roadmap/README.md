@@ -17,7 +17,7 @@ renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [01](01-database-foundation.md) | Database foundation | 10 | — | not-started |
+| [01](01-database-foundation.md) | Database foundation | 10 | — | in-progress |
 
 ## Blocked
 
