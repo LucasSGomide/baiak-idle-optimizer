@@ -1,0 +1,33 @@
+import { applyDecorators } from '@nestjs/common';
+import { ApiProperty } from '@nestjs/swagger';
+import { IsEnum } from 'class-validator';
+
+import { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
+import { ImbuementTier } from '../../../domain/value-object/imbuement-tier.enum';
+import { StatSource } from '../../../domain/value-object/stat-source.enum';
+import { Tier } from '../../../domain/value-object/tier.enum';
+import { Vocation } from '../../../domain/value-object/vocation.enum';
+
+/**
+ * Every exposed enum is wrapped exactly once, so `enumName` (gotcha #2) can never drift between
+ * usage sites — DTOs use these wrappers, never a raw `@ApiProperty({ enum })`. The names match the
+ * Postgres enum type names in `enums.schema.ts`, keeping one type per concept end to end.
+ */
+
+export const ApiVocationProperty = () =>
+  applyDecorators(ApiProperty({ enum: Vocation, enumName: 'Vocation' }), IsEnum(Vocation));
+
+export const ApiEquipSlotProperty = () =>
+  applyDecorators(ApiProperty({ enum: EquipSlot, enumName: 'EquipSlot' }), IsEnum(EquipSlot));
+
+export const ApiTierProperty = () =>
+  applyDecorators(ApiProperty({ enum: Tier, enumName: 'Tier' }), IsEnum(Tier));
+
+export const ApiImbuementTierProperty = () =>
+  applyDecorators(
+    ApiProperty({ enum: ImbuementTier, enumName: 'ImbuementTier' }),
+    IsEnum(ImbuementTier),
+  );
+
+export const ApiStatSourceProperty = () =>
+  applyDecorators(ApiProperty({ enum: StatSource, enumName: 'StatSource' }), IsEnum(StatSource));

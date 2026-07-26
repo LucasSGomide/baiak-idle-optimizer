@@ -1,0 +1,172 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { desc, eq, inArray } from 'drizzle-orm';
+
+import type {
+  CharacterDao,
+  CharacterReadModel,
+  CharacterSnapshotReadModel,
+  SnapshotEquipmentReadModel,
+} from '../../application/dao/character.dao';
+import {
+  character,
+  characterSnapshot,
+  snapshotEquipment,
+  snapshotEquipmentAttr,
+  snapshotImbuement,
+  snapshotStat,
+  snapshotTalent,
+} from '../../config/database/schemas/character.schema';
+import { imbuement } from '../../config/database/schemas/imbuement.schema';
+import { item } from '../../config/database/schemas/item.schema';
+import { rarityAttribute } from '../../config/database/schemas/rarity-attribute.schema';
+import { talentNode } from '../../config/database/schemas/talent-node.schema';
+import { DATABASE, type AppDatabase } from '../../config/modules/database.module';
+import type { EquipSlot } from '../../domain/value-object/equip-slot.enum';
+import type { ImbuementTier } from '../../domain/value-object/imbuement-tier.enum';
+import type { StatSource } from '../../domain/value-object/stat-source.enum';
+import type { Tier } from '../../domain/value-object/tier.enum';
+import type { Vocation } from '../../domain/value-object/vocation.enum';
+
+/**
+ * A party holds at most one character per vocation, so the character count is single digits — the
+ * per-character latest-snapshot query beats the complexity of a window-function join at this size.
+ */
+@Injectable()
+export class DrizzleCharacterDao implements CharacterDao {
+  constructor(@Inject(DATABASE) private readonly db: AppDatabase) {}
+
+  async listWithLatestSnapshot(): Promise<CharacterReadModel[]> {
+    const characterRows = await this.db
+      .select({
+        id: character.id,
+        gameId: character.gameId,
+        name: character.name,
+        vocation: character.vocation,
+      })
+      .from(character)
+      .orderBy(character.name);
+
+    const readModels: CharacterReadModel[] = [];
+
+    for (const row of characterRows) {
+      const snapshot = await this.latestSnapshot(row.id);
+
+      readModels.push({
+        gameId: row.gameId,
+        name: row.name,
+        vocation: row.vocation as Vocation,
+        snapshot,
+      });
+    }
+
+    return readModels;
+  }
+
+  private async latestSnapshot(characterId: number): Promise<CharacterSnapshotReadModel | null> {
+    const rows = await this.db
+      .select({
+        id: characterSnapshot.id,
+        capturedAt: characterSnapshot.capturedAt,
+        level: characterSnapshot.level,
+        skills: characterSnapshot.skills,
+      })
+      .from(characterSnapshot)
+      .where(eq(characterSnapshot.characterId, characterId))
+      .orderBy(desc(characterSnapshot.capturedAt), desc(characterSnapshot.id))
+      .limit(1);
+    const [row] = rows;
+
+    if (row === undefined) return null;
+
+    return {
+      capturedAt: row.capturedAt,
+      level: row.level,
+      skills: (row.skills ?? {}) as Record<string, number>,
+      talents: await this.talents(row.id),
+      equipment: await this.equipment(row.id),
+      stats: await this.stats(row.id),
+    };
+  }
+
+  private async talents(snapshotId: number) {
+    return this.db
+      .select({
+        nodeGameKey: talentNode.gameKey,
+        nodeName: talentNode.name,
+        rank: snapshotTalent.rank,
+      })
+      .from(snapshotTalent)
+      .innerJoin(talentNode, eq(snapshotTalent.nodeId, talentNode.id))
+      .where(eq(snapshotTalent.snapshotId, snapshotId))
+      .orderBy(talentNode.gameKey);
+  }
+
+  private async equipment(snapshotId: number): Promise<SnapshotEquipmentReadModel[]> {
+    const pieces = await this.db
+      .select({
+        id: snapshotEquipment.id,
+        slot: snapshotEquipment.slot,
+        itemGameKey: item.gameKey,
+        tier: snapshotEquipment.tier,
+      })
+      .from(snapshotEquipment)
+      .innerJoin(item, eq(snapshotEquipment.itemId, item.id))
+      .where(eq(snapshotEquipment.snapshotId, snapshotId))
+      .orderBy(snapshotEquipment.slot);
+
+    if (pieces.length === 0) return [];
+
+    const pieceIds = pieces.map((piece) => piece.id);
+
+    const attributeRows = await this.db
+      .select({
+        snapshotEquipmentId: snapshotEquipmentAttr.snapshotEquipmentId,
+        attributeGameId: rarityAttribute.gameId,
+        name: rarityAttribute.name,
+        level: snapshotEquipmentAttr.level,
+      })
+      .from(snapshotEquipmentAttr)
+      .innerJoin(rarityAttribute, eq(snapshotEquipmentAttr.rarityAttributeId, rarityAttribute.id))
+      .where(inArray(snapshotEquipmentAttr.snapshotEquipmentId, pieceIds));
+
+    const imbuementRows = await this.db
+      .select({
+        snapshotEquipmentId: snapshotImbuement.snapshotEquipmentId,
+        imbuementGameId: imbuement.name,
+        tier: snapshotImbuement.tier,
+        msRemaining: snapshotImbuement.msRemaining,
+      })
+      .from(snapshotImbuement)
+      .innerJoin(imbuement, eq(snapshotImbuement.imbuementId, imbuement.id))
+      .where(inArray(snapshotImbuement.snapshotEquipmentId, pieceIds));
+
+    return pieces.map((piece) => ({
+      slot: piece.slot as EquipSlot,
+      itemGameKey: piece.itemGameKey,
+      tier: piece.tier as Tier,
+      attributes: attributeRows
+        .filter((attribute) => attribute.snapshotEquipmentId === piece.id)
+        .map(({ snapshotEquipmentId: _snapshotEquipmentId, ...attribute }) => attribute),
+      imbuements: imbuementRows
+        .filter((applied) => applied.snapshotEquipmentId === piece.id)
+        .map(({ snapshotEquipmentId: _snapshotEquipmentId, ...applied }) => ({
+          ...applied,
+          tier: applied.tier as ImbuementTier,
+        })),
+    }));
+  }
+
+  private async stats(snapshotId: number) {
+    const rows = await this.db
+      .select({
+        statKey: snapshotStat.statKey,
+        value: snapshotStat.value,
+        source: snapshotStat.source,
+      })
+      .from(snapshotStat)
+      .where(eq(snapshotStat.snapshotId, snapshotId))
+      .orderBy(snapshotStat.source, snapshotStat.statKey);
+
+    return rows.map((row) => ({ ...row, source: row.source as StatSource }));
+  }
+}
