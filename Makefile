@@ -14,7 +14,8 @@ FORCE_ARG = $(if $(force),--force)
 .DEFAULT_GOAL := help
 .PHONY: help socket-capture capture-compare \
 	setup db-up db-down db-reset db-generate db-migrate db-psql \
-	api-dev api-build api-lint api-format check test test-unit test-integration
+	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check \
+	check check-fast test test-unit test-integration test-coverage
 
 help:  ## show this help
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sort | awk -F':.*##' '{printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -61,11 +62,20 @@ api-dev:  ## run the API against the local Postgres
 api-build:  ## compile the API with tsc (required before any SST deploy — gotcha #1)
 	$(API) build
 
-api-lint:  ## lint packages/api with oxlint
+api-lint:  ## lint packages/api with oxlint (includes the architecture import rules)
 	$(API) lint
+
+api-lint-fix:  ## lint packages/api and apply every autofix
+	$(API) lint:fix
+
+api-typecheck:  ## typecheck packages/api including the test files (api-build skips them)
+	$(API) typecheck
 
 api-format:  ## format the workspace with prettier
 	$(PNPM) format
+
+api-format-check:  ## fail if anything in the workspace is unformatted
+	$(PNPM) format:check
 
 test-unit:  ## run the back-end unit tests
 	$(API) test
@@ -73,6 +83,11 @@ test-unit:  ## run the back-end unit tests
 test-integration:  ## run the back-end integration tests (needs Docker)
 	$(API) test:integration
 
+test-coverage:  ## run the back-end unit tests with a coverage report
+	$(API) test:coverage
+
 test: test-unit test-integration  ## run every back-end test suite
 
-check: api-lint api-build test  ## lint, build and test — what CI runs
+check-fast: api-format-check api-lint api-typecheck test-unit  ## every gate that does not need Docker
+
+check: api-format-check api-lint api-typecheck api-build test  ## the full gate — what CI runs

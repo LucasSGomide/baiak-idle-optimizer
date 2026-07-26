@@ -5,9 +5,12 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start:dev": "node --watch -r ts-node/register src/entry-point/http/main.ts",
-    "lint": "oxlint --config .oxlintrc.json src",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "oxlint --config .oxlintrc.json .",
+    "lint:fix": "oxlint --config .oxlintrc.json --fix .",
     "test": "jest --selectProjects unit",
     "test:integration": "jest --selectProjects integration --runInBand",
+    "test:coverage": "jest --selectProjects unit --coverage",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },

@@ -5,6 +5,15 @@ const tsJestTransform: Config['transform'] = {
 };
 
 const config: Config = {
+  // Generated migrations and test-only scaffolding are not production code — counting them makes
+  // the coverage number say nothing about the code that matters.
+  collectCoverageFrom: [
+    '<rootDir>/src/**/*.ts',
+    '!<rootDir>/src/config/database/migrations/**',
+    '!<rootDir>/src/**/*.test.ts',
+    '!<rootDir>/src/**/*.mock.ts',
+    '!<rootDir>/src/**/*.harness.ts',
+  ],
   projects: [
     {
       displayName: 'unit',
