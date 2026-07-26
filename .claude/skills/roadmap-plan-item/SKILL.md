@@ -1,0 +1,113 @@
+---
+name: roadmap-plan-item
+description: Grill an idea into a roadmap item, an exploration, or a ditched record under docs/. Use when the user proposes a feature, says "add this to the roadmap", wants an idea stress-tested before committing to it, or asks to record why something was rejected.
+---
+
+# Plan a roadmap item
+
+The planning is the deliverable. The doc is a receipt — keep it short.
+
+## Flow
+
+1. **No argument?** Ask what the idea is. Nothing else happens first.
+2. **Ditched check.** Read `docs/ditched/README.md` and `docs/explorations/README.md` (tables only).
+   If the idea matches a ditched doc or a `ruled out` verdict, open that doc, state the reason, and
+   ask whether to proceed anyway. Stop if the answer is no.
+3. **Grill.** Invoke the `grill-me` skill. One question at a time, each with a recommended answer.
+   Explore the repo instead of asking anything the repo can answer. Nothing is a hard gate — surface
+   conflicts (notably the read-only rule in `docs/explorations/README.md`, and `CLAUDE.md`
+   non-negotiables) and let the user decide.
+4. **Ask the outcome**, with a recommendation: **roadmap** · **exploration** · **ditch**.
+5. **Write** per the template below, then regenerate the affected README table.
+
+Read only what the grill actually touches. `grep` the metadata headers to learn the number space
+and dependency graph; open full docs on demand. Do not preload `architecture-api.md`,
+`architecture-web.md`, `gotchas.md` or `naming.md` — open them only if the item is API- or
+web-shaped.
+
+## Numbering
+
+Each folder has its own sequence. New doc takes the next free number in its folder, zero-padded.
+**Numbers are permanent IDs. Never renumber, never reuse.** Filename is `NN-kebab-slug.md`.
+
+## Template — roadmap and exploration
+
+```markdown
+# NN — Title
+
+**Depends on:** 01, 02 · **Status:** not-started · **Estimate:** 8
+
+## Context
+- Why this exists and why now.
+
+## Technical Details:
+- **Back-end** — …
+- **Database** — …
+
+### Technical References:
+- …
+
+## Blockers:
+- …
+```
+
+Caps, enforced:
+
+| Section | Cap |
+|---|---|
+| Context | 500 chars total |
+| Technical Details | 10 bullets |
+| Technical References | 15 bullets |
+| Blockers | no cap — but every bullet must cite a concrete repo reference (file, table, field, doc number) that justifies it |
+| Findings (exploration only) | 1000 chars |
+
+Bullets only, no prose paragraphs. Every bullet is a decision or a fact; anything that is neither
+gets cut. Prefix Technical Details bullets with the area in bold (`**Back-end**`, `**Front-end**`,
+`**Database**`, `**Dependencies**`, `**Seeders**`).
+
+Differences by folder:
+
+- **Roadmap** (`docs/roadmap/`) — header uses `**Status:**` with one of `not-started`,
+  `in-progress`, `parked`, `done`. New items are `not-started`. `Depends on` lists roadmap numbers,
+  or `—`.
+- **Exploration** (`docs/explorations/`) — header uses `**Verdict:**` instead of Status
+  (`viable, verified` · `viable, not yet spiked` · `blocked` · `ruled out`), and the doc gains a
+  final `## Findings` section (≤1000 chars) holding what the research established, so the knowledge
+  survives even if the idea never ships. Cross-folder deps are prefixed `R` (`R14` = roadmap 14).
+
+Never restate a dependency as a Blockers bullet — the header already says it. Blockers are the real
+unknowns.
+
+## Template — ditched
+
+`docs/ditched/NN-kebab-slug.md`:
+
+```markdown
+# NN — Title
+
+**Ditched:** YYYY-MM-DD · **Estimate:** 6
+
+## Idea
+<= 500 chars.
+
+## Why not
+- Concrete repo references, same rule as Blockers.
+```
+
+No `Depends on`, no Status. Ditched items have no queue position.
+
+## README regeneration
+
+Rebuild the whole table from the docs' metadata headers — one `grep` over the headers, never
+hand-patched. The prose above each table is hand-written; leave it alone.
+
+- `docs/roadmap/README.md` — three sections: **Ready** (every dependency `done`), **Blocked**,
+  **Parked**. Each sorted by estimate desc, ties by number asc.
+- `docs/explorations/README.md` — one table sorted by estimate desc.
+- `docs/ditched/README.md` — `# | Idea | Ditched | Why not` (one line), newest first.
+
+## Revival
+
+If an idea in `docs/ditched/` is picked up again and the user proceeds, **delete the ditched doc and
+its README row** once the roadmap or exploration doc is written. Do not leave a pointer behind and
+do not renumber the remaining ditched docs.
