@@ -1,0 +1,23 @@
+# Pinned to the same major the integration test harness boots (postgres:16-alpine),
+# so local runs and CI target the same server version.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tibia-idle-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tibia
+      POSTGRES_PASSWORD: tibia
+      POSTGRES_DB: tibia_idle
+    ports:
+      - '5432:5432'
+    volumes:
+      - tibia-idle-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tibia -d tibia_idle']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  tibia-idle-postgres-data:

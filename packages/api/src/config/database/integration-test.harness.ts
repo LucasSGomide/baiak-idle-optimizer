@@ -1,0 +1,65 @@
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { sql } from 'drizzle-orm';
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { Pool } from 'pg';
+
+import { databaseSchema } from './database.schema';
+import { runSeeders } from './seeders/static-data.seeder';
+
+export type IntegrationTestDatabase = NodePgDatabase<typeof databaseSchema>;
+
+export class IntegrationTestHarness {
+  private static instance: Promise<IntegrationTestHarness> | undefined;
+
+  private constructor(
+    private readonly container: StartedPostgreSqlContainer,
+    private readonly pool: Pool,
+    readonly db: IntegrationTestDatabase,
+  ) {}
+
+  static getInstance(): Promise<IntegrationTestHarness> {
+    IntegrationTestHarness.instance ??= IntegrationTestHarness.boot();
+    return IntegrationTestHarness.instance;
+  }
+
+  /** Lets a test build the application's own connection against this container. */
+  get connectionUri(): string {
+    return this.container.getConnectionUri();
+  }
+
+  static get isBooted(): boolean {
+    return IntegrationTestHarness.instance !== undefined;
+  }
+
+  private static async boot(): Promise<IntegrationTestHarness> {
+    const container = await new PostgreSqlContainer('postgres:16-alpine').start();
+    const pool = new Pool({ connectionString: container.getConnectionUri() });
+    const db = drizzle(pool, { schema: databaseSchema });
+
+    await migrate(db, { migrationsFolder: 'src/config/database/migrations' });
+
+    return new IntegrationTestHarness(container, pool, db);
+  }
+
+  async seedStaticData(): Promise<void> {
+    await runSeeders(this.db);
+  }
+
+  async truncateAll(): Promise<void> {
+    const { rows } = await this.pool.query<{ tablename: string }>(
+      `SELECT tablename FROM pg_tables
+       WHERE schemaname = 'public' AND tablename NOT LIKE '__drizzle%'`,
+    );
+    if (rows.length === 0) return;
+
+    const tables = rows.map((row) => `"public"."${row.tablename}"`).join(', ');
+    await this.db.execute(sql.raw(`TRUNCATE TABLE ${tables} RESTART IDENTITY CASCADE`));
+  }
+
+  async shutdown(): Promise<void> {
+    await this.pool.end();
+    await this.container.stop();
+    IntegrationTestHarness.instance = undefined;
+  }
+}
