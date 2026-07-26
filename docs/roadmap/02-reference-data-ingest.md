@@ -1,6 +1,6 @@
 # 02 — Reference data ingest
 
-**Depends on:** 01 · **Status:** not-started · **Estimate:** 9
+**Depends on:** 01 · **Status:** done · **Estimate:** 9
 
 ## Context
 - Game facts are extracted today by three Python scripts writing JSON that nothing reads

@@ -18,13 +18,13 @@ renumbered**. Ordering lives in this table only.
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
 | [01](01-database-foundation.md) | Database foundation | 10 | — | done |
+| [02](02-reference-data-ingest.md) | Reference data ingest | 9 | 01 | done |
 
 ## Blocked
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
 | [04](04-capture-ingestion.md) | Capture ingestion | 10 | 01, 02, 03 | not-started |
-| [02](02-reference-data-ingest.md) | Reference data ingest | 9 | 01 | not-started |
 | [03](03-character-snapshots.md) | Character snapshots and stat flattening | 9 | 01, 02 | not-started |
 | [05](05-combat-analytics.md) | Combat analytics | 9 | 03, 04 | not-started |
 | [07](07-rotation-analysis.md) | Rotation analysis | 8 | 02, 04, 06 | not-started |

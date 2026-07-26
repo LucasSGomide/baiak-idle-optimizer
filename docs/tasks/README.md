@@ -17,4 +17,5 @@ roadmap doc, so implementing it never requires opening the parent.
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [01](01-database-foundation/) | Database foundation | 7 | 0/7 | not-started |
+| [01](01-database-foundation/) | Database foundation | 7 | 7/7 | done |
+| [02](02-reference-data-ingest/) | Reference data ingest | 6 | 0/6 | not-started |
