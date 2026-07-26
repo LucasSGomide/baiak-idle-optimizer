@@ -1,5 +1,7 @@
 # 13 — PVP / arena support
 
+**Depends on:** 04, 06 · **Status:** parked · **Estimate:** 3
+
 ## Context
 - PVP is a third optimization context with completely different inputs: the target is another
   player, not a monster with a known resistance table. Nothing about it has been investigated — no
@@ -40,8 +42,4 @@
 - **No arena data of any kind exists.** All three endpoints are uncalled.
 - Unknown whether arena combat is observable by the socket capture at all.
 - No opponent resistance/mitigation model exists; monster resistance tables do not transfer.
-- Docs 04 and 06 must land first.
 - Should stay unstarted until PVE (docs 05–11) is delivering value.
-
-## Estimate Value:
-- 3

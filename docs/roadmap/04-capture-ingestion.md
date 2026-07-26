@@ -1,5 +1,7 @@
 # 04 — Capture ingestion
 
+**Depends on:** 01, 02, 03 · **Status:** not-started · **Estimate:** 10
+
 ## Context
 - Captures are 30–40 MB NDJSON files that only `report.py` can read. This feature loads them into
   queryable tables at **wave grain** — the segment boundaries the game itself announces — so combat
@@ -49,10 +51,6 @@
 - `measurements/README.md` — fixed 15-minute window starting at the first combat frame, naming rules.
 
 ## Blockers:
-- Docs 01, 02 and 03 (snapshots must exist for a capture to reference).
 - Decide capture file storage: local disk path vs object storage, with the sha256 as identity.
 - A capture whose start and end snapshots disagree must be handled — split at the expiry/levelup
   timestamp, or flag as heterogeneous. Pick one before loading real data.
-
-## Estimate Value:
-- 10

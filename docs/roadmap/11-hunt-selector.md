@@ -1,5 +1,7 @@
 # 11 — Hunt selector
 
+**Depends on:** 02, 03, 06 · **Status:** not-started · **Estimate:** 7
+
 ## Context
 - 60 hunts, gated by level, each with a different monster mix and resistance profile. "Which hunt
   should I farm right now" is currently answered by `rank_hunts.py` against a hand-entered damage
@@ -41,10 +43,6 @@
 - 23 hunts were reachable at level 163 at the last review.
 
 ## Blockers:
-- Docs 02, 03 and 06.
 - The damage formula (shared blocker with docs 08 and 10) — until it is fitted, expected DPS per
   hunt is a relative ranking, not an absolute number.
 - Boss contribution to a hunt's yield cannot be modelled until doc 12 resolves boss scaling.
-
-## Estimate Value:
-- 7

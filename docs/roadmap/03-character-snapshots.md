@@ -1,5 +1,7 @@
 # 03 — Character snapshots and stat flattening
 
+**Depends on:** 01, 02 · **Status:** not-started · **Estimate:** 9
+
 ## Context
 - `characters/*.md` only ever holds *now*: respec once and every past capture loses the state that
   explains it. This feature stores immutable snapshots of level, skills, talent ranks, equipment,
@@ -45,10 +47,6 @@
   imbuement ids+tiers)`.
 
 ## Blockers:
-- Docs 01 and 02 (talent nodes, items and rarity attributes must exist to flatten against).
 - `BAIAK_TOKEN` handling: the server holds it, it is never shipped to the browser.
 - Imbuement effect values are not yet seeded (doc 02 blocker) — until then `snapshot_stat` rows with
   `source = imbuement` cannot be produced.
-
-## Estimate Value:
-- 9

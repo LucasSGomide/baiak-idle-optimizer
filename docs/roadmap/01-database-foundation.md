@@ -1,5 +1,7 @@
 # 01 — Database foundation
 
+**Depends on:** — · **Status:** not-started · **Estimate:** 10
+
 ## Context
 - The repo's facts live in four incompatible places: JSON in `data/`, Python literals inside skill
   scripts, markdown tables, and NDJSON captures. Nothing joins. This feature creates the single
@@ -43,6 +45,3 @@
 ## Blockers:
 - None. This is the root of the dependency tree.
 - Decide the Neon project/branch strategy before the first migration is generated.
-
-## Estimate Value:
-- 10

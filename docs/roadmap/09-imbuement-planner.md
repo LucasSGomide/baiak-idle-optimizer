@@ -1,5 +1,7 @@
 # 09 — Imbuement planner
 
+**Depends on:** 02, 03, 06, 08 · **Status:** not-started · **Estimate:** 7
+
 ## Context
 - Imbuements are a recurring gold cost with a hard item constraint: each item has a fixed number of
   slots and accepts only certain categories, and some items accept none at all. The planner picks
@@ -50,9 +52,5 @@
 
 ## Blockers:
 - Doc 02 — the imbuement effect table must be extracted from `wiki/03` or the bundle and seeded.
-- Docs 03, 06, 08.
 - The multiplicative stacking rule for protections must be confirmed against a measured capture
   before protection recommendations are trusted.
-
-## Estimate Value:
-- 7

@@ -1,0 +1,43 @@
+# Roadmap
+
+Committed work. One doc per item, numbered on creation — **the number is a permanent ID, never
+renumbered**. Ordering lives in this table only.
+
+**Rules**
+
+- Table is regenerated from the docs' metadata header (`Depends on` / `Status` / `Estimate`) on
+  every add. Edit the doc, not the table.
+- Sort: **Ready** (every dependency `done`) first, then **Blocked**, each by estimate desc,
+  ties by number asc. **Parked** last.
+- `Depends on` is roadmap numbers only. `—` means nothing blocks it.
+- Status: `not-started` · `in-progress` · `parked` · `done`. Blocked is derived, never stored.
+- Add items with `/roadmap-plan-item`.
+
+## Ready
+
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [01](01-database-foundation.md) | Database foundation | 10 | — | not-started |
+
+## Blocked
+
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [04](04-capture-ingestion.md) | Capture ingestion | 10 | 01, 02, 03 | not-started |
+| [02](02-reference-data-ingest.md) | Reference data ingest | 9 | 01 | not-started |
+| [03](03-character-snapshots.md) | Character snapshots and stat flattening | 9 | 01, 02 | not-started |
+| [05](05-combat-analytics.md) | Combat analytics | 9 | 03, 04 | not-started |
+| [07](07-rotation-analysis.md) | Rotation analysis | 8 | 02, 04, 06 | not-started |
+| [08](08-gear-planner.md) | Gear planner | 8 | 02, 03, 06 | not-started |
+| [10](10-talent-planner.md) | Talent planner | 8 | 02, 03, 06 | not-started |
+| [06](06-target-context.md) | Target context contract | 7 | 02 | not-started |
+| [09](09-imbuement-planner.md) | Imbuement planner | 7 | 02, 03, 06, 08 | not-started |
+| [11](11-hunt-selector.md) | Hunt selector | 7 | 02, 03, 06 | not-started |
+| [12](12-boss-run-support.md) | Boss run support | 6 | 04 | not-started |
+| [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
+
+## Parked
+
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [13](13-pvp-arena.md) | PVP / arena support | 3 | 04, 06 | parked |

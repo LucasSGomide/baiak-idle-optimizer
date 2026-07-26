@@ -1,5 +1,7 @@
 # 02 — Reference data ingest
 
+**Depends on:** 01 · **Status:** not-started · **Estimate:** 9
+
 ## Context
 - Game facts are extracted today by three Python scripts writing JSON that nothing reads
   programmatically. This feature turns `data/*.json` and `nodes.json` into seeded database rows, and
@@ -47,13 +49,9 @@
 - `items.json` loot coverage is now 1,235/1,235 — the catalog gap is closed.
 
 ## Blockers:
-- Doc 01 (schema + migrations) must be merged.
 - **Spells are not extracted.** `wiki/07-magias.md` is prose; rotation analysis (doc 07) needs
   `spell` rows keyed by the exact `words` string that `fx.cd` emits (`exori dir san`).
 - **Imbuements are not extracted.** `wiki/03-imbuements.md` is prose; the imbuement planner (doc 09)
   needs `(imbuement, tier) → effect` rows joinable to `item.imb.cats`.
 - Decide whether extraction stays in Python or is ported to TypeScript; the bundle is JS, which
   favours TS, but the Python works today.
-
-## Estimate Value:
-- 9

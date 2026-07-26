@@ -1,5 +1,7 @@
 # 14 — Attribute effectiveness and build tier list
 
+**Depends on:** 03, 04, 05 · **Status:** not-started · **Estimate:** 6
+
 ## Context
 - The end goal: learn from captured data which stats actually move the outcome for each vocation,
   instead of trusting the game's stated formulas. Every wave is a labelled sample — a stat vector on
@@ -47,13 +49,9 @@
 - Keep the model's output falsifiable: publish predicted vs actual for every new capture.
 
 ## Blockers:
-- Docs 03, 04 and 05 — no training data exists without them.
 - **Data volume and variety.** Two captures of one hunt with one build cannot train anything; this
   ships last regardless of how fast the code is written.
 - The crit-rate discrepancy should be resolved first, or crit-related coefficients will be fitting a
   known-wrong input.
 - Requires deliberate experiments (change one variable, recapture), which is play time, not
   engineering time.
-
-## Estimate Value:
-- 6

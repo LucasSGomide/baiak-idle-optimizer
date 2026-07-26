@@ -1,5 +1,7 @@
 # 06 — Target context contract
 
+**Depends on:** 02 · **Status:** not-started · **Estimate:** 7
+
 ## Context
 - Every planner answers the same question against a different target: a normal hunt, a stage boss, a
   boss run, or a PVP opponent. Without one shared description of "what am I fighting", each planner
@@ -41,10 +43,6 @@
   `(context hash, snapshot id)`.
 
 ## Blockers:
-- Doc 02 (monsters, hunts and their resistances must be seeded).
 - Boss stat derivation is unresolved (doc 12); until then `stage_boss` and `boss_run` contexts carry
   a stated uncertainty rather than a number.
 - PVP context has no data source yet (doc 13).
-
-## Estimate Value:
-- 7

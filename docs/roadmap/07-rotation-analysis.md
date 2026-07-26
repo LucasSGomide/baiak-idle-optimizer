@@ -1,5 +1,7 @@
 # 07 — Rotation analysis
 
+**Depends on:** 02, 04, 06 · **Status:** not-started · **Estimate:** 8
+
 ## Context
 - The Helper casts spells from a configured rotation, and until now nothing measured whether that
   rotation is any good. `fx.cd` carries every cast with its words, cooldown and GCD, so what
@@ -43,10 +45,5 @@
 ## Blockers:
 - Doc 02 — the `spell` table does not exist yet; `wiki/07-magias.md` must be extracted with the
   exact `words` strings.
-- Doc 04 — `cast_event` ingestion.
-- Doc 06 — the context shape, for the planning half of the feature.
 - Damage attribution from cast to hit is inference, not a wire fact; the attribution window needs
   validating against a capture where only one spell was active.
-
-## Estimate Value:
-- 8

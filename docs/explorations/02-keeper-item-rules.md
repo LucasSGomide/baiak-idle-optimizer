@@ -1,5 +1,7 @@
 # 02 — Keeper item rules
 
+**Depends on:** R14 · **Verdict:** viable, verified · **Estimate:** 6
+
 **Verdict: viable, verified 2026-07-26.** The blocking unknown — whether rolled attributes of pouch
 items are readable without sending anything — was resolved: they are, in the DOM. No frame is sent.
 

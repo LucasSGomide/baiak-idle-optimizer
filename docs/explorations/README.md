@@ -3,14 +3,16 @@
 Ideas that have been researched but **not** committed to. Nothing here is scheduled, nothing here
 blocks `docs/roadmap/`, and the roadmap numbering is untouched by anything in this folder.
 
-Each doc ends in a **Verdict** — viable, blocked, or ruled out — so a later reader knows whether the
-research still needs redoing.
+Each doc carries a **Verdict** — viable, blocked, or ruled out — so a later reader knows whether the
+research still needs redoing. Numbers are permanent IDs on their own sequence, never renumbered.
+`R11` in a `Depends on` field means roadmap doc 11. Table is regenerated from the docs' metadata
+headers, sorted by estimate desc; add items with `/roadmap-plan-item`.
 
-| Doc | Idea | Verdict |
-|---|---|---|
-| [01-loot-pouch-alerts.md](01-loot-pouch-alerts.md) | Sound alert when the Loot Pouch nears full / before auto-sell fires | **Viable, verified** |
-| [02-keeper-item-rules.md](02-keeper-item-rules.md) | Alert when an item with wanted rolled attributes lands in the pouch | **Viable, verified** |
-| [03-loot-tier-list.md](03-loot-tier-list.md) | Per-hunt ranking of what to skip, keep and sell | **Viable, not yet spiked** |
+| # | Idea | Est | Depends on | Verdict |
+|---|---|---|---|---|
+| [02](02-keeper-item-rules.md) | Alert when an item with wanted rolled attributes lands in the pouch | 6 | R14 | viable, verified |
+| [01](01-loot-pouch-alerts.md) | Sound alert when the Loot Pouch nears full / before auto-sell fires | 5 | 02 | viable, verified |
+| [03](03-loot-tier-list.md) | Per-hunt ranking of what to skip, keep and sell | 3 | R11 | viable, not yet spiked |
 
 ## The rule boundary — read this before building any of it
 

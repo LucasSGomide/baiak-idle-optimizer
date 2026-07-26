@@ -1,5 +1,7 @@
 # 05 — Combat analytics
 
+**Depends on:** 03, 04 · **Status:** not-started · **Estimate:** 9
+
 ## Context
 - The first feature that produces value rather than plumbing. It replaces `report.py` with queries:
   damage share per character and element, crit rate, heal share, sustain, kills, xp and gold per
@@ -43,10 +45,5 @@
   the folder.
 
 ## Blockers:
-- Doc 04 (capture ingestion) must be loading waves and combat events.
-- Doc 03, for attributing a capture to the character state that produced it.
 - The crit-rate discrepancy (panel vs measured 3.19%) should be resolved or explicitly bracketed
   before crit numbers are published in the UI.
-
-## Estimate Value:
-- 9

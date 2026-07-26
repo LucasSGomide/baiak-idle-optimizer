@@ -1,5 +1,7 @@
 # 08 — Gear planner
 
+**Depends on:** 02, 03, 06 · **Status:** not-started · **Estimate:** 8
+
 ## Context
 - `items.json` now carries 9,760 items with slot, vocation, level, atk, def, absorb, skills and
   imbuement capacity — enough to answer "what should I equip for this target" as a search rather
@@ -47,13 +49,9 @@
   stacked resistances.
 
 ## Blockers:
-- Docs 02, 03 and 06.
 - Whether the API exposes the **inventory** (not just equipped items) is unverified; without it the
   planner can only recommend items you may not own.
 - Imbuement effect values are not seeded (doc 02 blocker), so the imbuement term in the score is
   missing until then.
 - The damage formula itself is not documented — how atk, skill, attribute percentages and
   resistances combine must be fitted against captures or extracted from the bundle.
-
-## Estimate Value:
-- 8

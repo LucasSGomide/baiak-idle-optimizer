@@ -1,5 +1,7 @@
 # 03 — Per-hunt loot tier list
 
+**Depends on:** R11 · **Verdict:** viable, not yet spiked · **Estimate:** 3
+
 **Verdict: viable, not yet spiked.** Every input exists; nothing has been built or measured. The
 weakest of the three docs, and the one most likely to be absorbed by the roadmap outright.
 

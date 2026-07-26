@@ -1,5 +1,7 @@
 # 01 — Loot Pouch alerts
 
+**Depends on:** 02 · **Verdict:** viable, verified · **Estimate:** 5
+
 **Verdict: viable, verified 2026-07-26.** Every input was confirmed against a live session. No frame
 is sent to the game.
 

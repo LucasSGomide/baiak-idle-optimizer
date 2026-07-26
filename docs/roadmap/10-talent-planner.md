@@ -1,5 +1,7 @@
 # 10 — Talent planner
 
+**Depends on:** 02, 03, 06 · **Status:** not-started · **Estimate:** 8
+
 ## Context
 - 34 unspent talent points are sitting idle across the party because deciding where they go means
   reading three markdown files. The planner turns allocation into a live calculation: click nodes,
@@ -45,11 +47,7 @@
 - `wiki/05-arvore-de-talentos.md` and `wiki/06-arvores-knight-sorcerer-monk.md` — prose reference.
 
 ## Blockers:
-- Docs 02, 03 and 06.
 - `buildcode` parity test must pass byte-for-byte against the exported code before the Python is
   retired.
 - The marginal ladder depends on the damage formula, which is not documented (shared blocker with
   doc 08).
-
-## Estimate Value:
-- 8

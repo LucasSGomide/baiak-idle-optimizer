@@ -1,5 +1,7 @@
 # 12 — Boss run support
 
+**Depends on:** 04 · **Status:** not-started · **Estimate:** 6
+
 ## Context
 - There are two kinds of boss and the repo only has data for one. Stage bosses close a hunt run and
   appear in every capture; standalone boss runs are a separate, harder mode with no capture at all.
@@ -48,7 +50,3 @@
 - Boss HP/def scaling is unexplained; every boss number stays bracketed until it is resolved.
 - Whether boss resistances differ from the base monster is unverified.
 - `boss.activeFor` requires a token and has never been called.
-- Doc 04 must land first so a boss capture has somewhere to go.
-
-## Estimate Value:
-- 6
