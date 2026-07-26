@@ -40,14 +40,7 @@ export const COMBAT_EVENT_KIND_VALUES = [
 ] as const;
 
 // wiki/01-tiers-raridade.md — tier 0..5, and the number of rolled attributes equals the tier.
-export const TIER_VALUES = [
-  'common',
-  'uncommon',
-  'rare',
-  'epic',
-  'legendary',
-  'mythical',
-] as const;
+export const TIER_VALUES = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'] as const;
 
 export const IMBUEMENT_TIER_VALUES = ['basic', 'intricate', 'powerful'] as const;
 
