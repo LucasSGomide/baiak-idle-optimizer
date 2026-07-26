@@ -29,14 +29,14 @@
 - **Dependencies** — `drizzle-orm`, `drizzle-kit`, `pg`, `@testcontainers/postgresql`.
 
 ## Acceptance criteria
-- [ ] `(integration)` `IntegrationTestHarness.getInstance()` returns the same instance across two
+- [x] `(integration)` `IntegrationTestHarness.getInstance()` returns the same instance across two
       calls in one worker and boots a container only once
-- [ ] `(integration)` the harness runs the committed migrations on boot — the migrations table
+- [x] `(integration)` the harness runs the committed migrations on boot — the migrations table
       exists in the fresh container
-- [ ] `(integration)` `truncateAll()` empties a table populated in the same test and restarts its
+- [x] `(integration)` `truncateAll()` empties a table populated in the same test and restarts its
       identity sequence
-- [ ] `(integration)` the Drizzle connection built from the `config` module can execute `SELECT 1`
-- [ ] `(manual)` `docker compose up -d` starts Postgres on the version pinned in `docker-compose.yml`
+- [x] `(integration)` the Drizzle connection built from the `config` module can execute `SELECT 1`
+- [x] `(manual)` `docker compose up -d` starts Postgres on the version pinned in `docker-compose.yml`
       and `drizzle-kit generate` produces a migration file
 
 ## References

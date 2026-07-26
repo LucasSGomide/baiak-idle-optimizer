@@ -30,16 +30,16 @@
   roadmap 04, which also adds `attack_tick`, `yield_event` and `levelup_event`.
 
 ## Acceptance criteria
-- [ ] `(integration)` the migration creates `capture` with a unique constraint on the file sha256
+- [x] `(integration)` the migration creates `capture` with a unique constraint on the file sha256
       and a surrogate `bigint` PK
-- [ ] `(integration)` inserting a second `capture` with the same sha256 is rejected
-- [ ] `(integration)` deleting a `capture` cascades to its `wave` rows and on to their
+- [x] `(integration)` inserting a second `capture` with the same sha256 is rejected
+- [x] `(integration)` deleting a `capture` cascades to its `wave` rows and on to their
       `combat_event` and `cast_event` rows
-- [ ] `(integration)` a `combat_event.kind` outside the `CombatEventKind` enum is rejected by
+- [x] `(integration)` a `combat_event.kind` outside the `CombatEventKind` enum is rejected by
       Postgres
-- [ ] `(integration)` querying events for one wave uses the `wave_id` index rather than a sequential
+- [x] `(integration)` querying events for one wave uses the `wave_id` index rather than a sequential
       scan, asserted via `EXPLAIN` on a seeded table
-- [ ] `(unit)` no file under `domain/` imports from `config/database/schemas/` (gotcha #3)
+- [x] `(unit)` no file under `domain/` imports from `config/database/schemas/` (gotcha #3)
 
 ## References
 - `docs/gotchas.md` #2 (`enumName` — `CombatEventKind` and `Element` are reused, never redeclared),

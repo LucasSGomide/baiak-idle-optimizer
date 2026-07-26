@@ -1,6 +1,6 @@
 # 01 — Database foundation
 
-**Depends on:** — · **Status:** in-progress · **Estimate:** 10
+**Depends on:** — · **Status:** done · **Estimate:** 10
 
 ## Context
 - The repo's facts live in four incompatible places: JSON in `data/`, Python literals inside skill

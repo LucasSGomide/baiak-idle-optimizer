@@ -27,12 +27,12 @@
   before SST) applies when deployment is added, not now.
 
 ## Acceptance criteria
-- [ ] `(unit)` the config module exposes `DATABASE_URL` and throws on boot when it is unset
-- [ ] `(unit)` `GlobalExceptionFilter` maps a non-`HttpException` to a `500` whose body carries no
+- [x] `(unit)` the config module exposes `DATABASE_URL` and throws on boot when it is unset
+- [x] `(unit)` `GlobalExceptionFilter` maps a non-`HttpException` to a `500` whose body carries no
       stack, message or internal detail from the thrown error
-- [ ] `(unit)` `GlobalExceptionFilter` lets an `HttpException` through with its own status and body
-- [ ] `(manual)` `pnpm --filter api lint` fails on a file containing `console.log`
-- [ ] `(manual)` `pnpm --filter api build` and `pnpm --filter api test` both pass on the empty scaffold
+- [x] `(unit)` `GlobalExceptionFilter` lets an `HttpException` through with its own status and body
+- [x] `(manual)` `pnpm --filter api lint` fails on a file containing `console.log`
+- [x] `(manual)` `pnpm --filter api build` and `pnpm --filter api test` both pass on the empty scaffold
 
 ## References
 - `docs/architecture-api.md` — folder layout, Errors, Logging.

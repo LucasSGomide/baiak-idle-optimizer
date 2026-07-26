@@ -24,13 +24,13 @@
   tables is roadmap 03.
 
 ## Acceptance criteria
-- [ ] `(integration)` the migration creates `character` with a unique constraint on its natural key
+- [x] `(integration)` the migration creates `character` with a unique constraint on its natural key
       and a surrogate `bigint` PK
-- [ ] `(integration)` two `character_snapshot` rows for the same character are both retained —
+- [x] `(integration)` two `character_snapshot` rows for the same character are both retained —
       snapshots accumulate rather than upsert
-- [ ] `(integration)` a `character_snapshot` referencing a non-existent `game_snapshot` is rejected
-- [ ] `(integration)` deleting a `character_snapshot` cascades to its `snapshot_stat` rows
-- [ ] `(unit)` no file under `domain/` imports from `config/database/schemas/` (gotcha #3)
+- [x] `(integration)` a `character_snapshot` referencing a non-existent `game_snapshot` is rejected
+- [x] `(integration)` deleting a `character_snapshot` cascades to its `snapshot_stat` rows
+- [x] `(unit)` no file under `domain/` imports from `config/database/schemas/` (gotcha #3)
 
 ## References
 - `docs/gotchas.md` #2 (`enumName` — `Vocation` is reused, never redeclared), #3 (domain ≠ schema).

@@ -31,13 +31,13 @@
   DTO that exposes any of these enums, and must wrap all of them at that point.
 
 ## Acceptance criteria
-- [ ] `(integration)` the migration creates all six Postgres enum types under their explicit
+- [x] `(integration)` the migration creates all six Postgres enum types under their explicit
       `enumName`, with exactly the value sets listed above
-- [ ] `(integration)` the migration creates `game_snapshot` with a unique constraint on `sha256`
-- [ ] `(integration)` inserting a `game_snapshot` with a `monster_mult` object reads back the same
+- [x] `(integration)` the migration creates `game_snapshot` with a unique constraint on `sha256`
+- [x] `(integration)` inserting a `game_snapshot` with a `monster_mult` object reads back the same
       JSON structure, key for key
-- [ ] `(integration)` inserting a second `game_snapshot` with a duplicate `sha256` is rejected
-- [ ] `(unit)` no file under `domain/` imports from `config/database/schemas/` (gotcha #3)
+- [x] `(integration)` inserting a second `game_snapshot` with a duplicate `sha256` is rejected
+- [x] `(unit)` no file under `domain/` imports from `config/database/schemas/` (gotcha #3)
 
 ## References
 - `docs/gotchas.md` #2 (`enumName`), #3 (domain ≠ schema).

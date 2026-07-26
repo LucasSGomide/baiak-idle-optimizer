@@ -28,16 +28,16 @@
   60 hunts is roadmap 02.
 
 ## Acceptance criteria
-- [ ] `(integration)` the migration creates `monster` and `hunt` each with a unique constraint on
+- [x] `(integration)` the migration creates `monster` and `hunt` each with a unique constraint on
       their natural game key and a surrogate `bigint` PK
-- [ ] `(integration)` upserting the same monster natural key twice leaves one row with the second
+- [x] `(integration)` upserting the same monster natural key twice leaves one row with the second
       row's values
-- [ ] `(integration)` inserting two `monster_resist` rows for the same monster and element is
+- [x] `(integration)` inserting two `monster_resist` rows for the same monster and element is
       rejected
-- [ ] `(integration)` deleting a `monster` cascades to its `monster_resist`, `monster_loot` and
+- [x] `(integration)` deleting a `monster` cascades to its `monster_resist`, `monster_loot` and
       `hunt_monster` rows
-- [ ] `(integration)` a `first_seen_snapshot_id` that references no `game_snapshot` row is rejected
-- [ ] `(unit)` no file under `domain/` imports from `config/database/schemas/` (gotcha #3)
+- [x] `(integration)` a `first_seen_snapshot_id` that references no `game_snapshot` row is rejected
+- [x] `(unit)` no file under `domain/` imports from `config/database/schemas/` (gotcha #3)
 
 ## References
 - `docs/gotchas.md` #2 (`enumName` — `Element` is reused here, never redeclared), #3 (domain ≠

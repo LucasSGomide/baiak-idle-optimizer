@@ -28,16 +28,16 @@
   extraction yet (roadmap 02 blocker); the tables exist regardless so the schema is complete.
 
 ## Acceptance criteria
-- [ ] `(integration)` the migration creates `item`, `talent_node`, `spell` and `imbuement` each with
+- [x] `(integration)` the migration creates `item`, `talent_node`, `spell` and `imbuement` each with
       a unique constraint on their natural game key and a surrogate `bigint` PK
-- [ ] `(integration)` upserting the same item natural key twice leaves one row with the second row's
+- [x] `(integration)` upserting the same item natural key twice leaves one row with the second row's
       values
-- [ ] `(integration)` an `item` round-trips every nested field (`absorb`, `skills`, `imb`,
+- [x] `(integration)` an `item` round-trips every nested field (`absorb`, `skills`, `imb`,
       `augments`) with its JSON structure intact
-- [ ] `(integration)` deleting an `item` cascades to `item_attr`, and deleting a `talent_node`
+- [x] `(integration)` deleting an `item` cascades to `item_attr`, and deleting a `talent_node`
       cascades to `talent_node_effect`
-- [ ] `(integration)` an `item.slot` value outside the `EquipSlot` enum is rejected by Postgres
-- [ ] `(unit)` no file under `domain/` imports from `config/database/schemas/` (gotcha #3)
+- [x] `(integration)` an `item.slot` value outside the `EquipSlot` enum is rejected by Postgres
+- [x] `(unit)` no file under `domain/` imports from `config/database/schemas/` (gotcha #3)
 
 ## References
 - `docs/gotchas.md` #2 (`enumName` — `EquipSlot`, `Tier`, `ImbuementTier`, `Vocation` are reused,
