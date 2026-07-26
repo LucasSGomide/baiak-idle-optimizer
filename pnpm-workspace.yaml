@@ -1,6 +1,8 @@
 packages:
   - 'packages/*'
 allowBuilds:
+  # Analytics-only postinstall — never allowed to run.
+  '@scarf/scarf': false
   cpu-features: true
   esbuild: true
   lefthook: true
