@@ -19,12 +19,12 @@
 - **Front-end** — no mutations anywhere in the panel — the API is read-only and so is the UI.
 
 ## Acceptance criteria
-- [ ] `(integration)` the characters page shows each character's name, vocation, level and latest
+- [x] `(integration)` the characters page shows each character's name, vocation, level and latest
       snapshot's equipment against MSW-mocked data
-- [ ] `(integration)` the stat vector renders grouped by source, so a total is explainable in the UI
-- [ ] `(integration)` a character with a null snapshot shows an empty state instead of crashing
-- [ ] `(unit)` an equipment piece with no imbuements renders "none applied", not "no slots"
-- [ ] `(unit)` the panel component renders from props alone, so other pages can embed it
+- [x] `(integration)` the stat vector renders grouped by source, so a total is explainable in the UI
+- [x] `(integration)` a character with a null snapshot shows an empty state instead of crashing
+- [x] `(unit)` an equipment piece with no imbuements renders "none applied", not "no slots"
+- [x] `(unit)` the panel component renders from props alone, so other pages can embed it
 
 ## References
 - `docs/architecture-web.md` — approved; `packages/web` is scaffolded against it.

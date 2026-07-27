@@ -1,6 +1,6 @@
 # 03 — Character snapshots and stat flattening
 
-**Depends on:** 01, 02 · **Status:** in-progress · **Estimate:** 9
+**Depends on:** 01, 02 · **Status:** done · **Estimate:** 9
 
 ## Context
 - `characters/*.md` only ever holds *now*: respec once and every past capture loses the state that

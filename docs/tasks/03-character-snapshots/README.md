@@ -22,11 +22,7 @@ still prose). Task 04 skips imbuements without failing and keeps the source in t
 | [03](03-character-snapshot-cli.md) | `character:snapshot` CLI command | back-end | 01, 02 | 5/5 | done |
 | [04](04-stat-flattening-service.md) | Stat flattening service | back-end | 03 | 8/8 | done |
 | [05](05-snapshot-read-endpoint.md) | Snapshot read endpoint | back-end | 02 | 6/6 | done |
-| [06](06-character-state-panel.md) | Read-only character state panel | front-end | 05 | 0/5 | blocked |
-
-Task 06 is **blocked before scaffolding**: `packages/web` does not exist yet and
-`docs/architecture-web.md` is still a proposal pending approval — the task file itself says to flag
-that instead of scaffolding. Approving the web architecture doc unblocks it.
+| [06](06-character-state-panel.md) | Read-only character state panel | front-end | 05 | 5/5 | done |
 
 Two implementation decisions worth knowing, both documented in code:
 
