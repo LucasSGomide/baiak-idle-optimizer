@@ -26,7 +26,11 @@ export class CaptureResponseDto {
   @ApiProperty({ example: 1 })
   id!: number;
 
+  // Every nullable property states its `type` explicitly. `nullable: true` on its own makes Nest
+  // emit `"type": "object"`, and Orval turns that into `{ [key: string]: unknown }` — the field
+  // silently stops being a string on the web side.
   @ApiProperty({
+    type: String,
     example: 'Troll Cave',
     nullable: true,
     description: 'Null when the capture names a hunt the reference data does not know',
@@ -37,6 +41,8 @@ export class CaptureResponseDto {
   startedAt!: Date;
 
   @ApiProperty({
+    type: String,
+    format: 'date-time',
     example: '2026-01-01T02:03:00.000Z',
     nullable: true,
     description: 'Null when the capture never closed',
@@ -54,6 +60,8 @@ export class CaptureResponseDto {
   reason!: HeterogeneityReason | null;
 
   @ApiProperty({
+    type: String,
+    format: 'date-time',
     example: '2026-01-01T01:22:00.000Z',
     nullable: true,
     description: 'When the state changed. Null exactly when the capture is not flagged',

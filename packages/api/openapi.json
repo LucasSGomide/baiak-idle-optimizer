@@ -376,7 +376,7 @@
             "example": 1
           },
           "huntName": {
-            "type": "object",
+            "type": "string",
             "example": "Troll Cave",
             "nullable": true,
             "description": "Null when the capture names a hunt the reference data does not know"
@@ -387,7 +387,8 @@
             "example": "2026-01-01T00:00:00.000Z"
           },
           "endedAt": {
-            "type": "object",
+            "type": "string",
+            "format": "date-time",
             "example": "2026-01-01T02:03:00.000Z",
             "nullable": true,
             "description": "Null when the capture never closed"
@@ -407,7 +408,8 @@
             ]
           },
           "heterogeneousAt": {
-            "type": "object",
+            "type": "string",
+            "format": "date-time",
             "example": "2026-01-01T01:22:00.000Z",
             "nullable": true,
             "description": "When the state changed. Null exactly when the capture is not flagged"

@@ -4,10 +4,7 @@
  * tibia-idle API
  * OpenAPI spec version: 0.0.0
  */
-import type { CaptureResponseDtoHuntName } from './captureResponseDtoHuntName';
-import type { CaptureResponseDtoEndedAt } from './captureResponseDtoEndedAt';
 import type { CaptureResponseDtoReason } from './captureResponseDtoReason';
-import type { CaptureResponseDtoHeterogeneousAt } from './captureResponseDtoHeterogeneousAt';
 import type { CaptureResponseDtoPartyLevelRange } from './captureResponseDtoPartyLevelRange';
 
 export interface CaptureResponseDto {
@@ -16,13 +13,13 @@ export interface CaptureResponseDto {
    * Null when the capture names a hunt the reference data does not know
    * @nullable
    */
-  huntName: CaptureResponseDtoHuntName;
+  huntName: string | null;
   startedAt: string;
   /**
    * Null when the capture never closed
    * @nullable
    */
-  endedAt: CaptureResponseDtoEndedAt;
+  endedAt: string | null;
   /** True when the party build did not hold still — the numbers inside may not compare */
   isHeterogeneous: boolean;
   /**
@@ -34,7 +31,7 @@ export interface CaptureResponseDto {
    * When the state changed. Null exactly when the capture is not flagged
    * @nullable
    */
-  heterogeneousAt: CaptureResponseDtoHeterogeneousAt;
+  heterogeneousAt: string | null;
   /**
    * The party's level span at the capture's start. Null when no member was snapshotted before it
    * @nullable
