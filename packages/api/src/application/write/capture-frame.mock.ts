@@ -54,6 +54,47 @@ export function mockJoinedFrame(props?: { at?: number; huntId?: string }): strin
   });
 }
 
+/**
+ * A `combatlog` frame. The payload is an **array** — one frame batches every line the game emitted
+ * in that tick — and each entry discriminates on `k`, never `kind`.
+ */
+export function mockCombatlogFrame(entries: Record<string, unknown>[], at?: number): string {
+  return JSON.stringify({
+    kind: 'msg',
+    socket: 1,
+    type: 'combatlog',
+    payload: entries,
+    seq: 112,
+    t: at ?? MOCK_CAPTURE_START_MS,
+  });
+}
+
+/** The five entry shapes, copied verbatim from the reference captures. */
+export const MOCK_COMBATLOG_ENTRIES = {
+  dealt: {
+    k: 'dealt',
+    voc: 'paladin',
+    foe: { kind: 'mob', name: 'Glooth Brigand' },
+    amount: 247,
+    el: 'holy',
+    crit: false,
+    fatal: false,
+    killed: false,
+  },
+  taken: {
+    k: 'taken',
+    voc: 'paladin',
+    foe: { kind: 'mob', name: 'Glooth Bandit' },
+    el: 'physical',
+    mana: 0,
+    hp: 349,
+    crit: false,
+  },
+  healOther: { k: 'healOther', voc: 'druid', target: 'Finório', amount: 498 },
+  healSelf: { k: 'healSelf', voc: 'paladin', amount: 349 },
+  potion: { k: 'potion', voc: 'druid', amount: 400, mana: true },
+} satisfies Record<string, Record<string, unknown>>;
+
 export function mockFxFrame(payload: Record<string, unknown>, at?: number): string {
   return JSON.stringify({
     kind: 'msg',
