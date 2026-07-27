@@ -47,6 +47,7 @@ export function mockCharacterDaoFactory() {
   const mockCharacterDao: jest.Mocked<CharacterDao> = {
     listWithLatestSnapshot: jest.fn().mockResolvedValue([mockCharacterReadModel]),
     listPartyMembers: jest.fn().mockResolvedValue(mockPartyMembers),
+    listSnapshotBrackets: jest.fn().mockResolvedValue([]),
   };
 
   return { mockCharacterDao };

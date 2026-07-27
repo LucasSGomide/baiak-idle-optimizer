@@ -74,9 +74,30 @@ export interface PartyMemberReadModel {
   vocation: Vocation;
 }
 
+/** A snapshot reduced to what capture linking needs: when it was taken, and what build it was. */
+export interface SnapshotBracketReadModel {
+  snapshotId: number;
+  characterId: number;
+  capturedAt: Date;
+  buildHash: string;
+}
+
+/** The snapshots bracketing one character across a capture's window. Either side may be absent. */
+export interface CharacterBracketReadModel {
+  characterId: number;
+  before: SnapshotBracketReadModel | undefined;
+  after: SnapshotBracketReadModel | undefined;
+}
+
 export interface CharacterDao {
   listWithLatestSnapshot(): Promise<CharacterReadModel[]>;
 
   /** Every known character, for resolving capture actors. Reference lookup, not aggregate loading. */
   listPartyMembers(): Promise<PartyMemberReadModel[]>;
+
+  /**
+   * For every character, the latest snapshot at or before `startedAt` and the earliest at or after
+   * `endedAt` — the pair whose `build_hash` decides whether the capture's state held still.
+   */
+  listSnapshotBrackets(startedAt: Date, endedAt: Date): Promise<CharacterBracketReadModel[]>;
 }

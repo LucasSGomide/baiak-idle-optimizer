@@ -1,11 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm';
 
 import type {
   CharacterDao,
   CharacterReadModel,
+  CharacterBracketReadModel,
   CharacterSnapshotReadModel,
   PartyMemberReadModel,
+  SnapshotBracketReadModel,
   SnapshotEquipmentReadModel,
 } from '../../application/dao/character.dao';
 import {
@@ -43,6 +45,51 @@ export class DrizzleCharacterDao implements CharacterDao {
       .orderBy(character.id);
 
     return rows.map((row) => ({ ...row, vocation: row.vocation as Vocation }));
+  }
+
+  async listSnapshotBrackets(startedAt: Date, endedAt: Date): Promise<CharacterBracketReadModel[]> {
+    const characters = await this.db
+      .select({ id: character.id })
+      .from(character)
+      .orderBy(character.id);
+
+    return Promise.all(
+      characters.map(async (row) => ({
+        characterId: row.id,
+        before: await this.nearestSnapshot(row.id, startedAt, 'before'),
+        after: await this.nearestSnapshot(row.id, endedAt, 'after'),
+      })),
+    );
+  }
+
+  /** The snapshot closest to `moment` on the requested side, or undefined when there is none. */
+  private async nearestSnapshot(
+    characterId: number,
+    moment: Date,
+    side: 'before' | 'after',
+  ): Promise<SnapshotBracketReadModel | undefined> {
+    const rows = await this.db
+      .select({
+        snapshotId: characterSnapshot.id,
+        characterId: characterSnapshot.characterId,
+        capturedAt: characterSnapshot.capturedAt,
+        buildHash: characterSnapshot.buildHash,
+      })
+      .from(characterSnapshot)
+      .where(
+        and(
+          eq(characterSnapshot.characterId, characterId),
+          side === 'before'
+            ? lte(characterSnapshot.capturedAt, moment)
+            : gte(characterSnapshot.capturedAt, moment),
+        ),
+      )
+      .orderBy(
+        side === 'before' ? desc(characterSnapshot.capturedAt) : asc(characterSnapshot.capturedAt),
+      )
+      .limit(1);
+
+    return rows[0];
   }
 
   async listWithLatestSnapshot(): Promise<CharacterReadModel[]> {
