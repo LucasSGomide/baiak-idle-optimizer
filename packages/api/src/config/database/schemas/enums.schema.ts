@@ -60,6 +60,13 @@ export const YIELD_KIND_VALUES = ['xp', 'gold'] as const;
  */
 export const MEMBER_RESOLUTION_VALUES = ['cast_vote', 'heal_target', 'levelup'] as const;
 
+/**
+ * Why a capture's character state is not uniform across its window. `imbuement_expiry` is a
+ * `build_change` the loader can attribute precisely; `build_change` is the catch-all for a
+ * `build_hash` that moved for any other reason (a respec, new gear).
+ */
+export const HETEROGENEITY_REASON_VALUES = ['levelup', 'imbuement_expiry', 'build_change'] as const;
+
 export const vocationEnum = pgEnum('Vocation', VOCATION_VALUES);
 export const elementEnum = pgEnum('Element', ELEMENT_VALUES);
 export const equipSlotEnum = pgEnum('EquipSlot', EQUIP_SLOT_VALUES);
@@ -69,3 +76,4 @@ export const imbuementTierEnum = pgEnum('ImbuementTier', IMBUEMENT_TIER_VALUES);
 export const spellGroupEnum = pgEnum('SpellGroup', SPELL_GROUP_VALUES);
 export const yieldKindEnum = pgEnum('YieldKind', YIELD_KIND_VALUES);
 export const memberResolutionEnum = pgEnum('MemberResolution', MEMBER_RESOLUTION_VALUES);
+export const heterogeneityReasonEnum = pgEnum('HeterogeneityReason', HETEROGENEITY_REASON_VALUES);

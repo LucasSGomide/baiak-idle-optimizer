@@ -13,6 +13,7 @@ import {
 import { character, characterSnapshot } from './character.schema';
 import {
   combatEventKindEnum,
+  heterogeneityReasonEnum,
   elementEnum,
   memberResolutionEnum,
   spellGroupEnum,
@@ -46,6 +47,16 @@ export const capture = pgTable(
     endSnapshotId: bigint('end_snapshot_id', { mode: 'number' }).references(
       () => characterSnapshot.id,
     ),
+    /**
+     * True when the party's build did not hold still for the whole capture. **Flag, do not split**
+     * (roadmap 04 blocker, resolved): the capture stays one row and the changing event's timestamp
+     * is recorded, so a query can window or exclude it. Splitting was rejected because it fractures
+     * wave boundaries that straddle the event for no analytical gain.
+     */
+    isHeterogeneous: boolean('is_heterogeneous').notNull().default(false),
+    heterogeneityReason: heterogeneityReasonEnum('heterogeneity_reason'),
+    /** When the state changed — the levelup instant, or the end of the window for a build change. */
+    heterogeneousAt: timestamp('heterogeneous_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [unique('capture_file_sha256_key').on(table.fileSha256)],
