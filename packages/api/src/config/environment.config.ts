@@ -24,6 +24,15 @@ export class EnvironmentConfig {
   BAIAK_API_URL: string = 'https://baiakidle.com/api/trpc';
 
   /**
+   * The browser origin allowed to call this API. The front-end is served from a different origin
+   * than the API in every environment (no dev proxy — architecture-web.md, Environment), so without
+   * this every request from the app is blocked by CORS while curl keeps working.
+   */
+  @IsString()
+  @IsNotEmpty()
+  WEB_ORIGIN: string = 'http://localhost:5173';
+
+  /**
    * Copied from the browser session (`localStorage["baiak-idle-token"]`). Empty means "not
    * configured" — only the snapshot CLI needs it, so the HTTP server boots without one. The token
    * stays server-side; it is never exposed through any endpoint (roadmap 03 blocker).

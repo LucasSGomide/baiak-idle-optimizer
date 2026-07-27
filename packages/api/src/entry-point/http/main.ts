@@ -1,17 +1,24 @@
 import 'reflect-metadata';
 
 import { Logger, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { SwaggerModule } from '@nestjs/swagger';
 
+import type { EnvironmentConfig } from '../../config/environment.config';
 import { AppModule } from '../../config/modules/app.module';
 import { GlobalExceptionFilter } from './filters/global-exception.filter';
 import { createOpenApiDocument } from './openapi.config';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
+
+  // The front-end is a separate origin (there is no dev proxy), so it cannot read a response
+  // without this — the browser reports it as an opaque "Failed to fetch".
+  const config = app.get(ConfigService<EnvironmentConfig, true>);
+  app.enableCors({ origin: config.get('WEB_ORIGIN', { infer: true }) });
 
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalFilters(new GlobalExceptionFilter());
