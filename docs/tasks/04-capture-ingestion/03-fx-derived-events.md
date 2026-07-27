@@ -47,28 +47,28 @@
   (non-negotiable 1 / gotcha #3).
 
 ## Acceptance criteria
-- [ ] `(integration)` the migration creates all four tables with FKs to `wave` and `character`,
+- [x] `(integration)` the migration creates all four tables with FKs to `wave` and `character`,
       the spell-group enum carrying an explicit `enumName` (gotcha #2), cascading on wave delete
-- [ ] `(unit)` an `fx.cd` frame maps to a `cast_event` with `words`, `cd_ms`, `gcd_ms` and `group`
+- [x] `(unit)` an `fx.cd` frame maps to a `cast_event` with `words`, `cd_ms`, `gcd_ms` and `group`
       — `exori dir san` cd 4000 gcd 2000 group `attack`
-- [ ] `(unit)` an `fx.atk` frame maps to an `attack_tick` preserving a fractional interval such as
+- [x] `(unit)` an `fx.atk` frame maps to an `attack_tick` preserving a fractional interval such as
       1606.43 ms
-- [ ] `(unit)` `fx.xp` and `fx.gold` map to `yield_event` rows distinguished by kind; `fx.levelup`
+- [x] `(unit)` `fx.xp` and `fx.gold` map to `yield_event` rows distinguished by kind; `fx.levelup`
       maps to a `levelup_event`
-- [ ] `(integration)` the migration creates `capture_member` with `resolved_by` and `vote_count`,
+- [x] `(integration)` the migration creates `capture_member` with `resolved_by` and `vote_count`,
       unique on `(capture_id, member_id)`, cascading on capture delete
-- [ ] `(unit)` the cast vote resolves `slot 0 → paladin` and `slot 1 → druid` from co-timed
+- [x] `(unit)` the cast vote resolves `slot 0 → paladin` and `slot 1 → druid` from co-timed
       `combatlog` vocations, and a window where two members act in the same instant casts no vote
-- [ ] `(unit)` the heal-target signal maps `targetId` to a character name via the co-timed
+- [x] `(unit)` the heal-target signal maps `targetId` to a character name via the co-timed
       `healOther {target, amount}`, and the levelup signal maps `memberId` to the co-timed log name
-- [ ] `(unit)` two signals disagreeing logs a warning through `new Logger(X.name)` with structured
+- [x] `(unit)` two signals disagreeing logs a warning through `new Logger(X.name)` with structured
       context and keeps the highest-vote mapping (non-negotiable 6)
-- [ ] `(unit)` a member no signal resolves is absent from `capture_member` and its `fx` rows load
+- [x] `(unit)` a member no signal resolves is absent from `capture_member` and its `fx` rows load
       with a null `character_id`, not dropped
-- [ ] `(unit)` an unrecognised `fx` subtype is skipped without failing the load
-- [ ] `(integration)` a fixture capture with 8 `levelup` frames produces 8 `levelup_event` rows on
+- [x] `(unit)` an unrecognised `fx` subtype is skipped without failing the load
+- [x] `(integration)` a fixture capture with 8 `levelup` frames produces 8 `levelup_event` rows on
       their live waves
-- [ ] `(unit)` the four domain objects and their mappers import nothing from
+- [x] `(unit)` the four domain objects and their mappers import nothing from
       `config/database/schemas/` (gotcha #3)
 
 ## References
