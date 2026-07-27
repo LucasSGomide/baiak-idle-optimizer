@@ -13,8 +13,29 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
  */
 export const server = setupServer();
 
+/**
+ * jsdom installs its own `AbortController`/`AbortSignal` over Node's, but `fetch` stays Node's —
+ * and Node's brand-checks the signal, so every Tanstack Query request dies with "Expected signal to
+ * be an instance of AbortSignal" before MSW ever sees it. Drop the signal in this tier: nothing in
+ * jsdom asserts on query cancellation, and a browser never mixes the two implementations.
+ */
+function dropAbortSignals(): void {
+  const patchedFetch = globalThis.fetch;
+
+  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    if (!init?.signal) {
+      return patchedFetch(input, init);
+    }
+
+    const { signal: _jsdomSignal, ...rest } = init;
+    return patchedFetch(input, rest);
+  };
+}
+
 beforeAll(() => {
   server.listen({ onUnhandledRequest: 'error' });
+  // After `listen`, so this wraps MSW's fetch rather than being replaced by it.
+  dropAbortSignals();
 });
 
 afterEach(() => {
