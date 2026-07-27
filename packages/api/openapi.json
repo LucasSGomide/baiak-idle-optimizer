@@ -1,0 +1,319 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/characters": {
+      "get": {
+        "operationId": "CharacterController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CharacterResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every character with its latest stored snapshot",
+        "tags": [
+          "characters"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "tibia-idle API",
+    "description": "",
+    "version": "0.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "schemas": {
+      "Vocation": {
+        "type": "string",
+        "enum": [
+          "knight",
+          "paladin",
+          "sorcerer",
+          "druid",
+          "monk"
+        ]
+      },
+      "SnapshotTalentResponseDto": {
+        "type": "object",
+        "properties": {
+          "nodeGameKey": {
+            "type": "string",
+            "example": "p_might"
+          },
+          "nodeName": {
+            "type": "string",
+            "example": "Might"
+          },
+          "rank": {
+            "type": "number",
+            "example": 10
+          }
+        },
+        "required": [
+          "nodeGameKey",
+          "nodeName",
+          "rank"
+        ]
+      },
+      "EquipSlot": {
+        "type": "string",
+        "enum": [
+          "weapon",
+          "ammo",
+          "shield",
+          "helmet",
+          "armor",
+          "legs",
+          "boots",
+          "amulet",
+          "ring",
+          "trinket"
+        ]
+      },
+      "Tier": {
+        "type": "string",
+        "enum": [
+          "common",
+          "uncommon",
+          "rare",
+          "epic",
+          "legendary",
+          "mythical"
+        ]
+      },
+      "SnapshotEquipmentAttributeResponseDto": {
+        "type": "object",
+        "properties": {
+          "attributeGameId": {
+            "type": "number",
+            "example": 5,
+            "description": "The game's numeric rarity attribute id"
+          },
+          "name": {
+            "type": "string",
+            "example": "Crit Chance"
+          },
+          "level": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "attributeGameId",
+          "name",
+          "level"
+        ]
+      },
+      "ImbuementTier": {
+        "type": "string",
+        "enum": [
+          "basic",
+          "intricate",
+          "powerful"
+        ]
+      },
+      "SnapshotImbuementResponseDto": {
+        "type": "object",
+        "properties": {
+          "imbuementGameId": {
+            "type": "string",
+            "example": "vampirism"
+          },
+          "tier": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImbuementTier"
+              }
+            ]
+          },
+          "msRemaining": {
+            "type": "number",
+            "example": 3600000,
+            "description": "Hunt time remaining in milliseconds — decays only while hunting"
+          }
+        },
+        "required": [
+          "imbuementGameId",
+          "tier",
+          "msRemaining"
+        ]
+      },
+      "SnapshotEquipmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipSlot"
+              }
+            ]
+          },
+          "itemGameKey": {
+            "type": "string",
+            "example": "falcon bow"
+          },
+          "tier": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Tier"
+              }
+            ]
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotEquipmentAttributeResponseDto"
+            }
+          },
+          "imbuements": {
+            "description": "Empty means \"none applied\" — slot capacity is unknown to this endpoint",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotImbuementResponseDto"
+            }
+          }
+        },
+        "required": [
+          "slot",
+          "itemGameKey",
+          "tier",
+          "attributes",
+          "imbuements"
+        ]
+      },
+      "StatSource": {
+        "type": "string",
+        "enum": [
+          "talent",
+          "rarity_attr",
+          "imbuement",
+          "item_base"
+        ]
+      },
+      "SnapshotStatResponseDto": {
+        "type": "object",
+        "properties": {
+          "statKey": {
+            "type": "string",
+            "example": "critChance"
+          },
+          "value": {
+            "type": "number",
+            "example": 1.05
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "statKey",
+          "value",
+          "source"
+        ]
+      },
+      "CharacterSnapshotResponseDto": {
+        "type": "object",
+        "properties": {
+          "capturedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-01T00:00:00.000Z"
+          },
+          "level": {
+            "type": "number",
+            "example": 120
+          },
+          "skills": {
+            "type": "object",
+            "example": {
+              "magic": 22,
+              "distance": 95
+            },
+            "description": "Skill levels as reported by the game"
+          },
+          "talents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotTalentResponseDto"
+            }
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotEquipmentResponseDto"
+            }
+          },
+          "stats": {
+            "description": "The flattened stat vector — every entry names its source",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotStatResponseDto"
+            }
+          }
+        },
+        "required": [
+          "capturedAt",
+          "level",
+          "skills",
+          "talents",
+          "equipment",
+          "stats"
+        ]
+      },
+      "CharacterResponseDto": {
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "string",
+            "example": "42"
+          },
+          "name": {
+            "type": "string",
+            "example": "Finorio"
+          },
+          "vocation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Vocation"
+              }
+            ]
+          },
+          "snapshot": {
+            "nullable": true,
+            "description": "Null when the character has never been snapshotted",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CharacterSnapshotResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "gameId",
+          "name",
+          "vocation",
+          "snapshot"
+        ]
+      }
+    }
+  }
+}

@@ -13,6 +13,7 @@
     "test:coverage": "jest --selectProjects unit --coverage",
     "db:seed:reference": "node -r ts-node/register src/entry-point/cli/seed-reference.cli.ts",
     "character:snapshot": "node -r ts-node/register src/entry-point/cli/snapshot-characters.cli.ts",
+    "openapi:emit": "node -r ts-node/register src/entry-point/cli/emit-openapi.cli.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },
