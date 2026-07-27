@@ -14,7 +14,7 @@ FORCE_ARG = $(if $(force),--force)
 
 .DEFAULT_GOAL := help
 .PHONY: help socket-capture capture-compare \
-	setup dev db-up db-down db-reset db-generate db-migrate db-seed-reference db-psql \
+	setup dev env-files db-up db-down db-reset db-generate db-migrate db-seed-reference db-psql \
 	character-snapshot \
 	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check api-openapi \
 	web-dev web-build web-lint web-lint-fix web-typecheck web-codegen codegen codegen-check \
@@ -35,13 +35,13 @@ capture-compare:  ## before=<file> after=<file> — compare two runs (.json or .
 		{ echo 'usage: make capture-compare before=<file> after=<file>'; exit 2; }
 	$(PY) $(CAPTURE)/report.py --diff $(before) $(after) --measurement $(LABEL_ARG) $(FORCE_ARG)
 
-setup:  ## install workspace deps and create packages/api/.env from the example
+setup:  ## install workspace deps and create each package's .env from the example
 	$(PNPM) install
-	@test -f packages/api/.env || cp packages/api/.env.example packages/api/.env
+	$(MAKE) env-files
 
 dev: SHELL := /bin/bash
 dev:  ## everything needed to develop: Postgres, migrations, the API and the Vite dev server
-	@test -f packages/api/.env || cp packages/api/.env.example packages/api/.env
+	$(MAKE) env-files
 	$(MAKE) db-up
 	$(MAKE) db-migrate
 	@echo '--- api + web dev servers (ctrl-c stops both) ---'
@@ -51,6 +51,12 @@ dev:  ## everything needed to develop: Postgres, migrations, the API and the Vit
 		$(MAKE) --no-print-directory api-dev & api=$$!; \
 		$(MAKE) --no-print-directory web-dev & web=$$!; \
 		wait -n
+
+env-files:  ## create packages/api/.env and packages/web/.env from their examples if missing
+	@# Both are gitignored. `src/config` in each package validates at startup, so a missing web
+	@# .env is a blank page, not a warning — creating it is part of every entry point.
+	@test -f packages/api/.env || cp packages/api/.env.example packages/api/.env
+	@test -f packages/web/.env || cp packages/web/.env.example packages/web/.env
 
 db-up:  ## start the local Postgres (pinned to the version the test harness boots)
 	docker compose up -d --wait
