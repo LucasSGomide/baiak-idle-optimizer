@@ -1,0 +1,88 @@
+/**
+ * Fixture builders for the capture wire format. Every shape here is copied from a real file in
+ * `tools/socket-capture/captures/` — if a test passes against a hand-invented frame but the loader
+ * fails on a real capture, the fixture was the bug.
+ */
+
+export const MOCK_CAPTURE_START_MS = 1784940243616;
+
+export function mockLogWaveFrame(props?: {
+  at?: number;
+  w?: number;
+  total?: number;
+  boss?: boolean;
+  hunt?: string;
+}): string {
+  return JSON.stringify({
+    kind: 'msg',
+    socket: 1,
+    type: 'log',
+    payload: {
+      text: '{hunt} — wave {w}/{total}{boss}.',
+      params: {
+        hunt: props?.hunt ?? 'Glooth Bandit',
+        w: props?.w ?? 1,
+        total: props?.total ?? 10,
+        boss: props?.boss === true ? ' (BOSS)' : '',
+      },
+    },
+    seq: 2,
+    t: props?.at ?? MOCK_CAPTURE_START_MS,
+  });
+}
+
+/** A `log` frame with no `params` — "Boss derrotado!" and the loot-pouch warnings look like this. */
+export function mockLogTextFrame(props?: { at?: number; text?: string }): string {
+  return JSON.stringify({
+    kind: 'msg',
+    socket: 1,
+    type: 'log',
+    payload: { text: props?.text ?? 'Boss derrotado!' },
+    seq: 3,
+    t: props?.at ?? MOCK_CAPTURE_START_MS,
+  });
+}
+
+export function mockJoinedFrame(props?: { at?: number; huntId?: string }): string {
+  return JSON.stringify({
+    kind: 'msg',
+    socket: 1,
+    type: 'joined',
+    payload: { huntId: props?.huntId ?? 'glooth-cave', wave: 1, group: 1 },
+    seq: 5,
+    t: props?.at ?? MOCK_CAPTURE_START_MS,
+  });
+}
+
+export function mockFxFrame(payload: Record<string, unknown>, at?: number): string {
+  return JSON.stringify({
+    kind: 'msg',
+    socket: 1,
+    type: 'fx',
+    payload,
+    seq: 9,
+    t: at ?? MOCK_CAPTURE_START_MS,
+  });
+}
+
+/** `fx` subtypes v1.3.0's denylist drops — their presence dates a capture to v1.2.0. */
+export function mockV1_2_0FxFrames(at?: number): string[] {
+  return [
+    mockFxFrame({ t: 'effect', x: 6, y: 1, effectId: 319 }, at),
+    mockFxFrame({ t: 'projectile', fromX: 3, fromY: 5, toX: 7, toY: 3, missileId: 38 }, at),
+    mockFxFrame({ t: 'hit', targetId: 1, x: 7, y: 3, amount: 247, crit: false }, at),
+    mockFxFrame({ t: 'death', x: 4, y: 3 }, at),
+  ];
+}
+
+/** `fx` subtypes both userscript versions emit. */
+export function mockSharedFxFrames(at?: number): string[] {
+  return [
+    mockFxFrame(
+      { t: 'cd', slot: 0, words: 'exori dir san', cd: 4000, group: 'attack', gcd: 2000 },
+      at,
+    ),
+    mockFxFrame({ t: 'atk', memberId: 0, cd: 1606.425702811245 }, at),
+    mockFxFrame({ t: 'xp', x: 3, y: 2, amount: 2280 }, at),
+  ];
+}
