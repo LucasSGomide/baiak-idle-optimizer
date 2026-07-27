@@ -5,6 +5,7 @@ import type {
   CharacterDao,
   CharacterReadModel,
   CharacterSnapshotReadModel,
+  PartyMemberReadModel,
   SnapshotEquipmentReadModel,
 } from '../../application/dao/character.dao';
 import {
@@ -34,6 +35,15 @@ import type { Vocation } from '../../domain/value-object/vocation.enum';
 @Injectable()
 export class DrizzleCharacterDao implements CharacterDao {
   constructor(@Inject(DATABASE) private readonly db: AppDatabase) {}
+
+  async listPartyMembers(): Promise<PartyMemberReadModel[]> {
+    const rows = await this.db
+      .select({ characterId: character.id, name: character.name, vocation: character.vocation })
+      .from(character)
+      .orderBy(character.id);
+
+    return rows.map((row) => ({ ...row, vocation: row.vocation as Vocation }));
+  }
 
   async listWithLatestSnapshot(): Promise<CharacterReadModel[]> {
     const characterRows = await this.db

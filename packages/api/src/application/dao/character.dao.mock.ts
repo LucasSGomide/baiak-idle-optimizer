@@ -3,7 +3,13 @@ import { ImbuementTier } from '../../domain/value-object/imbuement-tier.enum';
 import { StatSource } from '../../domain/value-object/stat-source.enum';
 import { Tier } from '../../domain/value-object/tier.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
-import type { CharacterDao, CharacterReadModel } from './character.dao';
+import type { CharacterDao, CharacterReadModel, PartyMemberReadModel } from './character.dao';
+
+/** The party the reference captures were recorded with — paladin in slot 0, druid in slot 1. */
+export const mockPartyMembers: PartyMemberReadModel[] = [
+  { characterId: 7, name: 'Finório', vocation: Vocation.PALADIN },
+  { characterId: 9, name: 'Finéco', vocation: Vocation.DRUID },
+];
 
 const defaultCharacterReadModel: CharacterReadModel = {
   gameId: 'any-game-id',
@@ -40,6 +46,7 @@ export function mockCharacterDaoFactory() {
 
   const mockCharacterDao: jest.Mocked<CharacterDao> = {
     listWithLatestSnapshot: jest.fn().mockResolvedValue([mockCharacterReadModel]),
+    listPartyMembers: jest.fn().mockResolvedValue(mockPartyMembers),
   };
 
   return { mockCharacterDao };

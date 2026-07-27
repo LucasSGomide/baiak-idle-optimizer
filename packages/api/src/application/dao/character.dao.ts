@@ -63,6 +63,20 @@ export interface CharacterReadModel {
   snapshot: CharacterSnapshotReadModel | null;
 }
 
+/**
+ * A character as the capture loader needs it: enough to turn a `combatlog` `voc` string into a
+ * `character_id`. The game forbids two characters of the same vocation in one party, which is the
+ * whole reason a vocation is a sufficient identifier.
+ */
+export interface PartyMemberReadModel {
+  characterId: number;
+  name: string;
+  vocation: Vocation;
+}
+
 export interface CharacterDao {
   listWithLatestSnapshot(): Promise<CharacterReadModel[]>;
+
+  /** Every known character, for resolving capture actors. Reference lookup, not aggregate loading. */
+  listPartyMembers(): Promise<PartyMemberReadModel[]>;
 }
