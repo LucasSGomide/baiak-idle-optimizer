@@ -2,11 +2,21 @@ import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common'
 
 import { Capture } from '../../domain/aggregate/capture.aggregate';
 import {
+  AttackTick,
+  CastEvent,
+  LevelupEvent,
+  spellGroupFromGameValue,
+  YieldEvent,
+  YieldKind,
+} from '../../domain/entity/fx-event.entity';
+import {
   CAPTURE_REPOSITORY,
   type AttributedCombatEventType,
+  type AttributedFxEventsType,
+  type CaptureMemberType,
   type CaptureRepository,
 } from '../../domain/repository/capture.repository';
-import { CHARACTER_DAO, type CharacterDao } from '../dao/character.dao';
+import { CHARACTER_DAO, type CharacterDao, type PartyMemberReadModel } from '../dao/character.dao';
 import { CAPTURE_STORAGE, type CaptureStorage } from '../storage/capture.storage';
 import { USERSCRIPT_V1_2_0, USERSCRIPT_V1_3_0, V1_2_0_FX_SUBTYPES } from './capture-frame.type';
 import { parseFrame, readFxSubtype, readJoined, readWaveLogParams } from './capture-frame.util';
@@ -15,12 +25,32 @@ import {
   toCombatEvent,
   type CombatlogEntryType,
 } from './combatlog-frame.util';
+import {
+  readFxAttack,
+  readFxCast,
+  readFxHeal,
+  readFxLevelup,
+  readFxYield,
+  readLevelupLog,
+  type FxAttackType,
+  type FxCastType,
+  type FxHealType,
+  type FxLevelupType,
+  type LevelupLogType,
+} from './fx-frame.util';
+import { CO_TIMED_WINDOW_MS, resolveRoster } from './member-resolution.util';
 import { WaveSegmentation } from './wave-segmentation.util';
 
 export interface LoadCaptureResultType {
   captureId: number;
   waveCount: number;
   combatEventCount: number;
+  castCount: number;
+  attackTickCount: number;
+  yieldCount: number;
+  levelupCount: number;
+  /** Members the roster signals resolved. Fewer than the party size means some fx rows are unowned. */
+  memberCount: number;
   /** Lines that were not usable JSON — a truncated tail is normal, a large count is not. */
   skippedLines: number;
   /** Entries that resolved to no wave or no character. Counted, never silently dropped. */
@@ -29,9 +59,27 @@ export interface LoadCaptureResultType {
   alreadyLoaded: boolean;
 }
 
+const EMPTY_RESULT = {
+  waveCount: 0,
+  combatEventCount: 0,
+  castCount: 0,
+  attackTickCount: 0,
+  yieldCount: 0,
+  levelupCount: 0,
+  memberCount: 0,
+  skippedLines: 0,
+  droppedEvents: 0,
+} as const;
+
 interface ParsedCaptureType {
   capture: Capture;
   entries: CombatlogEntryType[];
+  casts: FxCastType[];
+  attacks: FxAttackType[];
+  yields: { kind: YieldKind; amount: number; at: Date }[];
+  levelups: FxLevelupType[];
+  heals: FxHealType[];
+  levelupLogs: LevelupLogType[];
   skippedLines: number;
 }
 
@@ -63,26 +111,30 @@ export class LoadCaptureUseCase {
         sha256: stored.sha256,
       });
 
-      return {
-        captureId: existingId,
-        waveCount: 0,
-        combatEventCount: 0,
-        skippedLines: 0,
-        droppedEvents: 0,
-        alreadyLoaded: true,
-      };
+      return { ...EMPTY_RESULT, captureId: existingId, alreadyLoaded: true };
     }
 
     const parsed = await this.parse(stored.sha256, stored.path);
+    const party = await this.characters.listPartyMembers();
     const { captureId, waveCount } = await this.repository.save(parsed.capture);
 
-    const { attributed, droppedEvents } = await this.attribute(parsed);
+    const { attributed, droppedEvents } = this.attribute(parsed, party);
     const combatEventCount = await this.repository.saveCombatEvents(captureId, attributed);
+
+    const roster = this.resolveMembers(parsed, party);
+    const memberCount = await this.repository.saveMembers(captureId, roster);
+
+    const fx = await this.repository.saveFxEvents(
+      captureId,
+      this.attributeFx(parsed, new Map(roster.map((each) => [each.memberId, each.characterId]))),
+    );
 
     this.logger.log('Capture loaded', {
       captureId,
       waveCount,
       combatEventCount,
+      memberCount,
+      ...fx,
       droppedEvents,
       skippedLines: parsed.skippedLines,
       huntGameKey: parsed.capture.huntGameKey,
@@ -93,9 +145,179 @@ export class LoadCaptureUseCase {
       captureId,
       waveCount,
       combatEventCount,
+      memberCount,
+      castCount: fx.castCount,
+      attackTickCount: fx.attackTickCount,
+      yieldCount: fx.yieldCount,
+      levelupCount: fx.levelupCount,
       skippedLines: parsed.skippedLines,
       droppedEvents,
       alreadyLoaded: false,
+    };
+  }
+
+  /**
+   * Turns the three roster signals into `capture_member` rows.
+   *
+   * The signals resolve to either a vocation (the cast vote) or a character name (heal target,
+   * levelup); both are mapped onto a character here, because only this layer knows the party. A
+   * member whose resolved vocation or name matches nobody is dropped rather than guessed.
+   */
+  private resolveMembers(
+    parsed: ParsedCaptureType,
+    party: PartyMemberReadModel[],
+  ): CaptureMemberType[] {
+    const { members, disagreements } = resolveRoster({
+      casts: parsed.casts,
+      heals: parsed.heals,
+      levelups: parsed.levelups,
+      levelupLogs: parsed.levelupLogs,
+      entries: parsed.entries,
+    });
+
+    for (const disagreement of disagreements) {
+      this.logger.warn('Roster signals disagree for a capture member — keeping the strongest', {
+        memberId: disagreement.memberId,
+        claims: disagreement.claims,
+      });
+    }
+
+    const idByVocation = new Map(party.map((each) => [each.vocation as string, each.characterId]));
+    const idByName = new Map(party.map((each) => [each.name, each.characterId]));
+
+    return members.flatMap((member) => {
+      const characterId =
+        member.vocation === undefined
+          ? idByName.get(member.name ?? '')
+          : idByVocation.get(member.vocation);
+
+      if (characterId === undefined) {
+        this.logger.warn('A capture member resolved to nobody in the party', {
+          memberId: member.memberId,
+          resolvedBy: member.resolvedBy,
+          vocation: member.vocation,
+          name: member.name,
+        });
+
+        return [];
+      }
+
+      return [
+        {
+          memberId: member.memberId,
+          characterId,
+          resolvedBy: member.resolvedBy,
+          voteCount: member.voteCount,
+        },
+      ];
+    });
+  }
+
+  /**
+   * Attributes the four `fx` event kinds to waves, and their actors to the derived roster.
+   *
+   * An unresolved member yields a null `characterId` rather than dropping the row: the cast still
+   * happened and still belongs to its wave, and the roster gap is already recorded in
+   * `capture_member` for anyone reading the numbers later.
+   */
+  private attributeFx(
+    parsed: ParsedCaptureType,
+    characterIdByMember: Map<number, number>,
+  ): AttributedFxEventsType {
+    const waveIndexOf = (at: Date): number | undefined => {
+      const wave = parsed.capture.waveAt(at);
+
+      if (wave === undefined) return undefined;
+
+      const index = parsed.capture.waves.indexOf(wave);
+
+      return index === -1 ? undefined : index;
+    };
+    /**
+     * The level comes from the `log` frame paired with the `fx.levelup`. They are *not* always on
+     * the same millisecond — in the reference capture three of eight pairs are 1ms apart — so this
+     * matches within the same co-timing window the roster signals use rather than on equality.
+     */
+    const levelupLogs = [...parsed.levelupLogs].sort(
+      (left, right) => left.at.getTime() - right.at.getTime(),
+    );
+    const levelAt = (moment: Date): number | undefined => {
+      const target = moment.getTime();
+      const near = levelupLogs.filter(
+        (log) => Math.abs(log.at.getTime() - target) <= CO_TIMED_WINDOW_MS,
+      );
+
+      // Two members levelling within the same window is unattributable — leave it null.
+      return near.length === 1 ? near[0]?.level : undefined;
+    };
+
+    return {
+      casts: parsed.casts.flatMap((cast) => {
+        const waveIndex = waveIndexOf(cast.at);
+
+        if (waveIndex === undefined) return [];
+
+        return [
+          {
+            event: CastEvent.create({
+              memberId: cast.slot,
+              words: cast.words,
+              cdMs: cast.cdMs,
+              gcdMs: cast.gcdMs,
+              group: spellGroupFromGameValue(cast.group),
+              at: cast.at,
+            }),
+            waveIndex,
+            characterId: characterIdByMember.get(cast.slot),
+          },
+        ];
+      }),
+      attackTicks: parsed.attacks.flatMap((attack) => {
+        const waveIndex = waveIndexOf(attack.at);
+
+        if (waveIndex === undefined) return [];
+
+        return [
+          {
+            event: AttackTick.create({
+              memberId: attack.memberId,
+              intervalMs: attack.intervalMs,
+              at: attack.at,
+            }),
+            waveIndex,
+            characterId: characterIdByMember.get(attack.memberId),
+          },
+        ];
+      }),
+      yields: parsed.yields.flatMap((each) => {
+        const waveIndex = waveIndexOf(each.at);
+
+        if (waveIndex === undefined) return [];
+
+        return [
+          {
+            event: YieldEvent.create({ kind: each.kind, amount: each.amount, at: each.at }),
+            waveIndex,
+          },
+        ];
+      }),
+      levelups: parsed.levelups.flatMap((levelup) => {
+        const waveIndex = waveIndexOf(levelup.at);
+
+        if (waveIndex === undefined) return [];
+
+        return [
+          {
+            event: LevelupEvent.create({
+              memberId: levelup.memberId,
+              level: levelAt(levelup.at),
+              at: levelup.at,
+            }),
+            waveIndex,
+            characterId: characterIdByMember.get(levelup.memberId),
+          },
+        ];
+      }),
     };
   }
 
@@ -108,10 +330,13 @@ export class LoadCaptureUseCase {
    * corrupt capture. Either way the rest of the file is still worth loading, so the counts are
    * summarised in one line instead of one per row (architecture-api.md — never log inside a loop).
    */
-  private async attribute(
+  private attribute(
     parsed: ParsedCaptureType,
-  ): Promise<{ attributed: AttributedCombatEventType[]; droppedEvents: number }> {
-    const characterIdByVocation = await this.partyByVocation();
+    party: PartyMemberReadModel[],
+  ): { attributed: AttributedCombatEventType[]; droppedEvents: number } {
+    const characterIdByVocation = new Map(
+      party.map((member) => [member.vocation as string, member.characterId]),
+    );
     const waveIndexByWave = new Map(parsed.capture.waves.map((each, index) => [each, index]));
 
     const unresolvedVocations = new Set<string>();
@@ -159,16 +384,15 @@ export class LoadCaptureUseCase {
     return { attributed, droppedEvents: parsed.entries.length - attributed.length };
   }
 
-  /** A party holds at most one character per vocation, which is what makes `voc` a sufficient id. */
-  private async partyByVocation(): Promise<Map<string, number>> {
-    const members = await this.characters.listPartyMembers();
-
-    return new Map(members.map((member) => [member.vocation as string, member.characterId]));
-  }
-
   private async parse(sha256: string, path: string): Promise<ParsedCaptureType> {
     const waves = new WaveSegmentation();
     const entries: CombatlogEntryType[] = [];
+    const casts: FxCastType[] = [];
+    const attacks: FxAttackType[] = [];
+    const yields: { kind: YieldKind; amount: number; at: Date }[] = [];
+    const levelups: FxLevelupType[] = [];
+    const heals: FxHealType[] = [];
+    const levelupLogs: LevelupLogType[] = [];
     let skippedLines = 0;
     let firstAt: number | undefined;
     let lastAt: number | undefined;
@@ -194,10 +418,36 @@ export class LoadCaptureUseCase {
 
       entries.push(...readCombatlogEntries(frame));
 
+      // The levelup announcement is a `log` frame with `params.name`/`params.level`, which the
+      // wave-announcement reader ignores because it has no `w`.
+      const levelupLog = readLevelupLog(frame);
+      if (levelupLog !== undefined) levelupLogs.push(levelupLog);
+
       const fxSubtype = readFxSubtype(frame);
       if (fxSubtype !== undefined) {
         sawAnyFx = true;
         if (DROPPED_FX_SUBTYPES.has(fxSubtype)) sawDroppedFx = true;
+
+        const cast = readFxCast(frame);
+        if (cast !== undefined) casts.push(cast);
+
+        const attack = readFxAttack(frame);
+        if (attack !== undefined) attacks.push(attack);
+
+        const yielded = readFxYield(frame);
+        if (yielded !== undefined) {
+          yields.push({
+            kind: yielded.kind === 'xp' ? YieldKind.XP : YieldKind.GOLD,
+            amount: yielded.amount,
+            at: yielded.at,
+          });
+        }
+
+        const levelup = readFxLevelup(frame);
+        if (levelup !== undefined) levelups.push(levelup);
+
+        const heal = readFxHeal(frame);
+        if (heal !== undefined) heals.push(heal);
       }
     }
 
@@ -222,6 +472,12 @@ export class LoadCaptureUseCase {
         waves: waves.build(),
       }),
       entries,
+      casts,
+      attacks,
+      yields,
+      levelups,
+      heals,
+      levelupLogs,
       skippedLines,
     };
   }

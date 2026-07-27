@@ -14,13 +14,16 @@ import { CAPTURE_STORAGE } from '../storage/capture.storage';
 import { mockCaptureLines, mockCaptureStorageFactory } from '../storage/capture.storage.mock';
 import {
   mockCombatlogFrame,
+  mockFxFrame,
   mockJoinedFrame,
+  mockLevelupLogFrame,
   mockLogTextFrame,
   mockLogWaveFrame,
   mockSharedFxFrames,
   mockV1_2_0FxFrames,
   MOCK_CAPTURE_START_MS,
   MOCK_COMBATLOG_ENTRIES,
+  MOCK_FX_PAYLOADS,
 } from './capture-frame.mock';
 import { LoadCaptureUseCase } from './load-capture.use-case';
 
@@ -100,6 +103,11 @@ describe('LoadCaptureUseCase', () => {
         captureId: 7,
         waveCount: 2,
         combatEventCount: 0,
+        castCount: 0,
+        attackTickCount: 0,
+        yieldCount: 0,
+        levelupCount: 0,
+        memberCount: 0,
         skippedLines: 0,
         droppedEvents: 0,
         alreadyLoaded: false,
@@ -134,6 +142,11 @@ describe('LoadCaptureUseCase', () => {
         captureId: 42,
         waveCount: 0,
         combatEventCount: 0,
+        castCount: 0,
+        attackTickCount: 0,
+        yieldCount: 0,
+        levelupCount: 0,
+        memberCount: 0,
         skippedLines: 0,
         droppedEvents: 0,
         alreadyLoaded: true,
@@ -282,6 +295,114 @@ describe('LoadCaptureUseCase', () => {
       await expect(sut.execute(mockSourcePath)).resolves.toEqual(
         expect.objectContaining({ combatEventCount: 1, droppedEvents: 0 }),
       );
+    });
+
+    it('should derive the roster from the cast vote and persist it with its evidence', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        lines: [
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          mockFxFrame(MOCK_FX_PAYLOADS.cast, MOCK_CAPTURE_START_MS + 1_000),
+          mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS + 1_010),
+        ],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      expect(mockCaptureRepository.saveMembers).toHaveBeenCalledTimes(1);
+      expect(mockCaptureRepository.saveMembers).toHaveBeenCalledWith(1, [
+        // slot 0 cast, paladin acted at the same instant, paladin is character 7 in the mock party.
+        { memberId: 0, characterId: 7, resolvedBy: 'cast_vote', voteCount: 1 },
+      ]);
+    });
+
+    it('should attribute fx events to their wave and to the resolved member', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        lines: [
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          mockFxFrame(MOCK_FX_PAYLOADS.cast, MOCK_CAPTURE_START_MS + 1_000),
+          mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS + 1_010),
+          mockFxFrame(MOCK_FX_PAYLOADS.attack, MOCK_CAPTURE_START_MS + 2_000),
+          mockFxFrame(MOCK_FX_PAYLOADS.xp, MOCK_CAPTURE_START_MS + 3_000),
+          mockFxFrame(MOCK_FX_PAYLOADS.gold, MOCK_CAPTURE_START_MS + 3_500),
+        ],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      const [, fx] = mockCaptureRepository.saveFxEvents.mock.calls[0] ?? [];
+      expect(fx?.casts).toEqual([expect.objectContaining({ waveIndex: 0, characterId: 7 })]);
+      expect(fx?.attackTicks[0]?.event.intervalMs).toBe(1606.425702811245);
+      expect(fx?.yields.map((each) => each.event.kind)).toEqual(['xp', 'gold']);
+    });
+
+    it('should record a levelup with the level from its co-timed log frame', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        lines: [
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          mockFxFrame(MOCK_FX_PAYLOADS.levelup, MOCK_CAPTURE_START_MS + 1_000),
+          mockLevelupLogFrame({ name: 'Finéco', level: 161, at: MOCK_CAPTURE_START_MS + 1_000 }),
+        ],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      const [, fx] = mockCaptureRepository.saveFxEvents.mock.calls[0] ?? [];
+      expect(fx?.levelups).toHaveLength(1);
+      expect(fx?.levelups[0]?.event.level).toBe(161);
+      // The levelup signal named Finéco, who is character 9 in the mock party.
+      expect(fx?.levelups[0]?.characterId).toBe(9);
+    });
+
+    it('should read the level from a log frame a millisecond off the levelup frame', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        lines: [
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          mockFxFrame(MOCK_FX_PAYLOADS.levelup, MOCK_CAPTURE_START_MS + 1_000),
+          // Three of the eight pairs in the reference capture are offset by exactly this much;
+          // matching on timestamp equality silently lost their levels.
+          mockLevelupLogFrame({ name: 'Finéco', level: 161, at: MOCK_CAPTURE_START_MS + 1_001 }),
+        ],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      const [, fx] = mockCaptureRepository.saveFxEvents.mock.calls[0] ?? [];
+      expect(fx?.levelups[0]?.event.level).toBe(161);
+    });
+
+    it('should leave an unresolved member null on its fx rows rather than dropping them', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        lines: [
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          // A cast with nothing co-timed — no signal can name this member.
+          mockFxFrame(MOCK_FX_PAYLOADS.cast, MOCK_CAPTURE_START_MS + 1_000),
+        ],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      const [, fx] = mockCaptureRepository.saveFxEvents.mock.calls[0] ?? [];
+      expect(fx?.casts).toHaveLength(1);
+      expect(fx?.casts[0]?.characterId).toBeUndefined();
+      expect(mockCaptureRepository.saveMembers).toHaveBeenCalledWith(1, []);
+    });
+
+    it('should store an unknown spell group as absent rather than failing the load', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        lines: [
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          mockFxFrame(
+            { ...MOCK_FX_PAYLOADS.cast, group: 'someNewGroup' },
+            MOCK_CAPTURE_START_MS + 1_000,
+          ),
+        ],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      const [, fx] = mockCaptureRepository.saveFxEvents.mock.calls[0] ?? [];
+      expect(fx?.casts[0]?.event.group).toBeUndefined();
+      expect(fx?.casts[0]?.event.words).toBe('exori dir san');
     });
 
     it('should reject a file with no readable frames', async () => {
