@@ -1,6 +1,7 @@
 import {
   bigint,
   boolean,
+  doublePrecision,
   index,
   integer,
   pgTable,
@@ -10,7 +11,13 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { character, characterSnapshot } from './character.schema';
-import { combatEventKindEnum, elementEnum } from './enums.schema';
+import {
+  combatEventKindEnum,
+  elementEnum,
+  memberResolutionEnum,
+  spellGroupEnum,
+  yieldKindEnum,
+} from './enums.schema';
 import { gameSnapshot } from './game-snapshot.schema';
 import { hunt } from './hunt.schema';
 import { monster } from './monster.schema';
@@ -107,9 +114,95 @@ export const castEvent = pgTable(
     words: text('words').notNull(),
     cdMs: integer('cd_ms'),
     gcdMs: integer('gcd_ms'),
-    // The source field is `group`, which is a reserved SQL word — stored as `group_name`.
-    groupName: text('group_name'),
+    // The source field is `group`, which is a reserved SQL word — stored as `group_name`. Null when
+    // the game reports a group outside the enum, so a new group never fails a load.
+    groupName: spellGroupEnum('group_name'),
     at: timestamp('at', { withTimezone: true }).notNull(),
   },
   (table) => [index('cast_event_wave_idx').on(table.waveId)],
+);
+
+/**
+ * From `fx.atk` — `{memberId, cd}`, the *measured* auto-attack interval, e.g. 1606.425702811245 ms.
+ * Stored as double precision: truncating to an integer would throw away the sub-millisecond
+ * variation that makes the measurement worth taking.
+ */
+export const attackTick = pgTable(
+  'attack_tick',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    waveId: bigint('wave_id', { mode: 'number' })
+      .notNull()
+      .references(() => wave.id, { onDelete: 'cascade' }),
+    characterId: bigint('character_id', { mode: 'number' }).references(() => character.id),
+    intervalMs: doublePrecision('interval_ms').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('attack_tick_wave_idx').on(table.waveId)],
+);
+
+/**
+ * From `fx.xp` and `fx.gold`. These frames carry only a screen position — no `memberId` — so the
+ * yield belongs to the party, not to a character, and `character_id` stays null. It exists for the
+ * day the game starts attributing them.
+ */
+export const yieldEvent = pgTable(
+  'yield_event',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    waveId: bigint('wave_id', { mode: 'number' })
+      .notNull()
+      .references(() => wave.id, { onDelete: 'cascade' }),
+    characterId: bigint('character_id', { mode: 'number' }).references(() => character.id),
+    kind: yieldKindEnum('kind').notNull(),
+    amount: integer('amount').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('yield_event_wave_idx').on(table.waveId)],
+);
+
+/**
+ * From `fx.levelup` — `{memberId}`. The new level comes from the `log` frame co-timed with it
+ * ("{name} subiu para level {level}"), which is also one of the three signals that resolves the
+ * roster; it stays null when that frame is missing.
+ */
+export const levelupEvent = pgTable(
+  'levelup_event',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    waveId: bigint('wave_id', { mode: 'number' })
+      .notNull()
+      .references(() => wave.id, { onDelete: 'cascade' }),
+    characterId: bigint('character_id', { mode: 'number' }).references(() => character.id),
+    level: integer('level'),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('levelup_event_wave_idx').on(table.waveId)],
+);
+
+/**
+ * The party roster derived from a capture, mapping the game's `memberId`/`slot` index onto a
+ * character.
+ *
+ * It is per-capture rather than global because **the capture file never declares its roster and the
+ * party order can change between runs** — so the mapping is re-derived from every file (roadmap 04
+ * blocker, resolved). `resolved_by` and `vote_count` record which signal produced the mapping and
+ * how strong it was; a member no signal resolved simply has no row here, and its `fx` rows keep a
+ * null `character_id` rather than a guess.
+ */
+export const captureMember = pgTable(
+  'capture_member',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    captureId: bigint('capture_id', { mode: 'number' })
+      .notNull()
+      .references(() => capture.id, { onDelete: 'cascade' }),
+    memberId: integer('member_id').notNull(),
+    characterId: bigint('character_id', { mode: 'number' })
+      .notNull()
+      .references(() => character.id),
+    resolvedBy: memberResolutionEnum('resolved_by').notNull(),
+    voteCount: integer('vote_count').notNull(),
+  },
+  (table) => [unique('capture_member_capture_member_key').on(table.captureId, table.memberId)],
 );

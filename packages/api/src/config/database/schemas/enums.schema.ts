@@ -1,7 +1,7 @@
 import { pgEnum } from 'drizzle-orm/pg-core';
 
 /**
- * The six enums crossing the API boundary. Each is declared **once** here and reused by every table
+ * The enums crossing the API boundary. Each is declared **once** here and reused by every table
  * and every DTO — the Postgres type name is the shared `enumName` gotcha #2 requires, so the
  * generated Orval client gets one type per enum instead of one per usage site.
  */
@@ -44,9 +44,28 @@ export const TIER_VALUES = ['common', 'uncommon', 'rare', 'epic', 'legendary', '
 
 export const IMBUEMENT_TIER_VALUES = ['basic', 'intricate', 'powerful'] as const;
 
+/**
+ * `fx.cd.group`. Only `attack` and `heal` appear in the reference captures; `support` is included
+ * because the game's own spell list has it. A group outside this set is stored as null rather than
+ * failing the load — the column is nullable for exactly that reason.
+ */
+export const SPELL_GROUP_VALUES = ['attack', 'heal', 'support'] as const;
+
+/** `fx.xp` and `fx.gold` — the two yields a wave produces. */
+export const YIELD_KIND_VALUES = ['xp', 'gold'] as const;
+
+/**
+ * Which signal resolved a capture member to a character. Recorded so "resolved by 2000 clean votes"
+ * is distinguishable from "resolved by one stray levelup" when a downstream number looks wrong.
+ */
+export const MEMBER_RESOLUTION_VALUES = ['cast_vote', 'heal_target', 'levelup'] as const;
+
 export const vocationEnum = pgEnum('Vocation', VOCATION_VALUES);
 export const elementEnum = pgEnum('Element', ELEMENT_VALUES);
 export const equipSlotEnum = pgEnum('EquipSlot', EQUIP_SLOT_VALUES);
 export const combatEventKindEnum = pgEnum('CombatEventKind', COMBAT_EVENT_KIND_VALUES);
 export const tierEnum = pgEnum('Tier', TIER_VALUES);
 export const imbuementTierEnum = pgEnum('ImbuementTier', IMBUEMENT_TIER_VALUES);
+export const spellGroupEnum = pgEnum('SpellGroup', SPELL_GROUP_VALUES);
+export const yieldKindEnum = pgEnum('YieldKind', YIELD_KIND_VALUES);
+export const memberResolutionEnum = pgEnum('MemberResolution', MEMBER_RESOLUTION_VALUES);

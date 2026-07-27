@@ -2,7 +2,17 @@ import { eq, sql } from 'drizzle-orm';
 
 import { PG_ERROR, rejectedDatabaseError } from '../database-error.harness';
 import { firstRow, IntegrationTestHarness } from '../integration-test.harness';
-import { capture, castEvent, combatEvent, wave } from './capture.schema';
+import {
+  attackTick,
+  capture,
+  captureMember,
+  castEvent,
+  combatEvent,
+  levelupEvent,
+  wave,
+  yieldEvent,
+} from './capture.schema';
+import { character } from './character.schema';
 import { seedGameSnapshotFactory } from './game-snapshot.schema.integration.mock';
 
 async function makeSut() {
@@ -96,6 +106,126 @@ describe('capture, wave and event schema', () => {
       expect(await sut.select().from(wave)).toEqual([]);
       expect(await sut.select().from(combatEvent)).toEqual([]);
       expect(await sut.select().from(castEvent)).toEqual([]);
+    });
+  });
+
+  describe('fx-derived tables', () => {
+    it('should cascade a capture delete through its waves to every fx table', async () => {
+      const { sut } = await makeSut();
+      const { captureId, waveId } = await seedCapture(sut);
+
+      await sut.insert(attackTick).values({
+        waveId,
+        intervalMs: 1606.425702811245,
+        at: new Date('2026-01-01T00:02:24.000Z'),
+      });
+      await sut
+        .insert(yieldEvent)
+        .values({ waveId, kind: 'xp', amount: 2280, at: new Date('2026-01-01T00:02:25.000Z') });
+      await sut
+        .insert(levelupEvent)
+        .values({ waveId, level: 180, at: new Date('2026-01-01T00:02:26.000Z') });
+
+      await sut.delete(capture).where(eq(capture.id, captureId));
+
+      expect(await sut.select().from(attackTick)).toEqual([]);
+      expect(await sut.select().from(yieldEvent)).toEqual([]);
+      expect(await sut.select().from(levelupEvent)).toEqual([]);
+    });
+
+    it('should preserve the fractional attack interval rather than truncating it', async () => {
+      const { sut } = await makeSut();
+      const { waveId } = await seedCapture(sut);
+
+      await sut.insert(attackTick).values({
+        waveId,
+        intervalMs: 1606.425702811245,
+        at: new Date('2026-01-01T00:02:24.000Z'),
+      });
+
+      expect(firstRow(await sut.select().from(attackTick)).intervalMs).toBeCloseTo(
+        1606.425702811245,
+        9,
+      );
+    });
+
+    it('should reject a spell group outside the SpellGroup enum', async () => {
+      const { sut } = await makeSut();
+      const { waveId } = await seedCapture(sut);
+
+      const error = await rejectedDatabaseError(
+        sut.execute(sql`
+          INSERT INTO cast_event (wave_id, words, group_name, at)
+          VALUES (${waveId}::bigint, 'exori dir san', 'necromancy', now())
+        `),
+      );
+
+      expect(error.code).toBe(PG_ERROR.INVALID_TEXT_REPRESENTATION);
+      expect(error.message).toMatch(/invalid input value for enum "SpellGroup"/);
+    });
+
+    it('should reject a yield kind outside the YieldKind enum', async () => {
+      const { sut } = await makeSut();
+      const { waveId } = await seedCapture(sut);
+
+      const error = await rejectedDatabaseError(
+        sut.execute(sql`
+          INSERT INTO yield_event (wave_id, kind, amount, at)
+          VALUES (${waveId}::bigint, 'loot', 1, now())
+        `),
+      );
+
+      expect(error.code).toBe(PG_ERROR.INVALID_TEXT_REPRESENTATION);
+      expect(error.message).toMatch(/invalid input value for enum "YieldKind"/);
+    });
+  });
+
+  describe('capture_member', () => {
+    it('should reject a second row for the same member of one capture', async () => {
+      const { sut } = await makeSut();
+      const { captureId } = await seedCapture(sut);
+      const characterRow = firstRow(
+        await sut
+          .insert(character)
+          .values({ gameId: 'any-game-id', name: 'Finório', vocation: 'paladin' })
+          .returning({ id: character.id }),
+      );
+
+      const values = {
+        captureId,
+        memberId: 0,
+        characterId: characterRow.id,
+        resolvedBy: 'cast_vote' as const,
+        voteCount: 1894,
+      };
+      await sut.insert(captureMember).values(values);
+
+      const error = await rejectedDatabaseError(sut.insert(captureMember).values(values));
+
+      expect(error.code).toBe(PG_ERROR.UNIQUE_VIOLATION);
+      expect(error.constraint).toBe('capture_member_capture_member_key');
+    });
+
+    it('should cascade a capture delete through its members', async () => {
+      const { sut } = await makeSut();
+      const { captureId } = await seedCapture(sut);
+      const characterRow = firstRow(
+        await sut
+          .insert(character)
+          .values({ gameId: 'any-game-id', name: 'Finório', vocation: 'paladin' })
+          .returning({ id: character.id }),
+      );
+      await sut.insert(captureMember).values({
+        captureId,
+        memberId: 0,
+        characterId: characterRow.id,
+        resolvedBy: 'cast_vote',
+        voteCount: 1894,
+      });
+
+      await sut.delete(capture).where(eq(capture.id, captureId));
+
+      expect(await sut.select().from(captureMember)).toEqual([]);
     });
   });
 

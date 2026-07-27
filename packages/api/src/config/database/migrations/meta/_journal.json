@@ -64,6 +64,13 @@
       "when": 1785108719977,
       "tag": "0008_snapshot_child_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1785189363932,
+      "tag": "0009_fx_derived_events",
+      "breakpoints": true
     }
   ]
 }
