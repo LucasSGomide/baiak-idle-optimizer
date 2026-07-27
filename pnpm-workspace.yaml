@@ -6,6 +6,9 @@ allowBuilds:
   cpu-features: true
   esbuild: true
   lefthook: true
+  # Only copies the browser service worker into public/. MSW runs in Node (vitest.setup.ts) today;
+  # flip this to true if handlers are ever served to the browser in dev.
+  msw: false
   protobufjs: true
   ssh2: true
   unrs-resolver: true

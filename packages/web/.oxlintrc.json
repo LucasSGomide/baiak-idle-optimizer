@@ -1,0 +1,78 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import", "react", "jsx-a11y"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "env": {
+    "browser": true,
+    "es2023": true
+  },
+  "rules": {
+    "no-console": "error",
+    "eqeqeq": "error",
+    // The automatic JSX runtime (`jsx: react-jsx`) — no React import needed.
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css", "**/jest-dom/vitest"] }],
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "process",
+        "property": "env",
+        "message": "gotcha #6 — read env vars through src/config/environment.config.ts, never at a call site."
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/features/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/features/*/*", "../*/*"],
+                "message": "architecture-web.md — a feature never imports another feature's internals. Promote the shared piece to src/shared/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/**/*.component.tsx", "src/shared/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/api/generated/**", "@/api/generated/*"],
+                "message": "architecture-web.md — the generated client is reached from src/api, a feature hook or a page. Components render from props."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/config/environment.config.ts"],
+      "rules": {
+        "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": ["**/*.test.{ts,tsx}", "**/*.mock.{ts,tsx}", "vitest.setup.ts"],
+      "rules": {
+        "no-restricted-properties": "off",
+        "no-restricted-imports": "off"
+      }
+    }
+  ],
+  "ignorePatterns": ["dist", "node_modules", "src/api/generated"]
+}

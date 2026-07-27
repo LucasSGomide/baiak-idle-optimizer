@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+
+/* Design tokens live here and in the Tailwind theme — never in per-component constants. */
+@theme {
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+}

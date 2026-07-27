@@ -3,6 +3,11 @@ dist
 pnpm-lock.yaml
 packages/api/src/config/database/migrations
 
+# Build artifacts of the codegen pipeline, byte-compared by CI. Prettier must not be a second
+# writer of either — `make api-openapi` and `make web-codegen` own them.
+packages/api/openapi.json
+packages/web/src/api/generated
+
 # The knowledge base and the capture tooling predate Prettier and are hand-formatted.
 # These are anchored with a leading slash on purpose: an unanchored `api` also matches
 # `packages/api`, which silently excluded the whole API package from formatting.
