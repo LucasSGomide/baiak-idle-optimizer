@@ -14,7 +14,7 @@ FORCE_ARG = $(if $(force),--force)
 
 .DEFAULT_GOAL := help
 .PHONY: help socket-capture capture-compare \
-	setup db-up db-down db-reset db-generate db-migrate db-seed-reference db-psql \
+	setup dev db-up db-down db-reset db-generate db-migrate db-seed-reference db-psql \
 	character-snapshot \
 	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check api-openapi \
 	web-dev web-build web-lint web-lint-fix web-typecheck web-codegen codegen codegen-check \
@@ -38,6 +38,19 @@ capture-compare:  ## before=<file> after=<file> — compare two runs (.json or .
 setup:  ## install workspace deps and create packages/api/.env from the example
 	$(PNPM) install
 	@test -f packages/api/.env || cp packages/api/.env.example packages/api/.env
+
+dev: SHELL := /bin/bash
+dev:  ## everything needed to develop: Postgres, migrations, the API and the Vite dev server
+	@test -f packages/api/.env || cp packages/api/.env.example packages/api/.env
+	$(MAKE) db-up
+	$(MAKE) db-migrate
+	@echo '--- api + web dev servers (ctrl-c stops both) ---'
+	@# `wait -n` returns as soon as either server exits, and the trap stops the survivor — so a
+	@# crashed API never leaves Vite running against nothing. Needs bash for `wait -n`.
+	@trap 'kill $$api $$web 2>/dev/null' INT TERM EXIT; \
+		$(MAKE) --no-print-directory api-dev & api=$$!; \
+		$(MAKE) --no-print-directory web-dev & web=$$!; \
+		wait -n
 
 db-up:  ## start the local Postgres (pinned to the version the test harness boots)
 	docker compose up -d --wait
