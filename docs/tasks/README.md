@@ -19,4 +19,5 @@ roadmap doc, so implementing it never requires opening the parent.
 |---|---|---|---|---|
 | [01](01-database-foundation/) | Database foundation | 7 | 7/7 | done |
 | [02](02-reference-data-ingest/) | Reference data ingest | 6 | 6/6 | done |
-| [03](03-character-snapshots/) | Character snapshots and stat flattening | 6 | 0/6 | not-started |
+| [03](03-character-snapshots/) | Character snapshots and stat flattening | 6 | 5/6 | in-progress |
+| [04](04-capture-ingestion/) | Capture ingestion | 5 | 0/5 | not-started |

@@ -1,6 +1,6 @@
 # 04 — Capture ingestion
 
-**Depends on:** 01, 02, 03 · **Status:** not-started · **Estimate:** 10
+**Depends on:** 01, 02, 03 · **Status:** in-progress · **Estimate:** 10
 
 ## Context
 - Captures are 30–40 MB NDJSON files that only `report.py` can read. This feature loads them into
@@ -51,6 +51,9 @@
 - `measurements/README.md` — fixed 15-minute window starting at the first combat frame, naming rules.
 
 ## Blockers:
-- Decide capture file storage: local disk path vs object storage, with the sha256 as identity.
-- A capture whose start and end snapshots disagree must be handled — split at the expiry/levelup
-  timestamp, or flag as heterogeneous. Pick one before loading real data.
+- ~~Decide capture file storage~~ — **resolved**: local disk path with the sha256 as identity,
+  behind a `CaptureStorage` interface with a local-disk implementation injected by token. An S3
+  implementation later is a new class and a provider swap, no call-site change.
+- ~~A capture whose start and end snapshots disagree must be handled~~ — **resolved**: **flag, do
+  not split**. One capture row with `is_heterogeneous`, a reason and the change timestamp; splitting
+  fractures wave boundaries that straddle the event.
