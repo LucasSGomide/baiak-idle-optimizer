@@ -12,6 +12,9 @@ export function RootLayout() {
           <Link to="/characters" className="text-neutral-400 hover:text-neutral-100">
             Characters
           </Link>
+          <Link to="/captures" className="text-neutral-400 hover:text-neutral-100">
+            Captures
+          </Link>
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-6 py-8">

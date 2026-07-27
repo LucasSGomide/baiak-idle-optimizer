@@ -1,0 +1,67 @@
+import type { Capture, CaptureHeterogeneityReason, PartyLevelRange } from './capture.type';
+
+/** Why the numbers inside a capture may not compare, in the user's words rather than the enum's. */
+const HETEROGENEITY_REASON_LABEL: Record<CaptureHeterogeneityReason, string> = {
+  levelup: 'someone levelled up mid-capture',
+  imbuement_expiry: 'an imbuement expired mid-capture',
+  build_change: 'the party build changed mid-capture',
+};
+
+export function heterogeneityReasonLabel(reason: CaptureHeterogeneityReason): string {
+  return HETEROGENEITY_REASON_LABEL[reason] ?? reason;
+}
+
+/**
+ * UTC to the minute, like the snapshot panel. A capture timestamp is read against the game's clock
+ * and against other captures, never as local wall time.
+ */
+export function formatCaptureInstant(instant: string): string {
+  const date = new Date(instant);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'unknown';
+  }
+
+  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+}
+
+/**
+ * The capture's window as `1h 58m`. A capture with no `endedAt` never closed, which is a fact worth
+ * showing rather than hiding behind a dash — the file ends without a final frame.
+ */
+export function formatCaptureDuration(capture: Pick<Capture, 'startedAt' | 'endedAt'>): string {
+  if (capture.endedAt === null) {
+    return 'never closed';
+  }
+
+  const startedAt = new Date(capture.startedAt).getTime();
+  const endedAt = new Date(capture.endedAt).getTime();
+
+  if (Number.isNaN(startedAt) || Number.isNaN(endedAt) || endedAt < startedAt) {
+    return 'unknown';
+  }
+
+  const totalMinutes = Math.floor((endedAt - startedAt) / 60_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (totalMinutes === 0) {
+    return '< 1m';
+  }
+
+  return hours === 0 ? `${String(minutes)}m` : `${String(hours)}h ${String(minutes)}m`;
+}
+
+/**
+ * The party's level span at the capture's start. A level party collapses to one number instead of
+ * `120–120`; a party nobody had snapshotted yet gets no label at all, not a zero.
+ */
+export function formatPartyLevelRange(range: PartyLevelRange | null): string | null {
+  if (range === null) {
+    return null;
+  }
+
+  return range.min === range.max
+    ? `party lvl ${String(range.min)}`
+    : `party lvl ${String(range.min)}–${String(range.max)}`;
+}
