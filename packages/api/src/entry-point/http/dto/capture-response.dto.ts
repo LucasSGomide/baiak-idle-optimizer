@@ -1,0 +1,86 @@
+import { ApiProperty } from '@nestjs/swagger';
+
+import type {
+  CaptureListItemReadModel,
+  PartyLevelRangeReadModel,
+} from '../../../application/dao/capture.dao';
+import type { HeterogeneityReason } from '../../../domain/value-object/heterogeneity-reason.enum';
+import { ApiHeterogeneityReasonProperty } from '../decorator/api-enums.decorator';
+
+export class PartyLevelRangeResponseDto {
+  @ApiProperty({ example: 118 })
+  min!: number;
+
+  @ApiProperty({ example: 120 })
+  max!: number;
+
+  static from(readModel: PartyLevelRangeReadModel): PartyLevelRangeResponseDto {
+    const dto = new PartyLevelRangeResponseDto();
+    dto.min = readModel.min;
+    dto.max = readModel.max;
+    return dto;
+  }
+}
+
+export class CaptureResponseDto {
+  @ApiProperty({ example: 1 })
+  id!: number;
+
+  @ApiProperty({
+    example: 'Troll Cave',
+    nullable: true,
+    description: 'Null when the capture names a hunt the reference data does not know',
+  })
+  huntName!: string | null;
+
+  @ApiProperty({ example: '2026-01-01T00:00:00.000Z' })
+  startedAt!: Date;
+
+  @ApiProperty({
+    example: '2026-01-01T02:03:00.000Z',
+    nullable: true,
+    description: 'Null when the capture never closed',
+  })
+  endedAt!: Date | null;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'True when the party build did not hold still — the numbers inside may not compare',
+  })
+  isHeterogeneous!: boolean;
+
+  @ApiHeterogeneityReasonProperty()
+  reason!: HeterogeneityReason | null;
+
+  @ApiProperty({
+    example: '2026-01-01T01:22:00.000Z',
+    nullable: true,
+    description: 'When the state changed. Null exactly when the capture is not flagged',
+  })
+  heterogeneousAt!: Date | null;
+
+  @ApiProperty({
+    type: PartyLevelRangeResponseDto,
+    nullable: true,
+    description:
+      "The party's level span at the capture's start. Null when no member was snapshotted before it",
+  })
+  partyLevelRange!: PartyLevelRangeResponseDto | null;
+
+  static from(readModel: CaptureListItemReadModel): CaptureResponseDto {
+    const dto = new CaptureResponseDto();
+    dto.id = readModel.id;
+    dto.huntName = readModel.huntName;
+    dto.startedAt = readModel.startedAt;
+    dto.endedAt = readModel.endedAt;
+    dto.isHeterogeneous = readModel.isHeterogeneous;
+    dto.reason = readModel.reason;
+    dto.heterogeneousAt = readModel.heterogeneousAt;
+    dto.partyLevelRange =
+      readModel.partyLevelRange === null
+        ? null
+        : PartyLevelRangeResponseDto.from(readModel.partyLevelRange);
+    return dto;
+  }
+}

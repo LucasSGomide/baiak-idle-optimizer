@@ -25,6 +25,31 @@
           "characters"
         ]
       }
+    },
+    "/captures": {
+      "get": {
+        "operationId": "CaptureController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CaptureResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every capture, newest first, with the party state it covers",
+        "tags": [
+          "captures"
+        ]
+      }
     }
   },
   "info": {
@@ -315,6 +340,98 @@
           "name",
           "vocation",
           "snapshot"
+        ]
+      },
+      "HeterogeneityReason": {
+        "type": "string",
+        "enum": [
+          "levelup",
+          "imbuement_expiry",
+          "build_change"
+        ],
+        "description": "Null exactly when the capture is not flagged"
+      },
+      "PartyLevelRangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number",
+            "example": 118
+          },
+          "max": {
+            "type": "number",
+            "example": 120
+          }
+        },
+        "required": [
+          "min",
+          "max"
+        ]
+      },
+      "CaptureResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "huntName": {
+            "type": "object",
+            "example": "Troll Cave",
+            "nullable": true,
+            "description": "Null when the capture names a hunt the reference data does not know"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-01T00:00:00.000Z"
+          },
+          "endedAt": {
+            "type": "object",
+            "example": "2026-01-01T02:03:00.000Z",
+            "nullable": true,
+            "description": "Null when the capture never closed"
+          },
+          "isHeterogeneous": {
+            "type": "boolean",
+            "example": false,
+            "description": "True when the party build did not hold still — the numbers inside may not compare"
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Null exactly when the capture is not flagged",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HeterogeneityReason"
+              }
+            ]
+          },
+          "heterogeneousAt": {
+            "type": "object",
+            "example": "2026-01-01T01:22:00.000Z",
+            "nullable": true,
+            "description": "When the state changed. Null exactly when the capture is not flagged"
+          },
+          "partyLevelRange": {
+            "nullable": true,
+            "description": "The party's level span at the capture's start. Null when no member was snapshotted before it",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartyLevelRangeResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "huntName",
+          "startedAt",
+          "endedAt",
+          "isHeterogeneous",
+          "reason",
+          "heterogeneousAt",
+          "partyLevelRange"
         ]
       }
     }

@@ -3,6 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsEnum } from 'class-validator';
 
 import { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
+import { HeterogeneityReason } from '../../../domain/value-object/heterogeneity-reason.enum';
 import { ImbuementTier } from '../../../domain/value-object/imbuement-tier.enum';
 import { StatSource } from '../../../domain/value-object/stat-source.enum';
 import { Tier } from '../../../domain/value-object/tier.enum';
@@ -31,3 +32,15 @@ export const ApiImbuementTierProperty = () =>
 
 export const ApiStatSourceProperty = () =>
   applyDecorators(ApiProperty({ enum: StatSource, enumName: 'StatSource' }), IsEnum(StatSource));
+
+/** Nullable: a capture whose state held still carries no reason at all. */
+export const ApiHeterogeneityReasonProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: HeterogeneityReason,
+      enumName: 'HeterogeneityReason',
+      nullable: true,
+      description: 'Null exactly when the capture is not flagged',
+    }),
+    IsEnum(HeterogeneityReason),
+  );
