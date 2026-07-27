@@ -50,3 +50,13 @@
 - `BAIAK_TOKEN` handling: the server holds it, it is never shipped to the browser.
 - Imbuement effect values are not yet seeded (doc 02 blocker) — until then `snapshot_stat` rows with
   `source = imbuement` cannot be produced.
+
+## As built
+Delivered; the task breakdown has been removed. Two decisions the code carries that the plan above
+does not:
+
+- `snapshot_imbuement` FKs into `imbuement`, which still has no seeder (doc 02 blocker). The
+  repository **get-or-creates** name+tier imbuement rows with null effect values for imbuements
+  observed on a character — the FK stays honest without inventing effect data.
+- On the dedupe path, `captured_at` is refreshed along with `volatile`, so a row reads as "this
+  build, last verified then" rather than "this build, first seen then".

@@ -7,8 +7,9 @@ Tasks 02, 03 and 04 are independent consumers of what it produces and can land i
 carries the ~34k-row `combatlog` volume, 03 the four small `fx` tables, 04 the snapshot links.
 Task 05 has no sibling dependency at all; it can be built against MSW before a loader ever runs.
 
-Roadmap 03 is still `in-progress`. Task 04 links `character_snapshot` and `game_snapshot` rows, so
-it needs that item's persistence landed before its integration tests can pass.
+Roadmap 03 is `done`, so task 04's `character_snapshot` / `game_snapshot` links have the persistence
+they need, and `packages/web` is scaffolded against an approved `docs/architecture-web.md`, so task
+05 is no longer blocked.
 
 Both of the roadmap doc's blockers are settled and written into the task files:
 
@@ -25,8 +26,4 @@ Both of the roadmap doc's blockers are settled and written into the task files:
 | [02](02-combat-event-ingestion.md) | `combat_event` ingestion and actor resolution | back-end | 01 | 0/8 | not-started |
 | [03](03-fx-derived-events.md) | `fx`-derived events: casts, attack ticks, yields, levelups | back-end | 01 | 0/8 | not-started |
 | [04](04-snapshot-linking-and-heterogeneity.md) | Snapshot linking and heterogeneity flagging | back-end | 01 | 0/7 | not-started |
-| [05](05-capture-list-screen.md) | Capture list screen | front-end | — | 0/5 | blocked |
-
-Task 05 is **blocked before scaffolding**, same as roadmap 03's task 06: `packages/web` does not
-exist yet and `docs/architecture-web.md` is still a proposal pending approval. Approving the web
-architecture doc unblocks both.
+| [05](05-capture-list-screen.md) | Capture list screen | front-end | — | 0/5 | not-started |
