@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 
+import { CharactersPage } from '@/features/character/characters.page';
 import { HomePage } from '@/features/home/home.page';
 import { RootLayout } from './root-layout.component';
 
@@ -15,7 +16,13 @@ const homeRoute = createRoute({
   component: HomePage,
 });
 
-const routeTree = rootRoute.addChildren([homeRoute]);
+const charactersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/characters',
+  component: CharactersPage,
+});
+
+const routeTree = rootRoute.addChildren([homeRoute, charactersRoute]);
 
 export function createAppRouter() {
   return createRouter({ routeTree });

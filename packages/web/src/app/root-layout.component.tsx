@@ -9,6 +9,9 @@ export function RootLayout() {
           <Link to="/" className="font-semibold">
             tibia-idle
           </Link>
+          <Link to="/characters" className="text-neutral-400 hover:text-neutral-100">
+            Characters
+          </Link>
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-6 py-8">
