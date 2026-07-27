@@ -2,6 +2,7 @@ PY ?= python3
 PNPM ?= pnpm
 CAPTURE := tools/socket-capture
 API := $(PNPM) --filter api
+WEB := $(PNPM) --filter web
 
 # Overridable on the command line: make socket-capture duration=30m label=post-respec
 duration ?= 15m
@@ -15,8 +16,10 @@ FORCE_ARG = $(if $(force),--force)
 .PHONY: help socket-capture capture-compare \
 	setup db-up db-down db-reset db-generate db-migrate db-seed-reference db-psql \
 	character-snapshot \
-	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check \
-	check check-fast test test-unit test-integration test-coverage
+	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check api-openapi \
+	web-dev web-build web-lint web-lint-fix web-typecheck web-codegen codegen codegen-check \
+	check check-fast test test-unit test-integration test-coverage \
+	test-web-unit test-web-integration
 
 help:  ## show this help
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sort | awk -F':.*##' '{printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -78,6 +81,44 @@ api-lint-fix:  ## lint packages/api and apply every autofix
 api-typecheck:  ## typecheck packages/api including the test files (api-build skips them)
 	$(API) typecheck
 
+api-openapi:  ## write packages/api/openapi.json — the input the web client is generated from
+	$(API) openapi:emit
+
+web-dev:  ## run the Vite dev server
+	$(WEB) dev
+
+web-build:  ## production build of the front-end
+	$(WEB) build
+
+web-lint:  ## lint packages/web with oxlint (includes the architecture import rules)
+	$(WEB) lint
+
+web-lint-fix:  ## lint packages/web and apply every autofix
+	$(WEB) lint:fix
+
+web-typecheck:  ## typecheck packages/web including the test files
+	$(WEB) typecheck
+
+web-codegen:  ## regenerate the Orval client from the committed openapi.json
+	$(WEB) codegen
+
+codegen:  ## re-emit the spec and regenerate the client — run after any API contract change
+	$(MAKE) api-openapi
+	$(MAKE) web-codegen
+
+codegen-check:  ## fail if the checked-in spec or client is stale (what CI runs)
+	@# Compares the files before and after regenerating, rather than against git: the question is
+	@# "is the checked-in output current?", which must be answerable with other work uncommitted.
+	@rm -rf .codegen-check && mkdir -p .codegen-check/generated
+	@cp packages/api/openapi.json .codegen-check/openapi.json 2>/dev/null || true
+	@cp -r packages/web/src/api/generated/. .codegen-check/generated/ 2>/dev/null || true
+	@$(MAKE) --no-print-directory codegen
+	@diff -u .codegen-check/openapi.json packages/api/openapi.json \
+		&& diff -ru .codegen-check/generated packages/web/src/api/generated \
+		|| { rm -rf .codegen-check; \
+		     echo 'openapi.json / the Orval client are stale — run `make codegen` and commit.'; exit 1; }
+	@rm -rf .codegen-check
+
 api-format:  ## format the workspace with prettier
 	$(PNPM) format
 
@@ -93,8 +134,14 @@ test-integration:  ## run the back-end integration tests (needs Docker)
 test-coverage:  ## run the back-end unit tests with a coverage report
 	$(API) test:coverage
 
-test: test-unit test-integration  ## run every back-end test suite
+test-web-unit:  ## run the front-end unit/component tests
+	$(WEB) test
 
-check-fast: api-format-check api-lint api-typecheck test-unit  ## every gate that does not need Docker
+test-web-integration:  ## run the front-end integration tests (real hooks + MSW, jsdom)
+	$(WEB) test:integration
 
-check: api-format-check api-lint api-typecheck api-build test  ## the full gate — what CI runs
+test: test-unit test-integration test-web-unit test-web-integration  ## run every test suite
+
+check-fast: api-format-check api-lint api-typecheck web-lint web-typecheck test-unit test-web-unit test-web-integration  ## every gate that does not need Docker
+
+check: check-fast api-build web-build codegen-check test-integration  ## the full gate — what CI runs

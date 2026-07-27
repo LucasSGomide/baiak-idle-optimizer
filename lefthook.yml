@@ -9,9 +9,14 @@ pre-commit:
   # prettier has to run after it, not alongside it.
   piped: true
   jobs:
-    - name: oxlint
+    - name: oxlint api
       glob: 'packages/api/**/*.ts'
       run: pnpm --filter api lint:fix
+      stage_fixed: true
+
+    - name: oxlint web
+      glob: 'packages/web/**/*.{ts,tsx}'
+      run: pnpm --filter web lint:fix
       stage_fixed: true
 
     - name: prettier
@@ -20,11 +25,18 @@ pre-commit:
       stage_fixed: true
 
     # Not scoped to staged files on purpose: a type error usually surfaces in a file you did not touch.
-    - name: typecheck
+    - name: typecheck api
       glob: 'packages/api/**/*.ts'
       run: pnpm --filter api typecheck
+
+    - name: typecheck web
+      glob: 'packages/web/**/*.{ts,tsx}'
+      run: pnpm --filter web typecheck
 
 pre-push:
   jobs:
     - name: unit tests
       run: pnpm --filter api test
+
+    - name: web tests
+      run: pnpm --filter web test

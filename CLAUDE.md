@@ -35,8 +35,11 @@ tests, `/web-feature` scaffolds a front-end feature,
 ## Tooling
 
 - Package manager: pnpm workspaces. Lint: **Oxlint**. Format: **Prettier**. No ESLint.
-- Tests: Jest-style unit tests colocated with the source; integration tests use
-  `@testcontainers/postgresql` against a real Postgres. E2E is Playwright in `packages/web`.
+- Tests: colocated with the source, Jest-style. `packages/api` runs Jest (integration via
+  `@testcontainers/postgresql` against a real Postgres); `packages/web` runs Vitest + jsdom, with
+  its integration tier on MSW. Playwright E2E in `packages/web/e2e` is not scaffolded yet.
+- The web API client is **generated**: `make codegen` re-emits `packages/api/openapi.json` and
+  regenerates `packages/web/src/api/generated`. Both are committed and CI fails if they are stale.
 - Deploy: **SST v3**, Lambda entry-point via `@fastify/aws-lambda`. See gotcha #1 — the Lambda
   handler points at the *built* Nest output, never at TypeScript source.
 
@@ -47,9 +50,9 @@ runs the fast subset locally (`pnpm install` wires it, `--no-verify` bypasses it
 
 | Command | Runs |
 | --- | --- |
-| `make check-fast` | format, lint, typecheck, unit tests — no Docker |
-| `make check` | the above + `tsc` build + integration tests |
-| `make api-lint-fix`, `make api-format` | clear what the gate reports |
+| `make check-fast` | format, lint, typecheck, both packages' fast tests — no Docker |
+| `make check` | the above + both builds + codegen drift check + API integration tests |
+| `make api-lint-fix`, `make web-lint-fix`, `make api-format` | clear what the gate reports |
 
 Two things that look redundant and are not:
 
@@ -58,7 +61,8 @@ Two things that look redundant and are not:
   source fails the build. `make api-typecheck` is what covers test files.
 - **The dependency rule is enforced by oxlint, not by convention.** `packages/api/.oxlintrc.json`
   encodes non-negotiables 1, 2, 4 and 6 as `no-restricted-imports` / `no-restricted-properties`
-  overrides per layer. A violation names its gotcha in the error message. The fix is moving the
+  overrides per layer; `packages/web/.oxlintrc.json` does the same for cross-feature imports and
+  the generated client. A violation names its gotcha in the error message. The fix is moving the
   code, never adding an override.
 
 ## Non-negotiables
