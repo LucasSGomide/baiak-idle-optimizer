@@ -31,15 +31,19 @@ over co-timed `combatlog` vocations, corroborated by two weaker signals, and per
 | [02](02-combat-event-ingestion.md) | `combat_event` ingestion and actor resolution | back-end | 01 | 8/8 | done |
 | [03](03-fx-derived-events.md) | `fx`-derived events: casts, attack ticks, yields, levelups | back-end | 01 | 12/12 | done |
 | [04](04-snapshot-linking-and-heterogeneity.md) | Snapshot linking and heterogeneity flagging | back-end | 01 | 7/7 | done |
-| [05](05-capture-list-screen.md) | Capture list screen | front-end | 06 | 1/5 | todo |
+| [05](05-capture-list-screen.md) | Capture list screen | front-end | 06 | 5/5 | done |
 | [06](06-capture-read-endpoint.md) | `GET /captures` read endpoint | back-end | 01, 04 | 7/7 | done |
 
 Task 05's blockers are both resolved. The scaffolding one cleared on its own — `packages/web`
 exists and its architecture doc is approved. The second, a missing capture read endpoint, is now
 **task 06**: the task file forbids inventing a controller inside a front-end task, so the
 `GET /captures` slice was split out rather than folded in. Every column it reads is already
-populated by tasks 01–04, so it was plumbing. **06 is done** — `GET /captures` is live and the
-Orval client is generated — so 05 is unblocked and is the only task left in this item.
+populated by tasks 01–04, so it was plumbing. Both are now **done**: `GET /captures` is live, the
+Orval client is generated, and the capture list screen renders against it at `/captures`.
+
+Task 05's `(e2e)` criterion is met at the **integration** tier. `docs/architecture-web.md` reserves
+Playwright for journeys against a real API and puts MSW-backed page rendering in the integration
+tier, so `e2e/` stays unscaffolded rather than hosting a spec that drives fixtures.
 
 Task 06 also settles a wrinkle task 05 had wrong: `capture.start_snapshot_id` is a single FK
 pointing at whichever party member snapshotted most recently, so it is not party state. The list

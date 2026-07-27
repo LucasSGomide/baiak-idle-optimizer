@@ -72,3 +72,24 @@ startup and exports a typed object. No `process.env` access outside it.
 - `packages/api` — validate with `class-validator` at bootstrap; fail fast on a missing var.
 - `packages/web` — only `VITE_`-prefixed vars exist in the browser bundle; validate them in
   `src/config` and import from there.
+
+## 7. A nullable `@ApiProperty` must state its `type`
+
+**Symptom:** a nullable string arrives on the web side as `{ [key: string]: unknown } | null`, and
+every use of it fails the typecheck with "not assignable to `ReactNode`" or "not assignable to
+`string`".
+
+**Rule:** `nullable: true` alone makes Nest emit `"type": "object"` — its default — because the
+reflected TypeScript type is `string | null`, not `string`. Orval faithfully turns that into an
+index-signature object. Always pass `type` (and `format` for a date) beside `nullable`:
+
+```ts
+@ApiProperty({ type: String, format: 'date-time', nullable: true })
+endedAt!: Date | null;
+```
+
+A nullable property whose type is another DTO already works, because `type: SomeDto` is spelled out.
+
+**Second trap, same change:** Orval **appends** to `src/api/generated/model/index.ts` and never
+prunes it. Removing or renaming a schema leaves a stale `export * from './gone'` that breaks the
+build. Delete the orphaned model files *and* `index.ts`, then re-run `make codegen`.

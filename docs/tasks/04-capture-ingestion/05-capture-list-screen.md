@@ -33,13 +33,18 @@
 - [x] `(manual)` if `packages/web` does not exist or `docs/architecture-web.md` is still a
       proposal, the task is reported blocked and nothing is scaffolded — *cleared: both exist. The
       task is now blocked one step later, on the missing read endpoint above.*
-- [ ] `(unit)` the list row renders hunt, duration derived from `started_at` / `ended_at`, and the
+- [x] `(unit)` the list row renders hunt, duration derived from `started_at` / `ended_at`, and the
       party level range; a capture with a null range renders no level label
-- [ ] `(unit)` a capture with `is_heterogeneous = true` renders the warning with its reason and
+- [x] `(unit)` a capture with `is_heterogeneous = true` renders the warning with its reason and
       change timestamp; a homogeneous one renders none
-- [ ] `(unit)` an empty capture list renders an empty state, not a spinner
-- [ ] `(e2e)` the capture list loads against MSW fixtures and shows one row per capture, flagged
-      rows included
+- [x] `(unit)` an empty capture list renders an empty state, not a spinner — *covered at the
+      integration tier: emptiness is a page state and the page owns the query, so the row component
+      never sees it.*
+- [x] `(e2e)` the capture list loads against MSW fixtures and shows one row per capture, flagged
+      rows included — *covered by `captures.page.integration.test.tsx`, not Playwright.
+      `docs/architecture-web.md` puts MSW-backed page rendering in the integration tier and reserves
+      E2E for journeys against a **real** API; a Playwright spec driving MSW would contradict it.
+      `e2e/` stays unscaffolded until a journey needs a real browser and a real server.*
 
 ## References
 - `docs/architecture-web.md` — approved; `packages/web` is scaffolded against it.

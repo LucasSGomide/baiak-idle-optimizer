@@ -1,6 +1,6 @@
 # 04 — Capture ingestion
 
-**Depends on:** 01, 02, 03 · **Status:** in-progress · **Estimate:** 10
+**Depends on:** 01, 02, 03 · **Status:** done · **Estimate:** 10
 
 ## Context
 - Captures are 30–40 MB NDJSON files that only `report.py` can read. This feature loads them into

@@ -25,7 +25,7 @@ renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [04](04-capture-ingestion.md) | Capture ingestion | 10 | 01, 02, 03 | in-progress |
+| [04](04-capture-ingestion.md) | Capture ingestion | 10 | 01, 02, 03 | done |
 | [05](05-combat-analytics.md) | Combat analytics | 9 | 03, 04 | not-started |
 | [07](07-rotation-analysis.md) | Rotation analysis | 8 | 02, 04, 06 | not-started |
 | [08](08-gear-planner.md) | Gear planner | 8 | 02, 03, 06 | not-started |
