@@ -1,0 +1,43 @@
+import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
+import type { CaptureDao, CaptureListItemReadModel } from './capture.dao';
+
+const defaultCaptureListItemReadModel: CaptureListItemReadModel = {
+  id: 1,
+  huntName: 'any-hunt',
+  startedAt: new Date('2026-01-01T00:00:00.000Z'),
+  endedAt: new Date('2026-01-01T02:03:00.000Z'),
+  isHeterogeneous: false,
+  reason: null,
+  heterogeneousAt: null,
+  partyLevelRange: { min: 118, max: 120 },
+};
+
+export function mockCaptureListItemReadModelFactory(
+  overrides?: Partial<CaptureListItemReadModel>,
+): { mockCaptureListItemReadModel: CaptureListItemReadModel } {
+  return {
+    mockCaptureListItemReadModel: { ...defaultCaptureListItemReadModel, ...overrides },
+  };
+}
+
+/** A capture the party levelled up during — the flagged shape the list has to warn about. */
+export function mockFlaggedCaptureListItemReadModelFactory(): {
+  mockCaptureListItemReadModel: CaptureListItemReadModel;
+} {
+  return mockCaptureListItemReadModelFactory({
+    id: 2,
+    isHeterogeneous: true,
+    reason: HeterogeneityReason.LEVELUP,
+    heterogeneousAt: new Date('2026-01-01T01:22:00.000Z'),
+  });
+}
+
+export function mockCaptureDaoFactory() {
+  const { mockCaptureListItemReadModel } = mockCaptureListItemReadModelFactory();
+
+  const mockCaptureDao: jest.Mocked<CaptureDao> = {
+    listCaptures: jest.fn().mockResolvedValue([mockCaptureListItemReadModel]),
+  };
+
+  return { mockCaptureDao, mockCaptureListItemReadModel };
+}

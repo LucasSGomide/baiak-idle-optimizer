@@ -1,0 +1,42 @@
+import type { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
+
+/**
+ * The read side of captures: which ones exist, what they cover, and which are unsafe to compare.
+ * Stored rows only — the capture file itself is never re-parsed to serve a read.
+ */
+
+export const CAPTURE_DAO = Symbol('CaptureDao');
+
+/**
+ * The party's level span at the moment the capture started, taken from each member's most recent
+ * snapshot at or before `started_at`.
+ *
+ * A range rather than one character's state on purpose: `capture.start_snapshot_id` holds a
+ * **single** snapshot — whichever party member happened to snapshot last — so it names an arbitrary
+ * character, not the party. `min` equals `max` when the party is level.
+ */
+export interface PartyLevelRangeReadModel {
+  min: number;
+  max: number;
+}
+
+export interface CaptureListItemReadModel {
+  id: number;
+  /** Null when the capture's `joined` frame named a hunt the reference data does not know. */
+  huntName: string | null;
+  startedAt: Date;
+  /** Null when the capture never closed — the file ends without a final frame. */
+  endedAt: Date | null;
+  isHeterogeneous: boolean;
+  /** Null exactly when `isHeterogeneous` is false. */
+  reason: HeterogeneityReason | null;
+  /** When the state changed. Null exactly when `isHeterogeneous` is false. */
+  heterogeneousAt: Date | null;
+  /** Null when no party member has a snapshot taken at or before the capture started. */
+  partyLevelRange: PartyLevelRangeReadModel | null;
+}
+
+export interface CaptureDao {
+  /** Every capture, newest first. */
+  listCaptures(): Promise<CaptureListItemReadModel[]>;
+}
