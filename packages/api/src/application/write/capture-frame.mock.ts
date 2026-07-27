@@ -116,6 +116,35 @@ export function mockV1_2_0FxFrames(at?: number): string[] {
   ];
 }
 
+/** The `log` frame the game emits on the same millisecond as `fx.levelup`. */
+export function mockLevelupLogFrame(props?: {
+  at?: number;
+  name?: string;
+  level?: number;
+}): string {
+  return JSON.stringify({
+    kind: 'msg',
+    socket: 1,
+    type: 'log',
+    payload: {
+      text: '{name} subiu para level {level}.',
+      params: { name: props?.name ?? 'Finório', level: props?.level ?? 180 },
+    },
+    seq: 8439,
+    t: props?.at ?? MOCK_CAPTURE_START_MS,
+  });
+}
+
+/** The `fx` payload shapes the loader turns into rows, copied from the reference captures. */
+export const MOCK_FX_PAYLOADS = {
+  cast: { t: 'cd', slot: 0, words: 'exori dir san', cd: 4000, group: 'attack', gcd: 2000 },
+  attack: { t: 'atk', memberId: 0, cd: 1606.425702811245 },
+  xp: { t: 'xp', x: 3, y: 2, amount: 2280 },
+  gold: { t: 'gold', x: 4, y: 3, amount: 127 },
+  levelup: { t: 'levelup', memberId: 1 },
+  heal: { t: 'heal', targetId: 0, amount: 498, x: 2, y: 4, kind: 'hp' },
+} satisfies Record<string, Record<string, unknown>>;
+
 /** `fx` subtypes both userscript versions emit. */
 export function mockSharedFxFrames(at?: number): string[] {
   return [

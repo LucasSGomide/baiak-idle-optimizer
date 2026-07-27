@@ -14,6 +14,11 @@ import type { CaptureFrameType } from './capture-frame.type';
 export interface CombatlogEntryType {
   kind: CombatEventKind;
   vocation: string;
+  /**
+   * `healOther`'s `target` — a literal character name. Not persisted on `combat_event` (the healed
+   * character is not the actor), but it is the evidence the roster's heal-target signal votes on.
+   */
+  targetName: string | undefined;
   foeName: string | undefined;
   element: string | undefined;
   amount: number | undefined;
@@ -105,6 +110,7 @@ export function readCombatlogEntries(frame: CaptureFrameType): CombatlogEntryTyp
       {
         kind,
         vocation: voc,
+        targetName: typeof raw['target'] === 'string' ? raw['target'] : undefined,
         foeName: readFoeName(raw),
         element: readElement(raw),
         amount,
