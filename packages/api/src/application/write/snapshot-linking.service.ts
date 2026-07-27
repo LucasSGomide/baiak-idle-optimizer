@@ -1,17 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 import {
   CHARACTER_DAO,
   type CharacterBracketReadModel,
   type CharacterDao,
 } from '../dao/character.dao';
-
-/** Twin of the `HeterogeneityReason` Postgres enum — values byte-identical, declarations separate. */
-export enum HeterogeneityReason {
-  LEVELUP = 'levelup',
-  IMBUEMENT_EXPIRY = 'imbuement_expiry',
-  BUILD_CHANGE = 'build_change',
-}
 
 export interface SnapshotLinkType {
   /** The latest snapshot at or before the capture started, across the party. Null when none exists. */

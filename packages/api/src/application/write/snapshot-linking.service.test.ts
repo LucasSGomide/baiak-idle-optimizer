@@ -1,8 +1,9 @@
 import { Test } from '@nestjs/testing';
 
+import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 import { CHARACTER_DAO, type CharacterBracketReadModel } from '../dao/character.dao';
 import { mockCharacterDaoFactory } from '../dao/character.dao.mock';
-import { HeterogeneityReason, SnapshotLinkingService } from './snapshot-linking.service';
+import { SnapshotLinkingService } from './snapshot-linking.service';
 
 const STARTED_AT = new Date('2026-01-01T00:00:00.000Z');
 const ENDED_AT = new Date('2026-01-01T02:03:00.000Z');
