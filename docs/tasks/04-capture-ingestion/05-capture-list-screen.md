@@ -16,15 +16,33 @@
   start snapshot's build.
 - **Front-end** — Tanstack Query against the generated Orval client, MSW handlers for the fixture
   responses; no hand-written fetch.
-- **Dependencies** — this is **blocked before scaffolding**: `packages/web` does not exist and
-  `docs/architecture-web.md` is still a proposal pending approval. Flag that and stop rather than
-  scaffolding the web package off an unapproved standard.
+- ~~**Dependencies** — blocked before scaffolding~~ — **cleared**: `packages/web` is scaffolded and
+  `docs/architecture-web.md` is approved, with `src/features/character/` as the precedent to follow.
 - **Back-end** — the list endpoint is not in this roadmap item's Technical Details. If no endpoint
   exists when this is picked up, surface it as a gap rather than inventing a controller here.
+  **This is where the task now stands.** Tasks 01–04 shipped the whole write path, but the API
+  exposes only `/characters` — there is no capture read endpoint, so there is nothing for Orval to
+  generate a client from and no way to honour "no hand-written fetch". Per the instruction above,
+  the controller was **not** invented here. See the gap below.
+
+## Gap blocking this task
+A `GET /captures` read slice is missing and belongs to the back-end, not to this front-end task:
+
+- `application/dao/capture.dao.ts` — a `CaptureDao` returning hunt name, `started_at` / `ended_at`,
+  the heterogeneity flag with its reason and timestamp, and the start snapshot's level/build.
+- `application/read/list-captures.use-case.ts` — a query use case over that DAO (read path: no
+  aggregate loading, `docs/architecture-api.md`).
+- `infrastructure/dao/capture.drizzle.dao.ts` — the Drizzle implementation.
+- `entry-point/http/controller/capture.controller.ts` + a response DTO, with `enumName`
+  `'HeterogeneityReason'` on the reason field (gotcha #2), then `make codegen`.
+
+Every column the screen needs already exists and is populated — this is plumbing, not design. It is
+roughly the size of roadmap 03's task 05 (`snapshot-read-endpoint`), which is the model to copy.
 
 ## Acceptance criteria
-- [ ] `(manual)` if `packages/web` does not exist or `docs/architecture-web.md` is still a
-      proposal, the task is reported blocked and nothing is scaffolded
+- [x] `(manual)` if `packages/web` does not exist or `docs/architecture-web.md` is still a
+      proposal, the task is reported blocked and nothing is scaffolded — *cleared: both exist. The
+      task is now blocked one step later, on the missing read endpoint above.*
 - [ ] `(unit)` the list row renders hunt, duration derived from `started_at` / `ended_at`, and the
       start snapshot's character state
 - [ ] `(unit)` a capture with `is_heterogeneous = true` renders the warning with its reason and
@@ -34,11 +52,12 @@
       rows included
 
 ## References
-- `docs/architecture-web.md` — **proposal, pending approval**; read before scaffolding anything.
+- `docs/architecture-web.md` — approved; `packages/web` is scaffolded against it.
 - `docs/naming.md` — file naming in `packages/web`.
 - `packages/web/src/features/character/` — the sibling front-end feature, shipped; follow its
-  page / component / mock / type file split
-  blocked on the same approval; follow whatever precedent it sets.
+  page / component / mock / type file split.
+- `packages/api/src/entry-point/http/controller/character.controller.ts` — the read slice to copy
+  when the `GET /captures` gap above is closed.
 
 ## Implement with
 `/web-feature`

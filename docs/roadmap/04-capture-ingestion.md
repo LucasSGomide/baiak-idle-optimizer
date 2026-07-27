@@ -50,6 +50,12 @@
 - Observed rates: 33,768 combatlog entries / 123 min; 511 waves; ~14 s per wave.
 - `measurements/README.md` — fixed 15-minute window starting at the first combat frame, naming rules.
 
+## Open gap
+- **`GET /captures` does not exist.** The whole write path shipped (tasks 01–04), but this item's
+  Technical Details never listed a read endpoint, so the front-end capture list (task 05) has no
+  generated client to bind to and is blocked. The slice is plumbing over columns that are already
+  populated — see `docs/tasks/04-capture-ingestion/05-capture-list-screen.md`.
+
 ## Blockers:
 - ~~Decide capture file storage~~ — **resolved**: local disk path with the sha256 as identity,
   behind a `CaptureStorage` interface with a local-disk implementation injected by token. An S3

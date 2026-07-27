@@ -32,4 +32,10 @@ over co-timed `combatlog` vocations, corroborated by two weaker signals, and per
 | [02](02-combat-event-ingestion.md) | `combat_event` ingestion and actor resolution | back-end | 01 | 8/8 | done |
 | [03](03-fx-derived-events.md) | `fx`-derived events: casts, attack ticks, yields, levelups | back-end | 01 | 12/12 | done |
 | [04](04-snapshot-linking-and-heterogeneity.md) | Snapshot linking and heterogeneity flagging | back-end | 01 | 7/7 | done |
-| [05](05-capture-list-screen.md) | Capture list screen | front-end | — | 0/5 | not-started |
+| [05](05-capture-list-screen.md) | Capture list screen | front-end | — | 1/5 | blocked |
+
+Task 05 is **blocked on a missing back-end read endpoint**. Its scaffolding blocker cleared —
+`packages/web` exists and its architecture doc is approved — but the API still exposes only
+`/characters`, so there is nothing for Orval to generate a capture client from. The task file
+forbids inventing the controller inside a front-end task, so the `GET /captures` read slice is
+written up as a gap there instead. Every column it needs is already populated by tasks 01–04.
