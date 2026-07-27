@@ -19,16 +19,15 @@
 - **Front-end** — no mutations anywhere in the panel — the API is read-only and so is the UI.
 
 ## Acceptance criteria
-- [ ] `(e2e)` the characters page shows each character's name, vocation, level and latest
+- [ ] `(integration)` the characters page shows each character's name, vocation, level and latest
       snapshot's equipment against MSW-mocked data
-- [ ] `(e2e)` the stat vector renders grouped by source, so a total is explainable in the UI
-- [ ] `(e2e)` a character with a null snapshot shows an empty state instead of crashing
+- [ ] `(integration)` the stat vector renders grouped by source, so a total is explainable in the UI
+- [ ] `(integration)` a character with a null snapshot shows an empty state instead of crashing
 - [ ] `(unit)` an equipment piece with no imbuements renders "none applied", not "no slots"
 - [ ] `(unit)` the panel component renders from props alone, so other pages can embed it
 
 ## References
-- `docs/architecture-web.md` — **proposal, pending approval**; if still unapproved, flag before
-  scaffolding.
+- `docs/architecture-web.md` — approved; `packages/web` is scaffolded against it.
 - `docs/naming.md`.
 - Task 05's response shape.
 

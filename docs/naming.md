@@ -55,6 +55,9 @@ source.
 | Injectable application service (computation shared by use cases) | `.service.ts` |
 | Source loader (reads committed data files) | `.loader.ts` |
 | Test harness (containers, app bootstrap) | `.harness.ts` |
+| Pure helper module (no state, no framework) | `.util.ts` |
+| Router / route-tree definition | `.router.ts` |
+| MSW request handlers for a feature | `.msw.mock.ts` |
 | Architecture rule test (layer boundaries) | `.architecture.test.ts` |
 
 Not listed? Pick a short, singular, lowercase noun for the role and add it to this table in the same
@@ -80,5 +83,11 @@ change. Don't invent a second suffix for a role that already has one.
 - **DI tokens are `SCREAMING_SNAKE_CASE` `Symbol` constants declared beside their interface**:
   `export const CHARACTER_REPOSITORY = Symbol('CharacterRepository')` in
   `character.repository.ts`. Never a bare string, never a separate `tokens.ts`.
+- **Generated code keeps its generator's filenames.** Drizzle migrations, Orval's output in
+  `packages/web/src/api/generated/` and Shadcn components in `packages/web/src/shared/ui/` are
+  written by a tool and re-derived on demand; renaming them would be undone on the next run. Every
+  hand-written file obeys the suffix rule.
+- **Entry-point files keep their tool's expected name** — `main.ts`, `main.tsx`, `vite.config.ts`.
+  The build looks them up by name.
 - **Barrel files (`index.ts`) are not used.** Import from the concrete path; it keeps the layer of an
   import visible at the call site.

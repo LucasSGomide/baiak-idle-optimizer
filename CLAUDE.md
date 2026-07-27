@@ -22,7 +22,7 @@ packages/
 | Doc | When |
 | --- | --- |
 | [docs/architecture-api.md](docs/architecture-api.md) | any file under `packages/api` |
-| [docs/architecture-web.md](docs/architecture-web.md) | any file under `packages/web` (**proposal — pending approval**) |
+| [docs/architecture-web.md](docs/architecture-web.md) | any file under `packages/web` |
 | [docs/naming.md](docs/naming.md) | naming any new file, in either package |
 | [docs/gotchas.md](docs/gotchas.md) | build/deploy config, enums, codegen, DI, env vars |
 
