@@ -29,8 +29,9 @@ const config: Config = {
       testEnvironment: 'node',
       transform: tsJestTransform,
       testMatch: ['<rootDir>/src/**/*.integration.test.ts'],
-      setupFilesAfterEnv: ['<rootDir>/src/config/database/integration-teardown.harness.ts'],
-      testTimeout: 60_000,
+      // The timeout is set with `jest.setTimeout` inside this file, not here: Jest 30 silently
+      // ignores `testTimeout` in a `projects[]` entry, which left the suite on the 5s default.
+      setupFilesAfterEnv: ['<rootDir>/src/config/database/integration-env.harness.ts'],
     },
   ],
 };
