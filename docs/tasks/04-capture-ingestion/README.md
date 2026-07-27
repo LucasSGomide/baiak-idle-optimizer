@@ -29,7 +29,7 @@ over co-timed `combatlog` vocations, corroborated by two weaker signals, and per
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
 | [01](01-capture-load-cli.md) | `capture:load` CLI, streaming parser and wave segmentation | back-end | — | 8/8 | done |
-| [02](02-combat-event-ingestion.md) | `combat_event` ingestion and actor resolution | back-end | 01 | 0/8 | not-started |
+| [02](02-combat-event-ingestion.md) | `combat_event` ingestion and actor resolution | back-end | 01 | 8/8 | done |
 | [03](03-fx-derived-events.md) | `fx`-derived events: casts, attack ticks, yields, levelups | back-end | 01 | 0/12 | not-started |
 | [04](04-snapshot-linking-and-heterogeneity.md) | Snapshot linking and heterogeneity flagging | back-end | 01 | 0/7 | not-started |
 | [05](05-capture-list-screen.md) | Capture list screen | front-end | — | 0/5 | not-started |

@@ -36,20 +36,20 @@
   a crash: log it with structured context (non-negotiable 6) and skip the entry.
 
 ## Acceptance criteria
-- [ ] `(integration)` the migration creates `combat_event` with FKs to `wave` and `character`, the
+- [x] `(integration)` the migration creates `combat_event` with FKs to `wave` and `character`, the
       kind enum carrying an explicit `enumName` (gotcha #2), cascading on wave delete
-- [ ] `(unit)` each of the five kinds maps its own fields — `dealt` keeps `amount`/`crit`/`fatal`/
+- [x] `(unit)` each of the five kinds maps its own fields — `dealt` keeps `amount`/`crit`/`fatal`/
       `killed`, `taken` keeps `hp`/`mana`, `potion` keeps `amount`/`mana` — and absent fields are null
-- [ ] `(unit)` a `voc` string resolves to the party character of that vocation
-- [ ] `(unit)` a `voc` with no matching character is skipped and logged through `new Logger(X.name)`
+- [x] `(unit)` a `voc` string resolves to the party character of that vocation
+- [x] `(unit)` a `voc` with no matching character is skipped and logged through `new Logger(X.name)`
       with structured context, not thrown (non-negotiable 6)
-- [ ] `(integration)` `foe_name` `Glooth Bandit` resolves to its `monster` row; `Glooth Bandit Boss`
+- [x] `(integration)` `foe_name` `Glooth Bandit` resolves to its `monster` row; `Glooth Bandit Boss`
       stores `foe_name` with a null `monster_id`
-- [ ] `(integration)` an entry timestamped inside a wave lands on that wave; one before the first
+- [x] `(integration)` an entry timestamped inside a wave lands on that wave; one before the first
       `log` frame is dropped, not attached to wave 1
-- [ ] `(integration)` a fixture capture's entries all persist in one transaction and a mid-file
+- [x] `(integration)` a fixture capture's entries all persist in one transaction and a mid-file
       failure leaves no `combat_event` rows
-- [ ] `(unit)` the `CombatEvent` domain object and its mapper import nothing from
+- [x] `(unit)` the `CombatEvent` domain object and its mapper import nothing from
       `config/database/schemas/` (gotcha #3)
 
 ## References
