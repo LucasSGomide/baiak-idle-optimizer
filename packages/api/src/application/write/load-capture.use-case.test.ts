@@ -2,20 +2,25 @@ import { BadRequestException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
 import type { Capture } from '../../domain/aggregate/capture.aggregate';
+import { Vocation } from '../../domain/value-object/vocation.enum';
 import {
   CAPTURE_REPOSITORY,
   type CaptureRepository,
 } from '../../domain/repository/capture.repository';
 import { mockCaptureRepositoryFactory } from '../../domain/repository/capture.repository.mock';
+import { CHARACTER_DAO } from '../dao/character.dao';
+import { mockCharacterDaoFactory } from '../dao/character.dao.mock';
 import { CAPTURE_STORAGE } from '../storage/capture.storage';
 import { mockCaptureLines, mockCaptureStorageFactory } from '../storage/capture.storage.mock';
 import {
+  mockCombatlogFrame,
   mockJoinedFrame,
   mockLogTextFrame,
   mockLogWaveFrame,
   mockSharedFxFrames,
   mockV1_2_0FxFrames,
   MOCK_CAPTURE_START_MS,
+  MOCK_COMBATLOG_ENTRIES,
 } from './capture-frame.mock';
 import { LoadCaptureUseCase } from './load-capture.use-case';
 
@@ -37,6 +42,7 @@ function v1_3_0Lines(): string[] {
 async function makeSut(props?: MakeSutPropsType) {
   const { mockCaptureStorage } = mockCaptureStorageFactory();
   const { mockCaptureRepository } = mockCaptureRepositoryFactory();
+  const { mockCharacterDao } = mockCharacterDaoFactory();
 
   mockCaptureStorage.readLines.mockReturnValue(mockCaptureLines(props?.lines ?? v1_3_0Lines()));
 
@@ -45,6 +51,7 @@ async function makeSut(props?: MakeSutPropsType) {
       LoadCaptureUseCase,
       { provide: CAPTURE_STORAGE, useValue: mockCaptureStorage },
       { provide: CAPTURE_REPOSITORY, useValue: mockCaptureRepository },
+      { provide: CHARACTER_DAO, useValue: mockCharacterDao },
     ],
   }).compile();
 
@@ -52,8 +59,14 @@ async function makeSut(props?: MakeSutPropsType) {
     sut: module.get(LoadCaptureUseCase),
     mockCaptureStorage,
     mockCaptureRepository,
+    mockCharacterDao,
     mockSourcePath: '/any-inbox/2026-07-25T00-43-35-484Z.ndjson',
   };
+}
+
+/** The combat events the use case handed the repository. */
+function savedEvents(mockCaptureRepository: jest.Mocked<CaptureRepository>) {
+  return mockCaptureRepository.saveCombatEvents.mock.calls[0]?.[1] ?? [];
 }
 
 /** The aggregate the use case handed the repository. */
@@ -86,7 +99,9 @@ describe('LoadCaptureUseCase', () => {
       expect(result).toEqual({
         captureId: 7,
         waveCount: 2,
+        combatEventCount: 0,
         skippedLines: 0,
+        droppedEvents: 0,
         alreadyLoaded: false,
       });
     });
@@ -118,7 +133,9 @@ describe('LoadCaptureUseCase', () => {
       expect(result).toEqual({
         captureId: 42,
         waveCount: 0,
+        combatEventCount: 0,
         skippedLines: 0,
+        droppedEvents: 0,
         alreadyLoaded: true,
       });
       expect(mockCaptureRepository.save).not.toHaveBeenCalled();
@@ -182,6 +199,89 @@ describe('LoadCaptureUseCase', () => {
       await sut.execute(mockSourcePath);
 
       expect(savedCapture(mockCaptureRepository).waves).toEqual([]);
+    });
+
+    it('should resolve each entry to the party character of its vocation', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        lines: [
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          mockCombatlogFrame(
+            [MOCK_COMBATLOG_ENTRIES.dealt, MOCK_COMBATLOG_ENTRIES.healOther],
+            MOCK_CAPTURE_START_MS + 1_000,
+          ),
+        ],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      // paladin -> 7 (Finório), druid -> 9 (Finéco), per the mock party.
+      expect(savedEvents(mockCaptureRepository).map((each) => each.characterId)).toEqual([7, 9]);
+    });
+
+    it('should attribute each entry to the wave live at its timestamp', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        lines: [
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS + 1_000),
+          mockLogWaveFrame({ w: 2, at: MOCK_CAPTURE_START_MS + 14_000 }),
+          mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS + 15_000),
+        ],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      expect(savedEvents(mockCaptureRepository).map((each) => each.waveIndex)).toEqual([0, 1]);
+    });
+
+    it('should drop an entry preceding the first wave announcement rather than attaching it to wave 1', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        lines: [
+          mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS - 5_000),
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS + 1_000),
+        ],
+      });
+
+      const result = await sut.execute(mockSourcePath);
+
+      expect(savedEvents(mockCaptureRepository)).toHaveLength(1);
+      expect(result.droppedEvents).toBe(1);
+    });
+
+    it('should skip an entry whose vocation has no character instead of throwing', async () => {
+      const { sut, mockCaptureRepository, mockCharacterDao, mockSourcePath } = await makeSut({
+        lines: [
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          mockCombatlogFrame(
+            [MOCK_COMBATLOG_ENTRIES.dealt, MOCK_COMBATLOG_ENTRIES.healOther],
+            MOCK_CAPTURE_START_MS + 1_000,
+          ),
+        ],
+      });
+      // A party with no druid — the healOther entry can resolve to nobody.
+      mockCharacterDao.listPartyMembers.mockResolvedValue([
+        { characterId: 7, name: 'Finório', vocation: Vocation.PALADIN },
+      ]);
+
+      const result = await sut.execute(mockSourcePath);
+
+      expect(savedEvents(mockCaptureRepository)).toHaveLength(1);
+      expect(result.droppedEvents).toBe(1);
+      expect(mockCaptureRepository.saveCombatEvents).toHaveBeenCalledTimes(1);
+    });
+
+    it('should report the persisted combat event count', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        lines: [
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS + 1_000),
+        ],
+      });
+      mockCaptureRepository.saveCombatEvents.mockResolvedValue(1);
+
+      await expect(sut.execute(mockSourcePath)).resolves.toEqual(
+        expect.objectContaining({ combatEventCount: 1, droppedEvents: 0 }),
+      );
     });
 
     it('should reject a file with no readable frames', async () => {

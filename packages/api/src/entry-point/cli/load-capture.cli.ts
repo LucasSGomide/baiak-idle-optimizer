@@ -28,6 +28,8 @@ export async function loadCapture(sourcePath: string | undefined): Promise<void>
     logger.log(result.alreadyLoaded ? 'Capture already loaded' : 'Capture load finished', {
       captureId: result.captureId,
       waveCount: result.waveCount,
+      combatEventCount: result.combatEventCount,
+      droppedEvents: result.droppedEvents,
       skippedLines: result.skippedLines,
     });
   } finally {

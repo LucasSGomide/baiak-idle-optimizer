@@ -18,6 +18,12 @@
 - **Back-end** — entry kinds and fields: `dealt {voc, foe, amount, el, crit, fatal, killed}`,
   `taken {voc, foe, el, mana, hp, crit}`, `healOther {voc, target, amount}`,
   `healSelf {voc, amount}`, `potion {voc, amount, mana}`. Absent fields stay null, never zero.
+- **Back-end** — **wire format, verified against the real captures.** A `combatlog` frame's
+  `payload` is an **array** of entries, and each entry discriminates on **`k`**, not `kind`:
+  `{"kind":"msg","type":"combatlog","payload":[{"k":"dealt","voc":"paladin",…}],"t":1784940243911}`.
+  The entry carries no timestamp of its own — every entry in a frame takes the frame envelope's `t`.
+  `foe` is an object, `{"kind":"mob","name":"Glooth Brigand"}`, so the display name is `foe.name`.
+  `potion` marks which pool it refilled with a boolean `mana`, not a mana amount.
 - **Back-end** — `foe.name` is the **display** name (`Glooth Bandit`), joinable to `monster.name`;
   boss variants append ` Boss` and have no monster row, so `monster_id` stays null while `foe_name`
   is always written — see doc 12.

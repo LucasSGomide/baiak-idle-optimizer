@@ -3,26 +3,42 @@ import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common'
 import { Capture } from '../../domain/aggregate/capture.aggregate';
 import {
   CAPTURE_REPOSITORY,
+  type AttributedCombatEventType,
   type CaptureRepository,
 } from '../../domain/repository/capture.repository';
+import { CHARACTER_DAO, type CharacterDao } from '../dao/character.dao';
 import { CAPTURE_STORAGE, type CaptureStorage } from '../storage/capture.storage';
 import { USERSCRIPT_V1_2_0, USERSCRIPT_V1_3_0, V1_2_0_FX_SUBTYPES } from './capture-frame.type';
 import { parseFrame, readFxSubtype, readJoined, readWaveLogParams } from './capture-frame.util';
+import {
+  readCombatlogEntries,
+  toCombatEvent,
+  type CombatlogEntryType,
+} from './combatlog-frame.util';
 import { WaveSegmentation } from './wave-segmentation.util';
 
 export interface LoadCaptureResultType {
   captureId: number;
   waveCount: number;
+  combatEventCount: number;
   /** Lines that were not usable JSON — a truncated tail is normal, a large count is not. */
   skippedLines: number;
+  /** Entries that resolved to no wave or no character. Counted, never silently dropped. */
+  droppedEvents: number;
   /** True when the file had already been loaded and nothing was written. */
   alreadyLoaded: boolean;
+}
+
+interface ParsedCaptureType {
+  capture: Capture;
+  entries: CombatlogEntryType[];
+  skippedLines: number;
 }
 
 const DROPPED_FX_SUBTYPES = new Set<string>(V1_2_0_FX_SUBTYPES);
 
 /**
- * `capture:load` — streams an NDJSON capture into `capture` + `wave`.
+ * `capture:load` — streams an NDJSON capture into `capture`, `wave` and `combat_event`.
  *
  * The file is stored first so its sha256 is known before anything is parsed: the hash is the
  * capture's natural key, so a re-load short-circuits before spending a pass over 37 MB.
@@ -34,6 +50,7 @@ export class LoadCaptureUseCase {
   constructor(
     @Inject(CAPTURE_STORAGE) private readonly storage: CaptureStorage,
     @Inject(CAPTURE_REPOSITORY) private readonly repository: CaptureRepository,
+    @Inject(CHARACTER_DAO) private readonly characters: CharacterDao,
   ) {}
 
   async execute(sourcePath: string): Promise<LoadCaptureResultType> {
@@ -46,28 +63,112 @@ export class LoadCaptureUseCase {
         sha256: stored.sha256,
       });
 
-      return { captureId: existingId, waveCount: 0, skippedLines: 0, alreadyLoaded: true };
+      return {
+        captureId: existingId,
+        waveCount: 0,
+        combatEventCount: 0,
+        skippedLines: 0,
+        droppedEvents: 0,
+        alreadyLoaded: true,
+      };
     }
 
-    const capture = await this.parse(stored.sha256, stored.path);
-    const { captureId, waveCount } = await this.repository.save(capture.capture);
+    const parsed = await this.parse(stored.sha256, stored.path);
+    const { captureId, waveCount } = await this.repository.save(parsed.capture);
+
+    const { attributed, droppedEvents } = await this.attribute(parsed);
+    const combatEventCount = await this.repository.saveCombatEvents(captureId, attributed);
 
     this.logger.log('Capture loaded', {
       captureId,
       waveCount,
-      skippedLines: capture.skippedLines,
-      huntGameKey: capture.capture.huntGameKey,
-      userscriptVersion: capture.capture.userscriptVersion,
+      combatEventCount,
+      droppedEvents,
+      skippedLines: parsed.skippedLines,
+      huntGameKey: parsed.capture.huntGameKey,
+      userscriptVersion: parsed.capture.userscriptVersion,
     });
 
-    return { captureId, waveCount, skippedLines: capture.skippedLines, alreadyLoaded: false };
+    return {
+      captureId,
+      waveCount,
+      combatEventCount,
+      skippedLines: parsed.skippedLines,
+      droppedEvents,
+      alreadyLoaded: false,
+    };
   }
 
-  private async parse(
-    sha256: string,
-    path: string,
-  ): Promise<{ capture: Capture; skippedLines: number }> {
+  /**
+   * Attributes every parsed entry to the wave live at its timestamp and to the character of its
+   * vocation.
+   *
+   * Both failures are counted rather than thrown: an entry before the first `log` frame belongs to
+   * no wave, and a vocation with no character in the database is reference data being behind, not a
+   * corrupt capture. Either way the rest of the file is still worth loading, so the counts are
+   * summarised in one line instead of one per row (architecture-api.md — never log inside a loop).
+   */
+  private async attribute(
+    parsed: ParsedCaptureType,
+  ): Promise<{ attributed: AttributedCombatEventType[]; droppedEvents: number }> {
+    const characterIdByVocation = await this.partyByVocation();
+    const waveIndexByWave = new Map(parsed.capture.waves.map((each, index) => [each, index]));
+
+    const unresolvedVocations = new Set<string>();
+    let noWave = 0;
+    const attributed: AttributedCombatEventType[] = [];
+
+    for (const entry of parsed.entries) {
+      const wave = parsed.capture.waveAt(entry.at);
+
+      if (wave === undefined) {
+        noWave += 1;
+        continue;
+      }
+
+      const characterId = characterIdByVocation.get(entry.vocation);
+
+      if (characterId === undefined) {
+        unresolvedVocations.add(entry.vocation);
+        continue;
+      }
+
+      const event = toCombatEvent(entry);
+
+      if (event === undefined) {
+        unresolvedVocations.add(entry.vocation);
+        continue;
+      }
+
+      attributed.push({ event, waveIndex: waveIndexByWave.get(wave) ?? 0, characterId });
+    }
+
+    if (noWave > 0) {
+      this.logger.warn('Combat entries preceded the first wave announcement and were dropped', {
+        count: noWave,
+      });
+    }
+
+    if (unresolvedVocations.size > 0) {
+      this.logger.warn('Combat entries named a vocation with no character and were dropped', {
+        vocations: [...unresolvedVocations],
+        count: parsed.entries.length - attributed.length - noWave,
+      });
+    }
+
+    return { attributed, droppedEvents: parsed.entries.length - attributed.length };
+  }
+
+  /** A party holds at most one character per vocation, which is what makes `voc` a sufficient id. */
+  private async partyByVocation(): Promise<Map<string, number>> {
+    const members = await this.characters.listPartyMembers();
+
+    return new Map(members.map((member) => [member.vocation as string, member.characterId]));
+  }
+
+  private async parse(sha256: string, path: string): Promise<ParsedCaptureType> {
     const waves = new WaveSegmentation();
+    const entries: CombatlogEntryType[] = [];
     let skippedLines = 0;
     let firstAt: number | undefined;
     let lastAt: number | undefined;
@@ -90,6 +191,8 @@ export class LoadCaptureUseCase {
       if (waveParams !== undefined) waves.add(waveParams, frame.t);
 
       huntGameKey ??= readJoined(frame)?.huntId;
+
+      entries.push(...readCombatlogEntries(frame));
 
       const fxSubtype = readFxSubtype(frame);
       if (fxSubtype !== undefined) {
@@ -118,6 +221,7 @@ export class LoadCaptureUseCase {
         endedAt: lastAt === undefined ? undefined : new Date(lastAt),
         waves: waves.build(),
       }),
+      entries,
       skippedLines,
     };
   }

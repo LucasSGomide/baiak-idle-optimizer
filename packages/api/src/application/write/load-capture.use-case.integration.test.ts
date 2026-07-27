@@ -6,21 +6,27 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { asc, eq } from 'drizzle-orm';
 
-import { capture, wave } from '../../config/database/schemas/capture.schema';
+import { capture, combatEvent, wave } from '../../config/database/schemas/capture.schema';
+import { character } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
 import type { EnvironmentConfig } from '../../config/environment.config';
 import { DATABASE } from '../../config/modules/database.module';
 import { CAPTURE_REPOSITORY } from '../../domain/repository/capture.repository';
+import { Vocation } from '../../domain/value-object/vocation.enum';
+import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
 import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
 import { LocalCaptureStorage } from '../../infrastructure/storage/capture.local.storage';
+import { CHARACTER_DAO } from '../dao/character.dao';
 import { CAPTURE_STORAGE } from '../storage/capture.storage';
 import {
+  mockCombatlogFrame,
   mockJoinedFrame,
   mockLogTextFrame,
   mockLogWaveFrame,
   mockSharedFxFrames,
   MOCK_CAPTURE_START_MS,
+  MOCK_COMBATLOG_ENTRIES,
 } from './capture-frame.mock';
 import { LoadCaptureUseCase } from './load-capture.use-case';
 
@@ -40,8 +46,14 @@ function fixtureLines(): string[] {
 
       lines.push(mockLogWaveFrame({ w: waveNo, boss: waveNo === WAVES_PER_CYCLE, at }));
       lines.push(...mockSharedFxFrames(at + 1_000));
+      lines.push(
+        mockCombatlogFrame(
+          [MOCK_COMBATLOG_ENTRIES.dealt, MOCK_COMBATLOG_ENTRIES.taken],
+          at + 2_000,
+        ),
+      );
 
-      if (waveNo === WAVES_PER_CYCLE) lines.push(mockLogTextFrame({ at: at + 2_000 }));
+      if (waveNo === WAVES_PER_CYCLE) lines.push(mockLogTextFrame({ at: at + 3_000 }));
     }
   }
 
@@ -63,6 +75,7 @@ async function makeSut() {
       LoadCaptureUseCase,
       { provide: CAPTURE_STORAGE, useClass: LocalCaptureStorage },
       { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },
+      { provide: CHARACTER_DAO, useClass: DrizzleCharacterDao },
       { provide: DATABASE, useValue: harness.db },
       {
         provide: ConfigService,
@@ -79,6 +92,13 @@ async function makeSut() {
     db: harness.db,
     mockSourcePath,
   };
+}
+
+/** The party the fixture's `combatlog` entries name — a paladin dealing and taking damage. */
+async function seedParty(db: Awaited<ReturnType<typeof makeSut>>['db']) {
+  await db
+    .insert(character)
+    .values({ gameId: 'any-game-id', name: 'Finório', vocation: Vocation.PALADIN });
 }
 
 describe('LoadCaptureUseCase (integration)', () => {
@@ -144,9 +164,41 @@ describe('LoadCaptureUseCase (integration)', () => {
       expect(second).toEqual({
         captureId: first.captureId,
         waveCount: 0,
+        combatEventCount: 0,
         skippedLines: 0,
+        droppedEvents: 0,
         alreadyLoaded: true,
       });
+      expect(await db.select().from(capture)).toHaveLength(1);
+      expect(await db.select().from(wave)).toHaveLength(CYCLES * WAVES_PER_CYCLE);
+    });
+
+    it('should persist every combat entry on the wave that was live at its timestamp', async () => {
+      const { sut, db, mockSourcePath } = await makeSut();
+      await seedGameSnapshotFactory(db);
+      await seedParty(db);
+
+      const result = await sut.execute(mockSourcePath);
+
+      // Two entries per wave, every one of them resolvable to the seeded paladin.
+      expect(result.combatEventCount).toBe(CYCLES * WAVES_PER_CYCLE * 2);
+      expect(result.droppedEvents).toBe(0);
+
+      const waveIds = new Set((await db.select({ id: wave.id }).from(wave)).map((row) => row.id));
+      const rows = await db.select().from(combatEvent);
+      expect(rows).toHaveLength(CYCLES * WAVES_PER_CYCLE * 2);
+      expect(rows.every((row) => waveIds.has(row.waveId))).toBe(true);
+    });
+
+    it('should drop combat entries rather than fail when no character matches their vocation', async () => {
+      const { sut, db, mockSourcePath } = await makeSut();
+      await seedGameSnapshotFactory(db);
+
+      const result = await sut.execute(mockSourcePath);
+
+      expect(result.combatEventCount).toBe(0);
+      expect(result.droppedEvents).toBe(CYCLES * WAVES_PER_CYCLE * 2);
+      // The capture itself still loaded — the waves are worth keeping.
       expect(await db.select().from(capture)).toHaveLength(1);
       expect(await db.select().from(wave)).toHaveLength(CYCLES * WAVES_PER_CYCLE);
     });
