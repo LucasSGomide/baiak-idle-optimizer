@@ -1,14 +1,49 @@
-import { eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 
-import { capture, wave } from '../../config/database/schemas/capture.schema';
+import { capture, combatEvent, wave } from '../../config/database/schemas/capture.schema';
+import { character } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { hunt } from '../../config/database/schemas/hunt.schema';
+import { monster } from '../../config/database/schemas/monster.schema';
 import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
 import { Capture, type CapturePropsType } from '../../domain/aggregate/capture.aggregate';
+import { CombatEvent } from '../../domain/entity/combat-event.entity';
 import { Wave } from '../../domain/entity/wave.entity';
+import type { AttributedCombatEventType } from '../../domain/repository/capture.repository';
+import { CombatEventKind } from '../../domain/value-object/combat-event-kind.enum';
+import { Element } from '../../domain/value-object/element.enum';
+import { Vocation } from '../../domain/value-object/vocation.enum';
 import { DrizzleCaptureRepository } from './capture.drizzle.repository';
 
 const START = new Date('2026-01-01T00:00:00.000Z');
+
+type AttributedOverridesType = {
+  characterId: number;
+  waveIndex?: number;
+  kind?: CombatEventKind;
+  foeName?: string;
+  amount?: number;
+};
+
+function attributed(overrides: AttributedOverridesType): AttributedCombatEventType {
+  return {
+    waveIndex: overrides.waveIndex ?? 0,
+    characterId: overrides.characterId,
+    event: CombatEvent.create({
+      kind: overrides.kind ?? CombatEventKind.DEALT,
+      vocation: Vocation.PALADIN,
+      foeName: overrides.foeName,
+      element: Element.HOLY,
+      amount: overrides.amount ?? 247,
+      hp: undefined,
+      mana: undefined,
+      crit: false,
+      fatal: false,
+      killed: false,
+      at: new Date('2026-01-01T00:00:05.000Z'),
+    }),
+  };
+}
 
 type MakeSutPropsType = {
   overrides?: Partial<CapturePropsType>;
@@ -55,6 +90,18 @@ async function makeSut(props?: MakeSutPropsType) {
 async function seedGameSnapshot(db: Awaited<ReturnType<typeof makeSut>>['db']) {
   const { seedSnapshotId } = await seedGameSnapshotFactory(db);
   return seedSnapshotId;
+}
+
+/** `combat_event.character_id` FKs into `character`, so an actor must exist to attribute to. */
+async function seedCharacter(db: Awaited<ReturnType<typeof makeSut>>['db']) {
+  const row = firstRow(
+    await db
+      .insert(character)
+      .values({ gameId: 'any-game-id', name: 'Finório', vocation: Vocation.PALADIN })
+      .returning({ id: character.id }),
+  );
+
+  return row.id;
 }
 
 describe('DrizzleCaptureRepository', () => {
@@ -154,6 +201,103 @@ describe('DrizzleCaptureRepository', () => {
 
       await expect(sut.save(mockCapture)).rejects.toThrow('Failed to persist capture');
       expect(await db.select().from(capture)).toHaveLength(1);
+    });
+  });
+
+  describe('saveCombatEvents', () => {
+    it('should resolve a foe display name onto its monster row', async () => {
+      const { sut, db, mockCapture } = await makeSut();
+      const snapshotId = await seedGameSnapshot(db);
+      const monsterRow = firstRow(
+        await db
+          .insert(monster)
+          .values({
+            gameKey: 'glooth_bandit',
+            name: 'Glooth Bandit',
+            hp: 1200,
+            exp: 950,
+            firstSeenSnapshotId: snapshotId,
+            lastSeenSnapshotId: snapshotId,
+          })
+          .returning({ id: monster.id }),
+      );
+      const characterId = await seedCharacter(db);
+      const { captureId } = await sut.save(mockCapture);
+
+      await sut.saveCombatEvents(captureId, [
+        attributed({ foeName: 'Glooth Bandit', characterId }),
+        // The boss variant appends ` Boss` and has no monster row.
+        attributed({ foeName: 'Glooth Bandit Boss', characterId }),
+      ]);
+
+      const rows = await db.select().from(combatEvent).orderBy(asc(combatEvent.id));
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toEqual(
+        expect.objectContaining({ foeName: 'Glooth Bandit', monsterId: monsterRow.id }),
+      );
+      expect(rows[1]).toEqual(
+        expect.objectContaining({ foeName: 'Glooth Bandit Boss', monsterId: null }),
+      );
+    });
+
+    it('should keep absent fields null rather than coercing them to zero', async () => {
+      const { sut, db, mockCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      const characterId = await seedCharacter(db);
+      const { captureId } = await sut.save(mockCapture);
+
+      await sut.saveCombatEvents(captureId, [
+        attributed({ characterId, kind: CombatEventKind.HEAL_SELF, amount: 349 }),
+      ]);
+
+      const row = firstRow(await db.select().from(combatEvent));
+      expect(row).toEqual(
+        expect.objectContaining({ amount: 349, hp: null, mana: null, foeName: null }),
+      );
+    });
+
+    it('should leave no rows behind when one row in the batch is invalid', async () => {
+      const { sut, db, mockCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      const characterId = await seedCharacter(db);
+      const { captureId } = await sut.save(mockCapture);
+
+      await expect(
+        sut.saveCombatEvents(captureId, [
+          attributed({ characterId }),
+          // A character that does not exist violates the FK, mid-batch.
+          attributed({ characterId: 999_999 }),
+        ]),
+      ).rejects.toThrow('Failed to persist combat events');
+
+      expect(await db.select().from(combatEvent)).toEqual([]);
+    });
+
+    it('should map a wave index onto the wave that was announced at that position', async () => {
+      const { sut, db, mockCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      const characterId = await seedCharacter(db);
+      const { captureId } = await sut.save(mockCapture);
+
+      await sut.saveCombatEvents(captureId, [attributed({ characterId, waveIndex: 1 })]);
+
+      const waveRows = await db
+        .select()
+        .from(wave)
+        .where(eq(wave.captureId, captureId))
+        .orderBy(asc(wave.startedAt), asc(wave.id));
+      const row = firstRow(await db.select().from(combatEvent));
+
+      expect(row.waveId).toBe(waveRows[1]?.id);
+    });
+
+    it('should write nothing and report zero for an empty batch', async () => {
+      const { sut, db, mockCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      const { captureId } = await sut.save(mockCapture);
+
+      await expect(sut.saveCombatEvents(captureId, [])).resolves.toBe(0);
+      expect(await db.select().from(combatEvent)).toEqual([]);
     });
   });
 

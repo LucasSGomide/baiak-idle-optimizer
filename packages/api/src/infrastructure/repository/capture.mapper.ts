@@ -1,5 +1,8 @@
 import type { Capture } from '../../domain/aggregate/capture.aggregate';
+import type { CombatEvent } from '../../domain/entity/combat-event.entity';
 import type { Wave } from '../../domain/entity/wave.entity';
+import type { CombatEventKind } from '../../domain/value-object/combat-event-kind.enum';
+import type { Element } from '../../domain/value-object/element.enum';
 
 /**
  * Domain ↔ row mapping for captures (gotcha #3). Deliberately structural rather than importing the
@@ -30,6 +33,54 @@ export function toCaptureValues(capture: Capture): CaptureRowValuesType {
     userscriptVersion: capture.userscriptVersion ?? null,
     startedAt: capture.startedAt,
     endedAt: capture.endedAt ?? null,
+  };
+}
+
+export interface CombatEventRowValuesType {
+  waveId: number;
+  characterId: number;
+  /**
+   * The domain enums, not `string` — their values are byte-identical to the Postgres enums by
+   * design, and typing them here is what makes that equivalence checkable at the insert site.
+   */
+  kind: CombatEventKind;
+  foeName: string | null;
+  monsterId: number | null;
+  element: Element | null;
+  amount: number | null;
+  hp: number | null;
+  mana: number | null;
+  crit: boolean;
+  fatal: boolean;
+  killed: boolean;
+  at: Date;
+}
+
+/**
+ * `monsterId` comes from the caller because resolving it is a bulk lookup over the capture's
+ * distinct foe names — doing it per row would be 34,000 queries. A name with no reference row (boss
+ * variants append ` Boss`) keeps `foeName` and leaves `monsterId` null.
+ */
+export function toCombatEventValues(
+  event: CombatEvent,
+  waveId: number,
+  characterId: number,
+  monsterId: number | null,
+): CombatEventRowValuesType {
+  return {
+    waveId,
+    characterId,
+    kind: event.kind,
+    foeName: event.foeName ?? null,
+    monsterId,
+    element: event.element ?? null,
+    amount: event.amount ?? null,
+    hp: event.hp ?? null,
+    mana: event.mana ?? null,
+    crit: event.crit,
+    fatal: event.fatal,
+    killed: event.killed,
+    at: event.at,
   };
 }
 

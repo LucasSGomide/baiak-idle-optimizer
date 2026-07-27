@@ -6,18 +6,20 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
+import { asc, desc, eq, inArray } from 'drizzle-orm';
 
-import { capture, wave } from '../../config/database/schemas/capture.schema';
+import { capture, combatEvent, wave } from '../../config/database/schemas/capture.schema';
 import { gameSnapshot } from '../../config/database/schemas/game-snapshot.schema';
 import { hunt } from '../../config/database/schemas/hunt.schema';
+import { monster } from '../../config/database/schemas/monster.schema';
 import { DATABASE, type AppDatabase } from '../../config/modules/database.module';
 import type { Capture } from '../../domain/aggregate/capture.aggregate';
 import type {
+  AttributedCombatEventType,
   CaptureRepository,
   SaveCaptureResultType,
 } from '../../domain/repository/capture.repository';
-import { toCaptureValues, toWaveValues } from './capture.mapper';
+import { toCaptureValues, toCombatEventValues, toWaveValues } from './capture.mapper';
 
 type TransactionType = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
 
@@ -27,6 +29,9 @@ type TransactionType = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
  * bind-parameter ceiling, which six columns per wave would otherwise hit at ~10,900 rows.
  */
 const WAVE_INSERT_CHUNK = 1000;
+
+/** Same ceiling, thirteen columns per combat event — ~34k rows land in about seventeen statements. */
+const COMBAT_EVENT_INSERT_CHUNK = 2000;
 
 @Injectable()
 export class DrizzleCaptureRepository implements CaptureRepository {
@@ -71,6 +76,80 @@ export class DrizzleCaptureRepository implements CaptureRepository {
     } catch (error) {
       throw this.rethrow(error, 'Failed to persist capture', { sha256: source.fileSha256 });
     }
+  }
+
+  async saveCombatEvents(captureId: number, events: AttributedCombatEventType[]): Promise<number> {
+    if (events.length === 0) return 0;
+
+    try {
+      return await this.db.transaction(async (tx) => {
+        const waveIds = await this.waveIdsInOrder(tx, captureId);
+        const monsterIdByName = await this.resolveMonsterIds(tx, events);
+
+        const values = events.flatMap((attributed) => {
+          const waveId = waveIds[attributed.waveIndex];
+
+          if (waveId === undefined) return [];
+
+          return [
+            toCombatEventValues(
+              attributed.event,
+              waveId,
+              attributed.characterId,
+              monsterIdByName.get(attributed.event.foeName ?? '') ?? null,
+            ),
+          ];
+        });
+
+        for (let index = 0; index < values.length; index += COMBAT_EVENT_INSERT_CHUNK) {
+          await tx
+            .insert(combatEvent)
+            .values(values.slice(index, index + COMBAT_EVENT_INSERT_CHUNK));
+        }
+
+        return values.length;
+      });
+    } catch (error) {
+      throw this.rethrow(error, 'Failed to persist combat events', {
+        captureId,
+        eventCount: events.length,
+      });
+    }
+  }
+
+  /**
+   * Wave ids in announcement order, which is the order `Capture.waves` produced and therefore what
+   * `waveIndex` refers to. Ordered by start instant rather than by `(cycle, wave_no)` so the
+   * mapping stays correct even if the game ever announces a stage out of sequence.
+   */
+  private async waveIdsInOrder(tx: TransactionType, captureId: number): Promise<number[]> {
+    const rows = await tx
+      .select({ id: wave.id })
+      .from(wave)
+      .where(eq(wave.captureId, captureId))
+      .orderBy(asc(wave.startedAt), asc(wave.id));
+
+    return rows.map((row) => row.id);
+  }
+
+  /**
+   * One lookup for the capture's distinct foe names. Boss variants append ` Boss` and have no
+   * `monster` row, so they simply miss and keep a null `monster_id` (doc 12).
+   */
+  private async resolveMonsterIds(
+    tx: TransactionType,
+    events: AttributedCombatEventType[],
+  ): Promise<Map<string, number>> {
+    const names = [...new Set(events.flatMap((each) => each.event.foeName ?? []))];
+
+    if (names.length === 0) return new Map();
+
+    const rows = await tx
+      .select({ id: monster.id, name: monster.name })
+      .from(monster)
+      .where(inArray(monster.name, names));
+
+    return new Map(rows.map((row) => [row.name, row.id]));
   }
 
   private async insertWaves(
