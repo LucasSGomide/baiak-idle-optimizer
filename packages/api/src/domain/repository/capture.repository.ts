@@ -1,5 +1,6 @@
 import type { Capture } from '../aggregate/capture.aggregate';
 import type { CombatEvent } from '../entity/combat-event.entity';
+import type { AttackTick, CastEvent, LevelupEvent, YieldEvent } from '../entity/fx-event.entity';
 
 export const CAPTURE_REPOSITORY = Symbol('CaptureRepository');
 
@@ -20,6 +21,32 @@ export interface AttributedCombatEventType {
   characterId: number;
 }
 
+/** A derived roster row: the game's member index mapped onto a character, with its evidence. */
+export interface CaptureMemberType {
+  memberId: number;
+  characterId: number;
+  resolvedBy: string;
+  voteCount: number;
+}
+
+/**
+ * The four `fx`-derived event kinds, each already attributed to a wave. `characterId` is optional
+ * throughout: a member no roster signal resolved keeps a null actor rather than a guess.
+ */
+export interface AttributedFxEventsType {
+  casts: { event: CastEvent; waveIndex: number; characterId: number | undefined }[];
+  attackTicks: { event: AttackTick; waveIndex: number; characterId: number | undefined }[];
+  yields: { event: YieldEvent; waveIndex: number }[];
+  levelups: { event: LevelupEvent; waveIndex: number; characterId: number | undefined }[];
+}
+
+export interface SaveFxEventsResultType {
+  castCount: number;
+  attackTickCount: number;
+  yieldCount: number;
+  levelupCount: number;
+}
+
 export interface CaptureRepository {
   /** The existing capture's id, or undefined — how a re-load of the same file becomes a no-op. */
   findIdBySha256(sha256: string): Promise<number | undefined>;
@@ -36,4 +63,10 @@ export interface CaptureRepository {
    * them behind.
    */
   saveCombatEvents(captureId: number, events: AttributedCombatEventType[]): Promise<number>;
+
+  /** Persists the derived party roster. Members no signal resolved are simply not passed in. */
+  saveMembers(captureId: number, members: CaptureMemberType[]): Promise<number>;
+
+  /** Persists the four `fx`-derived event tables in one transaction. */
+  saveFxEvents(captureId: number, events: AttributedFxEventsType): Promise<SaveFxEventsResultType>;
 }

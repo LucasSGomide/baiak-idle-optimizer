@@ -8,7 +8,17 @@ import {
 } from '@nestjs/common';
 import { asc, desc, eq, inArray } from 'drizzle-orm';
 
-import { capture, combatEvent, wave } from '../../config/database/schemas/capture.schema';
+import {
+  attackTick,
+  capture,
+  captureMember,
+  castEvent,
+  combatEvent,
+  levelupEvent,
+  wave,
+  yieldEvent,
+} from '../../config/database/schemas/capture.schema';
+import type { MEMBER_RESOLUTION_VALUES } from '../../config/database/schemas/enums.schema';
 import { gameSnapshot } from '../../config/database/schemas/game-snapshot.schema';
 import { hunt } from '../../config/database/schemas/hunt.schema';
 import { monster } from '../../config/database/schemas/monster.schema';
@@ -16,10 +26,23 @@ import { DATABASE, type AppDatabase } from '../../config/modules/database.module
 import type { Capture } from '../../domain/aggregate/capture.aggregate';
 import type {
   AttributedCombatEventType,
+  AttributedFxEventsType,
+  CaptureMemberType,
   CaptureRepository,
   SaveCaptureResultType,
+  SaveFxEventsResultType,
 } from '../../domain/repository/capture.repository';
-import { toCaptureValues, toCombatEventValues, toWaveValues } from './capture.mapper';
+import {
+  toAttackTickValues,
+  toCaptureValues,
+  toCastEventValues,
+  toCombatEventValues,
+  toLevelupEventValues,
+  toWaveValues,
+  toYieldEventValues,
+} from './capture.mapper';
+
+type MemberResolutionType = (typeof MEMBER_RESOLUTION_VALUES)[number];
 
 type TransactionType = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
 
@@ -32,6 +55,9 @@ const WAVE_INSERT_CHUNK = 1000;
 
 /** Same ceiling, thirteen columns per combat event — ~34k rows land in about seventeen statements. */
 const COMBAT_EVENT_INSERT_CHUNK = 2000;
+
+/** The `fx` tables are narrower still; one chunk size for all four keeps the batching uniform. */
+const FX_INSERT_CHUNK = 2000;
 
 @Injectable()
 export class DrizzleCaptureRepository implements CaptureRepository {
@@ -114,6 +140,87 @@ export class DrizzleCaptureRepository implements CaptureRepository {
         captureId,
         eventCount: events.length,
       });
+    }
+  }
+
+  async saveMembers(captureId: number, members: CaptureMemberType[]): Promise<number> {
+    if (members.length === 0) return 0;
+
+    try {
+      await this.db.insert(captureMember).values(
+        members.map((member) => ({
+          captureId,
+          memberId: member.memberId,
+          characterId: member.characterId,
+          resolvedBy: member.resolvedBy as MemberResolutionType,
+          voteCount: member.voteCount,
+        })),
+      );
+
+      return members.length;
+    } catch (error) {
+      throw this.rethrow(error, 'Failed to persist capture members', { captureId });
+    }
+  }
+
+  async saveFxEvents(
+    captureId: number,
+    events: AttributedFxEventsType,
+  ): Promise<SaveFxEventsResultType> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        const waveIds = await this.waveIdsInOrder(tx, captureId);
+        const waveIdAt = (index: number): number | undefined => waveIds[index];
+
+        const castValues = events.casts.flatMap(({ event, waveIndex, characterId }) => {
+          const waveId = waveIdAt(waveIndex);
+
+          return waveId === undefined ? [] : [toCastEventValues(event, waveId, characterId)];
+        });
+        const tickValues = events.attackTicks.flatMap(({ event, waveIndex, characterId }) => {
+          const waveId = waveIdAt(waveIndex);
+
+          return waveId === undefined ? [] : [toAttackTickValues(event, waveId, characterId)];
+        });
+        const yieldValues = events.yields.flatMap(({ event, waveIndex }) => {
+          const waveId = waveIdAt(waveIndex);
+
+          return waveId === undefined ? [] : [toYieldEventValues(event, waveId)];
+        });
+        const levelupValues = events.levelups.flatMap(({ event, waveIndex, characterId }) => {
+          const waveId = waveIdAt(waveIndex);
+
+          return waveId === undefined ? [] : [toLevelupEventValues(event, waveId, characterId)];
+        });
+
+        await this.insertChunked(castValues, (chunk) => tx.insert(castEvent).values(chunk));
+        await this.insertChunked(tickValues, (chunk) => tx.insert(attackTick).values(chunk));
+        await this.insertChunked(yieldValues, (chunk) => tx.insert(yieldEvent).values(chunk));
+        await this.insertChunked(levelupValues, (chunk) => tx.insert(levelupEvent).values(chunk));
+
+        return {
+          castCount: castValues.length,
+          attackTickCount: tickValues.length,
+          yieldCount: yieldValues.length,
+          levelupCount: levelupValues.length,
+        };
+      });
+    } catch (error) {
+      throw this.rethrow(error, 'Failed to persist fx events', { captureId });
+    }
+  }
+
+  /**
+   * Multi-row inserts in fixed chunks, keeping each statement under Postgres's 65535 bind-parameter
+   * ceiling. The tables here are far smaller than `combat_event` — ~7k casts and ~6k ticks per
+   * capture — but the same shape avoids a second batching strategy to reason about.
+   */
+  private async insertChunked<V>(
+    values: V[],
+    insert: (chunk: V[]) => Promise<unknown>,
+  ): Promise<void> {
+    for (let index = 0; index < values.length; index += FX_INSERT_CHUNK) {
+      await insert(values.slice(index, index + FX_INSERT_CHUNK));
     }
   }
 

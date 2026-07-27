@@ -1,5 +1,13 @@
 import type { Capture } from '../../domain/aggregate/capture.aggregate';
 import type { CombatEvent } from '../../domain/entity/combat-event.entity';
+import type {
+  AttackTick,
+  CastEvent,
+  LevelupEvent,
+  SpellGroup,
+  YieldEvent,
+  YieldKind,
+} from '../../domain/entity/fx-event.entity';
 import type { Wave } from '../../domain/entity/wave.entity';
 import type { CombatEventKind } from '../../domain/value-object/combat-event-kind.enum';
 import type { Element } from '../../domain/value-object/element.enum';
@@ -80,6 +88,91 @@ export function toCombatEventValues(
     crit: event.crit,
     fatal: event.fatal,
     killed: event.killed,
+    at: event.at,
+  };
+}
+
+export interface CastEventRowValuesType {
+  waveId: number;
+  characterId: number | null;
+  words: string;
+  cdMs: number | null;
+  gcdMs: number | null;
+  groupName: SpellGroup | null;
+  at: Date;
+}
+
+export function toCastEventValues(
+  event: CastEvent,
+  waveId: number,
+  characterId: number | undefined,
+): CastEventRowValuesType {
+  return {
+    waveId,
+    characterId: characterId ?? null,
+    words: event.words,
+    cdMs: event.cdMs ?? null,
+    gcdMs: event.gcdMs ?? null,
+    groupName: event.group ?? null,
+    at: event.at,
+  };
+}
+
+export interface AttackTickRowValuesType {
+  waveId: number;
+  characterId: number | null;
+  intervalMs: number;
+  at: Date;
+}
+
+export function toAttackTickValues(
+  event: AttackTick,
+  waveId: number,
+  characterId: number | undefined,
+): AttackTickRowValuesType {
+  return {
+    waveId,
+    characterId: characterId ?? null,
+    intervalMs: event.intervalMs,
+    at: event.at,
+  };
+}
+
+export interface YieldEventRowValuesType {
+  waveId: number;
+  /** Always null today — `fx.xp`/`fx.gold` carry no member (see the schema comment). */
+  characterId: number | null;
+  kind: YieldKind;
+  amount: number;
+  at: Date;
+}
+
+export function toYieldEventValues(event: YieldEvent, waveId: number): YieldEventRowValuesType {
+  return {
+    waveId,
+    characterId: null,
+    kind: event.kind,
+    amount: event.amount,
+    at: event.at,
+  };
+}
+
+export interface LevelupEventRowValuesType {
+  waveId: number;
+  characterId: number | null;
+  level: number | null;
+  at: Date;
+}
+
+export function toLevelupEventValues(
+  event: LevelupEvent,
+  waveId: number,
+  characterId: number | undefined,
+): LevelupEventRowValuesType {
+  return {
+    waveId,
+    characterId: characterId ?? null,
+    level: event.level ?? null,
     at: event.at,
   };
 }
