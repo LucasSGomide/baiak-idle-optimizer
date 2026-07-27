@@ -44,7 +44,8 @@
 ## References
 - Mid-capture state changes are real: 8 `levelup` frames in one 123-minute capture, and imbuements
   can expire mid-run. Start and end snapshots detect both.
-- `build_hash` semantics and the `ms_remaining` exclusion — `docs/tasks/03-character-snapshots/02-snapshot-tables-and-persistence.md`.
+- `build_hash` semantics and the `ms_remaining` exclusion — `docs/roadmap/03-character-snapshots.md`
+  and `config/database/schemas/character.schema.ts`.
 - `measurements/README.md` — fixed 15-minute window starting at the first combat frame, naming rules.
 - `docs/gotchas.md` #4 (no use case imports a use case).
 - `docs/architecture-api.md` — use cases, services, transaction boundary.

@@ -36,7 +36,8 @@
 ## References
 - `docs/architecture-web.md` — **proposal, pending approval**; read before scaffolding anything.
 - `docs/naming.md` — file naming in `packages/web`.
-- `docs/tasks/03-character-snapshots/06-character-state-panel.md` — the sibling front-end task
+- `packages/web/src/features/character/` — the sibling front-end feature, shipped; follow its
+  page / component / mock / type file split
   blocked on the same approval; follow whatever precedent it sets.
 
 ## Implement with

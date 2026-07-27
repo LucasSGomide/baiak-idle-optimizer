@@ -57,3 +57,9 @@
 - ~~A capture whose start and end snapshots disagree must be handled~~ — **resolved**: **flag, do
   not split**. One capture row with `is_heterogeneous`, a reason and the change timestamp; splitting
   fractures wave boundaries that straddle the event.
+- ~~`fx` actor resolution~~ — **resolved**: the capture file never declares its party roster, and the
+  party order can change between runs, so `memberId`/`slot` cannot come from configuration. It is
+  re-derived per file by a vote over co-timed `combatlog` vocations (±50 ms, ambiguous windows
+  discarded — 1894/0 and 2056/0 on the reference captures), corroborated by the `fx.heal` target-name
+  and `fx.levelup` log-name signals, and persisted in `capture_member` with the method and vote
+  count. `slot`, `memberId` and `targetId` are one shared index space. See task 03.
