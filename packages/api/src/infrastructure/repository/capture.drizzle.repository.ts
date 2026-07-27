@@ -18,7 +18,10 @@ import {
   wave,
   yieldEvent,
 } from '../../config/database/schemas/capture.schema';
-import type { MEMBER_RESOLUTION_VALUES } from '../../config/database/schemas/enums.schema';
+import type {
+  HETEROGENEITY_REASON_VALUES,
+  MEMBER_RESOLUTION_VALUES,
+} from '../../config/database/schemas/enums.schema';
 import { gameSnapshot } from '../../config/database/schemas/game-snapshot.schema';
 import { hunt } from '../../config/database/schemas/hunt.schema';
 import { monster } from '../../config/database/schemas/monster.schema';
@@ -29,6 +32,7 @@ import type {
   AttributedFxEventsType,
   CaptureMemberType,
   CaptureRepository,
+  CaptureSnapshotLinksType,
   SaveCaptureResultType,
   SaveFxEventsResultType,
 } from '../../domain/repository/capture.repository';
@@ -43,6 +47,7 @@ import {
 } from './capture.mapper';
 
 type MemberResolutionType = (typeof MEMBER_RESOLUTION_VALUES)[number];
+type HeterogeneityReasonType = (typeof HETEROGENEITY_REASON_VALUES)[number];
 
 type TransactionType = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
 
@@ -140,6 +145,23 @@ export class DrizzleCaptureRepository implements CaptureRepository {
         captureId,
         eventCount: events.length,
       });
+    }
+  }
+
+  async linkSnapshots(captureId: number, links: CaptureSnapshotLinksType): Promise<void> {
+    try {
+      await this.db
+        .update(capture)
+        .set({
+          startSnapshotId: links.startSnapshotId,
+          endSnapshotId: links.endSnapshotId,
+          isHeterogeneous: links.isHeterogeneous,
+          heterogeneityReason: links.reason as HeterogeneityReasonType | null,
+          heterogeneousAt: links.heterogeneousAt,
+        })
+        .where(eq(capture.id, captureId));
+    } catch (error) {
+      throw this.rethrow(error, 'Failed to link capture snapshots', { captureId });
     }
   }
 

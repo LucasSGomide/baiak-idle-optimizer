@@ -21,6 +21,15 @@ export interface AttributedCombatEventType {
   characterId: number;
 }
 
+/** The snapshot links and heterogeneity verdict for one capture. */
+export interface CaptureSnapshotLinksType {
+  startSnapshotId: number | null;
+  endSnapshotId: number | null;
+  isHeterogeneous: boolean;
+  reason: string | null;
+  heterogeneousAt: Date | null;
+}
+
 /** A derived roster row: the game's member index mapped onto a character, with its evidence. */
 export interface CaptureMemberType {
   memberId: number;
@@ -63,6 +72,12 @@ export interface CaptureRepository {
    * them behind.
    */
   saveCombatEvents(captureId: number, events: AttributedCombatEventType[]): Promise<number>;
+
+  /**
+   * Populates the snapshot FKs task 01 left nullable and the heterogeneity flag. Separate from
+   * `save` because the links are decided after the capture's window is known.
+   */
+  linkSnapshots(captureId: number, links: CaptureSnapshotLinksType): Promise<void>;
 
   /** Persists the derived party roster. Members no signal resolved are simply not passed in. */
   saveMembers(captureId: number, members: CaptureMemberType[]): Promise<number>;

@@ -5,6 +5,7 @@ export function mockCaptureRepositoryFactory() {
     findIdBySha256: jest.fn().mockResolvedValue(undefined),
     save: jest.fn().mockResolvedValue({ captureId: 1, waveCount: 0 }),
     saveCombatEvents: jest.fn().mockResolvedValue(0),
+    linkSnapshots: jest.fn().mockResolvedValue(undefined),
     saveMembers: jest.fn().mockResolvedValue(0),
     saveFxEvents: jest.fn().mockResolvedValue({
       castCount: 0,
