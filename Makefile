@@ -15,7 +15,7 @@ FORCE_ARG = $(if $(force),--force)
 .DEFAULT_GOAL := help
 .PHONY: help socket-capture capture-compare \
 	setup dev env-files db-up db-down db-reset db-generate db-migrate db-seed-reference db-psql \
-	character-snapshot \
+	character-snapshot capture-load \
 	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check api-openapi \
 	web-dev web-build web-lint web-lint-fix web-typecheck web-codegen codegen codegen-check \
 	check check-fast test test-unit test-integration test-coverage \
@@ -81,6 +81,10 @@ db-seed-reference:  ## load the committed reference data (idempotent — re-run 
 
 character-snapshot:  ## capture every character from the game API into immutable snapshots
 	$(API) character:snapshot
+
+capture-load:  ## file=<path.ndjson> — stream a socket capture into the capture and wave tables
+	@test -n "$(file)" || { echo 'usage: make capture-load file=<path.ndjson>'; exit 2; }
+	$(API) capture:load $(abspath $(file))
 
 db-psql:  ## open a psql shell on the local Postgres
 	docker compose exec postgres psql -U tibia -d tibia_idle

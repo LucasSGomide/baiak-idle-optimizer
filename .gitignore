@@ -8,3 +8,5 @@ coverage/
 playwright-report/
 test-results/
 .codegen-check/
+# Raw NDJSON captures, content-addressed by `capture:load` — 30-40 MB each.
+.captures/

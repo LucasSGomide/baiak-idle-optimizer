@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
 import { ENV_FILE_PATH, validateEnvironment } from '../environment.config';
+import { CaptureModule } from './capture.module';
 import { CharacterModule } from './character.module';
 import { DatabaseModule } from './database.module';
 
@@ -15,6 +16,7 @@ import { DatabaseModule } from './database.module';
     }),
     DatabaseModule,
     CharacterModule,
+    CaptureModule,
   ],
 })
 export class AppModule {}

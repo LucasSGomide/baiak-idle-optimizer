@@ -52,6 +52,7 @@ source.
 | Test mock factory | `.mock.ts` |
 | CLI command (`entry-point/cli/`) | `.cli.ts` |
 | Outbound API client interface / impl | `.client.ts` |
+| Blob/file storage interface / impl | `.storage.ts` |
 | Injectable application service (computation shared by use cases) | `.service.ts` |
 | Source loader (reads committed data files) | `.loader.ts` |
 | Test harness (containers, app bootstrap) | `.harness.ts` |

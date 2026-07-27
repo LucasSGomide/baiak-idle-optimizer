@@ -33,6 +33,15 @@ export class EnvironmentConfig {
   WEB_ORIGIN: string = 'http://localhost:5173';
 
   /**
+   * Where `capture:load` keeps raw NDJSON files, content-addressed by sha256. Captures are 30–40 MB
+   * each and are the only re-derivable record of anything the loader dropped, so this lives outside
+   * the repo by default rather than under a build directory that gets cleaned.
+   */
+  @IsString()
+  @IsNotEmpty()
+  CAPTURE_STORAGE_ROOT: string = resolve(__dirname, '../../../../.captures');
+
+  /**
    * Copied from the browser session (`localStorage["baiak-idle-token"]`). Empty means "not
    * configured" — only the snapshot CLI needs it, so the HTTP server boots without one. The token
    * stays server-side; it is never exposed through any endpoint (roadmap 03 blocker).
