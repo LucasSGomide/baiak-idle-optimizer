@@ -8,4 +8,4 @@
 /**
  * Skill levels as reported by the game
  */
-export type CharacterSnapshotResponseDtoSkills = { [key: string]: unknown };
+export type CharacterSnapshotResponseDtoSkills = { [key: string]: number };

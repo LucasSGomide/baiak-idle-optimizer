@@ -145,6 +145,10 @@ export class CharacterSnapshotResponseDto {
   level!: number;
 
   @ApiProperty({
+    type: 'object',
+    // Without `additionalProperties` the spec says "object" and Orval emits `unknown` values, so
+    // the web side would have to cast to render a skill level.
+    additionalProperties: { type: 'number' },
     example: { magic: 22, distance: 95 },
     description: 'Skill levels as reported by the game',
   })

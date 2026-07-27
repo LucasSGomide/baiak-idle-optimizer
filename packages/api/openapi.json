@@ -243,6 +243,9 @@
           },
           "skills": {
             "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
             "example": {
               "magic": 22,
               "distance": 95
