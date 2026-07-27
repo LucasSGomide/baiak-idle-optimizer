@@ -31,19 +31,19 @@
   (non-negotiable 1 / gotcha #3).
 
 ## Acceptance criteria
-- [ ] `(integration)` the migration creates `capture` with a unique constraint on the file sha256,
+- [x] `(integration)` the migration creates `capture` with a unique constraint on the file sha256,
       and `wave` cascading on capture delete
-- [ ] `(integration)` loading the same file twice leaves one `capture` row
-- [ ] `(integration)` loading a fixture capture writes one `capture` row and one `wave` row per
+- [x] `(integration)` loading the same file twice leaves one `capture` row
+- [x] `(integration)` loading a fixture capture writes one `capture` row and one `wave` row per
       `log` frame, with `started_at` / `ended_at` bounding each wave
-- [ ] `(unit)` a v1.2.0 fixture containing `effect` / `projectile` / `hit` / `death` frames parses
+- [x] `(unit)` a v1.2.0 fixture containing `effect` / `projectile` / `hit` / `death` frames parses
       without error, as does a v1.3.0 fixture without them
-- [ ] `(unit)` an unknown frame type and a truncated trailing line are skipped, not fatal
-- [ ] `(unit)` a `log` frame with `boss: " (BOSS)"` on wave 10 of 10 segments as `is_boss = true`;
+- [x] `(unit)` an unknown frame type and a truncated trailing line are skipped, not fatal
+- [x] `(unit)` a `log` frame with `boss: " (BOSS)"` on wave 10 of 10 segments as `is_boss = true`;
       the same wave number without it does not
-- [ ] `(unit)` the local-disk `CaptureStorage` resolves its root from the `config` module — no
+- [x] `(unit)` the local-disk `CaptureStorage` resolves its root from the `config` module — no
       `process.env` at the call site — and stores under the file's sha256
-- [ ] `(unit)` the `Capture` / `Wave` domain objects and their mappers import nothing from
+- [x] `(unit)` the `Capture` / `Wave` domain objects and their mappers import nothing from
       `config/database/schemas/` (gotcha #3)
 
 ## References
