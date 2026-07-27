@@ -27,19 +27,19 @@
   is a service the load use case calls, not a call into `character:snapshot`.
 
 ## Acceptance criteria
-- [ ] `(integration)` the migration adds `is_heterogeneous`, the reason and the change timestamp,
+- [x] `(integration)` the migration adds `is_heterogeneous`, the reason and the change timestamp,
       and the three snapshot FKs are enforced against `character_snapshot` / `game_snapshot`
-- [ ] `(integration)` loading a capture links the character snapshots nearest its `started_at` and
+- [x] `(integration)` loading a capture links the character snapshots nearest its `started_at` and
       `ended_at`, and the `game_snapshot` covering its window
-- [ ] `(integration)` a capture whose start and end snapshots share a `build_hash` loads with
+- [x] `(integration)` a capture whose start and end snapshots share a `build_hash` loads with
       `is_heterogeneous = false`
-- [ ] `(integration)` a capture whose snapshots' `build_hash` differ loads as one row with
+- [x] `(integration)` a capture whose snapshots' `build_hash` differ loads as one row with
       `is_heterogeneous = true` and the reason recorded — no second capture row
-- [ ] `(integration)` a capture containing a `levelup_event` is flagged with reason `levelup` and
+- [x] `(integration)` a capture containing a `levelup_event` is flagged with reason `levelup` and
       the levelup timestamp
-- [ ] `(integration)` a capture with no snapshot before `started_at` loads with a null
+- [x] `(integration)` a capture with no snapshot before `started_at` loads with a null
       `start_snapshot_id` and does not fail
-- [ ] `(unit)` the linking service imports no other use case (gotcha #4)
+- [x] `(unit)` the linking service imports no other use case (gotcha #4)
 
 ## References
 - Mid-capture state changes are real: 8 `levelup` frames in one 123-minute capture, and imbuements
