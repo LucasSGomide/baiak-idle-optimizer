@@ -7,7 +7,7 @@ import { Test } from '@nestjs/testing';
 import { asc, eq } from 'drizzle-orm';
 
 import { capture, combatEvent, wave } from '../../config/database/schemas/capture.schema';
-import { character } from '../../config/database/schemas/character.schema';
+import { character, characterSnapshot } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
 import type { EnvironmentConfig } from '../../config/environment.config';
@@ -29,6 +29,7 @@ import {
   MOCK_COMBATLOG_ENTRIES,
 } from './capture-frame.mock';
 import { LoadCaptureUseCase } from './load-capture.use-case';
+import { SnapshotLinkingService } from './snapshot-linking.service';
 
 /**
  * Two full cycles of ten waves, so the suite covers the `w` reset that `cycle` exists to
@@ -73,6 +74,7 @@ async function makeSut() {
   const module = await Test.createTestingModule({
     providers: [
       LoadCaptureUseCase,
+      SnapshotLinkingService,
       { provide: CAPTURE_STORAGE, useClass: LocalCaptureStorage },
       { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },
       { provide: CHARACTER_DAO, useClass: DrizzleCharacterDao },
@@ -96,9 +98,28 @@ async function makeSut() {
 
 /** The party the fixture's `combatlog` entries name — a paladin dealing and taking damage. */
 async function seedParty(db: Awaited<ReturnType<typeof makeSut>>['db']) {
-  await db
-    .insert(character)
-    .values({ gameId: 'any-game-id', name: 'Finório', vocation: Vocation.PALADIN });
+  const row = firstRow(
+    await db
+      .insert(character)
+      .values({ gameId: 'any-game-id', name: 'Finório', vocation: Vocation.PALADIN })
+      .returning({ id: character.id }),
+  );
+
+  return row.id;
+}
+
+async function seedSnapshot(
+  db: Awaited<ReturnType<typeof makeSut>>['db'],
+  props: { characterId: number; gameSnapshotId: number; capturedAt: Date; buildHash: string },
+) {
+  const row = firstRow(
+    await db
+      .insert(characterSnapshot)
+      .values({ ...props, level: 180 })
+      .returning({ id: characterSnapshot.id }),
+  );
+
+  return row.id;
 }
 
 describe('LoadCaptureUseCase (integration)', () => {
@@ -206,6 +227,81 @@ describe('LoadCaptureUseCase (integration)', () => {
       // The capture itself still loaded — the waves are worth keeping.
       expect(await db.select().from(capture)).toHaveLength(1);
       expect(await db.select().from(wave)).toHaveLength(CYCLES * WAVES_PER_CYCLE);
+    });
+
+    it('should link the snapshots bracketing the capture and read as homogeneous', async () => {
+      const { sut, db, mockSourcePath } = await makeSut();
+      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      const characterId = await seedParty(db);
+      const before = await seedSnapshot(db, {
+        characterId,
+        gameSnapshotId: seedSnapshotId,
+        capturedAt: new Date(MOCK_CAPTURE_START_MS - 60_000),
+        buildHash: 'a'.repeat(64),
+      });
+      const after = await seedSnapshot(db, {
+        characterId,
+        gameSnapshotId: seedSnapshotId,
+        capturedAt: new Date(MOCK_CAPTURE_START_MS + 10_000_000),
+        buildHash: 'a'.repeat(64),
+      });
+
+      const { captureId } = await sut.execute(mockSourcePath);
+
+      const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
+      expect(row.startSnapshotId).toBe(before);
+      expect(row.endSnapshotId).toBe(after);
+      expect(row.isHeterogeneous).toBe(false);
+      expect(row.heterogeneityReason).toBeNull();
+    });
+
+    it('should stay one row and flag a build change when the bracketing hashes differ', async () => {
+      const { sut, db, mockSourcePath } = await makeSut();
+      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      const characterId = await seedParty(db);
+      await seedSnapshot(db, {
+        characterId,
+        gameSnapshotId: seedSnapshotId,
+        capturedAt: new Date(MOCK_CAPTURE_START_MS - 60_000),
+        buildHash: 'a'.repeat(64),
+      });
+      await seedSnapshot(db, {
+        characterId,
+        gameSnapshotId: seedSnapshotId,
+        capturedAt: new Date(MOCK_CAPTURE_START_MS + 10_000_000),
+        buildHash: 'b'.repeat(64),
+      });
+
+      const { captureId } = await sut.execute(mockSourcePath);
+
+      const rows = await db.select().from(capture);
+      // Flag, do not split — one capture row, carrying the reason.
+      expect(rows).toHaveLength(1);
+      expect(firstRow(rows)).toEqual(
+        expect.objectContaining({
+          id: captureId,
+          isHeterogeneous: true,
+          heterogeneityReason: 'build_change',
+        }),
+      );
+    });
+
+    it('should load with a null start snapshot when none precedes the capture', async () => {
+      const { sut, db, mockSourcePath } = await makeSut();
+      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      const characterId = await seedParty(db);
+      await seedSnapshot(db, {
+        characterId,
+        gameSnapshotId: seedSnapshotId,
+        capturedAt: new Date(MOCK_CAPTURE_START_MS + 10_000_000),
+        buildHash: 'a'.repeat(64),
+      });
+
+      const { captureId } = await sut.execute(mockSourcePath);
+
+      const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
+      expect(row.startSnapshotId).toBeNull();
+      expect(row.endSnapshotId).not.toBeNull();
     });
 
     it('should record the stored file path and the hunt key from the joined frame', async () => {

@@ -26,6 +26,7 @@ import {
   MOCK_FX_PAYLOADS,
 } from './capture-frame.mock';
 import { LoadCaptureUseCase } from './load-capture.use-case';
+import { SnapshotLinkingService } from './snapshot-linking.service';
 
 type MakeSutPropsType = {
   lines?: string[];
@@ -52,6 +53,7 @@ async function makeSut(props?: MakeSutPropsType) {
   const module = await Test.createTestingModule({
     providers: [
       LoadCaptureUseCase,
+      SnapshotLinkingService,
       { provide: CAPTURE_STORAGE, useValue: mockCaptureStorage },
       { provide: CAPTURE_REPOSITORY, useValue: mockCaptureRepository },
       { provide: CHARACTER_DAO, useValue: mockCharacterDao },

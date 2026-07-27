@@ -39,6 +39,7 @@ import {
   type LevelupLogType,
 } from './fx-frame.util';
 import { CO_TIMED_WINDOW_MS, resolveRoster } from './member-resolution.util';
+import { SnapshotLinkingService } from './snapshot-linking.service';
 import { WaveSegmentation } from './wave-segmentation.util';
 
 export interface LoadCaptureResultType {
@@ -99,6 +100,9 @@ export class LoadCaptureUseCase {
     @Inject(CAPTURE_STORAGE) private readonly storage: CaptureStorage,
     @Inject(CAPTURE_REPOSITORY) private readonly repository: CaptureRepository,
     @Inject(CHARACTER_DAO) private readonly characters: CharacterDao,
+    // The explicit @Inject keeps the class a value import — `import type` would erase the
+    // constructor metadata Nest resolves the dependency from.
+    @Inject(SnapshotLinkingService) private readonly linking: SnapshotLinkingService,
   ) {}
 
   async execute(sourcePath: string): Promise<LoadCaptureResultType> {
@@ -124,6 +128,14 @@ export class LoadCaptureUseCase {
     const roster = this.resolveMembers(parsed, party);
     const memberCount = await this.repository.saveMembers(captureId, roster);
 
+    // Linking is a service call, not a second use case (non-negotiable 2 / gotcha #4).
+    const links = await this.linking.link({
+      startedAt: parsed.capture.startedAt,
+      endedAt: parsed.capture.endedAt,
+      levelupAt: parsed.levelups.map((each) => each.at),
+    });
+    await this.repository.linkSnapshots(captureId, links);
+
     const fx = await this.repository.saveFxEvents(
       captureId,
       this.attributeFx(parsed, new Map(roster.map((each) => [each.memberId, each.characterId]))),
@@ -134,6 +146,8 @@ export class LoadCaptureUseCase {
       waveCount,
       combatEventCount,
       memberCount,
+      isHeterogeneous: links.isHeterogeneous,
+      heterogeneityReason: links.reason,
       ...fx,
       droppedEvents,
       skippedLines: parsed.skippedLines,
