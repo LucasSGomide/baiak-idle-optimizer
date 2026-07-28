@@ -12,11 +12,7 @@ import { equipSlotFromGameValue } from '../../domain/value-object/equip-slot.enu
 import { imbuementTierFromGameIndex } from '../../domain/value-object/imbuement-tier.enum';
 import { tierFromGameIndex } from '../../domain/value-object/tier.enum';
 import { vocationFromGameValue } from '../../domain/value-object/vocation.enum';
-import {
-  BAIAK_GAME_CLIENT,
-  type BaiakGameClient,
-  type ParsedCharacter,
-} from '../client/baiak-game.client';
+import { BAIAK_GAME_PORT, type BaiakGamePort, type ParsedCharacter } from '../port/baiak-game.port';
 import { STAT_REFERENCE_DAO, type StatReferenceDao } from '../dao/stat-reference.dao';
 
 export interface SnapshotCharactersResultType {
@@ -36,14 +32,14 @@ export class SnapshotCharactersUseCase {
   private readonly logger = new Logger(SnapshotCharactersUseCase.name);
 
   constructor(
-    @Inject(BAIAK_GAME_CLIENT) private readonly baiakGameClient: BaiakGameClient,
+    @Inject(BAIAK_GAME_PORT) private readonly baiakGamePort: BaiakGamePort,
     @Inject(CHARACTER_SNAPSHOT_REPOSITORY)
     private readonly characterSnapshotRepository: CharacterSnapshotRepository,
     @Inject(STAT_REFERENCE_DAO) private readonly statReferenceDao: StatReferenceDao,
   ) {}
 
   async execute(): Promise<SnapshotCharactersResultType> {
-    const characters = await this.baiakGameClient.listCharacters();
+    const characters = await this.baiakGamePort.listCharacters();
     const capturedAt = new Date();
 
     let inserted = 0;

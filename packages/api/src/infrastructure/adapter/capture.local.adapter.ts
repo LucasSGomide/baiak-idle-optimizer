@@ -8,19 +8,19 @@ import { pipeline } from 'node:stream/promises';
 import { Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-import type { CaptureStorage, StoredCaptureType } from '../../application/storage/capture.storage';
+import type { CapturePort, StoredCaptureType } from '../../application/port/capture.port';
 import type { EnvironmentConfig } from '../../config/environment.config';
 
 /**
- * Local-disk `CaptureStorage`: files are content-addressed under `CAPTURE_STORAGE_ROOT` by their
+ * Local-disk `CapturePort`: files are content-addressed under `CAPTURE_STORAGE_ROOT` by their
  * own sha256. The root comes from the config module rather than `process.env` (non-negotiable 4).
  *
  * An S3 implementation later is this class again with a different body — nothing that calls
- * `CaptureStorage` knows a filesystem is involved.
+ * `CapturePort` knows a filesystem is involved.
  */
 @Injectable()
-export class LocalCaptureStorage implements CaptureStorage {
-  private readonly logger = new Logger(LocalCaptureStorage.name);
+export class LocalCaptureAdapter implements CapturePort {
+  private readonly logger = new Logger(LocalCaptureAdapter.name);
   private readonly root: string;
 
   // The explicit @Inject keeps the class a value import — `import type` would erase the

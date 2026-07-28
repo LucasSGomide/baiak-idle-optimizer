@@ -1,4 +1,4 @@
-export const CAPTURE_STORAGE = Symbol('CaptureStorage');
+export const CAPTURE_PORT = Symbol('CapturePort');
 
 export interface StoredCaptureType {
   /** The file's sha256, computed while it was being stored — the capture's natural key. */
@@ -14,7 +14,7 @@ export interface StoredCaptureType {
  * the only supported read is a line stream, and moving to S3 later is a new class plus a provider
  * swap with no call-site change (roadmap 04 blocker, resolved).
  */
-export interface CaptureStorage {
+export interface CapturePort {
   /**
    * Copies a capture into storage under its own sha256, returning that hash and the stored path.
    * Storing the same file twice is idempotent — the content addresses itself.

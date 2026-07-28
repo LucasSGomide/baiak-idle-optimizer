@@ -2,8 +2,8 @@ import { Logger, UnauthorizedException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 
 import type { EnvironmentConfig } from '../../config/environment.config';
-import { BaiakGameHttpClient } from './baiak-game.http.client';
-import { mockCharactersListResponseFactory } from './baiak-game.http.client.mock';
+import { BaiakGameHttpAdapter } from './baiak-game.http.adapter';
+import { mockCharactersListResponseFactory } from './baiak-game.http.adapter.mock';
 
 type MakeSutPropsType = {
   token?: string;
@@ -32,12 +32,12 @@ function makeSut(props?: MakeSutPropsType) {
     }),
   );
 
-  const sut = new BaiakGameHttpClient(mockConfig);
+  const sut = new BaiakGameHttpAdapter(mockConfig);
 
   return { sut, mockConfig, mockFetch, mockCharactersListResponse };
 }
 
-describe('BaiakGameHttpClient', () => {
+describe('BaiakGameHttpAdapter', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });

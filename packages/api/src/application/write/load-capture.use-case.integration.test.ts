@@ -17,9 +17,9 @@ import { CAPTURE_REPOSITORY } from '../../domain/repository/capture.repository';
 import { Vocation } from '../../domain/value-object/vocation.enum';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
 import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
-import { LocalCaptureStorage } from '../../infrastructure/storage/capture.local.storage';
+import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.adapter';
 import { CHARACTER_DAO } from '../dao/character.dao';
-import { CAPTURE_STORAGE } from '../storage/capture.storage';
+import { CAPTURE_PORT } from '../port/capture.port';
 import {
   mockCombatlogFrame,
   mockJoinedFrame,
@@ -85,7 +85,7 @@ async function makeSut(props?: { combatEntries?: Record<string, unknown>[] }) {
     providers: [
       LoadCaptureUseCase,
       SnapshotLinkingService,
-      { provide: CAPTURE_STORAGE, useClass: LocalCaptureStorage },
+      { provide: CAPTURE_PORT, useClass: LocalCaptureAdapter },
       { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },
       { provide: CHARACTER_DAO, useClass: DrizzleCharacterDao },
       { provide: DATABASE, useValue: harness.db },

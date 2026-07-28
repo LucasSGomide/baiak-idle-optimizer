@@ -10,24 +10,21 @@ import { ImbuementTier } from '../../domain/value-object/imbuement-tier.enum';
 import { Tier } from '../../domain/value-object/tier.enum';
 import { StatSource } from '../../domain/value-object/stat-source.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
-import { BAIAK_GAME_CLIENT } from '../client/baiak-game.client';
-import {
-  mockBaiakGameClientFactory,
-  mockParsedCharacterFactory,
-} from '../client/baiak-game.client.mock';
+import { BAIAK_GAME_PORT } from '../port/baiak-game.port';
+import { mockBaiakGamePortFactory, mockParsedCharacterFactory } from '../port/baiak-game.port.mock';
 import { STAT_REFERENCE_DAO } from '../dao/stat-reference.dao';
 import { mockStatReferenceDaoFactory } from '../dao/stat-reference.dao.mock';
 import { SnapshotCharactersUseCase } from './snapshot-characters.use-case';
 
 async function makeSut() {
-  const { mockBaiakGameClient } = mockBaiakGameClientFactory();
+  const { mockBaiakGamePort } = mockBaiakGamePortFactory();
   const { mockCharacterSnapshotRepository } = mockCharacterSnapshotRepositoryFactory();
   const { mockStatReferenceDao } = mockStatReferenceDaoFactory();
 
   const module = await Test.createTestingModule({
     providers: [
       SnapshotCharactersUseCase,
-      { provide: BAIAK_GAME_CLIENT, useValue: mockBaiakGameClient },
+      { provide: BAIAK_GAME_PORT, useValue: mockBaiakGamePort },
       { provide: CHARACTER_SNAPSHOT_REPOSITORY, useValue: mockCharacterSnapshotRepository },
       { provide: STAT_REFERENCE_DAO, useValue: mockStatReferenceDao },
     ],
@@ -35,7 +32,7 @@ async function makeSut() {
 
   const sut = module.get(SnapshotCharactersUseCase);
 
-  return { sut, mockBaiakGameClient, mockCharacterSnapshotRepository, mockStatReferenceDao };
+  return { sut, mockBaiakGamePort, mockCharacterSnapshotRepository, mockStatReferenceDao };
 }
 
 describe('SnapshotCharactersUseCase', () => {
@@ -71,10 +68,10 @@ describe('SnapshotCharactersUseCase', () => {
     });
 
     it('should count inserted and deduplicated snapshots separately', async () => {
-      const { sut, mockBaiakGameClient, mockCharacterSnapshotRepository } = await makeSut();
+      const { sut, mockBaiakGamePort, mockCharacterSnapshotRepository } = await makeSut();
       const { mockParsedCharacter: first } = mockParsedCharacterFactory({ gameId: 'id-1' });
       const { mockParsedCharacter: second } = mockParsedCharacterFactory({ gameId: 'id-2' });
-      mockBaiakGameClient.listCharacters.mockResolvedValue([first, second]);
+      mockBaiakGamePort.listCharacters.mockResolvedValue([first, second]);
       mockCharacterSnapshotRepository.save
         .mockResolvedValueOnce({ characterId: 1, snapshotId: 11, deduplicated: false })
         .mockResolvedValueOnce({ characterId: 2, snapshotId: 12, deduplicated: true });

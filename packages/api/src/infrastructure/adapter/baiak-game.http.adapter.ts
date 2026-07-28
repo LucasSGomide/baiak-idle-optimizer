@@ -8,10 +8,10 @@ import {
 import { ConfigService } from '@nestjs/config';
 
 import type {
-  BaiakGameClient,
+  BaiakGamePort,
   ParsedCharacter,
   ParsedEquipmentPiece,
-} from '../../application/client/baiak-game.client';
+} from '../../application/port/baiak-game.port';
 import type { EnvironmentConfig } from '../../config/environment.config';
 
 /** Cloudflare 403s a default (`node`/`undici`) user agent — a browser UA is required. */
@@ -57,8 +57,8 @@ interface TrpcBatchEntry {
 }
 
 @Injectable()
-export class BaiakGameHttpClient implements BaiakGameClient {
-  private readonly logger = new Logger(BaiakGameHttpClient.name);
+export class BaiakGameHttpAdapter implements BaiakGamePort {
+  private readonly logger = new Logger(BaiakGameHttpAdapter.name);
 
   // The explicit @Inject keeps the class a value import — `import type` would erase the
   // constructor metadata Nest resolves the dependency from.

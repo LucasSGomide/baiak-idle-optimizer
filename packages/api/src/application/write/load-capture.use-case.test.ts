@@ -13,8 +13,8 @@ import {
 } from '../../domain/repository/capture.repository.mock';
 import { CHARACTER_DAO } from '../dao/character.dao';
 import { mockCharacterDaoFactory } from '../dao/character.dao.mock';
-import { CAPTURE_STORAGE } from '../storage/capture.storage';
-import { mockCaptureLines, mockCaptureStorageFactory } from '../storage/capture.storage.mock';
+import { CAPTURE_PORT } from '../port/capture.port';
+import { mockCaptureLines, mockCapturePortFactory } from '../port/capture.port.mock';
 import {
   mockCombatlogFrame,
   mockFxFrame,
@@ -47,17 +47,17 @@ function v1_3_0Lines(): string[] {
 }
 
 async function makeSut(props?: MakeSutPropsType) {
-  const { mockCaptureStorage } = mockCaptureStorageFactory();
+  const { mockCapturePort } = mockCapturePortFactory();
   const { mockCaptureRepository } = mockCaptureRepositoryFactory();
   const { mockCharacterDao } = mockCharacterDaoFactory();
 
-  mockCaptureStorage.readLines.mockReturnValue(mockCaptureLines(props?.lines ?? v1_3_0Lines()));
+  mockCapturePort.readLines.mockReturnValue(mockCaptureLines(props?.lines ?? v1_3_0Lines()));
 
   const module = await Test.createTestingModule({
     providers: [
       LoadCaptureUseCase,
       SnapshotLinkingService,
-      { provide: CAPTURE_STORAGE, useValue: mockCaptureStorage },
+      { provide: CAPTURE_PORT, useValue: mockCapturePort },
       { provide: CAPTURE_REPOSITORY, useValue: mockCaptureRepository },
       { provide: CHARACTER_DAO, useValue: mockCharacterDao },
     ],
@@ -65,7 +65,7 @@ async function makeSut(props?: MakeSutPropsType) {
 
   return {
     sut: module.get(LoadCaptureUseCase),
-    mockCaptureStorage,
+    mockCapturePort,
     mockCaptureRepository,
     mockCharacterDao,
     mockSourcePath: '/any-inbox/2026-07-25T00-43-35-484Z.ndjson',
@@ -113,7 +113,7 @@ describe('LoadCaptureUseCase', () => {
 
   describe('execute', () => {
     it('should store the file and persist a capture with one wave per announcement', async () => {
-      const { sut, mockCaptureStorage, mockCaptureRepository, mockSourcePath } = await makeSut();
+      const { sut, mockCapturePort, mockCaptureRepository, mockSourcePath } = await makeSut();
       mockCaptureRepository.save.mockResolvedValue({
         ...mockSaveCaptureResult,
         captureId: 7,
@@ -122,8 +122,8 @@ describe('LoadCaptureUseCase', () => {
 
       const result = await sut.execute(mockSourcePath);
 
-      expect(mockCaptureStorage.store).toHaveBeenCalledTimes(1);
-      expect(mockCaptureStorage.store).toHaveBeenCalledWith(mockSourcePath);
+      expect(mockCapturePort.store).toHaveBeenCalledTimes(1);
+      expect(mockCapturePort.store).toHaveBeenCalledWith(mockSourcePath);
       expect(mockCaptureRepository.save).toHaveBeenCalledTimes(1);
       expect(savedCapture(mockCaptureRepository).waves).toHaveLength(2);
       expect(result).toEqual({
@@ -160,7 +160,7 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should skip re-loading a file already in the database', async () => {
-      const { sut, mockCaptureStorage, mockCaptureRepository, mockSourcePath } = await makeSut();
+      const { sut, mockCapturePort, mockCaptureRepository, mockSourcePath } = await makeSut();
       mockCaptureRepository.findBySha256.mockResolvedValue(alreadyLoadedCapture());
 
       const result = await sut.execute(mockSourcePath);
@@ -180,7 +180,7 @@ describe('LoadCaptureUseCase', () => {
       });
       expect(mockCaptureRepository.save).not.toHaveBeenCalled();
       // Short-circuits before spending a pass over 37 MB.
-      expect(mockCaptureStorage.readLines).not.toHaveBeenCalled();
+      expect(mockCapturePort.readLines).not.toHaveBeenCalled();
     });
 
     it('should parse a v1.2.0 capture and date it by the dropped fx subtypes', async () => {

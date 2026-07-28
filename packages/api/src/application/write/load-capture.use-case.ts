@@ -13,7 +13,7 @@ import {
 } from '../../domain/repository/capture.repository';
 import type { Vocation } from '../../domain/value-object/vocation.enum';
 import { CHARACTER_DAO, type CharacterDao } from '../dao/character.dao';
-import { CAPTURE_STORAGE, type CaptureStorage } from '../storage/capture.storage';
+import { CAPTURE_PORT, type CapturePort } from '../port/capture.port';
 import {
   CaptureFrameReader,
   toCombatEvent,
@@ -84,7 +84,7 @@ export class LoadCaptureUseCase {
   private readonly logger = new Logger(LoadCaptureUseCase.name);
 
   constructor(
-    @Inject(CAPTURE_STORAGE) private readonly storage: CaptureStorage,
+    @Inject(CAPTURE_PORT) private readonly storage: CapturePort,
     @Inject(CAPTURE_REPOSITORY) private readonly repository: CaptureRepository,
     @Inject(CHARACTER_DAO) private readonly characters: CharacterDao,
     // The explicit @Inject keeps the class a value import — `import type` would erase the

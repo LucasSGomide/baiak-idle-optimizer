@@ -1,14 +1,14 @@
-import type { CaptureStorage } from './capture.storage';
+import type { CapturePort } from './capture.port';
 
-/** Turns fixture lines into the async iterable `CaptureStorage.readLines` contracts for. */
+/** Turns fixture lines into the async iterable `CapturePort.readLines` contracts for. */
 export async function* mockCaptureLines(lines: string[]): AsyncIterable<string> {
   for (const line of lines) {
     yield line;
   }
 }
 
-export function mockCaptureStorageFactory() {
-  const mockCaptureStorage: jest.Mocked<CaptureStorage> = {
+export function mockCapturePortFactory() {
+  const mockCapturePort: jest.Mocked<CapturePort> = {
     store: jest.fn().mockResolvedValue({
       sha256: 'a'.repeat(64),
       path: '/any-capture-root/aaaa.ndjson',
@@ -16,5 +16,5 @@ export function mockCaptureStorageFactory() {
     readLines: jest.fn().mockReturnValue(mockCaptureLines([])),
   };
 
-  return { mockCaptureStorage };
+  return { mockCapturePort };
 }

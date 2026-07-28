@@ -6,7 +6,7 @@
  * ids); resolving them onto database rows is the repository's job, not the client's.
  */
 
-export const BAIAK_GAME_CLIENT = Symbol('BaiakGameClient');
+export const BAIAK_GAME_PORT = Symbol('BaiakGamePort');
 
 export interface ParsedImbuement {
   /** The game's imbuement key, e.g. `vampirism`. */
@@ -55,6 +55,6 @@ export interface ParsedCharacter {
   };
 }
 
-export interface BaiakGameClient {
+export interface BaiakGamePort {
   listCharacters(): Promise<ParsedCharacter[]>;
 }

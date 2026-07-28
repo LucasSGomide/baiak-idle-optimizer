@@ -17,22 +17,19 @@ import { DATABASE } from '../../config/modules/database.module';
 import { CHARACTER_SNAPSHOT_REPOSITORY } from '../../domain/repository/character-snapshot.repository';
 import { DrizzleStatReferenceDao } from '../../infrastructure/dao/stat-reference.drizzle.dao';
 import { DrizzleCharacterSnapshotRepository } from '../../infrastructure/repository/character-snapshot.drizzle.repository';
-import { BAIAK_GAME_CLIENT } from '../client/baiak-game.client';
-import {
-  mockBaiakGameClientFactory,
-  mockParsedCharacterFactory,
-} from '../client/baiak-game.client.mock';
+import { BAIAK_GAME_PORT } from '../port/baiak-game.port';
+import { mockBaiakGamePortFactory, mockParsedCharacterFactory } from '../port/baiak-game.port.mock';
 import { STAT_REFERENCE_DAO } from '../dao/stat-reference.dao';
 import { SnapshotCharactersUseCase } from './snapshot-characters.use-case';
 
 async function makeSut() {
   const harness = await IntegrationTestHarness.getInstance();
-  const { mockBaiakGameClient } = mockBaiakGameClientFactory();
+  const { mockBaiakGamePort } = mockBaiakGamePortFactory();
 
   const module = await Test.createTestingModule({
     providers: [
       SnapshotCharactersUseCase,
-      { provide: BAIAK_GAME_CLIENT, useValue: mockBaiakGameClient },
+      { provide: BAIAK_GAME_PORT, useValue: mockBaiakGamePort },
       { provide: CHARACTER_SNAPSHOT_REPOSITORY, useClass: DrizzleCharacterSnapshotRepository },
       { provide: STAT_REFERENCE_DAO, useClass: DrizzleStatReferenceDao },
       { provide: DATABASE, useValue: harness.db },
@@ -41,7 +38,7 @@ async function makeSut() {
 
   const sut = module.get(SnapshotCharactersUseCase);
 
-  return { sut, harness, db: harness.db, mockBaiakGameClient };
+  return { sut, harness, db: harness.db, mockBaiakGamePort };
 }
 
 describe('SnapshotCharactersUseCase (integration)', () => {
@@ -88,12 +85,12 @@ describe('SnapshotCharactersUseCase (integration)', () => {
   });
 
   it('should refresh the name of a renamed but unchanged character without adding a snapshot', async () => {
-    const { sut, db, mockBaiakGameClient } = await makeSut();
+    const { sut, db, mockBaiakGamePort } = await makeSut();
 
     await sut.execute();
 
     const { mockParsedCharacter: renamed } = mockParsedCharacterFactory({ name: 'other-name' });
-    mockBaiakGameClient.listCharacters.mockResolvedValue([renamed]);
+    mockBaiakGamePort.listCharacters.mockResolvedValue([renamed]);
     const result = await sut.execute();
 
     expect(result).toEqual({ seen: 1, inserted: 0, deduplicated: 1 });
@@ -102,7 +99,7 @@ describe('SnapshotCharactersUseCase (integration)', () => {
   });
 
   it('should insert a new snapshot linked to the latest game_snapshot after a gear change', async () => {
-    const { sut, db, mockBaiakGameClient } = await makeSut();
+    const { sut, db, mockBaiakGamePort } = await makeSut();
 
     await sut.execute();
 
@@ -126,7 +123,7 @@ describe('SnapshotCharactersUseCase (integration)', () => {
         piece.slot === 'helmet' ? { ...piece, itemGameKey: 'amber bow', slot: 'ammo' } : piece,
       ),
     };
-    mockBaiakGameClient.listCharacters.mockResolvedValue([regeared]);
+    mockBaiakGamePort.listCharacters.mockResolvedValue([regeared]);
     const result = await sut.execute();
 
     expect(result).toEqual({ seen: 1, inserted: 1, deduplicated: 0 });

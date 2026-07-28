@@ -7,7 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 
 import type { EnvironmentConfig } from '../../config/environment.config';
-import { LocalCaptureStorage } from './capture.local.storage';
+import { LocalCaptureAdapter } from './capture.local.adapter';
 
 const MOCK_CAPTURE_BODY = ['{"kind":"meta","t":1}', '{"kind":"msg","type":"fx","t":2}'].join('\n');
 
@@ -22,7 +22,7 @@ async function makeSut() {
   // than from process.env at the call site (non-negotiable 4).
   const module = await Test.createTestingModule({
     providers: [
-      LocalCaptureStorage,
+      LocalCaptureAdapter,
       {
         provide: ConfigService,
         useValue: new ConfigService<EnvironmentConfig, true>({
@@ -34,10 +34,10 @@ async function makeSut() {
 
   const mockSha256 = createHash('sha256').update(`${MOCK_CAPTURE_BODY}\n`).digest('hex');
 
-  return { sut: module.get(LocalCaptureStorage), mockRoot, mockSourcePath, mockSha256 };
+  return { sut: module.get(LocalCaptureAdapter), mockRoot, mockSourcePath, mockSha256 };
 }
 
-describe('LocalCaptureStorage', () => {
+describe('LocalCaptureAdapter', () => {
   describe('store', () => {
     it('should store the file under its own sha256 beneath the configured root', async () => {
       const { sut, mockRoot, mockSourcePath, mockSha256 } = await makeSut();

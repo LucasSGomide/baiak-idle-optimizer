@@ -1,4 +1,4 @@
-import type { BaiakGameClient, ParsedCharacter } from './baiak-game.client';
+import type { BaiakGamePort, ParsedCharacter } from './baiak-game.port';
 
 const defaultParsedCharacter: ParsedCharacter = {
   gameId: 'any-game-id',
@@ -38,12 +38,12 @@ export function mockParsedCharacterFactory(overrides?: Partial<ParsedCharacter>)
   return { mockParsedCharacter: { ...defaultParsedCharacter, ...overrides } };
 }
 
-export function mockBaiakGameClientFactory() {
+export function mockBaiakGamePortFactory() {
   const { mockParsedCharacter } = mockParsedCharacterFactory();
 
-  const mockBaiakGameClient: jest.Mocked<BaiakGameClient> = {
+  const mockBaiakGamePort: jest.Mocked<BaiakGamePort> = {
     listCharacters: jest.fn().mockResolvedValue([mockParsedCharacter]),
   };
 
-  return { mockBaiakGameClient };
+  return { mockBaiakGamePort };
 }

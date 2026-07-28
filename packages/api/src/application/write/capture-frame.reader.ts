@@ -171,7 +171,7 @@ function readPotionPools(entry: Record<string, unknown>, amount: number | undefi
  * Turns one capture's NDJSON lines into typed readings.
  *
  * Constructed directly by its caller — it is pure parsing over a wire format, with no I/O and one
- * consumer, so it gets no port and no DI token. (`capture.storage.ts` has a port because it does
+ * consumer, so it gets no port and no DI token. (`capture.port.ts` has a port because it does
  * real I/O; that is the distinction, not "it is a collaborator".)
  *
  * The reader is stateful for the length of one capture, because two of the numbers the loader needs

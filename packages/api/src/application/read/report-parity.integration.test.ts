@@ -16,10 +16,10 @@ import { Vocation } from '../../domain/value-object/vocation.enum';
 import { DrizzleCaptureReportDao } from '../../infrastructure/dao/capture-report.drizzle.dao';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
 import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
-import { LocalCaptureStorage } from '../../infrastructure/storage/capture.local.storage';
+import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.adapter';
 import { CAPTURE_REPORT_DAO } from '../dao/capture-report.dao';
 import { CHARACTER_DAO } from '../dao/character.dao';
-import { CAPTURE_STORAGE } from '../storage/capture.storage';
+import { CAPTURE_PORT } from '../port/capture.port';
 import { LoadCaptureUseCase } from '../write/load-capture.use-case';
 import { SnapshotLinkingService } from '../write/snapshot-linking.service';
 import type { CaptureReportCharacterType } from './get-capture-report.use-case';
@@ -102,7 +102,7 @@ async function makeSut() {
       LoadCaptureUseCase,
       GetCaptureReportUseCase,
       SnapshotLinkingService,
-      { provide: CAPTURE_STORAGE, useClass: LocalCaptureStorage },
+      { provide: CAPTURE_PORT, useClass: LocalCaptureAdapter },
       { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },
       { provide: CHARACTER_DAO, useClass: DrizzleCharacterDao },
       { provide: CAPTURE_REPORT_DAO, useClass: DrizzleCaptureReportDao },
