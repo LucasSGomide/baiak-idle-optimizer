@@ -4,12 +4,12 @@ import { Test } from '@nestjs/testing';
 import type { CapturePort } from '../../application/port/capture.port';
 import { CAPTURE_PORT } from '../../application/port/capture.port';
 import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.adapter';
-import { IntegrationTestHarness } from '../database/integration-test.harness';
+import { IntegrationTestSetup } from '../database/integration-test.setup';
 import { CaptureModule } from './capture.module';
 import { DatabaseModule } from './database.module';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   const module = await Test.createTestingModule({
     imports: [

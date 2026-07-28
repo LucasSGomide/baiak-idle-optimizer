@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 
-import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
+import { firstRow, IntegrationTestSetup } from '../../config/database/integration-test.setup';
 import { character } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import type { EnvironmentConfig } from '../../config/environment.config';
@@ -58,7 +58,7 @@ const PARTY = [
 ];
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
   const workspace = await mkdtemp(join(tmpdir(), 'report-parity-'));
 
   const module = await Test.createTestingModule({

@@ -1,7 +1,11 @@
 import { eq, sql } from 'drizzle-orm';
 
-import { PG_ERROR, rejectedDatabaseError } from '../database-error.harness';
-import { firstRow, IntegrationTestHarness } from '../integration-test.harness';
+import {
+  firstRow,
+  IntegrationTestSetup,
+  PG_ERROR,
+  rejectedDatabaseError,
+} from '../integration-test.setup';
 import { seedGameSnapshotFactory } from './game-snapshot.schema.integration.mock';
 import { imbuement } from './imbuement.schema';
 import { item, itemAttr } from './item.schema';
@@ -9,7 +13,7 @@ import { spell } from './spell.schema';
 import { talentNode, talentNodeEffect } from './talent-node.schema';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   const mockItem = {
     gameKey: 'falcon battleaxe',

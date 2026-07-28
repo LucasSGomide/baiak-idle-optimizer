@@ -1,7 +1,7 @@
 import {
   firstRow,
   type IntegrationTestDatabase,
-} from '../../config/database/integration-test.harness';
+} from '../../config/database/integration-test.setup';
 import { capture, captureMember } from '../../config/database/schemas/capture.schema';
 import { character, characterSnapshot } from '../../config/database/schemas/character.schema';
 import type { HETEROGENEITY_REASON_VALUES } from '../../config/database/schemas/enums.schema';

@@ -4,7 +4,7 @@ import type * as CaptureReportCliModule from './capture-report.cli';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { IntegrationTestHarness } from '../../config/database/integration-test.harness';
+import { IntegrationTestSetup } from '../../config/database/integration-test.setup';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { seedCaptureStatFactory } from '../../infrastructure/dao/capture-report.drizzle.dao.integration.mock';
 import {
@@ -16,7 +16,7 @@ import {
 const CAPTURE_START = new Date('2026-07-25T00:43:35.484Z');
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
   const measurementsRoot = await mkdtemp(join(tmpdir(), 'measurements-'));
 
   // The CLI boots the real `AppModule`, which reads its config from the environment — that is the

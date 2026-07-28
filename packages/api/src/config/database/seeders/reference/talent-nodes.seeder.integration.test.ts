@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 
-import { firstRow, IntegrationTestHarness } from '../../integration-test.harness';
+import { firstRow, IntegrationTestSetup } from '../../integration-test.setup';
 import { talentNode, talentNodeEffect } from '../../schemas/talent-node.schema';
 import { seedGameSnapshotFactory } from '../../schemas/game-snapshot.schema.integration.mock';
 import type { SourceTalentTree } from '../reference-source.type';
@@ -9,7 +9,7 @@ import type { SeederContext } from '../static-data.seeder';
 import { seedTalentNodes } from './talent-nodes.seeder';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
   const sources = loadReferenceSources();
 
   const contextFor = async (sha256: string): Promise<SeederContext> => {

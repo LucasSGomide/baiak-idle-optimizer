@@ -12,7 +12,7 @@ const config: Config = {
     '!<rootDir>/src/config/database/migrations/**',
     '!<rootDir>/src/**/*.test.ts',
     '!<rootDir>/src/**/*.mock.ts',
-    '!<rootDir>/src/**/*.harness.ts',
+    '!<rootDir>/src/**/*.setup.ts',
   ],
   projects: [
     {
@@ -31,7 +31,7 @@ const config: Config = {
       testMatch: ['<rootDir>/src/**/*.integration.test.ts'],
       // The timeout is set with `jest.setTimeout` inside this file, not here: Jest 30 silently
       // ignores `testTimeout` in a `projects[]` entry, which left the suite on the 5s default.
-      setupFilesAfterEnv: ['<rootDir>/src/config/database/integration-env.harness.ts'],
+      setupFilesAfterEnv: ['<rootDir>/src/config/database/integration-test.setup.ts'],
     },
   ],
 };

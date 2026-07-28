@@ -4,12 +4,12 @@ import { Test } from '@nestjs/testing';
 import type { BaiakGamePort } from '../../application/port/baiak-game.port';
 import { BAIAK_GAME_PORT } from '../../application/port/baiak-game.port';
 import { BaiakGameHttpAdapter } from '../../infrastructure/adapter/baiak-game.http.adapter';
-import { IntegrationTestHarness } from '../database/integration-test.harness';
+import { IntegrationTestSetup } from '../database/integration-test.setup';
 import { CharacterModule } from './character.module';
 import { DatabaseModule } from './database.module';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   const module = await Test.createTestingModule({
     imports: [

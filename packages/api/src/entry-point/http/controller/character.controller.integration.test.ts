@@ -6,7 +6,7 @@ import { Test } from '@nestjs/testing';
 
 import { character } from '../../../config/database/schemas/character.schema';
 import { imbuement } from '../../../config/database/schemas/imbuement.schema';
-import { IntegrationTestHarness } from '../../../config/database/integration-test.harness';
+import { IntegrationTestSetup } from '../../../config/database/integration-test.setup';
 import { CharacterModule } from '../../../config/modules/character.module';
 import { DatabaseModule } from '../../../config/modules/database.module';
 import {
@@ -21,7 +21,7 @@ import type { CharacterResponseDto } from '../dto/character-response.dto';
 const MOCK_TOKEN = 'super-secret-baiak-token-sentinel';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   const module = await Test.createTestingModule({
     imports: [

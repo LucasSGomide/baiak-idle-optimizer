@@ -9,7 +9,7 @@ import { asc, eq, inArray } from 'drizzle-orm';
 import { capture, combatEvent, wave, waveStat } from '../../config/database/schemas/capture.schema';
 import { character, characterSnapshot } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
-import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
+import { firstRow, IntegrationTestSetup } from '../../config/database/integration-test.setup';
 import type { LoadCaptureResultType } from './load-capture.use-case';
 import type { EnvironmentConfig } from '../../config/environment.config';
 import { DATABASE } from '../../config/modules/database.module';
@@ -74,7 +74,7 @@ function fixtureLines(combatEntries?: Record<string, unknown>[]): string[] {
 }
 
 async function makeSut(props?: { combatEntries?: Record<string, unknown>[] }) {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
   const workspace = await mkdtemp(join(tmpdir(), 'capture-load-'));
   const mockSourcePath = join(workspace, 'capture.ndjson');
 

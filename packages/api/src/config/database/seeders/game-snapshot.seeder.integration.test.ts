@@ -1,11 +1,11 @@
 import { gameSnapshot } from '../schemas/game-snapshot.schema';
-import { firstRow, IntegrationTestHarness } from '../integration-test.harness';
+import { firstRow, IntegrationTestSetup } from '../integration-test.setup';
 import { resolveGameSnapshot } from './game-snapshot.seeder';
 import type { ReferenceSources } from './reference-source.type';
 import { loadReferenceSources } from './reference-source.util';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
   const sources = loadReferenceSources();
 
   return { sut: resolveGameSnapshot, harness, db: harness.db, sources };

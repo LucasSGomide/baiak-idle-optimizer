@@ -1,13 +1,17 @@
 import { eq, sql } from 'drizzle-orm';
 
-import { PG_ERROR, rejectedDatabaseError } from '../database-error.harness';
-import { firstRow, IntegrationTestHarness } from '../integration-test.harness';
+import {
+  firstRow,
+  IntegrationTestSetup,
+  PG_ERROR,
+  rejectedDatabaseError,
+} from '../integration-test.setup';
 import { seedGameSnapshotFactory } from './game-snapshot.schema.integration.mock';
 import { hunt, huntMonster } from './hunt.schema';
 import { monster, monsterLoot, monsterResist } from './monster.schema';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   return { sut: harness.db, harness };
 }

@@ -125,7 +125,7 @@
       "files": [
         "**/*.test.ts",
         "**/*.mock.ts",
-        "**/*.harness.ts",
+        "**/*.setup.ts",
         "jest.config.ts",
         "drizzle.config.ts"
       ],

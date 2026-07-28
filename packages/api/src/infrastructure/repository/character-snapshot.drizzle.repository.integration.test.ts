@@ -11,8 +11,12 @@ import {
   snapshotTalent,
 } from '../../config/database/schemas/character.schema';
 import { imbuement } from '../../config/database/schemas/imbuement.schema';
-import { PG_ERROR, rejectedDatabaseError } from '../../config/database/database-error.harness';
-import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
+import {
+  firstRow,
+  IntegrationTestSetup,
+  PG_ERROR,
+  rejectedDatabaseError,
+} from '../../config/database/integration-test.setup';
 import {
   mockCharacterSnapshotAggregateFactory,
   mockFlattenedCharacterSnapshotFactory,
@@ -20,7 +24,7 @@ import {
 import { DrizzleCharacterSnapshotRepository } from './character-snapshot.drizzle.repository';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   const sut = new DrizzleCharacterSnapshotRepository(harness.db);
 

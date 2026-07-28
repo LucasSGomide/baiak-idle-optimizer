@@ -5,7 +5,7 @@ import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { tmpdir } from 'node:os';
 
-import { IntegrationTestHarness } from '../../../config/database/integration-test.harness';
+import { IntegrationTestSetup } from '../../../config/database/integration-test.setup';
 import { seedGameSnapshotFactory } from '../../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { CaptureModule } from '../../../config/modules/capture.module';
 import { DatabaseModule } from '../../../config/modules/database.module';
@@ -24,7 +24,7 @@ const CAPTURE_START = new Date('2026-01-02T00:00:00.000Z');
 const BEFORE_START = new Date('2026-01-01T00:00:00.000Z');
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   const module = await Test.createTestingModule({
     imports: [

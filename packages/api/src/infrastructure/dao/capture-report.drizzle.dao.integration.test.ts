@@ -2,7 +2,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
 import { databaseSchema } from '../../config/database/database.schema';
-import { IntegrationTestHarness } from '../../config/database/integration-test.harness';
+import { IntegrationTestSetup } from '../../config/database/integration-test.setup';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { DrizzleCaptureReportDao } from './capture-report.drizzle.dao';
 import { seedCaptureStatFactory } from './capture-report.drizzle.dao.integration.mock';
@@ -15,7 +15,7 @@ import {
 const CAPTURE_START = new Date('2026-01-01T00:00:00.000Z');
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   return { sut: new DrizzleCaptureReportDao(harness.db), harness, db: harness.db };
 }
@@ -199,7 +199,7 @@ describe('DrizzleCaptureReportDao', () => {
     it('should serve the whole report from a single query', async () => {
       const { db } = await makeSut();
       const { seedCaptureId } = await seedReport(db);
-      const harness = await IntegrationTestHarness.getInstance();
+      const harness = await IntegrationTestSetup.getInstance();
 
       // A counting logger over the same container: materializing at ingest buys nothing if the
       // read then fans out one query per segment or per character.

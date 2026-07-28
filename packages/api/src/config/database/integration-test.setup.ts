@@ -2,6 +2,7 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import { sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import type { DatabaseError } from 'pg';
 import { Pool } from 'pg';
 
 import { databaseSchema } from './database.schema';
@@ -9,10 +10,18 @@ import { resolveGameSnapshot } from './seeders/game-snapshot.seeder';
 import { loadReferenceSources } from './seeders/reference-source.util';
 import { runSeeders } from './seeders/static-data.seeder';
 
+/**
+ * The one bootstrap file for the integration tier: the shared container, the helpers every
+ * integration suite asserts through, and the Jest hooks that make both work.
+ *
+ * It is both imported by test files and registered as the integration project's
+ * `setupFilesAfterEnv`, so its module body runs exactly once per test file either way.
+ */
+
 export type IntegrationTestDatabase = NodePgDatabase<typeof databaseSchema>;
 
-export class IntegrationTestHarness {
-  private static instance: Promise<IntegrationTestHarness> | undefined;
+export class IntegrationTestSetup {
+  private static instance: Promise<IntegrationTestSetup> | undefined;
 
   private constructor(
     private readonly container: StartedPostgreSqlContainer,
@@ -20,9 +29,9 @@ export class IntegrationTestHarness {
     readonly db: IntegrationTestDatabase,
   ) {}
 
-  static getInstance(): Promise<IntegrationTestHarness> {
-    IntegrationTestHarness.instance ??= IntegrationTestHarness.boot();
-    return IntegrationTestHarness.instance;
+  static getInstance(): Promise<IntegrationTestSetup> {
+    IntegrationTestSetup.instance ??= IntegrationTestSetup.boot();
+    return IntegrationTestSetup.instance;
   }
 
   /** Lets a test build the application's own connection against this container. */
@@ -31,17 +40,17 @@ export class IntegrationTestHarness {
   }
 
   static get isBooted(): boolean {
-    return IntegrationTestHarness.instance !== undefined;
+    return IntegrationTestSetup.instance !== undefined;
   }
 
-  private static async boot(): Promise<IntegrationTestHarness> {
+  private static async boot(): Promise<IntegrationTestSetup> {
     const container = await new PostgreSqlContainer('postgres:16-alpine').start();
     const pool = new Pool({ connectionString: container.getConnectionUri() });
     const db = drizzle(pool, { schema: databaseSchema });
 
     await migrate(db, { migrationsFolder: 'src/config/database/migrations' });
 
-    return new IntegrationTestHarness(container, pool, db);
+    return new IntegrationTestSetup(container, pool, db);
   }
 
   /**
@@ -71,7 +80,7 @@ export class IntegrationTestHarness {
   async shutdown(): Promise<void> {
     await this.pool.end();
     await this.container.stop();
-    IntegrationTestHarness.instance = undefined;
+    IntegrationTestSetup.instance = undefined;
   }
 }
 
@@ -89,3 +98,44 @@ export function firstRow<T>(rows: readonly T[]): T {
 
   return row;
 }
+
+/**
+ * Drizzle wraps driver failures in its own error whose message is the failed SQL — the constraint
+ * name and SQLSTATE only survive on the `cause`. Integration tests assert on those, never on the
+ * message text.
+ */
+export async function rejectedDatabaseError(promise: Promise<unknown>): Promise<DatabaseError> {
+  try {
+    await promise;
+  } catch (error) {
+    return ((error as { cause?: DatabaseError }).cause ?? error) as DatabaseError;
+  }
+
+  throw new Error('Expected the query to be rejected, but it succeeded');
+}
+
+/** SQLSTATE codes the schema suites assert on. */
+export const PG_ERROR = {
+  UNIQUE_VIOLATION: '23505',
+  FOREIGN_KEY_VIOLATION: '23503',
+  INVALID_TEXT_REPRESENTATION: '22P02',
+} as const;
+
+/**
+ * Jest 30 **ignores `testTimeout` set inside a `projects[]` entry**, so the integration project ran
+ * on the 5s default no matter what `jest.config.ts` declared. Every integration test talks to a real
+ * Postgres in Docker, where 5s is borderline — the symptom was a different handful of suites failing
+ * at random each run, with cascading "failed query" errors from the transactions the timed-out tests
+ * left open.
+ *
+ * `jest.setTimeout` in `setupFilesAfterEnv` is the placement Jest honours, and this file is
+ * registered there for the integration project alone.
+ */
+jest.setTimeout(60_000);
+
+// The container is stopped once per worker, so no test file ever owns `shutdown()`.
+afterAll(async () => {
+  if (IntegrationTestSetup.isBooted) {
+    await (await IntegrationTestSetup.getInstance()).shutdown();
+  }
+});

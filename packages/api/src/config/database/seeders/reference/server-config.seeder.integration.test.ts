@@ -1,7 +1,11 @@
 import { eq } from 'drizzle-orm';
 
-import { PG_ERROR, rejectedDatabaseError } from '../../database-error.harness';
-import { firstRow, IntegrationTestHarness } from '../../integration-test.harness';
+import {
+  firstRow,
+  IntegrationTestSetup,
+  PG_ERROR,
+  rejectedDatabaseError,
+} from '../../integration-test.setup';
 import { rarityAttribute } from '../../schemas/rarity-attribute.schema';
 import { vocation } from '../../schemas/vocation.schema';
 import { seedGameSnapshotFactory } from '../../schemas/game-snapshot.schema.integration.mock';
@@ -10,7 +14,7 @@ import type { SeederContext } from '../static-data.seeder';
 import { seedServerConfig } from './server-config.seeder';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
   const sources = loadReferenceSources();
 
   const contextFor = async (sha256: string): Promise<SeederContext> => {

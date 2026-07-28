@@ -12,7 +12,7 @@ import {
 } from '../../config/database/schemas/character.schema';
 import { gameSnapshot } from '../../config/database/schemas/game-snapshot.schema';
 import { imbuement } from '../../config/database/schemas/imbuement.schema';
-import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
+import { firstRow, IntegrationTestSetup } from '../../config/database/integration-test.setup';
 import { DATABASE } from '../../config/modules/database.module';
 import { CHARACTER_SNAPSHOT_REPOSITORY } from '../../domain/repository/character-snapshot.repository';
 import { DrizzleStatReferenceDao } from '../../infrastructure/dao/stat-reference.drizzle.dao';
@@ -23,7 +23,7 @@ import { STAT_REFERENCE_DAO } from '../dao/stat-reference.dao';
 import { SnapshotCharactersUseCase } from './snapshot-characters.use-case';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
   const { mockBaiakGamePort } = mockBaiakGamePortFactory();
 
   const module = await Test.createTestingModule({

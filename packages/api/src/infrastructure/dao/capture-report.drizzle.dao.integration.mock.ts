@@ -1,4 +1,4 @@
-import type { IntegrationTestDatabase } from '../../config/database/integration-test.harness';
+import type { IntegrationTestDatabase } from '../../config/database/integration-test.setup';
 import { captureStat } from '../../config/database/schemas/capture.schema';
 import type {
   CAPTURE_SEGMENT_VALUES,

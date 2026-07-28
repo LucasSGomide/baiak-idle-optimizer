@@ -2,12 +2,12 @@ import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { sql } from 'drizzle-orm';
 
-import { firstRow, IntegrationTestHarness } from '../database/integration-test.harness';
+import { firstRow, IntegrationTestSetup } from '../database/integration-test.setup';
 import type { AppDatabase } from './database.module';
 import { DATABASE, DatabaseModule } from './database.module';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   const module = await Test.createTestingModule({
     imports: [

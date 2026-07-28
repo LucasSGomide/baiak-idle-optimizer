@@ -1,12 +1,16 @@
 import { eq } from 'drizzle-orm';
 
-import { PG_ERROR, rejectedDatabaseError } from '../database-error.harness';
-import { firstRow, IntegrationTestHarness } from '../integration-test.harness';
+import {
+  firstRow,
+  IntegrationTestSetup,
+  PG_ERROR,
+  rejectedDatabaseError,
+} from '../integration-test.setup';
 import { character, characterSnapshot, snapshotStat } from './character.schema';
 import { seedGameSnapshotFactory } from './game-snapshot.schema.integration.mock';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   const mockCharacter = {
     gameId: 'a6e1e25a-2cec-4f79-a983-1a3c95b7a533',

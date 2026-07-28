@@ -1,5 +1,5 @@
 import { gameSnapshot } from './game-snapshot.schema';
-import { firstRow, type IntegrationTestDatabase } from '../integration-test.harness';
+import { firstRow, type IntegrationTestDatabase } from '../integration-test.setup';
 
 /**
  * Every reference row needs a provenance row to point at, so each schema suite starts from one

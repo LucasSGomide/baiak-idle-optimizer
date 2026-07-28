@@ -13,7 +13,7 @@ import { character } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { hunt } from '../../config/database/schemas/hunt.schema';
 import { monster } from '../../config/database/schemas/monster.schema';
-import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
+import { firstRow, IntegrationTestSetup } from '../../config/database/integration-test.setup';
 import {
   Capture,
   type CapturePropsType,
@@ -97,7 +97,7 @@ type CaptureContentType = Partial<CapturePropsType> & {
 };
 
 async function makeSut(props?: MakeSutPropsType) {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
   const sut = new DrizzleCaptureRepository(harness.db);
 
   const mockWaves = [

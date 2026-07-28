@@ -1,6 +1,6 @@
 import { asc, eq, sql } from 'drizzle-orm';
 
-import { firstRow, IntegrationTestHarness } from '../../integration-test.harness';
+import { firstRow, IntegrationTestSetup } from '../../integration-test.setup';
 import { item, itemAttr } from '../../schemas/item.schema';
 import { monsterLoot } from '../../schemas/monster.schema';
 import { seedGameSnapshotFactory } from '../../schemas/game-snapshot.schema.integration.mock';
@@ -10,7 +10,7 @@ import { seedItems } from './items.seeder';
 import { seedMonsters } from './monsters.seeder';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
   const sources = loadReferenceSources();
 
   const contextFor = async (sha256: string): Promise<SeederContext> => {

@@ -1,7 +1,11 @@
 import { sql } from 'drizzle-orm';
 
-import { PG_ERROR, rejectedDatabaseError } from '../database-error.harness';
-import { firstRow, IntegrationTestHarness } from '../integration-test.harness';
+import {
+  firstRow,
+  IntegrationTestSetup,
+  PG_ERROR,
+  rejectedDatabaseError,
+} from '../integration-test.setup';
 import {
   COMBAT_EVENT_KIND_VALUES,
   ELEMENT_VALUES,
@@ -13,7 +17,7 @@ import {
 import { gameSnapshot } from './game-snapshot.schema';
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   const mockSnapshot = {
     bundleUrl: 'https://baiakidle.com/jogar/assets/index-Bso2MvjM.js',

@@ -1,4 +1,4 @@
-import { IntegrationTestHarness } from '../../config/database/integration-test.harness';
+import { IntegrationTestSetup } from '../../config/database/integration-test.setup';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 import { DrizzleCaptureDao } from './capture.drizzle.dao';
@@ -12,7 +12,7 @@ const CAPTURE_START = new Date('2026-01-02T00:00:00.000Z');
 const BEFORE_START = new Date('2026-01-01T00:00:00.000Z');
 
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
   const sut = new DrizzleCaptureDao(harness.db);
 
   return { sut, harness, db: harness.db };
