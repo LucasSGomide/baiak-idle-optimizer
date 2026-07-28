@@ -15,6 +15,6 @@ that changes behaviour.
 | [03](03-integration-test-setup.md) | One integration-test setup and the lint opt-out glob | back-end | — | 6/6 | done |
 | [04](04-find-and-nullable-audit.md) | find* and nullable audit | back-end | — | 6/6 | done |
 | [05](05-transaction-interceptor.md) | Per-request transaction interceptor | back-end | 03 | 8/8 | done |
-| [06](06-generated-msw-handlers.md) | Generated MSW handlers and one render setup | front-end | — | 0/7 | not-started |
+| [06](06-generated-msw-handlers.md) | Generated MSW handlers and one render setup | front-end | — | 7/7 | done |
 | [07](07-capture-diff-moves-to-api.md) | Capture diff moves to the API | full-stack | 06 | 0/8 | not-started |
 | [08](08-guardrail-tests-and-lint-rules.md) | Guardrail tests and oxlint rules | back-end | 01, 02, 03, 04 | 0/6 | not-started |

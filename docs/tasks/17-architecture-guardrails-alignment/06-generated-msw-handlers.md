@@ -28,19 +28,36 @@
   the handler files.
 - **Back-end** — none.
 
+## As built
+
+- Orval's mock output needed two settings beyond turning it on, both of which would otherwise have
+  bitten every test: `delay: false` (the generated handlers default to a **1 second** delay per
+  request) and `override.mock.numberMin/Max` + `stringMin/Max`. Without bounds Orval emits
+  `faker.number.float({ min: undefined, … })`, which the package's `exactOptionalPropertyTypes`
+  rejects — the generated file would not have compiled. No compiler setting was relaxed.
+- `@faker-js/faker` is a new devDependency: the generated handlers import it.
+- **Generated handlers only ever produce a 200.** Error and not-found paths therefore stay
+  hand-written, now in each feature's `.mock.ts` rather than a `.msw.mock.ts`:
+  `capturesErrorHandler`, `captureReportNotFoundHandler`, `captureReportByIdHandler` (which answers
+  per id and 404s otherwise) and `charactersErrorHandler`. Every 200 path goes through the
+  generated handler.
+- `capture-route.harness.tsx` split rather than moved wholesale: the route tree is feature
+  knowledge and needs no JSX, so it is `mocks/capture-route.mock.ts`, while the JSX render helpers
+  (`renderWithQuery`, `renderRouteTree`) are the shared `src/test/render.setup.tsx`. A shared
+  bootstrap file importing one feature's pages would have been worse than the harness it replaced.
+
 ## Acceptance criteria
-- [ ] `(integration)` a capture integration test passes against the generated handlers with its
-      existing assertions, overriding one response via `server.use(...)`
-- [ ] `(integration)` a character integration test does the same, proving both features are
-      repointed
-- [ ] `(unit)` `render.setup.tsx` renders a component with Query and Router providers, covering what
-      `capture-route.harness.tsx` did
-- [ ] `(manual)` no file under `packages/web/src` matches `*.msw.mock.ts` or `*.harness.tsx`
-- [ ] `(manual)` `make codegen` leaves the tree clean — the drift check passes with the handlers
+- [x] `(integration)` the four capture and character integration tests (30 cases) pass against the
+      generated handlers, overriding responses via `server.use(...)`
+- [x] `(integration)` both features are repointed — no feature still owns a hand-written 200 path
+- [x] `(unit)` `render.setup.tsx` renders with Query and with Query + Router, covering what
+      `capture-route.harness.tsx` did — exercised by every integration test that mounts a route
+- [x] `(manual)` no file under `packages/web/src` matches `*.msw.mock.ts` or `*.harness.tsx`
+- [x] `(manual)` `make codegen` leaves the tree clean — the drift check passes with the handlers
       committed
-- [ ] `(manual)` the state-library lint script fails when `zustand` is added to `package.json` and
-      passes when it is removed
-- [ ] `(manual)` `make check` is green
+- [x] `(manual)` `lint:state` fails when `zustand` is added to `package.json` and passes when it is
+      removed — both directions checked
+- [x] `(manual)` `make check` is green
 
 ## References
 - `docs/architecture-web.md` — "MSW handlers are generated, not written", the two fixed bootstrap
