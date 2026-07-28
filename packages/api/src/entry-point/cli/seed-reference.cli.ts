@@ -7,7 +7,7 @@ import { resolveGameSnapshot } from '../../config/database/seeders/game-snapshot
 import { loadReferenceSources } from '../../config/database/seeders/reference-source.util';
 import { runSeeders, seederNames } from '../../config/database/seeders/static-data.seeder';
 import { AppModule } from '../../config/modules/app.module';
-import { DATABASE, type AppDatabase } from '../../config/modules/database.module';
+import { DATABASE, withTransaction, type AppDatabase } from '../../config/modules/database.module';
 
 /**
  * `db:seed:reference` — loads the committed reference data into the database. Idempotent and safe to
@@ -24,9 +24,15 @@ export async function seedReference(): Promise<void> {
   try {
     const db = context.get<AppDatabase>(DATABASE);
     const sources = loadReferenceSources();
-    const { snapshotId, reused } = await resolveGameSnapshot(db, sources);
+    // No request, so no interceptor — the whole seed is one unit or none of it, snapshot row
+    // included. Forgetting the wrapper is autocommit per statement (architecture-api.md).
+    const { snapshotId, reused } = await withTransaction(db, async (tx) => {
+      const resolved = await resolveGameSnapshot(tx, sources);
 
-    await runSeeders({ db, sources, snapshotId });
+      await runSeeders({ db: tx, sources, snapshotId: resolved.snapshotId });
+
+      return resolved;
+    });
 
     logger.log('Reference data seeded', { snapshotId, reused, seeders: seederNames() });
   } finally {

@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 
+import { TransactionInterceptor } from '../../entry-point/http/interceptor/transaction.interceptor';
 import { ENV_FILE_PATH, validateEnvironment } from '../environment.config';
 import { CaptureModule } from './capture.module';
 import { CharacterModule } from './character.module';
@@ -18,5 +20,7 @@ import { DatabaseModule } from './database.module';
     CharacterModule,
     CaptureModule,
   ],
+  // Global rather than per controller: a route that forgets it would silently autocommit.
+  providers: [{ provide: APP_INTERCEPTOR, useClass: TransactionInterceptor }],
 })
 export class AppModule {}

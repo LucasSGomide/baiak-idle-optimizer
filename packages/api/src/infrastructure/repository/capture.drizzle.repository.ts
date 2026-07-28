@@ -27,7 +27,12 @@ import type {
 import { gameSnapshot } from '../../config/database/schemas/game-snapshot.schema';
 import { hunt } from '../../config/database/schemas/hunt.schema';
 import { monster } from '../../config/database/schemas/monster.schema';
-import { DATABASE, type AppDatabase } from '../../config/modules/database.module';
+import {
+  DATABASE,
+  withTransaction,
+  type AppDatabase,
+  type TransactionType,
+} from '../../config/modules/database.module';
 import { character } from '../../config/database/schemas/character.schema';
 import type { Capture } from '../../domain/aggregate/capture.aggregate';
 import type {
@@ -48,8 +53,6 @@ import {
 
 type MemberResolutionType = (typeof MEMBER_RESOLUTION_VALUES)[number];
 type HeterogeneityReasonType = (typeof HETEROGENEITY_REASON_VALUES)[number];
-
-type TransactionType = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
 
 /** The `wave` rows just written, keyed by the aggregate's own `Wave` objects. */
 type WaveIdMapType = Map<Wave, number | undefined>;
@@ -118,7 +121,7 @@ export class DrizzleCaptureRepository implements CaptureRepository {
    */
   async save(source: Capture): Promise<SaveCaptureResultType> {
     try {
-      return await this.db.transaction(async (tx) => {
+      return await withTransaction(this.db, async (tx) => {
         const gameSnapshotId = await this.latestGameSnapshotId(tx);
         const huntId = await this.resolveHuntId(tx, source.huntGameKey);
         const links = source.snapshotLinks;

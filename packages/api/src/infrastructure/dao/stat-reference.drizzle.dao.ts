@@ -4,7 +4,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { item, itemAttr } from '../../config/database/schemas/item.schema';
 import { rarityAttribute } from '../../config/database/schemas/rarity-attribute.schema';
 import { talentNode, talentNodeEffect } from '../../config/database/schemas/talent-node.schema';
-import { DATABASE, type AppDatabase } from '../../config/modules/database.module';
+import { DATABASE, resolveHandle, type AppDatabase } from '../../config/modules/database.module';
 import type {
   ItemBaseStatReadModel,
   RarityAttributeReadModel,
@@ -16,10 +16,15 @@ import type {
 export class DrizzleStatReferenceDao implements StatReferenceDao {
   constructor(@Inject(DATABASE) private readonly db: AppDatabase) {}
 
+  /** The request's transaction when one is open, so a read sees writes made earlier in it. */
+  private get handle() {
+    return resolveHandle(this.db);
+  }
+
   async findTalentEffects(nodeGameKeys: string[]): Promise<TalentEffectReadModel[]> {
     if (nodeGameKeys.length === 0) return [];
 
-    return this.db
+    return this.handle
       .select({
         nodeGameKey: talentNode.gameKey,
         effectKey: talentNodeEffect.effectKey,
@@ -34,7 +39,7 @@ export class DrizzleStatReferenceDao implements StatReferenceDao {
   async findRarityAttributes(gameIds: number[]): Promise<RarityAttributeReadModel[]> {
     if (gameIds.length === 0) return [];
 
-    return this.db
+    return this.handle
       .select({
         gameId: rarityAttribute.gameId,
         name: rarityAttribute.name,
@@ -51,7 +56,7 @@ export class DrizzleStatReferenceDao implements StatReferenceDao {
   async findItemBaseStats(itemGameKeys: string[]): Promise<ItemBaseStatReadModel[]> {
     if (itemGameKeys.length === 0) return [];
 
-    const attrRows = await this.db
+    const attrRows = await this.handle
       .select({
         itemGameKey: item.gameKey,
         statKey: itemAttr.attrKey,
@@ -61,7 +66,7 @@ export class DrizzleStatReferenceDao implements StatReferenceDao {
       .innerJoin(item, eq(itemAttr.itemId, item.id))
       .where(inArray(item.gameKey, itemGameKeys));
 
-    const scalarRows = await this.db
+    const scalarRows = await this.handle
       .select({ itemGameKey: item.gameKey, atk: item.atk, def: item.def })
       .from(item)
       .where(inArray(item.gameKey, itemGameKeys));

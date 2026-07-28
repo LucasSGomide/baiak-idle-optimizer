@@ -10,7 +10,7 @@ import type {
 import { capture, captureStat } from '../../config/database/schemas/capture.schema';
 import { character } from '../../config/database/schemas/character.schema';
 import { hunt } from '../../config/database/schemas/hunt.schema';
-import { DATABASE, type AppDatabase } from '../../config/modules/database.module';
+import { DATABASE, resolveHandle, type AppDatabase } from '../../config/modules/database.module';
 import { CaptureSegment } from '../../domain/value-object/capture-segment.enum';
 import type { Element } from '../../domain/value-object/element.enum';
 import type { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
@@ -59,8 +59,13 @@ type StatRowType = {
 export class DrizzleCaptureReportDao implements CaptureReportDao {
   constructor(@Inject(DATABASE) private readonly db: AppDatabase) {}
 
+  /** The request's transaction when one is open, so a read sees writes made earlier in it. */
+  private get handle() {
+    return resolveHandle(this.db);
+  }
+
   async findReport(captureId: number): Promise<CaptureReportReadModel | undefined> {
-    const rows = await this.db
+    const rows = await this.handle
       .select({
         captureId: capture.id,
         huntName: hunt.name,

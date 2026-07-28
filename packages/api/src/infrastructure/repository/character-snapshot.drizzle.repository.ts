@@ -22,7 +22,12 @@ import { imbuement } from '../../config/database/schemas/imbuement.schema';
 import { item } from '../../config/database/schemas/item.schema';
 import { rarityAttribute } from '../../config/database/schemas/rarity-attribute.schema';
 import { talentNode } from '../../config/database/schemas/talent-node.schema';
-import { DATABASE, type AppDatabase } from '../../config/modules/database.module';
+import {
+  DATABASE,
+  withTransaction,
+  type AppDatabase,
+  type TransactionType,
+} from '../../config/modules/database.module';
 import type { CharacterSnapshot } from '../../domain/aggregate/character-snapshot.aggregate';
 import type {
   CharacterSnapshotRepository,
@@ -38,8 +43,6 @@ import {
   toTalentRows,
 } from './character-snapshot.mapper';
 
-type TransactionType = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
-
 @Injectable()
 export class DrizzleCharacterSnapshotRepository implements CharacterSnapshotRepository {
   private readonly logger = new Logger(DrizzleCharacterSnapshotRepository.name);
@@ -48,7 +51,7 @@ export class DrizzleCharacterSnapshotRepository implements CharacterSnapshotRepo
 
   async save(snapshot: CharacterSnapshot): Promise<SaveSnapshotResultType> {
     try {
-      return await this.db.transaction(async (tx) => {
+      return await withTransaction(this.db, async (tx) => {
         const gameSnapshotId = await this.latestGameSnapshotId(tx);
         const characterId = await this.upsertCharacter(tx, snapshot);
         const latest = await this.latestSnapshot(tx, characterId);

@@ -9,15 +9,20 @@ import type {
 import { capture, captureMember } from '../../config/database/schemas/capture.schema';
 import { characterSnapshot } from '../../config/database/schemas/character.schema';
 import { hunt } from '../../config/database/schemas/hunt.schema';
-import { DATABASE, type AppDatabase } from '../../config/modules/database.module';
+import { DATABASE, resolveHandle, type AppDatabase } from '../../config/modules/database.module';
 import type { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 
 @Injectable()
 export class DrizzleCaptureDao implements CaptureDao {
   constructor(@Inject(DATABASE) private readonly db: AppDatabase) {}
 
+  /** The request's transaction when one is open, so a read sees writes made earlier in it. */
+  private get handle() {
+    return resolveHandle(this.db);
+  }
+
   async listCaptures(): Promise<CaptureListItemReadModel[]> {
-    const rows = await this.db
+    const rows = await this.handle
       .select({
         id: capture.id,
         huntName: hunt.name,
@@ -50,7 +55,7 @@ export class DrizzleCaptureDao implements CaptureDao {
    * true of every member is simply absent from the map — the caller reads that as a null range.
    */
   private async partyLevelRanges(): Promise<Map<number, PartyLevelRangeReadModel>> {
-    const rows = await this.db
+    const rows = await this.handle
       .selectDistinctOn([captureMember.captureId, captureMember.characterId], {
         captureId: captureMember.captureId,
         level: characterSnapshot.level,

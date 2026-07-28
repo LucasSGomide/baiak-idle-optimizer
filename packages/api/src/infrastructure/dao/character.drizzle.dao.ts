@@ -23,7 +23,7 @@ import { imbuement } from '../../config/database/schemas/imbuement.schema';
 import { item } from '../../config/database/schemas/item.schema';
 import { rarityAttribute } from '../../config/database/schemas/rarity-attribute.schema';
 import { talentNode } from '../../config/database/schemas/talent-node.schema';
-import { DATABASE, type AppDatabase } from '../../config/modules/database.module';
+import { DATABASE, resolveHandle, type AppDatabase } from '../../config/modules/database.module';
 import type { EquipSlot } from '../../domain/value-object/equip-slot.enum';
 import type { ImbuementTier } from '../../domain/value-object/imbuement-tier.enum';
 import type { StatSource } from '../../domain/value-object/stat-source.enum';
@@ -38,8 +38,13 @@ import type { Vocation } from '../../domain/value-object/vocation.enum';
 export class DrizzleCharacterDao implements CharacterDao {
   constructor(@Inject(DATABASE) private readonly db: AppDatabase) {}
 
+  /** The request's transaction when one is open, so a read sees writes made earlier in it. */
+  private get handle() {
+    return resolveHandle(this.db);
+  }
+
   async listPartyMembers(): Promise<PartyMemberReadModel[]> {
-    const rows = await this.db
+    const rows = await this.handle
       .select({ characterId: character.id, name: character.name, vocation: character.vocation })
       .from(character)
       .orderBy(character.id);
@@ -48,7 +53,7 @@ export class DrizzleCharacterDao implements CharacterDao {
   }
 
   async listSnapshotBrackets(startedAt: Date, endedAt: Date): Promise<CharacterBracketReadModel[]> {
-    const characters = await this.db
+    const characters = await this.handle
       .select({ id: character.id })
       .from(character)
       .orderBy(character.id);
@@ -68,7 +73,7 @@ export class DrizzleCharacterDao implements CharacterDao {
     moment: Date,
     side: 'before' | 'after',
   ): Promise<SnapshotBracketReadModel | undefined> {
-    const rows = await this.db
+    const rows = await this.handle
       .select({
         snapshotId: characterSnapshot.id,
         characterId: characterSnapshot.characterId,
@@ -93,7 +98,7 @@ export class DrizzleCharacterDao implements CharacterDao {
   }
 
   async listWithLatestSnapshot(): Promise<CharacterReadModel[]> {
-    const characterRows = await this.db
+    const characterRows = await this.handle
       .select({
         id: character.id,
         gameId: character.gameId,
@@ -124,7 +129,7 @@ export class DrizzleCharacterDao implements CharacterDao {
   private async latestSnapshot(
     characterId: number,
   ): Promise<CharacterSnapshotReadModel | undefined> {
-    const rows = await this.db
+    const rows = await this.handle
       .select({
         id: characterSnapshot.id,
         capturedAt: characterSnapshot.capturedAt,
@@ -150,7 +155,7 @@ export class DrizzleCharacterDao implements CharacterDao {
   }
 
   private async talents(snapshotId: number) {
-    return this.db
+    return this.handle
       .select({
         nodeGameKey: talentNode.gameKey,
         nodeName: talentNode.name,
@@ -163,7 +168,7 @@ export class DrizzleCharacterDao implements CharacterDao {
   }
 
   private async equipment(snapshotId: number): Promise<SnapshotEquipmentReadModel[]> {
-    const pieces = await this.db
+    const pieces = await this.handle
       .select({
         id: snapshotEquipment.id,
         slot: snapshotEquipment.slot,
@@ -179,7 +184,7 @@ export class DrizzleCharacterDao implements CharacterDao {
 
     const pieceIds = pieces.map((piece) => piece.id);
 
-    const attributeRows = await this.db
+    const attributeRows = await this.handle
       .select({
         snapshotEquipmentId: snapshotEquipmentAttr.snapshotEquipmentId,
         attributeGameId: rarityAttribute.gameId,
@@ -190,7 +195,7 @@ export class DrizzleCharacterDao implements CharacterDao {
       .innerJoin(rarityAttribute, eq(snapshotEquipmentAttr.rarityAttributeId, rarityAttribute.id))
       .where(inArray(snapshotEquipmentAttr.snapshotEquipmentId, pieceIds));
 
-    const imbuementRows = await this.db
+    const imbuementRows = await this.handle
       .select({
         snapshotEquipmentId: snapshotImbuement.snapshotEquipmentId,
         imbuementGameId: imbuement.name,
@@ -218,7 +223,7 @@ export class DrizzleCharacterDao implements CharacterDao {
   }
 
   private async stats(snapshotId: number) {
-    const rows = await this.db
+    const rows = await this.handle
       .select({
         statKey: snapshotStat.statKey,
         value: snapshotStat.value,

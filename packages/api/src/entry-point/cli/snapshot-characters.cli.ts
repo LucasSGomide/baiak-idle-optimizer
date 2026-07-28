@@ -5,6 +5,8 @@ import { NestFactory } from '@nestjs/core';
 
 import { SnapshotCharactersUseCase } from '../../application/write/snapshot-characters.use-case';
 import { AppModule } from '../../config/modules/app.module';
+import type { AppDatabase } from '../../config/modules/database.module';
+import { DATABASE, withTransaction } from '../../config/modules/database.module';
 
 /**
  * `character:snapshot` — captures every character from the game API into immutable snapshots.
@@ -20,7 +22,11 @@ export async function snapshotCharacters(): Promise<void> {
 
   try {
     const useCase = context.get(SnapshotCharactersUseCase);
-    const { seen, inserted, deduplicated } = await useCase.execute();
+    // No request, so no interceptor — see load-capture.cli.ts.
+    const { seen, inserted, deduplicated } = await withTransaction(
+      context.get<AppDatabase>(DATABASE),
+      async () => await useCase.execute(),
+    );
 
     logger.log('Character snapshot run finished', { seen, inserted, deduplicated });
   } finally {

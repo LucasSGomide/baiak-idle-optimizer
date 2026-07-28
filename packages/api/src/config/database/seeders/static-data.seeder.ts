@@ -8,7 +8,13 @@ import { seedMonsters } from './reference/monsters.seeder';
 import { seedServerConfig } from './reference/server-config.seeder';
 import { seedTalentNodes } from './reference/talent-nodes.seeder';
 
-export type SeederDatabase = NodePgDatabase<typeof databaseSchema>;
+/**
+ * A seeder runs on whatever handle its caller opened: the pool, or the transaction the reference
+ * CLI wraps the whole seed in. Both satisfy the query builder the seeders use.
+ */
+export type SeederDatabase =
+  | NodePgDatabase<typeof databaseSchema>
+  | Parameters<Parameters<NodePgDatabase<typeof databaseSchema>['transaction']>[0]>[0];
 
 /**
  * What every seeder is handed: the connection, the **parsed** sources (never a file path) and the

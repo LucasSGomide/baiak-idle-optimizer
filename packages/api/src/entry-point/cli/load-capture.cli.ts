@@ -5,6 +5,8 @@ import { NestFactory } from '@nestjs/core';
 
 import { LoadCaptureUseCase } from '../../application/write/load-capture.use-case';
 import { AppModule } from '../../config/modules/app.module';
+import type { AppDatabase } from '../../config/modules/database.module';
+import { DATABASE, withTransaction } from '../../config/modules/database.module';
 
 /**
  * `capture:load <file.ndjson>` — streams a capture into `capture` + `wave`.
@@ -23,7 +25,12 @@ export async function loadCapture(sourcePath: string | undefined): Promise<void>
 
   try {
     const useCase = context.get(LoadCaptureUseCase);
-    const result = await useCase.execute(sourcePath);
+    // No request, so no interceptor: the CLI opens the transaction itself. Forgetting this is
+    // autocommit per statement (architecture-api.md, Transactions).
+    const result = await withTransaction(
+      context.get<AppDatabase>(DATABASE),
+      async () => await useCase.execute(sourcePath),
+    );
 
     logger.log(result.alreadyLoaded ? 'Capture already loaded' : 'Capture load finished', {
       captureId: result.captureId,
