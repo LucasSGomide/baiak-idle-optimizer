@@ -41,8 +41,22 @@ function stubScrollTo(): void {
   globalThis.scrollTo = (() => undefined) as typeof globalThis.scrollTo;
 }
 
+/**
+ * Radix measures its floating layers with `ResizeObserver`, which jsdom does not implement — a
+ * Tooltip throws on mount without it. Nothing in this tier asserts on positioning, so the stub
+ * only has to exist and never fire.
+ */
+function stubResizeObserver(): void {
+  globalThis.ResizeObserver = class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  };
+}
+
 beforeAll(() => {
   stubScrollTo();
+  stubResizeObserver();
   server.listen({ onUnhandledRequest: 'error' });
   // After `listen`, so this wraps MSW's fetch rather than being replaced by it.
   dropAbortSignals();
