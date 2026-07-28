@@ -1,3 +1,5 @@
+import { Link } from '@tanstack/react-router';
+
 import { useCaptureControllerList } from '@/api/generated/captures/captures';
 import { CaptureRow } from './capture-row.component';
 
@@ -29,8 +31,20 @@ export function CapturesPage() {
           <p className="text-sm text-neutral-400">No captures have been loaded yet.</p>
         )}
 
+        {/*
+          The link lives here rather than inside the row: a row renders from props and stays
+          router-free, so a component test can pass it a capture without mounting a route tree
+          (architecture-web.md, Data access).
+        */}
         {captures?.map((capture) => (
-          <CaptureRow key={capture.id} capture={capture} />
+          <Link
+            key={capture.id}
+            to="/captures/$captureId"
+            params={{ captureId: String(capture.id) }}
+            className="block rounded-lg outline-offset-2 hover:bg-neutral-900/30"
+          >
+            <CaptureRow capture={capture} />
+          </Link>
         ))}
       </div>
     </section>

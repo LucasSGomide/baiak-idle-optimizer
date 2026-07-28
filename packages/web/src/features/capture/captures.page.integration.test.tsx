@@ -1,21 +1,14 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { server } from '../../../vitest.setup';
+import { renderCaptureRoute } from './capture-route.harness';
 import { aCapture, aFlaggedCapture } from './capture.mock';
 import { capturesErrorHandler, capturesHandler } from './capture.msw.mock';
-import { CapturesPage } from './captures.page';
 
+/** Each row links to its report, so the list needs the route tree to render at all. */
 function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
-  const Wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  );
-
-  return render(<CapturesPage />, { wrapper: Wrapper });
+  return renderCaptureRoute('/captures');
 }
 
 describe('CapturesPage', () => {

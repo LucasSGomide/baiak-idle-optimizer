@@ -32,7 +32,17 @@ function dropAbortSignals(): void {
   };
 }
 
+/**
+ * Tanstack Router restores scroll on every navigation, and jsdom has no `scrollTo` — the result is
+ * a stack trace per routed test that says nothing about the test. Stubbing it keeps the output
+ * readable; nothing in this tier asserts on scroll position.
+ */
+function stubScrollTo(): void {
+  globalThis.scrollTo = (() => undefined) as typeof globalThis.scrollTo;
+}
+
 beforeAll(() => {
+  stubScrollTo();
   server.listen({ onUnhandledRequest: 'error' });
   // After `listen`, so this wraps MSW's fetch rather than being replaced by it.
   dropAbortSignals();
