@@ -47,6 +47,8 @@ export function toCaptureValues(capture: Capture): CaptureRowValuesType {
 export interface CombatEventRowValuesType {
   waveId: number;
   characterId: number;
+  /** The healed party member on `healOther`; null on every other kind and on an unknown name. */
+  targetCharacterId: number | null;
   /**
    * The domain enums, not `string` — their values are byte-identical to the Postgres enums by
    * design, and typing them here is what makes that equivalence checkable at the insert site.
@@ -74,10 +76,12 @@ export function toCombatEventValues(
   waveId: number,
   characterId: number,
   monsterId: number | null,
+  targetCharacterId: number | undefined,
 ): CombatEventRowValuesType {
   return {
     waveId,
     characterId,
+    targetCharacterId: targetCharacterId ?? null,
     kind: event.kind,
     foeName: event.foeName ?? null,
     monsterId,

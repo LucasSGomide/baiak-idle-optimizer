@@ -6,16 +6,18 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { asc, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import {
   attackTick,
   capture,
   captureMember,
+  captureStat,
   castEvent,
   combatEvent,
   levelupEvent,
   wave,
+  waveStat,
   yieldEvent,
 } from '../../config/database/schemas/capture.schema';
 import type {
@@ -128,6 +130,7 @@ export class DrizzleCaptureRepository implements CaptureRepository {
               waveId,
               attributed.characterId,
               monsterIdByName.get(attributed.event.foeName ?? '') ?? null,
+              attributed.targetCharacterId,
             ),
           ];
         });
@@ -137,6 +140,8 @@ export class DrizzleCaptureRepository implements CaptureRepository {
             .insert(combatEvent)
             .values(values.slice(index, index + COMBAT_EVENT_INSERT_CHUNK));
         }
+
+        await this.rollUpWaveStats(tx, captureId);
 
         return values.length;
       });
@@ -220,6 +225,10 @@ export class DrizzleCaptureRepository implements CaptureRepository {
         await this.insertChunked(yieldValues, (chunk) => tx.insert(yieldEvent).values(chunk));
         await this.insertChunked(levelupValues, (chunk) => tx.insert(levelupEvent).values(chunk));
 
+        // The last write of the load, so this is where the capture-level rollup can finally see
+        // every yield it needs.
+        await this.rollUpCaptureStats(tx, captureId);
+
         return {
           castCount: castValues.length,
           attackTickCount: tickValues.length,
@@ -230,6 +239,172 @@ export class DrizzleCaptureRepository implements CaptureRepository {
     } catch (error) {
       throw this.rethrow(error, 'Failed to persist fx events', { captureId });
     }
+  }
+
+  /**
+   * Materializes `capture_stat` from `wave_stat`, in the transaction that writes the `fx` events.
+   *
+   * It reads `wave_stat` and never `combat_event` — one aggregation path, so the two tables cannot
+   * disagree. It runs here rather than beside the `wave_stat` rollup because `xp` and `gold` come
+   * from `yield_event`, which does not exist until the `fx` rows are written; this is the last
+   * write of the load, so the capture becomes readable only once every number is in place.
+   *
+   * The three segments are a cross join, not a filter: a capture with no boss wave still gets
+   * zeroed `boss` rows, so the report screen renders an empty column instead of branching on the
+   * absence of rows.
+   */
+  private async rollUpCaptureStats(tx: TransactionType, captureId: number): Promise<void> {
+    await tx.execute(sql`
+      WITH seg AS (
+        SELECT s.segment FROM (VALUES ('boss'), ('trash'), ('all')) AS s(segment)
+      ),
+      wave_seg AS (
+        SELECT
+          w.id AS wave_id,
+          CASE WHEN w.is_boss THEN 'boss' ELSE 'trash' END AS segment,
+          -- A wave the recording cut off has no end and contributes no time, rather than an
+          -- invented one. Wave spans are summed, so idle time between waves never inflates a rate.
+          CASE
+            WHEN w.ended_at IS NULL THEN 0
+            ELSE (EXTRACT(EPOCH FROM (w.ended_at - w.started_at)) * 1000)::integer
+          END AS duration_ms
+        FROM ${wave} w
+        WHERE w.capture_id = ${captureId}::bigint
+      ),
+      grain AS (
+        SELECT DISTINCT ws.character_id, ws.element
+        FROM ${waveStat} ws
+        INNER JOIN wave_seg v ON v.wave_id = ws.wave_id
+      ),
+      character_rows AS (
+        SELECT
+          g.character_id,
+          g.element,
+          s.segment,
+          COALESCE(SUM(ws.damage), 0)::integer AS damage,
+          COALESCE(SUM(ws.hits), 0)::integer AS hits,
+          COALESCE(SUM(ws.crits), 0)::integer AS crits,
+          COALESCE(SUM(ws.kills), 0)::integer AS kills,
+          COALESCE(SUM(ws.healing_done), 0)::integer AS healing_done,
+          COALESCE(SUM(ws.healing_received), 0)::integer AS healing_received,
+          COALESCE(SUM(ws.damage_taken), 0)::integer AS damage_taken,
+          COALESCE(SUM(ws.mana_restored), 0)::integer AS mana_restored,
+          COALESCE(SUM(ws.mana_drained), 0)::integer AS mana_drained
+        FROM grain g
+        CROSS JOIN seg s
+        LEFT JOIN wave_seg v ON s.segment = 'all' OR v.segment = s.segment
+        LEFT JOIN ${waveStat} ws
+          ON ws.wave_id = v.wave_id
+         AND ws.character_id = g.character_id
+         AND ws.element IS NOT DISTINCT FROM g.element
+        GROUP BY g.character_id, g.element, s.segment
+      ),
+      party_rows AS (
+        SELECT s.segment, COALESCE(SUM(v.duration_ms), 0)::integer AS duration_ms
+        FROM seg s
+        LEFT JOIN wave_seg v ON s.segment = 'all' OR v.segment = s.segment
+        GROUP BY s.segment
+      ),
+      party_yields AS (
+        SELECT
+          s.segment,
+          COALESCE(SUM(ye.amount) FILTER (WHERE ye.kind = 'xp'), 0)::integer AS xp,
+          COALESCE(SUM(ye.amount) FILTER (WHERE ye.kind = 'gold'), 0)::integer AS gold
+        FROM seg s
+        LEFT JOIN wave_seg v ON s.segment = 'all' OR v.segment = s.segment
+        LEFT JOIN ${yieldEvent} ye ON ye.wave_id = v.wave_id
+        GROUP BY s.segment
+      )
+      INSERT INTO ${captureStat} (
+        capture_id, character_id, element, segment,
+        damage, hits, crits, kills, healing_done, healing_received, damage_taken,
+        mana_restored, mana_drained, duration_ms, xp, gold
+      )
+      SELECT
+        ${captureId}::bigint, c.character_id, c.element, c.segment::"CaptureSegment",
+        c.damage, c.hits, c.crits, c.kills, c.healing_done, c.healing_received, c.damage_taken,
+        c.mana_restored, c.mana_drained, 0, 0, 0
+      FROM character_rows c
+      UNION ALL
+      SELECT
+        ${captureId}::bigint, NULL, NULL::"Element", p.segment::"CaptureSegment",
+        0, 0, 0, 0, 0, 0, 0,
+        0, 0, p.duration_ms, y.xp, y.gold
+      FROM party_rows p
+      INNER JOIN party_yields y ON y.segment = p.segment
+    `);
+  }
+
+  /**
+   * Materializes `wave_stat` for a capture from the `combat_event` rows just written, in the same
+   * transaction as the write.
+   *
+   * One set-based statement, never a pass in TypeScript: the input is ~34k rows and the output is
+   * a few thousand, so the aggregation belongs where the rows already are.
+   *
+   * Two grains are unioned rather than joined. The **actor** branch groups by the acting character
+   * and keeps `element`; the **beneficiary** branch groups `healOther` by `target_character_id`
+   * with a null element, because `healing_received` is the one measure that is not keyed on the
+   * actor. The outer `GROUP BY` merges them onto the `element IS NULL` row — Postgres groups nulls
+   * together, which is the same rule the `NULLS NOT DISTINCT` constraint enforces.
+   *
+   * Every count is cast to `integer`: `COUNT`/`SUM` widen to `bigint`/`numeric`, and an implicit
+   * assignment cast is not something to leave to chance in a statement this long-lived.
+   */
+  private async rollUpWaveStats(tx: TransactionType, captureId: number): Promise<void> {
+    await tx.execute(sql`
+      INSERT INTO ${waveStat} (
+        wave_id, character_id, element,
+        damage, hits, crits, kills,
+        healing_done, healing_received, damage_taken, mana_restored, mana_drained
+      )
+      SELECT
+        wave_id, character_id, element,
+        SUM(damage)::integer, SUM(hits)::integer, SUM(crits)::integer, SUM(kills)::integer,
+        SUM(healing_done)::integer, SUM(healing_received)::integer, SUM(damage_taken)::integer,
+        SUM(mana_restored)::integer, SUM(mana_drained)::integer
+      FROM (
+        SELECT
+          ce.wave_id AS wave_id,
+          ce.character_id AS character_id,
+          ce.element AS element,
+          COALESCE(SUM(ce.amount) FILTER (WHERE ce.kind = 'dealt'), 0) AS damage,
+          COUNT(*) FILTER (WHERE ce.kind = 'dealt') AS hits,
+          COUNT(*) FILTER (WHERE ce.kind = 'dealt' AND ce.crit) AS crits,
+          COUNT(*) FILTER (WHERE ce.kind = 'dealt' AND ce.killed) AS kills,
+          COALESCE(SUM(ce.amount) FILTER (WHERE ce.kind IN ('healOther', 'healSelf')), 0)
+            AS healing_done,
+          0 AS healing_received,
+          COALESCE(SUM(ce.hp) FILTER (WHERE ce.kind = 'taken'), 0) AS damage_taken,
+          COALESCE(SUM(ce.mana) FILTER (WHERE ce.kind = 'potion'), 0) AS mana_restored,
+          COALESCE(SUM(ce.mana) FILTER (WHERE ce.kind = 'taken'), 0) AS mana_drained
+        FROM ${combatEvent} ce
+        INNER JOIN ${wave} w ON w.id = ce.wave_id
+        WHERE w.capture_id = ${captureId} AND ce.character_id IS NOT NULL
+        GROUP BY ce.wave_id, ce.character_id, ce.element
+        UNION ALL
+        SELECT
+          ce.wave_id AS wave_id,
+          ce.target_character_id AS character_id,
+          NULL::"Element" AS element,
+          0 AS damage,
+          0 AS hits,
+          0 AS crits,
+          0 AS kills,
+          0 AS healing_done,
+          COALESCE(SUM(ce.amount), 0) AS healing_received,
+          0 AS damage_taken,
+          0 AS mana_restored,
+          0 AS mana_drained
+        FROM ${combatEvent} ce
+        INNER JOIN ${wave} w ON w.id = ce.wave_id
+        WHERE w.capture_id = ${captureId}
+          AND ce.kind = 'healOther'
+          AND ce.target_character_id IS NOT NULL
+        GROUP BY ce.wave_id, ce.target_character_id
+      ) AS merged
+      GROUP BY wave_id, character_id, element
+    `);
   }
 
   /**

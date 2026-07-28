@@ -4,9 +4,9 @@ import { join } from 'node:path';
 
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 
-import { capture, combatEvent, wave } from '../../config/database/schemas/capture.schema';
+import { capture, combatEvent, wave, waveStat } from '../../config/database/schemas/capture.schema';
 import { character, characterSnapshot } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
@@ -38,7 +38,7 @@ import { SnapshotLinkingService } from './snapshot-linking.service';
 const CYCLES = 2;
 const WAVES_PER_CYCLE = 10;
 
-function fixtureLines(): string[] {
+function fixtureLines(combatEntries?: Record<string, unknown>[]): string[] {
   const lines = [mockJoinedFrame({ at: MOCK_CAPTURE_START_MS })];
 
   for (let cycle = 0; cycle < CYCLES; cycle += 1) {
@@ -49,7 +49,7 @@ function fixtureLines(): string[] {
       lines.push(...mockSharedFxFrames(at + 1_000));
       lines.push(
         mockCombatlogFrame(
-          [MOCK_COMBATLOG_ENTRIES.dealt, MOCK_COMBATLOG_ENTRIES.taken],
+          combatEntries ?? [MOCK_COMBATLOG_ENTRIES.dealt, MOCK_COMBATLOG_ENTRIES.taken],
           at + 2_000,
         ),
       );
@@ -64,12 +64,12 @@ function fixtureLines(): string[] {
   return lines;
 }
 
-async function makeSut() {
+async function makeSut(props?: { combatEntries?: Record<string, unknown>[] }) {
   const harness = await IntegrationTestHarness.getInstance();
   const workspace = await mkdtemp(join(tmpdir(), 'capture-load-'));
   const mockSourcePath = join(workspace, 'capture.ndjson');
 
-  await writeFile(mockSourcePath, `${fixtureLines().join('\n')}\n`, 'utf8');
+  await writeFile(mockSourcePath, `${fixtureLines(props?.combatEntries).join('\n')}\n`, 'utf8');
 
   const module = await Test.createTestingModule({
     providers: [
@@ -102,6 +102,21 @@ async function seedParty(db: Awaited<ReturnType<typeof makeSut>>['db']) {
     await db
       .insert(character)
       .values({ gameId: 'any-game-id', name: 'Finório', vocation: Vocation.PALADIN })
+      .returning({ id: character.id }),
+  );
+
+  return row.id;
+}
+
+/** A second party member, so a heal has both a healer and a beneficiary to resolve onto. */
+async function seedPartyMember(
+  db: Awaited<ReturnType<typeof makeSut>>['db'],
+  props: { name: string; vocation: Vocation },
+) {
+  const row = firstRow(
+    await db
+      .insert(character)
+      .values({ gameId: `any-game-id-${props.name}`, name: props.name, vocation: props.vocation })
       .returning({ id: character.id }),
   );
 
@@ -302,6 +317,63 @@ describe('LoadCaptureUseCase (integration)', () => {
       const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
       expect(row.startSnapshotId).toBeNull();
       expect(row.endSnapshotId).not.toBeNull();
+    });
+
+    it('should resolve a heal target onto the healed party member', async () => {
+      const druidHeal = { ...MOCK_COMBATLOG_ENTRIES.healOther, target: 'Finório' };
+      const { sut, db, mockSourcePath } = await makeSut({ combatEntries: [druidHeal] });
+      await seedGameSnapshotFactory(db);
+      const paladinId = await seedParty(db);
+      const druidId = await seedPartyMember(db, { name: 'Nihilus', vocation: Vocation.DRUID });
+
+      await sut.execute(mockSourcePath);
+
+      const rows = await db.select().from(combatEvent);
+      expect(rows).toHaveLength(CYCLES * WAVES_PER_CYCLE);
+      // The actor is the healer, the target is the beneficiary — the two are different columns
+      // because `healing_received` cannot be derived from the actor alone.
+      expect(rows.every((row) => row.characterId === druidId)).toBe(true);
+      expect(rows.every((row) => row.targetCharacterId === paladinId)).toBe(true);
+    });
+
+    it('should leave the heal target null when the healed name is in no party', async () => {
+      const strangerHeal = { ...MOCK_COMBATLOG_ENTRIES.healOther, target: 'Someone Else' };
+      const { sut, db, mockSourcePath } = await makeSut({ combatEntries: [strangerHeal] });
+      await seedGameSnapshotFactory(db);
+      await seedParty(db);
+      await seedPartyMember(db, { name: 'Nihilus', vocation: Vocation.DRUID });
+
+      const result = await sut.execute(mockSourcePath);
+
+      const rows = await db.select().from(combatEvent);
+      // Counted, never guessed: the heal still happened and is still the healer's, so it is not a
+      // dropped event — only its beneficiary is unknown.
+      expect(rows).toHaveLength(CYCLES * WAVES_PER_CYCLE);
+      expect(result.droppedEvents).toBe(0);
+      expect(rows.every((row) => row.targetCharacterId === null)).toBe(true);
+    });
+
+    it('should materialize wave_stat in the same load, matching the events it wrote', async () => {
+      const { sut, db, mockSourcePath } = await makeSut();
+      await seedGameSnapshotFactory(db);
+      const paladinId = await seedParty(db);
+
+      const { captureId } = await sut.execute(mockSourcePath);
+
+      const waveIds = (
+        await db.select({ id: wave.id }).from(wave).where(eq(wave.captureId, captureId))
+      ).map((row) => row.id);
+      const rows = await db.select().from(waveStat).where(inArray(waveStat.waveId, waveIds));
+
+      // Each wave carries one `dealt` (holy) and one `taken` (physical) from the same paladin.
+      expect(rows).toHaveLength(CYCLES * WAVES_PER_CYCLE * 2);
+      expect(rows.every((row) => row.characterId === paladinId)).toBe(true);
+      expect(rows.filter((row) => row.element === 'holy')).toEqual(
+        expect.arrayContaining([expect.objectContaining({ damage: 247, hits: 1 })]),
+      );
+      expect(rows.filter((row) => row.element === 'physical')).toEqual(
+        expect.arrayContaining([expect.objectContaining({ damage: 0, damageTaken: 349 })]),
+      );
     });
 
     it('should record the stored file path and the hunt key from the joined frame', async () => {

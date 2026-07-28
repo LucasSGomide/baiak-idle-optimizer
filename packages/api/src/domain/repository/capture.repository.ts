@@ -19,6 +19,11 @@ export interface AttributedCombatEventType {
   /** Position of the wave within the saved capture, in the order `Capture.waves` returned them. */
   waveIndex: number;
   characterId: number;
+  /**
+   * The healed party member, for `healOther` only — undefined everywhere else, and undefined when
+   * the entry names somebody outside the roster. It is what makes `healing_received` computable.
+   */
+  targetCharacterId: number | undefined;
 }
 
 /** The snapshot links and heterogeneity verdict for one capture. */
@@ -70,6 +75,12 @@ export interface CaptureRepository {
    * Persists a capture's combat events in one transaction, resolving each `foe_name` onto its
    * `monster` row. ~34k rows per capture, so this batches — a mid-flight failure leaves none of
    * them behind.
+   *
+   * **It also materializes `wave_stat` from those rows, in the same transaction.** The rollup is
+   * not a separate call on purpose: a capture whose events are committed without its stats would
+   * be a capture that reads as empty, and the two can only be made atomic by sharing this
+   * transaction. It is a set-based aggregate over the rows just written, never a second pass in
+   * TypeScript.
    */
   saveCombatEvents(captureId: number, events: AttributedCombatEventType[]): Promise<number>;
 
@@ -82,6 +93,13 @@ export interface CaptureRepository {
   /** Persists the derived party roster. Members no signal resolved are simply not passed in. */
   saveMembers(captureId: number, members: CaptureMemberType[]): Promise<number>;
 
-  /** Persists the four `fx`-derived event tables in one transaction. */
+  /**
+   * Persists the four `fx`-derived event tables in one transaction.
+   *
+   * **It also materializes `capture_stat` from `wave_stat`, in the same transaction.** This is the
+   * load's last write, and the only point where the capture-level rollup can see the `yield_event`
+   * rows its `xp` and `gold` come from. Same reasoning as `saveCombatEvents`: the numbers and the
+   * rows they summarise become visible together or not at all.
+   */
   saveFxEvents(captureId: number, events: AttributedFxEventsType): Promise<SaveFxEventsResultType>;
 }

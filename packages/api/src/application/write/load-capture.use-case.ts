@@ -351,9 +351,13 @@ export class LoadCaptureUseCase {
     const characterIdByVocation = new Map(
       party.map((member) => [member.vocation as string, member.characterId]),
     );
+    // `healOther` names its beneficiary literally, so the target resolves by name where the actor
+    // resolves by vocation. A name outside the party stays undefined and is counted below.
+    const characterIdByName = new Map(party.map((member) => [member.name, member.characterId]));
     const waveIndexByWave = new Map(parsed.capture.waves.map((each, index) => [each, index]));
 
     const unresolvedVocations = new Set<string>();
+    const unresolvedTargets = new Set<string>();
     let noWave = 0;
     const attributed: AttributedCombatEventType[] = [];
 
@@ -379,7 +383,19 @@ export class LoadCaptureUseCase {
         continue;
       }
 
-      attributed.push({ event, waveIndex: waveIndexByWave.get(wave) ?? 0, characterId });
+      const targetCharacterId =
+        entry.targetName === undefined ? undefined : characterIdByName.get(entry.targetName);
+
+      if (entry.targetName !== undefined && targetCharacterId === undefined) {
+        unresolvedTargets.add(entry.targetName);
+      }
+
+      attributed.push({
+        event,
+        waveIndex: waveIndexByWave.get(wave) ?? 0,
+        characterId,
+        targetCharacterId,
+      });
     }
 
     if (noWave > 0) {
@@ -392,6 +408,14 @@ export class LoadCaptureUseCase {
       this.logger.warn('Combat entries named a vocation with no character and were dropped', {
         vocations: [...unresolvedVocations],
         count: parsed.entries.length - attributed.length - noWave,
+      });
+    }
+
+    if (unresolvedTargets.size > 0) {
+      // Not a dropped event: the heal still happened and still counts for its healer. Only
+      // `healing_received` loses a beneficiary, so this is a warning, not a rejection.
+      this.logger.warn('Heals named a target with no character — healing_received will miss them', {
+        targets: [...unresolvedTargets],
       });
     }
 
