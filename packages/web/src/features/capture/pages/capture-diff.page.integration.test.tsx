@@ -4,24 +4,28 @@ import { describe, expect, it } from 'vitest';
 
 import { server } from '../../../../vitest.setup';
 import { aCaptureReport, aDruid, aPaladin, aSegment } from '../mocks/capture-report.mock';
-import { renderCaptureRoute } from '../mocks/capture-route.harness';
+import { renderRouteTree } from '@/test/render.setup';
+import { captureRouteTree } from '../mocks/capture-route.mock';
 import { aCapture } from '../mocks/capture.mock';
 import {
-  captureReportHandler,
+  captureReportByIdHandler,
   capturesHandler,
   capturesErrorHandler,
-} from '../mocks/capture.msw.mock';
+} from '../mocks/capture.mock';
 import type { CaptureReport } from '../types/capture-report.type';
 
 function serve(reports: CaptureReport[]) {
   server.use(
-    captureReportHandler(reports),
+    captureReportByIdHandler(reports),
     capturesHandler(reports.map((report) => aCapture({ id: report.id }))),
   );
 }
 
 function renderDiff(before: number, after: number) {
-  return renderCaptureRoute(`/captures/compare?before=${String(before)}&after=${String(after)}`);
+  return renderRouteTree(
+    captureRouteTree(),
+    `/captures/compare?before=${String(before)}&after=${String(after)}`,
+  );
 }
 
 /** Per-character rows are behind expansion; this is what puts a segment's rows on screen. */
@@ -35,7 +39,7 @@ describe('CaptureDiffPage', () => {
   it('asks for two captures rather than diffing against nothing', async () => {
     serve([aCaptureReport({ id: 1 })]);
 
-    renderCaptureRoute('/captures/compare?before=1');
+    renderRouteTree(captureRouteTree(), '/captures/compare?before=1');
 
     expect(await screen.findByText('Pick two captures to compare.')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Boss waves diff' })).not.toBeInTheDocument();
@@ -225,7 +229,7 @@ describe('CaptureDiffPage', () => {
   });
 
   it('surfaces a failing report request instead of rendering half a diff', async () => {
-    server.use(captureReportHandler([]), capturesErrorHandler());
+    server.use(captureReportByIdHandler([]), capturesErrorHandler());
 
     renderDiff(1, 2);
 

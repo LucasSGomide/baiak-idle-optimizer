@@ -1,3 +1,7 @@
+import { HttpResponse, http } from 'msw';
+
+import { getCharacterControllerListMockHandler } from '@/api/generated/characters/characters.msw';
+
 import type {
   Character,
   CharacterSnapshot,
@@ -52,4 +56,14 @@ export function aCharacter(overrides: Partial<Character> = {}): Character {
     snapshot: aSnapshot(),
     ...overrides,
   };
+}
+
+/** `GET /characters` returning exactly these rows, through the handler Orval generates. */
+export function charactersHandler(characters: Character[]) {
+  return getCharacterControllerListMockHandler(characters);
+}
+
+/** `GET /characters` failing, for the page's error state — the generated handler only does 200. */
+export function charactersErrorHandler() {
+  return http.get('*/characters', () => HttpResponse.json({ message: 'boom' }, { status: 500 }));
 }

@@ -10,16 +10,17 @@ import {
   aSegment,
   anEmptySegment,
 } from '../mocks/capture-report.mock';
-import { renderCaptureRoute } from '../mocks/capture-route.harness';
-import { captureReportHandler } from '../mocks/capture.msw.mock';
+import { renderRouteTree } from '@/test/render.setup';
+import { captureRouteTree } from '../mocks/capture-route.mock';
+import { captureReportByIdHandler } from '../mocks/capture.mock';
 import type { CaptureReport } from '../types/capture-report.type';
 
 function renderPage(captureId: number) {
-  return renderCaptureRoute(`/captures/${String(captureId)}`);
+  return renderRouteTree(captureRouteTree(), `/captures/${String(captureId)}`);
 }
 
 function serve(report: CaptureReport) {
-  server.use(captureReportHandler([report]));
+  server.use(captureReportByIdHandler([report]));
 }
 
 /** Per-character detail is behind expansion now; this is what puts it on screen. */

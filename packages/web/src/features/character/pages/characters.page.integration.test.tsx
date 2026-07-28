@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { server } from '../../../../vitest.setup';
 import { aCharacter, anEquipmentPiece, aSnapshot } from '../mocks/character.mock';
-import { charactersErrorHandler, charactersHandler } from '../mocks/character.msw.mock';
+import { charactersErrorHandler, charactersHandler } from '../mocks/character.mock';
 import { CharactersPage } from './characters.page';
 
 function renderPage() {

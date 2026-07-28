@@ -1,26 +1,18 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-} from '@tanstack/react-router';
-import { render } from '@testing-library/react';
+import { createRootRoute, createRoute } from '@tanstack/react-router';
 
 import { CaptureDiffPage } from '../pages/capture-diff.page';
 import { CaptureReportPage } from '../pages/capture-report.page';
 import { CapturesPage } from '../pages/captures.page';
 
 /**
- * The capture routes, mounted in memory for the integration tier.
+ * The capture routes as the app declares them, for mounting in memory.
  *
  * Every page in this feature links to another one, so rendering any of them bare throws inside
- * `Link`. Mirroring the real route tree here — same paths, same search validation — keeps the tests
- * honest about the navigation the screens actually declare.
+ * `Link`. Mirroring the real tree here — same paths, same search validation — keeps the tests
+ * honest about the navigation the screens actually declare. Rendering it is
+ * `renderRouteTree`'s job, in `src/test/render.setup.tsx`.
  */
-export function renderCaptureRoute(initialEntry: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+export function captureRouteTree() {
   const rootRoute = createRootRoute();
 
   const capturesRoute = createRoute({
@@ -43,14 +35,5 @@ export function renderCaptureRoute(initialEntry: string) {
     component: CaptureReportPage,
   });
 
-  const router = createRouter({
-    routeTree: rootRoute.addChildren([capturesRoute, compareRoute, reportRoute]),
-    history: createMemoryHistory({ initialEntries: [initialEntry] }),
-  });
-
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router as never} />
-    </QueryClientProvider>,
-  );
+  return rootRoute.addChildren([capturesRoute, compareRoute, reportRoute]);
 }
