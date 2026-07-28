@@ -6,7 +6,7 @@ import { Pool } from 'pg';
 
 import { databaseSchema } from './database.schema';
 import { resolveGameSnapshot } from './seeders/game-snapshot.seeder';
-import { loadReferenceSources } from './seeders/reference-source.loader';
+import { loadReferenceSources } from './seeders/reference-source.util';
 import { runSeeders } from './seeders/static-data.seeder';
 
 export type IntegrationTestDatabase = NodePgDatabase<typeof databaseSchema>;

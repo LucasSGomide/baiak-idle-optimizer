@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common'
 
 import {
   Capture,
+  type CaptureSnapshotLinksType,
   type FxReadingsType,
   type WaveAnnouncementType,
 } from '../../domain/aggregate/capture.aggregate';
@@ -11,19 +12,23 @@ import {
   CAPTURE_REPOSITORY,
   type CaptureRepository,
 } from '../../domain/repository/capture.repository';
+import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 import type { Vocation } from '../../domain/value-object/vocation.enum';
-import { CHARACTER_DAO, type CharacterDao } from '../dao/character.dao';
+import {
+  CHARACTER_DAO,
+  type CharacterBracketReadModel,
+  type CharacterDao,
+} from '../dao/character.dao';
 import { CAPTURE_PORT, type CapturePort } from '../port/capture.port';
 import {
-  CaptureFrameReader,
+  CaptureFrameMapper,
   toCombatEvent,
   type CombatlogEntryType,
   type FxCastType,
   type FxHealType,
   type FxLevelupType,
   type LevelupLogType,
-} from './capture-frame.reader';
-import { SnapshotLinkingService } from './snapshot-linking.service';
+} from './capture-frame.mapper';
 
 export interface LoadCaptureResultType {
   /** The new row's id, or undefined when the file had already been loaded and nothing was written. */
@@ -75,9 +80,9 @@ interface CaptureReadingsType {
  * The file is stored first so its sha256 is known before anything is parsed: the hash is the
  * capture's natural key, so a re-load short-circuits before spending a pass over 37 MB.
  *
- * Everything this class does is orchestration. Reading frames belongs to `CaptureFrameReader`,
- * segmentation and attribution to `Capture`, roster voting to `Roster`, and snapshot linking to
- * `SnapshotLinkingService` — which stays a service call rather than a second use case (gotcha #4).
+ * Mapping frames belongs to `CaptureFrameMapper`, segmentation and attribution to `Capture`, and
+ * roster voting to `Roster`. Snapshot linking lives here rather than in a collaborator: it computes
+ * for this one aggregate, which is not what a domain service is for (architecture-api.md).
  */
 @Injectable()
 export class LoadCaptureUseCase {
@@ -87,9 +92,6 @@ export class LoadCaptureUseCase {
     @Inject(CAPTURE_PORT) private readonly storage: CapturePort,
     @Inject(CAPTURE_REPOSITORY) private readonly repository: CaptureRepository,
     @Inject(CHARACTER_DAO) private readonly characters: CharacterDao,
-    // The explicit @Inject keeps the class a value import — `import type` would erase the
-    // constructor metadata Nest resolves the dependency from.
-    @Inject(SnapshotLinkingService) private readonly linking: SnapshotLinkingService,
   ) {}
 
   async execute(sourcePath: string): Promise<LoadCaptureResultType> {
@@ -132,7 +134,7 @@ export class LoadCaptureUseCase {
 
   /** One pass over the file, turning lines into readings and announcements into waves. */
   private async read(sha256: string, path: string): Promise<CaptureReadingsType> {
-    const reader = new CaptureFrameReader();
+    const mapper = new CaptureFrameMapper();
     const announcements: WaveAnnouncementType[] = [];
     const entries: CombatlogEntryType[] = [];
     const casts: FxCastType[] = [];
@@ -151,7 +153,7 @@ export class LoadCaptureUseCase {
     let huntGameKey: string | undefined;
 
     for await (const line of this.storage.readLines(sha256)) {
-      const reading = reader.read(line);
+      const reading = mapper.read(line);
 
       if (reading === undefined) continue;
 
@@ -217,7 +219,7 @@ export class LoadCaptureUseCase {
       capture: Capture.create({
         fileSha256: sha256,
         filePath: path,
-        userscriptVersion: reader.userscriptVersion,
+        userscriptVersion: mapper.userscriptVersion,
         huntGameKey,
         startedAt: new Date(firstAt),
         endedAt: lastAt === undefined ? undefined : new Date(lastAt),
@@ -229,7 +231,7 @@ export class LoadCaptureUseCase {
       heals,
       levelups,
       levelupLogs,
-      skippedLines: reader.skippedLines,
+      skippedLines: mapper.skippedLines,
     };
   }
 
@@ -262,13 +264,121 @@ export class LoadCaptureUseCase {
     return roster;
   }
 
-  /** Linking is a service call, not a second use case (non-negotiable 2 / gotcha #4). */
-  private async link(readings: CaptureReadingsType) {
-    return await this.linking.link({
-      startedAt: readings.capture.startedAt,
-      endedAt: readings.capture.endedAt,
-      levelupAt: readings.levelups.map((each) => each.at),
+  /**
+   * Decides which character snapshots the capture sits between, and whether the party's state held
+   * still for its whole window.
+   *
+   * The decision it implements is roadmap 04's resolved blocker — **flag, do not split**. A capture
+   * whose build moved stays one row carrying the reason and the instant it moved, so a query can
+   * window or exclude it; splitting was rejected because it fractures wave boundaries that straddle
+   * the event.
+   */
+  private async link(readings: CaptureReadingsType): Promise<CaptureSnapshotLinksType> {
+    // A capture with no end never closed; treat its start as the whole window.
+    const endedAt = readings.capture.endedAt ?? readings.capture.startedAt;
+    const brackets = await this.characters.listSnapshotBrackets(
+      readings.capture.startedAt,
+      endedAt,
+    );
+
+    this.warnOnMissingSides(brackets);
+
+    return {
+      startSnapshotId: this.tightestStart(brackets),
+      endSnapshotId: this.tightestEnd(brackets),
+      ...this.detectHeterogeneity(
+        brackets,
+        readings.levelups.map((each) => each.at),
+      ),
+    };
+  }
+
+  /**
+   * A levelup is decisive on its own — it is a state change the capture itself witnessed, and it
+   * carries an exact instant. Otherwise the `build_hash` on either side of the window decides:
+   * an imbuement expiring shows up here too, because `ms_remaining` is outside the hash but the
+   * imbuement's disappearance is not.
+   */
+  private detectHeterogeneity(
+    brackets: CharacterBracketReadModel[],
+    levelupAt: Date[],
+  ): Pick<CaptureSnapshotLinksType, 'isHeterogeneous' | 'reason' | 'heterogeneousAt'> {
+    const [firstLevelup] = [...levelupAt].sort((left, right) => left.getTime() - right.getTime());
+
+    if (firstLevelup !== undefined) {
+      return {
+        isHeterogeneous: true,
+        reason: HeterogeneityReason.LEVELUP,
+        heterogeneousAt: firstLevelup,
+      };
+    }
+
+    const changed = brackets.find(
+      (bracket) =>
+        bracket.before !== undefined &&
+        bracket.after !== undefined &&
+        bracket.before.buildHash !== bracket.after.buildHash,
+    );
+
+    if (changed === undefined) {
+      return { isHeterogeneous: false, reason: null, heterogeneousAt: null };
+    }
+
+    this.logger.warn('A party build changed across the capture window', {
+      characterId: changed.characterId,
+      beforeHash: changed.before?.buildHash,
+      afterHash: changed.after?.buildHash,
     });
+
+    return {
+      isHeterogeneous: true,
+      reason: HeterogeneityReason.BUILD_CHANGE,
+      // The change is only known to have happened somewhere before the closing snapshot.
+      heterogeneousAt: changed.after?.capturedAt ?? null,
+    };
+  }
+
+  /** The latest "before" across the party — the snapshot closest to the capture's start. */
+  private tightestStart(brackets: CharacterBracketReadModel[]): number | null {
+    const candidates = brackets.flatMap((bracket) => bracket.before ?? []);
+
+    if (candidates.length === 0) return null;
+
+    return candidates.reduce((latest, each) =>
+      each.capturedAt > latest.capturedAt ? each : latest,
+    ).snapshotId;
+  }
+
+  /** The earliest "after" across the party — the snapshot closest to the capture's end. */
+  private tightestEnd(brackets: CharacterBracketReadModel[]): number | null {
+    const candidates = brackets.flatMap((bracket) => bracket.after ?? []);
+
+    if (candidates.length === 0) return null;
+
+    return candidates.reduce((earliest, each) =>
+      each.capturedAt < earliest.capturedAt ? each : earliest,
+    ).snapshotId;
+  }
+
+  /**
+   * A capture with no snapshot on one side is loadable — the waves and events are still worth
+   * having — so the FK stays null and the gap is logged rather than thrown.
+   */
+  private warnOnMissingSides(brackets: CharacterBracketReadModel[]): void {
+    const missingBefore = brackets.filter((bracket) => bracket.before === undefined);
+    const missingAfter = brackets.filter((bracket) => bracket.after === undefined);
+
+    if (missingBefore.length > 0) {
+      this.logger.warn('No character snapshot precedes this capture', {
+        characterIds: missingBefore.map((bracket) => bracket.characterId),
+      });
+    }
+
+    if (missingAfter.length > 0) {
+      this.logger.warn('No character snapshot follows this capture', {
+        characterIds: missingAfter.map((bracket) => bracket.characterId),
+      });
+    }
   }
 
   /**

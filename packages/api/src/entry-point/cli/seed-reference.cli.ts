@@ -4,7 +4,7 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 import { resolveGameSnapshot } from '../../config/database/seeders/game-snapshot.seeder';
-import { loadReferenceSources } from '../../config/database/seeders/reference-source.loader';
+import { loadReferenceSources } from '../../config/database/seeders/reference-source.util';
 import { runSeeders, seederNames } from '../../config/database/seeders/static-data.seeder';
 import { AppModule } from '../../config/modules/app.module';
 import { DATABASE, type AppDatabase } from '../../config/modules/database.module';

@@ -1,5 +1,5 @@
 import { ELEMENT_VALUES, EQUIP_SLOT_VALUES, VOCATION_VALUES } from '../../schemas/enums.schema';
-import type { SourceItem } from '../reference-source.loader';
+import type { SourceItem } from '../reference-source.type';
 
 /**
  * Turns a parsed `data/items.json` entry into the plain values the seeder inserts.

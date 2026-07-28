@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,21 +14,21 @@ import { CAPTURE_REPOSITORY } from '../../domain/repository/capture.repository';
 import { Vocation } from '../../domain/value-object/vocation.enum';
 import { DrizzleCaptureReportDao } from '../../infrastructure/dao/capture-report.drizzle.dao';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
-import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
 import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.adapter';
+import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
 import { CAPTURE_REPORT_DAO } from '../dao/capture-report.dao';
 import { CHARACTER_DAO } from '../dao/character.dao';
 import { CAPTURE_PORT } from '../port/capture.port';
 import { LoadCaptureUseCase } from '../write/load-capture.use-case';
-import { SnapshotLinkingService } from '../write/snapshot-linking.service';
 import type { CaptureReportCharacterType } from './get-capture-report.use-case';
 import { GetCaptureReportUseCase } from './get-capture-report.use-case';
+import { MOCK_REPORT_PARITY, type ParityFixtureType } from './report-parity.mock';
 
 /**
  * The migration gate for retiring `tools/socket-capture/report.py`.
  *
  * The expected numbers were frozen **once, by hand**, from `report.py -o` against the two committed
- * captures, and live in `report-parity.fixture.json`. This spec asserts against those constants and
+ * captures, and live in `report-parity.mock.ts`. This spec asserts against those constants and
  * **never shells out to Python** — pinning the interpreter into CI is exactly what deleting the
  * script removes. The fixture is trimmed to the numbers that carry meaning: the two documents are
  * structured differently, and a shape-level diff would be noise.
@@ -50,42 +49,7 @@ const CAPTURES_ROOT = join(
   'captures',
 );
 
-interface ElementFixtureType {
-  hits: number;
-  damage: number;
-}
-
-interface ParityFixtureType {
-  combatlogEntries: number;
-  dealt: Record<
-    string,
-    {
-      hits: number;
-      damage: number;
-      crits: number;
-      kills: number;
-      byElement: Record<string, ElementFixtureType>;
-    }
-  >;
-  taken: Record<string, { hp: number; manaDrained: number; hits: number }>;
-  healing: Record<
-    string,
-    {
-      healOtherCount: number;
-      healOtherAmount: number;
-      healSelfCount: number;
-      healSelfAmount: number;
-      healedTargets: Record<string, number>;
-    }
-  >;
-  potions: Record<string, { count: number; manaRestored: number; hpRestored: number }>;
-  yield: { xp: number; xpEvents: number; gold: number; goldEvents: number };
-  memberVocations: Record<string, string>;
-}
-
-const FIXTURES = JSON.parse(
-  readFileSync(join(__dirname, 'report-parity.fixture.json'), 'utf8'),
-) as Record<string, ParityFixtureType>;
+const FIXTURES = MOCK_REPORT_PARITY;
 
 /** The party the captures were recorded with. `Finório` is the heal target every `healOther` names. */
 const PARTY = [
@@ -101,7 +65,6 @@ async function makeSut() {
     providers: [
       LoadCaptureUseCase,
       GetCaptureReportUseCase,
-      SnapshotLinkingService,
       { provide: CAPTURE_PORT, useClass: LocalCaptureAdapter },
       { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },
       { provide: CHARACTER_DAO, useClass: DrizzleCharacterDao },

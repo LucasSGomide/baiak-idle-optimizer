@@ -1,5 +1,5 @@
 import type { VOCATION_VALUES } from '../../schemas/enums.schema';
-import type { SourceTalentNode } from '../reference-source.loader';
+import type { SourceTalentNode } from '../reference-source.type';
 
 /**
  * Turns a parsed `nodes.json` entry into the plain values the seeder inserts. Pure, imports no

@@ -1,5 +1,5 @@
 import { ELEMENT_VALUES } from '../../schemas/enums.schema';
-import type { SourceMonster, SourceResistConflict } from '../reference-source.loader';
+import type { SourceMonster, SourceResistConflict } from '../reference-source.type';
 
 /**
  * Turns a parsed `data/monsters.json` entry into the plain values the seeder inserts.

@@ -1,4 +1,4 @@
-import type { SourceItem } from '../reference-source.loader';
+import type { SourceItem } from '../reference-source.type';
 import { toItemAttrValues, toItemValues } from './item.mapper';
 
 function makeSut() {

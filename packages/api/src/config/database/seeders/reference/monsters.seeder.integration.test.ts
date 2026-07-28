@@ -4,7 +4,7 @@ import { firstRow, IntegrationTestHarness } from '../../integration-test.harness
 import { monster, monsterLoot, monsterResist } from '../../schemas/monster.schema';
 import { resistConflict } from '../../schemas/resist-conflict.schema';
 import { seedGameSnapshotFactory } from '../../schemas/game-snapshot.schema.integration.mock';
-import { loadReferenceSources } from '../reference-source.loader';
+import { loadReferenceSources } from '../reference-source.util';
 import type { SeederContext } from '../static-data.seeder';
 import { seedMonsters } from './monsters.seeder';
 

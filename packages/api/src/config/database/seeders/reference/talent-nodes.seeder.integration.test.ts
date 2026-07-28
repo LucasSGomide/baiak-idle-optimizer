@@ -3,7 +3,8 @@ import { eq, sql } from 'drizzle-orm';
 import { firstRow, IntegrationTestHarness } from '../../integration-test.harness';
 import { talentNode, talentNodeEffect } from '../../schemas/talent-node.schema';
 import { seedGameSnapshotFactory } from '../../schemas/game-snapshot.schema.integration.mock';
-import { loadReferenceSources, type SourceTalentTree } from '../reference-source.loader';
+import type { SourceTalentTree } from '../reference-source.type';
+import { loadReferenceSources } from '../reference-source.util';
 import type { SeederContext } from '../static-data.seeder';
 import { seedTalentNodes } from './talent-nodes.seeder';
 

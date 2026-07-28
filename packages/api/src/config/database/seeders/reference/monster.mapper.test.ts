@@ -1,5 +1,5 @@
 import { ELEMENT_VALUES } from '../../schemas/enums.schema';
-import type { SourceMonster } from '../reference-source.loader';
+import type { SourceMonster } from '../reference-source.type';
 import {
   toLootValues,
   toMonsterValues,

@@ -30,7 +30,6 @@ import {
   MOCK_COMBATLOG_ENTRIES,
 } from './capture-frame.mock';
 import { LoadCaptureUseCase } from './load-capture.use-case';
-import { SnapshotLinkingService } from './snapshot-linking.service';
 
 /**
  * Two full cycles of ten waves, so the suite covers the `w` reset that `cycle` exists to
@@ -84,7 +83,6 @@ async function makeSut(props?: { combatEntries?: Record<string, unknown>[] }) {
   const module = await Test.createTestingModule({
     providers: [
       LoadCaptureUseCase,
-      SnapshotLinkingService,
       { provide: CAPTURE_PORT, useClass: LocalCaptureAdapter },
       { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },
       { provide: CHARACTER_DAO, useClass: DrizzleCharacterDao },

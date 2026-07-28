@@ -7,7 +7,6 @@ import { CAPTURE_PORT } from '../../application/port/capture.port';
 import { GetCaptureReportUseCase } from '../../application/read/get-capture-report.use-case';
 import { ListCapturesUseCase } from '../../application/read/list-captures.use-case';
 import { LoadCaptureUseCase } from '../../application/write/load-capture.use-case';
-import { SnapshotLinkingService } from '../../application/write/snapshot-linking.service';
 import { CAPTURE_REPOSITORY } from '../../domain/repository/capture.repository';
 import { CaptureController } from '../../entry-point/http/controller/capture.controller';
 import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.adapter';
@@ -22,7 +21,6 @@ import { DrizzleCaptureRepository } from '../../infrastructure/repository/captur
     LoadCaptureUseCase,
     ListCapturesUseCase,
     GetCaptureReportUseCase,
-    SnapshotLinkingService,
     { provide: CAPTURE_PORT, useClass: LocalCaptureAdapter },
     { provide: CAPTURE_DAO, useClass: DrizzleCaptureDao },
     { provide: CAPTURE_REPORT_DAO, useClass: DrizzleCaptureReportDao },

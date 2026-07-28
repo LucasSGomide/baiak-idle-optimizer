@@ -22,7 +22,7 @@ describe('report.py retirement', () => {
     expect(sut).not.toMatch(/child_process/);
     expect(sut).not.toMatch(/spawn|execFile|execSync/);
     expect(sut).not.toMatch(/python/i);
-    expect(sut).toMatch(/report-parity\.fixture\.json/);
+    expect(sut).toMatch(/report-parity\.mock/);
   });
 
   it('should have deleted the reporting script and its bytecode cache', () => {

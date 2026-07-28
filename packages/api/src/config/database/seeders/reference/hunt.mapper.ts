@@ -1,4 +1,4 @@
-import type { SourceHunt } from '../reference-source.loader';
+import type { SourceHunt } from '../reference-source.type';
 
 /**
  * Turns a parsed `data/hunts.json` entry into the plain values the seeder inserts. Pure, imports no

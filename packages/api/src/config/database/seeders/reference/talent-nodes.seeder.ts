@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 
 import { talentNode, talentNodeEffect } from '../../schemas/talent-node.schema';
-import type { SourceTalentTree } from '../reference-source.loader';
+import type { SourceTalentTree } from '../reference-source.type';
 import { chunked, type SeederContext, type SeederDatabase } from '../static-data.seeder';
 import { toTalentNodeValues, type TalentNodeValues } from './talent-node.mapper';
 

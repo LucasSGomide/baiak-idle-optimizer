@@ -5,7 +5,7 @@ import { firstRow, IntegrationTestHarness } from '../../integration-test.harness
 import { rarityAttribute } from '../../schemas/rarity-attribute.schema';
 import { vocation } from '../../schemas/vocation.schema';
 import { seedGameSnapshotFactory } from '../../schemas/game-snapshot.schema.integration.mock';
-import { loadReferenceSources } from '../reference-source.loader';
+import { loadReferenceSources } from '../reference-source.util';
 import type { SeederContext } from '../static-data.seeder';
 import { seedServerConfig } from './server-config.seeder';
 

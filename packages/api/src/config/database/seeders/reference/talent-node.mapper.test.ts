@@ -1,4 +1,4 @@
-import type { SourceTalentNode } from '../reference-source.loader';
+import type { SourceTalentNode } from '../reference-source.type';
 import { toTalentNodeValues, vocationForLetter } from './talent-node.mapper';
 
 function makeSut() {

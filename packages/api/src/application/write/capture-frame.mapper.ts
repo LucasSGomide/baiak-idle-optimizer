@@ -178,7 +178,7 @@ function readPotionPools(entry: Record<string, unknown>, amount: number | undefi
  * are properties of the file rather than of any single line: how many lines were unusable, and which
  * userscript wrote it.
  */
-export class CaptureFrameReader {
+export class CaptureFrameMapper {
   private skipped = 0;
   private sawAnyFx = false;
   private sawDroppedFx = false;

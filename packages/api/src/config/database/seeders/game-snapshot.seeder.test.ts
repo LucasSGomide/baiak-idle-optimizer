@@ -4,7 +4,7 @@ import {
   snapshotFetchedAt,
   sourcesSha256,
 } from './game-snapshot.seeder';
-import type { ReferenceSources } from './reference-source.loader';
+import type { ReferenceSources } from './reference-source.type';
 
 function makeSut() {
   const mockSources = {

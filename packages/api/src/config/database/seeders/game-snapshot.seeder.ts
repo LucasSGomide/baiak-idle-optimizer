@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 
 import { gameSnapshot } from '../schemas/game-snapshot.schema';
-import type { ReferenceSources } from './reference-source.loader';
+import type { ReferenceSources } from './reference-source.type';
 import type { SeederDatabase } from './static-data.seeder';
 
 /**

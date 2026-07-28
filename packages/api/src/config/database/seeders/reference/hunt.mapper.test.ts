@@ -1,4 +1,4 @@
-import type { SourceHunt } from '../reference-source.loader';
+import type { SourceHunt } from '../reference-source.type';
 import { toHuntValues } from './hunt.mapper';
 
 function makeSut() {

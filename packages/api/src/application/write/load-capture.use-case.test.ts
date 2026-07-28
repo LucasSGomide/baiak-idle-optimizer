@@ -11,7 +11,8 @@ import {
   mockCaptureRepositoryFactory,
   mockSaveCaptureResult,
 } from '../../domain/repository/capture.repository.mock';
-import { CHARACTER_DAO } from '../dao/character.dao';
+import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
+import { CHARACTER_DAO, type CharacterBracketReadModel } from '../dao/character.dao';
 import { mockCharacterDaoFactory } from '../dao/character.dao.mock';
 import { CAPTURE_PORT } from '../port/capture.port';
 import { mockCaptureLines, mockCapturePortFactory } from '../port/capture.port.mock';
@@ -29,11 +30,48 @@ import {
   MOCK_FX_PAYLOADS,
 } from './capture-frame.mock';
 import { LoadCaptureUseCase } from './load-capture.use-case';
-import { SnapshotLinkingService } from './snapshot-linking.service';
 
 type MakeSutPropsType = {
   lines?: string[];
+  brackets?: CharacterBracketReadModel[];
 };
+
+/**
+ * One character's snapshots on either side of the capture window. Snapshot linking folded into
+ * this use case from a service, and these are its cases — driven through `execute` now, because
+ * the linking is private to the use case that owns it.
+ */
+function bracket(props?: {
+  characterId?: number;
+  beforeHash?: string;
+  afterHash?: string;
+  omitBefore?: boolean;
+  omitAfter?: boolean;
+}): CharacterBracketReadModel {
+  const characterId = props?.characterId ?? 7;
+
+  return {
+    characterId,
+    before:
+      props?.omitBefore === true
+        ? undefined
+        : {
+            snapshotId: 100 + characterId,
+            characterId,
+            capturedAt: new Date('2025-12-31T23:00:00.000Z'),
+            buildHash: props?.beforeHash ?? 'a'.repeat(64),
+          },
+    after:
+      props?.omitAfter === true
+        ? undefined
+        : {
+            snapshotId: 200 + characterId,
+            characterId,
+            capturedAt: new Date('2026-01-01T03:00:00.000Z'),
+            buildHash: props?.afterHash ?? 'a'.repeat(64),
+          },
+  };
+}
 
 /** A minimal but structurally real capture: joined, two announced waves, some fx. */
 function v1_3_0Lines(): string[] {
@@ -52,11 +90,11 @@ async function makeSut(props?: MakeSutPropsType) {
   const { mockCharacterDao } = mockCharacterDaoFactory();
 
   mockCapturePort.readLines.mockReturnValue(mockCaptureLines(props?.lines ?? v1_3_0Lines()));
+  mockCharacterDao.listSnapshotBrackets.mockResolvedValue(props?.brackets ?? [bracket()]);
 
   const module = await Test.createTestingModule({
     providers: [
       LoadCaptureUseCase,
-      SnapshotLinkingService,
       { provide: CAPTURE_PORT, useValue: mockCapturePort },
       { provide: CAPTURE_REPOSITORY, useValue: mockCaptureRepository },
       { provide: CHARACTER_DAO, useValue: mockCharacterDao },
@@ -474,24 +512,11 @@ describe('LoadCaptureUseCase', () => {
       const own = Object.getOwnPropertyNames(Object.getPrototypeOf(sut));
 
       // The 533-line version did all of this inline. Attribution lives on `Capture` now, frame
-      // reading on `CaptureFrameReader` and roster voting on `Roster`.
+      // reading on `CaptureFrameMapper` and roster voting on `Roster`.
       expect(own).not.toContain('parse');
       expect(own).not.toContain('attribute');
       expect(own).not.toContain('attributeFx');
       expect(own).not.toContain('resolveMembers');
-    });
-
-    it('should link snapshots through the service rather than a second use case', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut();
-      const link = jest.spyOn(SnapshotLinkingService.prototype, 'link');
-
-      await sut.execute(mockSourcePath);
-
-      expect(link).toHaveBeenCalledTimes(1);
-      // The verdict rides on the aggregate now, so it commits with everything else.
-      expect(savedCapture(mockCaptureRepository).snapshotLinks).toBeDefined();
-
-      link.mockRestore();
     });
 
     it('should reject a file with no readable frames', async () => {
@@ -500,6 +525,130 @@ describe('LoadCaptureUseCase', () => {
       await expect(sut.execute(mockSourcePath)).rejects.toThrow(BadRequestException);
 
       expect(mockCaptureRepository.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('snapshot linking', () => {
+    it('should link the snapshots bracketing the capture window', async () => {
+      const { sut, mockCaptureRepository, mockCharacterDao, mockSourcePath } = await makeSut();
+
+      await sut.execute(mockSourcePath);
+
+      expect(mockCharacterDao.listSnapshotBrackets).toHaveBeenCalledTimes(1);
+      // The verdict rides on the aggregate, so it commits with everything else.
+      const links = savedCapture(mockCaptureRepository).snapshotLinks;
+
+      expect(links?.startSnapshotId).toBe(107);
+      expect(links?.endSnapshotId).toBe(207);
+    });
+
+    it('should report a capture homogeneous when the build hash held still', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut();
+
+      await sut.execute(mockSourcePath);
+
+      expect(savedCapture(mockCaptureRepository).snapshotLinks).toEqual(
+        expect.objectContaining({
+          isHeterogeneous: false,
+          reason: null,
+          heterogeneousAt: null,
+        }),
+      );
+    });
+
+    it('should flag a build change when the bracketing hashes differ', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        brackets: [bracket({ beforeHash: 'a'.repeat(64), afterHash: 'b'.repeat(64) })],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      expect(savedCapture(mockCaptureRepository).snapshotLinks).toEqual(
+        expect.objectContaining({
+          isHeterogeneous: true,
+          reason: HeterogeneityReason.BUILD_CHANGE,
+          heterogeneousAt: new Date('2026-01-01T03:00:00.000Z'),
+        }),
+      );
+    });
+
+    it('should flag a levelup with its own instant, ahead of any build comparison', async () => {
+      const levelupAtMs = MOCK_CAPTURE_START_MS + 2_000;
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        brackets: [bracket({ beforeHash: 'a'.repeat(64), afterHash: 'b'.repeat(64) })],
+        lines: [
+          ...v1_3_0Lines(),
+          mockFxFrame(MOCK_FX_PAYLOADS.levelup, MOCK_CAPTURE_START_MS + 9_000),
+          mockFxFrame(MOCK_FX_PAYLOADS.levelup, levelupAtMs),
+        ],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      // The earliest levelup is when the state stopped being uniform, and it outranks the hashes.
+      expect(savedCapture(mockCaptureRepository).snapshotLinks).toEqual(
+        expect.objectContaining({
+          isHeterogeneous: true,
+          reason: HeterogeneityReason.LEVELUP,
+          heterogeneousAt: new Date(levelupAtMs),
+        }),
+      );
+    });
+
+    it('should flag heterogeneity when any one of several characters changed build', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        brackets: [
+          bracket({ characterId: 7 }),
+          bracket({ characterId: 9, beforeHash: 'c'.repeat(64), afterHash: 'd'.repeat(64) }),
+        ],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      const links = savedCapture(mockCaptureRepository).snapshotLinks;
+
+      expect(links?.isHeterogeneous).toBe(true);
+      expect(links?.reason).toBe(HeterogeneityReason.BUILD_CHANGE);
+    });
+
+    it('should link a null start when no snapshot precedes the capture', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        brackets: [bracket({ omitBefore: true })],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      const links = savedCapture(mockCaptureRepository).snapshotLinks;
+
+      expect(links?.startSnapshotId).toBeNull();
+      expect(links?.endSnapshotId).toBe(207);
+      // A missing side cannot prove a change, so the capture stays homogeneous.
+      expect(links?.isHeterogeneous).toBe(false);
+    });
+
+    it('should link both sides null when the character has never been snapshotted', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        brackets: [bracket({ omitBefore: true, omitAfter: true })],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      const links = savedCapture(mockCaptureRepository).snapshotLinks;
+
+      expect(links?.startSnapshotId).toBeNull();
+      expect(links?.endSnapshotId).toBeNull();
+    });
+
+    it('should treat a capture that never closed as a zero-length window', async () => {
+      const { sut, mockCharacterDao, mockSourcePath } = await makeSut({
+        lines: [mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS })],
+      });
+
+      await sut.execute(mockSourcePath);
+
+      const startedAt = new Date(MOCK_CAPTURE_START_MS);
+
+      expect(mockCharacterDao.listSnapshotBrackets).toHaveBeenCalledWith(startedAt, startedAt);
     });
   });
 });

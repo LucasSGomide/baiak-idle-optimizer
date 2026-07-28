@@ -1,19 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 /**
- * Reads the committed extraction output the reference seeders run on.
+ * The shape of the committed extraction output the reference seeders run on — an external wire
+ * format, which is what earns a `.type.ts` (naming.md).
  *
  * Re-running the Python bundle extraction is deliberately out of scope: whether extraction stays in
  * Python or is ported to TypeScript is unresolved, and both paths must produce this same shape
  * anyway. The seeders take the parsed objects below — never a file path — so swapping the source
- * later touches only this module.
+ * later touches only this file and `reference-source.util.ts`, which reads it.
  */
-
-/** `packages/api/{src,dist}/config/database/seeders` → the repository root. */
-const REPOSITORY_ROOT = resolve(__dirname, '../../../../../..');
-const DATA_ROOT = resolve(REPOSITORY_ROOT, 'data');
-const NODES_PATH = resolve(REPOSITORY_ROOT, '.claude/skills/tibia-idle-build/scripts/nodes.json');
 
 /** The extractor stamps every payload it writes with where it came from and when. */
 export interface SourceProvenance {
@@ -168,21 +161,4 @@ export interface ReferenceSources {
   resistConflicts: SourceResistConflicts;
   items: SourceItems;
   talentTrees: SourceTalentTrees;
-}
-
-function readJson<T>(path: string): T {
-  return JSON.parse(readFileSync(path, 'utf8')) as T;
-}
-
-export function loadReferenceSources(): ReferenceSources {
-  return {
-    serverConfig: readJson<SourceServerConfig>(resolve(DATA_ROOT, 'server-config.json')),
-    monsters: readJson<SourceMonsters>(resolve(DATA_ROOT, 'monsters.json')),
-    hunts: readJson<SourceHunts>(resolve(DATA_ROOT, 'hunts.json')),
-    resistConflicts: readJson<SourceResistConflicts>(
-      resolve(DATA_ROOT, 'resist-table-conflicts.json'),
-    ),
-    items: readJson<SourceItems>(resolve(DATA_ROOT, 'items.json')),
-    talentTrees: readJson<SourceTalentTrees>(NODES_PATH),
-  };
 }

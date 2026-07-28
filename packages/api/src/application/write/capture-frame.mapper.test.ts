@@ -13,10 +13,10 @@ import {
   MOCK_COMBATLOG_ENTRIES,
   MOCK_FX_PAYLOADS,
 } from './capture-frame.mock';
-import { CaptureFrameReader, toCombatEvent } from './capture-frame.reader';
+import { CaptureFrameMapper, toCombatEvent } from './capture-frame.mapper';
 
 function makeSut() {
-  const sut = new CaptureFrameReader();
+  const sut = new CaptureFrameMapper();
 
   return {
     sut,
@@ -41,7 +41,7 @@ function makeSut() {
   };
 }
 
-describe('CaptureFrameReader', () => {
+describe('CaptureFrameMapper', () => {
   describe('read', () => {
     it('should read the envelope of a well-formed frame', () => {
       const { read, mockWaveLine } = makeSut();

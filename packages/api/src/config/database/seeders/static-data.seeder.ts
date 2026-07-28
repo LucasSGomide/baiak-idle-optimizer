@@ -1,7 +1,7 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import type { databaseSchema } from '../database.schema';
-import type { ReferenceSources } from './reference-source.loader';
+import type { ReferenceSources } from './reference-source.type';
 import { seedHunts } from './reference/hunts.seeder';
 import { seedItems } from './reference/items.seeder';
 import { seedMonsters } from './reference/monsters.seeder';
