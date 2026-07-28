@@ -29,21 +29,43 @@
 - **Database** — none. The diff is computed per request from data already stored; nothing is
   persisted unless a measurement says otherwise, and that would be a separate decision.
 
+## As built
+
+- **The report shaping had to be extracted first.** The diff needs the same ratios the report
+  screen shows, and a use case may not import another (gotcha #4), so `toCaptureReport` moved out
+  of `GetCaptureReportUseCase` into `application/read/capture-report.util.ts`. Both reads call it;
+  neither owns it.
+- `GET /captures/diff?before=&after=` is declared **before** `:id/report` in the controller, or
+  `diff` gets read as a capture id.
+- Presence became a real enum, `application/read/character-presence.enum.ts`, with
+  `ApiCharacterPresenceProperty` carrying `enumName: 'CharacterPresence'` — it survives codegen as
+  a named union rather than three inline strings.
+- The response DTO is built by `entry-point/http/mapper/capture-diff.mapper.ts`, the first mapper
+  in that folder. **The two older capture DTOs still use a static `from()`**, which
+  architecture-api.md now disallows; that drift is pre-existing, was not in this task's scope, and
+  is worth its own item.
+- Two rules the move made explicit, both previously implicit in the screen: diffing a capture
+  against itself is a 400, and a 404 names *which* id was missing.
+- The eight page tests now serve a diff payload instead of two reports. They assert formatting,
+  expansion and warnings — the arithmetic is pinned in `packages/api` and asserted once.
+
 ## Acceptance criteria
-- [ ] `(unit)` the use case reproduces every case `capture-diff.util.test.ts` asserted, including
-      the duration-mismatch threshold at 0.25 and both sides of it
-- [ ] `(unit)` a character present in one capture only comes back `added` / `removed`, and its
-      deltas are null rather than measured against zero
-- [ ] `(unit)` per-hour rates are computed from each capture's own duration, so two captures of
+- [x] `(unit)` every case the web `capture-diff.util.test.ts` asserted is reproduced, including the
+      0.25 threshold and both sides of it *(pinned on `diffCaptureReports`, where the rules now
+      live, rather than through the use case — the use case has its own five cases)*
+- [x] `(unit)` a character present in one capture only comes back `added` / `removed`, and its
+      deltas are null rather than measured against zero — both directions
+- [x] `(unit)` per-hour rates are computed from each capture's own duration, so two captures of
       different length compare correctly
-- [ ] `(integration)` the endpoint returns the diff for two seeded captures and 404s when either id
-      is missing
-- [ ] `(integration)` the presence enum serialises with its shared `enumName` in `openapi.json`
-- [ ] `(manual)` `capture-diff.util.ts` and its test are deleted, and no rule-shaped calculation
-      remains in `packages/web/src/features/capture/utils/`
-- [ ] `(manual)` `make codegen` leaves the tree clean and `capture-diff.page.tsx` renders from the
+- [x] `(integration)` the endpoint returns the diff for two seeded captures, 404s naming whichever
+      id is missing, and 400s on a capture diffed against itself
+- [x] `(integration)` the presence enum serialises with its shared `enumName` in `openapi.json` and
+      lands in the client as a named `CharacterPresence`
+- [x] `(manual)` `capture-diff.util.ts` and its test are deleted; only the three `*-format.util.ts`
+      files remain in `packages/web`, which are formatting and stay
+- [x] `(manual)` `make codegen` leaves the tree clean and `capture-diff.page.tsx` renders from the
       generated types with no local derivation
-- [ ] `(manual)` `make check` is green
+- [x] `(manual)` `make check` is green
 
 ## References
 - `packages/web/src/features/capture/utils/capture-diff.util.ts` — the rules to move; its doc

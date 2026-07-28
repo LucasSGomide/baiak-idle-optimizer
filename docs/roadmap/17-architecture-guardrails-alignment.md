@@ -1,6 +1,6 @@
 # 17 — Architecture guardrails alignment
 
-**Depends on:** — · **Status:** in-progress · **Estimate:** 7
+**Depends on:** — · **Status:** done · **Estimate:** 7
 
 ## Context
 - The standards were tightened in one pass on 2026-07-28: closed suffix list, ports/adapters,
@@ -51,3 +51,28 @@
 - Orval MSW generation: https://orval.dev/guides/msw
 - `AsyncLocalStorage` transaction propagation is the standard Nest/Drizzle answer to request-scoped
   transactions without threading a `tx` argument: https://nodejs.org/api/async_context.html
+
+## As built
+- All eight tasks landed on 2026-07-28. `ARCHITECTURE-HANDOVER.md` is spent and can go with the
+  task folder.
+- **Three of the handover's assumptions did not survive contact**, and each is recorded on its task:
+  - `reference-source.loader.ts` was **split, not inlined** (task 02). It was 85% external-wire-format
+    types and its reader had eight call sites, so it became `reference-source.type.ts` +
+    `reference-source.util.ts`.
+  - The `| null` audit (task 04) split into two rules: an **absent lookup** becomes `undefined`, a
+    **column that is genuinely NULL** stays `null`. Turning read-model fields into `undefined` would
+    have dropped keys from the JSON contract.
+  - The transaction interceptor (task 05) needed the **seeders widened** too — they take a handle as
+    an argument, so wrapping the CLI alone would have left them outside the transaction.
+- Orval's MSW output needed `delay: false` and explicit numeric bounds, or it emitted a 1s delay per
+  request and code that `exactOptionalPropertyTypes` rejects. No compiler setting was relaxed.
+- The capture diff move forced `toCaptureReport` out of `GetCaptureReportUseCase` into a shared
+  `.util.ts`: two reads need the same shaping and a use case may not import another.
+
+## Known drift left behind
+- `CaptureResponseDto.from()` and `CaptureReportResponseDto.from()` are still static factories on
+  the DTOs, which architecture-api.md now disallows in favour of an `entry-point/http/mapper/`.
+  The new diff DTO uses a mapper; the two older ones were out of scope. Worth its own item.
+- Three `stat-reference.dao.ts` methods are named `find*` but return arrays, where naming.md would
+  prefer `list*`. They are batch lookups keyed by their arguments, so the call is genuinely
+  arguable — flagged rather than changed.
