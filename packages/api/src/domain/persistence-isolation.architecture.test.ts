@@ -5,6 +5,8 @@ const DOMAIN_ROOT = __dirname;
 const MAPPER_ROOT = join(__dirname, '..', 'infrastructure');
 const REPOSITORY_ROOT = join(__dirname, 'repository');
 const DAO_ROOT = join(__dirname, '..', 'application', 'dao');
+const PORT_ROOT = join(__dirname, '..', 'application', 'port');
+const ADAPTER_ROOT = join(__dirname, '..', 'infrastructure', 'adapter');
 
 const FORBIDDEN_IMPORTS = [
   { label: 'a Drizzle schema', pattern: /from\s+['"][^'"]*config\/database\/schemas[^'"]*['"]/ },
@@ -223,6 +225,160 @@ describe('the repository / DAO standard', () => {
         expect.arrayContaining(['listCaptures', 'findReport', 'listPartyMembers']),
       );
       expect(domainClassNames()).toEqual(expect.arrayContaining(['Capture', 'Wave', 'Roster']));
+    });
+  });
+});
+
+/**
+ * Lookups are `find*` and always nullable, and absence is `undefined` (naming.md).
+ *
+ * Only the **interfaces** are checked: they are the contract, and the implementations that satisfy
+ * them cannot drift from a signature without failing the typecheck. `| null` *inside* a read model
+ * stays legal — a column that is genuinely NULL is a value, not an absent lookup.
+ */
+const LOOKUP_STANDARD =
+  'naming.md: lookups are find*, never get*, and absence is undefined, never null';
+
+function lookupViolations(file: string, source: string): string[] {
+  return interfaceMethods(source).flatMap((method) => {
+    const offences: string[] = [];
+
+    if (/^get[A-Z]/.test(method.name)) {
+      offences.push(
+        `${file} — ${method.name}() starts with get. ${LOOKUP_STANDARD}. Rename it to find${method.name.slice(3)}.`,
+      );
+    }
+
+    if (/\|\s*null\b/.test(method.returns)) {
+      offences.push(
+        `${file} — ${method.name}() returns ${method.returns}. ${LOOKUP_STANDARD}. Return undefined for a row that is not there.`,
+      );
+    }
+
+    return offences;
+  });
+}
+
+describe('the lookup standard', () => {
+  const contracts = [
+    ...sourceFiles(REPOSITORY_ROOT, (name) => name.endsWith('.repository.ts')),
+    ...sourceFiles(DAO_ROOT, (name) => name.endsWith('.dao.ts')),
+    ...sourceFiles(PORT_ROOT, (name) => name.endsWith('.port.ts')),
+  ];
+
+  describe('as it is enforced', () => {
+    it('should fail a method named get*', () => {
+      const offending = `export interface CaptureReportDao {
+  getReport(captureId: number): Promise<CaptureReportReadModel | undefined>;
+}`;
+
+      const [violation] = lookupViolations('capture-report.dao.ts', offending);
+
+      expect(violation).toContain('getReport() starts with get');
+      expect(violation).toContain('Rename it to findReport');
+      expect(violation).toContain(LOOKUP_STANDARD);
+    });
+
+    it('should fail a method returning | null', () => {
+      const offending = `export interface CaptureRepository {
+  findBySha256(sha256: string): Promise<Capture | null>;
+}`;
+
+      const [violation] = lookupViolations('capture.repository.ts', offending);
+
+      expect(violation).toContain('findBySha256() returns');
+      expect(violation).toContain(LOOKUP_STANDARD);
+    });
+
+    it('should allow find* returning undefined, and list* returning an array', () => {
+      const legal = `export interface CaptureRepository {
+  findBySha256(sha256: string): Promise<Capture | undefined>;
+  listCaptures(): Promise<CaptureListItemReadModel[]>;
+}`;
+
+      expect(lookupViolations('capture.repository.ts', legal)).toEqual([]);
+    });
+  });
+
+  describe('as the code stands', () => {
+    it('should hold for every repository, DAO and port', () => {
+      expect(contracts.length).toBeGreaterThan(0);
+      expect(
+        contracts.flatMap((path) => lookupViolations(path, readFileSync(path, 'utf8'))),
+      ).toEqual([]);
+    });
+  });
+});
+
+/**
+ * Ports and adapters come in pairs (naming.md). A port with no adapter is a contract nothing
+ * satisfies; an adapter with no port is an implementation nothing depends on — and both are how the
+ * `.client.ts` / `.storage.ts` split grew in the first place.
+ *
+ * Repositories and DAOs are deliberately exempt: they keep their own role suffixes.
+ */
+const PAIRING_STANDARD = 'naming.md: every x.port.ts is implemented by an x.<tech>.adapter.ts';
+
+function baseName(file: string, suffix: string): string {
+  const name = file.split('/').at(-1) ?? '';
+
+  return name.slice(0, name.length - suffix.length).replace(/\.[^.]+$/, '');
+}
+
+function pairingViolations(ports: string[], adapters: string[]): string[] {
+  const adapterBases = adapters.map((path) => baseName(path, '.adapter.ts'));
+  const portBases = ports.map((path) => baseName(path, '.port.ts'));
+
+  return [
+    ...ports
+      .filter((path) => !adapterBases.includes(baseName(path, '.port.ts')))
+      .map((path) => `${path} — no matching *.adapter.ts. ${PAIRING_STANDARD}.`),
+    ...adapters
+      .filter((path) => !portBases.includes(baseName(path, '.adapter.ts')))
+      .map((path) => `${path} — no matching *.port.ts. ${PAIRING_STANDARD}.`),
+  ];
+}
+
+describe('the port / adapter pairing', () => {
+  const isSource = (name: string) => !name.includes('.test.') && !name.includes('.mock.');
+  const ports = sourceFiles(PORT_ROOT, (name) => name.endsWith('.port.ts') && isSource(name));
+  const adapters = sourceFiles(
+    ADAPTER_ROOT,
+    (name) => name.endsWith('.adapter.ts') && isSource(name),
+  );
+
+  describe('as it is enforced', () => {
+    it('should fail a port with no adapter', () => {
+      const [violation] = pairingViolations(['application/port/capture.port.ts'], []);
+
+      expect(violation).toContain('no matching *.adapter.ts');
+      expect(violation).toContain(PAIRING_STANDARD);
+    });
+
+    it('should fail an adapter with no port', () => {
+      const [violation] = pairingViolations(
+        [],
+        ['infrastructure/adapter/capture.local.adapter.ts'],
+      );
+
+      expect(violation).toContain('no matching *.port.ts');
+    });
+
+    it('should pair a port with its technology-named adapter', () => {
+      expect(
+        pairingViolations(
+          ['application/port/capture.port.ts'],
+          ['infrastructure/adapter/capture.local.adapter.ts'],
+        ),
+      ).toEqual([]);
+    });
+  });
+
+  describe('as the code stands', () => {
+    it('should pair every port with an adapter and every adapter with a port', () => {
+      expect(ports.length).toBeGreaterThan(0);
+      expect(adapters.length).toBeGreaterThan(0);
+      expect(pairingViolations(ports, adapters)).toEqual([]);
     });
   });
 });

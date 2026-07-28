@@ -6,8 +6,8 @@
     "build": "tsc -p tsconfig.build.json",
     "start:dev": "node --watch -r ts-node/register src/entry-point/http/main.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "oxlint --config .oxlintrc.json .",
-    "lint:fix": "oxlint --config .oxlintrc.json --fix .",
+    "lint": "oxlint --config .oxlintrc.json . && pnpm lint:suffix",
+    "lint:fix": "oxlint --config .oxlintrc.json --fix . && pnpm lint:suffix",
     "test": "jest --selectProjects unit",
     "test:integration": "jest --selectProjects integration --runInBand",
     "test:coverage": "jest --selectProjects unit --coverage",
@@ -17,7 +17,8 @@
     "capture:report": "node -r ts-node/register src/entry-point/cli/capture-report.cli.ts",
     "openapi:emit": "node -r ts-node/register src/entry-point/cli/emit-openapi.cli.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "lint:suffix": "! find src -type f \\( -name '*.client.ts' -o -name '*.storage.ts' -o -name '*.interface.ts' -o -name '*.reader.ts' -o -name '*.loader.ts' -o -name '*.harness.ts' -o -name '*.fixture.json' \\) | grep ."
   },
   "dependencies": {
     "@fastify/static": "^10.1.2",
