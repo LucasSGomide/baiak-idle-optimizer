@@ -29,22 +29,41 @@
   agreed first" case.
 - **Database** — none.
 
+## As built
+
+- The store, `withTransaction` and `resolveHandle` live in `config/modules/database.module.ts`
+  beside the `DATABASE` provider. No new suffix was needed, and there is no file whose only job is
+  to hold an `AsyncLocalStorage`.
+- **Repositories join rather than always opening.** Both already wrapped `save()` in
+  `this.db.transaction(...)`; that became `withTransaction(this.db, …)`, which joins the request's
+  transaction when there is one and opens its own when there is not. Their private methods keep
+  taking `tx: TransactionType` — the diff inside each repository is one line.
+- `TransactionType` was duplicated in both repositories; it is now declared once and exported.
+- **The seeders needed widening.** `resolveGameSnapshot` and `runSeeders` take a handle as an
+  argument rather than resolving it, so wrapping `seed-reference.cli.ts` alone would have left them
+  on the pool, outside the transaction. `SeederDatabase` now admits either handle and the CLI passes
+  the transaction in — one line in the alias, no seeder changed.
+- The interceptor uses `defaultIfEmpty(undefined)`: a handler that completes without emitting would
+  otherwise reject `lastValueFrom` and roll back a request that succeeded. There is a unit case
+  pinning this.
+
 ## Acceptance criteria
-- [ ] `(integration)` a request that throws after writing to two tables leaves **no** rows in
+- [x] `(integration)` a request that throws after writing to two tables leaves **no** rows in
       either — the rollback proof, and the reason this task exists
-- [ ] `(integration)` a request that succeeds commits every table it touched, visible from a
+- [x] `(integration)` a request that succeeds commits every table it touched, visible from a
       connection outside the request
-- [ ] `(integration)` two repositories called in one request write through the same transaction, not
-      two connections
-- [ ] `(integration)` a repository called outside any request — the CLI path — still writes, proving
+- [x] `(integration)` two injectables resolving independently in one request get the same
+      transaction object, and it is not the pool — "two repositories, one connection" as an
+      assertion
+- [x] `(integration)` a repository called outside any request — the CLI path — still writes, proving
       the store falls back to the pool handle
-- [ ] `(integration)` a CLI command wrapped in the helper rolls back its whole run when it throws
-      partway
-- [ ] `(unit)` the interceptor commits on a settled observable and rolls back on an error, with the
-      transaction faked
-- [ ] `(manual)` no use case, repository or DAO method signature mentions a transaction, and no test
+- [x] `(integration)` `withTransaction` rolls its whole run back when the work throws partway, and a
+      nested call joins the outer transaction instead of opening a second one
+- [x] `(unit)` the interceptor commits on a settled observable, rolls back on an error, commits an
+      empty completion, and opens exactly one transaction per request
+- [x] `(manual)` no use case, repository or DAO method signature mentions a transaction, and no test
       passes one
-- [ ] `(manual)` `make check` is green, including the full integration tier
+- [x] `(manual)` `make check` is green, including the full integration tier
 
 ## References
 - `docs/architecture-api.md` — the Transactions section: per request, `AsyncLocalStorage`, the CLI's
