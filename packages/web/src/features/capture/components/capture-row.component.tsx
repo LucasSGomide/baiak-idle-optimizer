@@ -1,40 +1,53 @@
+import type { ReactNode } from 'react';
+
+import { Badge } from '@/shared/ui/badge';
+import { TableCell, TableRow } from '@/shared/ui/table';
+import type { Capture } from '../types/capture.type';
 import {
   formatCaptureDuration,
   formatCaptureInstant,
+  formatHuntName,
   formatPartyLevelRange,
   heterogeneityReasonLabel,
 } from '../utils/capture-format.util';
-import type { Capture } from '../types/capture.type';
 
 interface CaptureRowProps {
   capture: Capture;
+  /**
+   * The page passes its router `Link` in here so the row itself stays router-free — a component
+   * test renders it without mounting a route tree, and the hunt name falls back to plain text.
+   */
+  children?: ReactNode;
 }
 
-/**
- * One capture in the list: what it covers, and whether it can be trusted against another. Renders
- * from props alone so the page above it owns the query.
- */
-export function CaptureRow({ capture }: CaptureRowProps) {
-  const huntName = capture.huntName ?? 'Unknown hunt';
+/** One capture in the list: what it covers, and whether it can be trusted against another. */
+export function CaptureRow({ capture, children }: CaptureRowProps) {
+  const huntName = formatHuntName(capture);
   const partyLevels = formatPartyLevelRange(capture.partyLevelRange);
 
   return (
-    <article
-      aria-label={`${huntName} capture`}
-      className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-5"
-    >
-      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="text-lg font-semibold">{huntName}</h2>
-        <p className="text-sm text-neutral-400">{formatCaptureDuration(capture)}</p>
-        {partyLevels !== null && <p className="text-sm text-neutral-400">{partyLevels}</p>}
-        <p className="ml-auto text-xs text-neutral-500">
-          started {formatCaptureInstant(capture.startedAt)}
-        </p>
-      </header>
-
-      {capture.isHeterogeneous && <HeterogeneityWarning capture={capture} />}
-    </article>
+    <TableRow aria-label={`${huntName} capture`}>
+      <TableCell className="font-medium">{children ?? huntName}</TableCell>
+      <TableCell className="text-muted-foreground">
+        {formatCaptureInstant(capture.startedAt)}
+      </TableCell>
+      <TableCell>{formatCaptureDuration(capture)}</TableCell>
+      <TableCell>
+        {partyLevels === null ? (
+          <span className="text-muted-foreground">not snapshotted</span>
+        ) : (
+          <Badge variant="outline">{partyLevels}</Badge>
+        )}
+      </TableCell>
+      <TableCell>
+        {capture.isHeterogeneous ? <HeterogeneityWarning capture={capture} /> : <ConsistentBadge />}
+      </TableCell>
+    </TableRow>
   );
+}
+
+function ConsistentBadge() {
+  return <Badge variant="secondary">consistent</Badge>;
 }
 
 /**
@@ -49,11 +62,13 @@ function HeterogeneityWarning({ capture }: { capture: Capture }) {
   return (
     // `output` carries the `status` role implicitly — the same announcement, without the attribute
     // oxlint's jsx-a11y rule rejects.
-    <output className="mt-4 block rounded border border-amber-900/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
-      State changed mid-capture
-      {capture.reason !== null && <> — {heterogeneityReasonLabel(capture.reason)}</>}
-      {changedAt !== null && <> at {changedAt}</>}. Comparing these numbers against another capture
-      may mislead.
+    <output className="flex items-center gap-2">
+      <Badge variant="destructive">
+        {capture.reason === null
+          ? 'state changed mid-capture'
+          : heterogeneityReasonLabel(capture.reason)}
+      </Badge>
+      {changedAt !== null && <span className="text-muted-foreground">at {changedAt}</span>}
     </output>
   );
 }

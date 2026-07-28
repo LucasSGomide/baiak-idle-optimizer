@@ -1,50 +1,78 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { CaptureRow } from './capture-row.component';
+import { Table, TableBody } from '@/shared/ui/table';
 import { aCapture, aFlaggedCapture } from '../mocks/capture.mock';
+import { CaptureRow } from './capture-row.component';
+
+/** A `tr` is only valid inside a table, and jsdom warns loudly when it is not. */
+function renderRow(row: ReactNode) {
+  return render(
+    <Table>
+      <TableBody>{row}</TableBody>
+    </Table>,
+  );
+}
 
 describe('CaptureRow', () => {
   it('renders hunt, duration derived from the window, and the party level range', () => {
-    render(<CaptureRow capture={aCapture()} />);
+    renderRow(<CaptureRow capture={aCapture()} />);
 
-    expect(screen.getByRole('heading', { name: 'Troll Cave' })).toBeInTheDocument();
+    const row = screen.getByRole('row', { name: /Troll Cave capture/ });
+
+    expect(within(row).getByRole('cell', { name: 'Troll Cave' })).toBeInTheDocument();
     // 12:00 → 13:58 is 1h 58m; nothing in the payload states the duration.
-    expect(screen.getByText('1h 58m')).toBeInTheDocument();
-    expect(screen.getByText('party lvl 118–120')).toBeInTheDocument();
-    expect(screen.getByText('started 2026-01-01 12:00 UTC')).toBeInTheDocument();
+    expect(within(row).getByText('1h 58m')).toBeInTheDocument();
+    expect(within(row).getByText('party lvl 118–120')).toBeInTheDocument();
+    expect(within(row).getByText('2026-01-01 12:00 UTC')).toBeInTheDocument();
+  });
+
+  it('reads the party level range as a badge rather than as bare text', () => {
+    renderRow(<CaptureRow capture={aCapture()} />);
+
+    expect(screen.getByText('party lvl 118–120')).toHaveAttribute('data-slot', 'badge');
   });
 
   it('collapses a level party to one number', () => {
-    render(<CaptureRow capture={aCapture({ partyLevelRange: { min: 120, max: 120 } })} />);
+    renderRow(<CaptureRow capture={aCapture({ partyLevelRange: { min: 120, max: 120 } })} />);
 
     expect(screen.getByText('party lvl 120')).toBeInTheDocument();
   });
 
-  it('renders no level label when no member was snapshotted before the capture', () => {
-    render(<CaptureRow capture={aCapture({ partyLevelRange: null })} />);
+  it('renders no level badge when no member was snapshotted before the capture', () => {
+    renderRow(<CaptureRow capture={aCapture({ partyLevelRange: null })} />);
 
     expect(screen.queryByText(/party lvl/)).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Troll Cave' })).toBeInTheDocument();
+    expect(screen.getByText('not snapshotted')).toBeInTheDocument();
   });
 
   it('says a capture never closed instead of showing a duration', () => {
-    render(<CaptureRow capture={aCapture({ endedAt: null })} />);
+    renderRow(<CaptureRow capture={aCapture({ endedAt: null })} />);
 
     expect(screen.getByText('never closed')).toBeInTheDocument();
   });
 
   it('names a hunt the reference data does not know', () => {
-    render(<CaptureRow capture={aCapture({ huntName: null })} />);
+    renderRow(<CaptureRow capture={aCapture({ huntName: null })} />);
 
-    expect(screen.getByRole('heading', { name: 'Unknown hunt' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Unknown hunt' })).toBeInTheDocument();
   });
 
-  it('warns on a flagged capture with its reason and the instant it changed', () => {
-    render(<CaptureRow capture={aFlaggedCapture()} />);
+  it('renders the link the page passes in place of the plain hunt name', () => {
+    renderRow(<CaptureRow capture={aCapture()}>{<a href="/captures/1">Troll Cave</a>}</CaptureRow>);
+
+    expect(screen.getByRole('link', { name: 'Troll Cave' })).toBeInTheDocument();
+  });
+
+  it('warns on a flagged capture with its reason as a badge and the instant it changed', () => {
+    renderRow(<CaptureRow capture={aFlaggedCapture()} />);
 
     const warning = screen.getByRole('status');
-    expect(warning).toHaveTextContent('someone levelled up mid-capture');
+    expect(within(warning).getByText('someone levelled up mid-capture')).toHaveAttribute(
+      'data-slot',
+      'badge',
+    );
     expect(warning).toHaveTextContent('at 2026-01-01 12:22 UTC');
   });
 
@@ -52,14 +80,15 @@ describe('CaptureRow', () => {
     ['imbuement_expiry', 'an imbuement expired mid-capture'],
     ['build_change', 'the party build changed mid-capture'],
   ] as const)('explains the %s reason', (reason, label) => {
-    render(<CaptureRow capture={aFlaggedCapture({ reason })} />);
+    renderRow(<CaptureRow capture={aFlaggedCapture({ reason })} />);
 
     expect(screen.getByRole('status')).toHaveTextContent(label);
   });
 
-  it('renders no warning at all for a homogeneous capture', () => {
-    render(<CaptureRow capture={aCapture()} />);
+  it('marks a homogeneous capture consistent instead of warning', () => {
+    renderRow(<CaptureRow capture={aCapture()} />);
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByText('consistent')).toBeInTheDocument();
   });
 });

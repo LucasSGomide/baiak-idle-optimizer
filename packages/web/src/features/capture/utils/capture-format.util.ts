@@ -12,6 +12,14 @@ export function heterogeneityReasonLabel(reason: CaptureHeterogeneityReason): st
 }
 
 /**
+ * The hunt a capture covers. Shared because the page renders it inside the row's link and the row
+ * renders it as plain text when there is no link — one fallback, not two.
+ */
+export function formatHuntName(capture: Pick<Capture, 'huntName'>): string {
+  return capture.huntName ?? 'Unknown hunt';
+}
+
+/**
  * UTC to the minute, like the snapshot panel. A capture timestamp is read against the game's clock
  * and against other captures, never as local wall time.
  */
