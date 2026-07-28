@@ -76,3 +76,9 @@ Two things that look redundant and are not:
 5. No custom error hierarchy — throw the built-in `@nestjs/common` exceptions, from any layer.
 6. No `console.*`. Construct `new Logger(X.name)` where it's used and pass context as a structured
    object, never interpolated into the message.
+7. Repositories speak only domain objects and `save()` is an upsert; bespoke shapes come from a DAO,
+   which is read-only.
+8. The file-suffix list in [docs/naming.md](docs/naming.md) is **closed**. Adding one is a decision
+   to be agreed, not a judgement call.
+9. The front-end is dumb: formatting and trivial reduces only. Rule-shaped calculation belongs to the
+   API, or gets flagged and agreed before it's written in `packages/web`.

@@ -1,10 +1,28 @@
 # Front-end architecture — `packages/web`
 
-Stack: React, Vite, Tanstack Router, Tanstack Query, Orval (API client codegen), MSW, Vitest,
+Stack: React, Vite, Tanstack Router, Tanstack Query, Orval (API client + MSW codegen), MSW, Vitest,
 Shadcn, Tailwind, Playwright.
 
 Naming follows [docs/naming.md](naming.md); the [gotchas](gotchas.md) apply here as they do to the
 API. Where this doc and naming.md disagree, naming.md wins.
+
+## The front-end is deliberately dumb
+
+**If a number appears on screen, the back-end should have sent that number.**
+
+- The web layer formats and lays out. Dates, currency, labels, truncation, colour thresholds that
+  are purely visual — all fine.
+- A trivial reduce over data it already holds (summing a column it is displaying, a percentage of a
+  total on the same page) is fine.
+- **Anything rule-shaped is the back-end's.** Filtering, sorting by a derived key, diffing two
+  payloads, ranking, bracketing, applying a game rule, deciding what "significant" means — that is a
+  new API field or a new endpoint, not a `.util.ts`.
+
+The reason is not purity: those rules are also needed by the CLI and the reports, they need tests
+against real data, and a rule that lives in two places drifts. The exception is honest — **if doing
+it on the back-end is disproportionately expensive or the web has information the API does not, say
+so and get it agreed** before writing it. An unflagged calculation in `packages/web` is a review
+blocker.
 
 ## Layout
 
@@ -15,25 +33,26 @@ src/
     pages/                *.page.tsx
     components/           *.component.tsx
     hooks/                *.hook.ts
+    stores/               *.store.tsx
     utils/                *.util.ts
     types/                *.type.ts
-    mocks/                *.mock.ts, *.msw.mock.ts, *.harness.tsx
+    mocks/                *.mock.ts
   shared/
     ui/                   Shadcn components (generated, lightly edited)
     hooks/
     lib/                  pure helpers
   api/
-    generated/            Orval output — never edited by hand
+    generated/            Orval output — client and MSW handlers. Never edited by hand
     client.ts             fetch instance Orval is configured to use
   config/                 typed env access (see gotcha #6)
+  test/render.setup.tsx   the one render/bootstrap helper
 e2e/                      Playwright specs
 ```
 
-A feature folder is **grouped by type**. `pages/`, `components/`, `hooks/`, `utils/`, `types/` and
-`mocks/` are the only subfolders allowed, and **a subfolder is created only once it has a file to
-hold** — a one-page feature is `home/pages/home.page.tsx` and nothing else, not five empty
-directories. This costs a little: files that change together now sit apart. It buys back the thing
-prefixed filenames were faking, which is what `capture/` had grown into.
+A feature folder is **grouped by type**. `pages/`, `components/`, `hooks/`, `stores/`, `utils/`,
+`types/` and `mocks/` are the only subfolders allowed, and **a subfolder is created only once it has
+a file to hold** — a one-page feature is `home/pages/home.page.tsx` and nothing else, not seven empty
+directories.
 
 Tests stay colocated with their subject, inside whichever subfolder it lives in. Architecture tests
 that assert on the feature as a whole sit at the feature root (or at `features/`), which is the only
@@ -57,13 +76,28 @@ A feature owns its components, pages, hooks and mocks. Cross-feature reuse gets 
 - Components render from props. That, not the wrapper hook, is what makes them testable: a
   component test passes data in, and only the page above it touches a query.
 
+## State
+
+Three places, in this order:
+
+1. **Server state → Tanstack Query.** No copying query results into local state.
+2. **UI state → `useState` in the component that owns it.** Filters and selections that should be
+   linkable go in Tanstack Router search params instead — and a filter the API could apply usually
+   belongs in the request anyway.
+3. **A React Context store (`*.store.tsx`) only when prop-drilling actually hurts** — roughly three
+   levels or more, or several sibling components sharing one piece of UI state.
+
+**No external state library.** Zustand, Redux, Jotai and friends are not installed; Context plus
+`useState` covers what is left after Query owns the server state. If a Context store starts holding
+server data or business rules, both of those belong somewhere else.
+
 ### Codegen pipeline
 
 The OpenAPI document is a build artifact, not a live endpoint:
 
 1. `make api-openapi` boots Nest without listening and writes `packages/api/openapi.json`.
-2. `make web-codegen` runs Orval against that file into `src/api/generated`. (`make codegen` does
-   both.)
+2. `make web-codegen` runs Orval against that file into `src/api/generated` — the client **and** the
+   MSW handlers. (`make codegen` does both.)
 3. Both the spec and the generated client are **committed**. CI re-runs both and fails on
    `git diff --exit-code` — that is the drift check. Nothing in the pipeline needs a running server
    or a database.
@@ -100,9 +134,14 @@ to drop the `.page.tsx` suffix, so it is not used.
   lands with the first feature that needs it, rather than being spent on assertions the integration
   tier already makes.
 
-MSW handlers live in their feature's `mocks/`, as `<feature>.msw.mock.ts`, and are derived
-from the generated types so they drift with the contract instead of silently going stale. The shared
-`setupServer` wiring lives in `vitest.setup.ts` at the package root.
+**MSW handlers are generated, not written.** Orval emits them from the same spec as the client, into
+`src/api/generated`, so they cannot drift from the contract. A test that needs a specific payload
+overrides it with `server.use(...)` and a typed factory from the feature's `mocks/`. Hand-written
+`*.msw.mock.ts` files do not exist.
+
+Bootstrap lives in exactly two fixed-name files: `vitest.setup.ts` at the package root (the shared
+`setupServer` wiring) and `src/test/render.setup.tsx` (render with providers). There is no
+per-feature harness.
 
 ## Enforced rules
 
@@ -114,7 +153,8 @@ never adding an override.
    same rule bans `@/features/...` from inside a feature: import your own files relatively.
 2. `api/generated` is imported only from `src/api`, feature hooks and pages — never from a
    `*.component.tsx` or anything in `shared/`.
-3. `process.env` is not read at all. `import.meta.env` is read only inside `src/config` — oxlint has
+3. No state-management library in `package.json`.
+4. `process.env` is not read at all. `import.meta.env` is read only inside `src/config` — oxlint has
    no `no-restricted-syntax`, so this one is a grep in the `lint:env` script rather than a lint
    rule. Same gate, less elegance.
 

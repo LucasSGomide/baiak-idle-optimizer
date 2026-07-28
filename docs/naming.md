@@ -22,67 +22,106 @@ character.repository.integration.mock.ts             seed helper (integration on
 There is **no `test/` or `tests/` subfolder** — test and mock files sit directly beside their
 source.
 
-## Purpose suffixes
+## The suffix list is closed
+
+Both lists below are complete. **Adding a suffix is a decision, not a judgement call** — it needs
+sign-off in the same conversation, and it lands in this table in the same change. If a new file does
+not fit an existing suffix, the usual answer is that the code belongs inside something that already
+has one.
+
+### `packages/api`
 
 | Concept | Suffix |
 | --- | --- |
-| Entity | `.entity.ts` |
 | Aggregate | `.aggregate.ts` |
+| Entity | `.entity.ts` |
 | Value object | `.vo.ts` |
-| Repository interface / impl | `.repository.ts` |
-| DAO interface / impl | `.dao.ts` |
+| Enum | `.enum.ts` |
+| Repository interface / impl (write side) | `.repository.ts` |
+| DAO interface / impl (read side) | `.dao.ts` |
+| Port — any other injectable contract | `.port.ts` |
+| Adapter — the implementation of a port | `.adapter.ts` |
 | Use case | `.use-case.ts` |
+| Injectable pre-save check (needs a DB read) | `.validator.ts` |
+| Domain service — orchestrates two aggregates | `.service.ts` |
 | Controller | `.controller.ts` |
 | DTO | `.dto.ts` |
-| Guard | `.guard.ts` |
-| Exception filter | `.filter.ts` |
+| Mapper (row ↔ domain, domain → DTO, wire format → domain) | `.mapper.ts` |
 | NestJS module | `.module.ts` |
 | Drizzle schema | `.schema.ts` |
 | Seeder | `.seeder.ts` |
-| React component | `.component.tsx` |
-| Page / route component | `.page.tsx` |
-| Hook | `.hook.ts` |
+| Guard | `.guard.ts` |
+| Exception filter | `.filter.ts` |
+| Interceptor | `.interceptor.ts` |
 | Decorator | `.decorator.ts` |
-| Enum | `.enum.ts` |
-| Type alias | `.type.ts` |
-| Interface | `.interface.ts` |
 | Config | `.config.ts` |
-| Mapper (domain ↔ persistence) | `.mapper.ts` |
-| Injectable validator (DB-read validation) | `.validator.ts` |
-| Test mock factory | `.mock.ts` |
 | CLI command (`entry-point/cli/`) | `.cli.ts` |
-| Outbound API client interface / impl | `.client.ts` |
-| Blob/file storage interface / impl | `.storage.ts` |
-| Injectable application service (computation shared by use cases) | `.service.ts` |
-| Source loader (reads committed data files) | `.loader.ts` |
-| Wire-format reader (pure, parses an external format into typed readings) | `.reader.ts` |
-| Test harness (containers, app bootstrap) | `.harness.ts` |
+| Standalone shared type alias | `.type.ts` |
 | Pure helper module (no state, no framework) | `.util.ts` |
-| Router / route-tree definition | `.router.ts` |
-| MSW request handlers for a feature | `.msw.mock.ts` |
+| Test mock factory | `.mock.ts` |
 | Architecture rule test (layer boundaries) | `.architecture.test.ts` |
-| Committed expected-value fixture read by a test | `.fixture.json` |
 
-Not listed? Pick a short, singular, lowercase noun for the role and add it to this table in the same
-change. Don't invent a second suffix for a role that already has one.
+### `packages/web`
+
+| Concept | Suffix |
+| --- | --- |
+| Page / route component | `.page.tsx` |
+| React component | `.component.tsx` |
+| Hook | `.hook.ts` |
+| React Context store | `.store.tsx` |
+| Pure helper module | `.util.ts` |
+| Standalone shared type alias | `.type.ts` |
+| Test mock factory | `.mock.ts` |
+| Router / route-tree definition | `.router.ts` |
+
+## Retired suffixes
+
+Each of these existed and was folded into something else. Reintroducing one is the same decision as
+adding a new suffix.
+
+| Gone | Where it went | Why |
+| --- | --- | --- |
+| `.client.ts` | `.port.ts` + `.adapter.ts` | An outbound API is a port like any other. |
+| `.storage.ts` | `.port.ts` + `.adapter.ts` | Same — blob storage is not a special category. |
+| `.interface.ts` | `.port.ts` | One word for "injectable contract". |
+| `.reader.ts` | `.mapper.ts` | Parsing a wire format into domain objects **is** mapping. |
+| `.loader.ts` | inlined into `.seeder.ts` | Only seeders read committed data files. |
+| `.harness.ts` | fixed-name setup files | See below. |
+| `.fixture.json` | `.mock.ts` as typed code | A committed JSON blob is untyped and unreviewable. |
+| `.msw.mock.ts` | `api/generated` | Orval generates MSW handlers; see architecture-web.md. |
+
+**Test bootstrap has no suffix.** It lives in a small, fixed set of files whose names are part of the
+standard, so a second one cannot be added by accident:
+
+```
+packages/api/src/config/database/integration-test.setup.ts
+packages/web/src/test/render.setup.tsx
+packages/web/vitest.setup.ts
+```
 
 ## Resolved ambiguities
 
+- **Ports and adapters, and the two exceptions.** An injectable contract is `x.port.ts` (interface +
+  its `Symbol` token) and its implementation is `x.<tech>.adapter.ts` — `capture.port.ts` ←
+  `capture.local.adapter.ts`, `baiak-game.port.ts` ← `baiak-game.http.adapter.ts`. **Repositories and
+  DAOs are deliberately exempt**: they are the two contracts whose role is worth reading off the
+  filename, so they keep `capture.repository.ts` ← `capture.drizzle.repository.ts`.
 - **Components and pages use `.tsx`**, not `.ts` — they contain JSX. The suffix is unchanged.
-- **Concrete infrastructure classes name their technology**: `character.drizzle.repository.ts`
-  implementing `character.repository.ts` in `domain/repository/`. Interface and implementation share
-  the base name so they are obviously paired.
+- **Concrete implementations name their technology** and share the interface's base name, so the
+  pair is obvious: `character.drizzle.repository.ts`, `capture.local.adapter.ts`.
 - **Class names mirror the file**: `create-character.use-case.ts` exports `CreateCharacterUseCase`.
   Interfaces are not prefixed with `I` — `CharacterRepository` is the interface,
   `DrizzleCharacterRepository` the implementation.
+- **Lookup methods are always `find*` and always nullable.** `findById(): Promise<Capture | undefined>`,
+  never `getById()` that throws. Whether a missing row is a 404 is the caller's decision, and the
+  method name says so. `list*` for a collection that is legitimately empty.
 - **DAOs are entity-shaped, not query-shaped**: one `character.dao.ts` exporting a `CharacterDao`
-  with a method per read, implemented by `character.drizzle.dao.ts`. Not one file and one DI token
-  per query (`get-character-summary.dao.ts`) — the file count is not worth it at this size. The
-  trade-off is a widening interface; when a DAO's methods stop sharing a subject, split it by
-  subject rather than by query.
-- **Interface files are not `.port.ts`.** The interface takes the role suffix (`.repository.ts`,
-  `.dao.ts`) and the implementation prefixes its technology into the same base name. One rule, not
-  two.
+  with a method per read. Not one file and one DI token per query. Its return types are declared
+  **inline in the same file** — a DAO can only return read models, so they do not earn a `.type.ts`.
+- **Props types are declared inline** in the aggregate/entity/VO file they construct:
+  `capture.aggregate.ts` exports `CapturePropsType` beside `Capture`.
+- **`.type.ts` is for a standalone type shared by more than one file** — an external wire format, a
+  cross-module shape. Anything owned by one class lives in that class's file.
 - **DI tokens are `SCREAMING_SNAKE_CASE` `Symbol` constants declared beside their interface**:
   `export const CHARACTER_REPOSITORY = Symbol('CharacterRepository')` in
   `character.repository.ts`. Never a bare string, never a separate `tokens.ts`.
