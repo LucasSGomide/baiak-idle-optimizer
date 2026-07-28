@@ -9,22 +9,22 @@ real rows and real responses, not on calls.
 
 Docker must be running.
 
-## The harness
+## The shared setup
 
-Every integration test goes through one shared harness. **Never call `new PostgreSqlContainer()` in
+Every integration test goes through one shared setup. **Never call `new PostgreSqlContainer()` in
 a test file** — one container per test file makes the suite unusable.
 
 Its contract:
 
 | Member | Purpose |
 | --- | --- |
-| `IntegrationTestHarness.getInstance()` | boots the container once per Jest worker, runs migrations, returns the singleton |
+| `IntegrationTestSetup.getInstance()` | boots the container once per Jest worker, runs migrations, returns the singleton |
 | `.db` | the Drizzle `NodePgDatabase` — pass it to the repository/DAO under test |
 | `.seedStaticData()` | runs `config/database/seeders` for baseline reference rows |
 | `.truncateAll()` | truncates every table except the migrations table, restarting identities |
 | `.shutdown()` | stops the container (called by the global setup file, not by tests) |
 
-### `packages/api/src/config/database/integration-test.harness.ts`
+### `packages/api/src/config/database/integration-test.setup.ts`
 
 Create this file on first use if it doesn't exist yet.
 
@@ -46,8 +46,8 @@ const schema = { characters };
 
 export type IntegrationTestDatabase = NodePgDatabase<typeof schema>;
 
-export class IntegrationTestHarness {
-  private static instance: Promise<IntegrationTestHarness> | undefined;
+export class IntegrationTestSetup {
+  private static instance: Promise<IntegrationTestSetup> | undefined;
 
   private constructor(
     private readonly container: StartedPostgreSqlContainer,
@@ -55,23 +55,23 @@ export class IntegrationTestHarness {
     readonly db: IntegrationTestDatabase,
   ) {}
 
-  static getInstance(): Promise<IntegrationTestHarness> {
-    IntegrationTestHarness.instance ??= IntegrationTestHarness.boot();
-    return IntegrationTestHarness.instance;
+  static getInstance(): Promise<IntegrationTestSetup> {
+    IntegrationTestSetup.instance ??= IntegrationTestSetup.boot();
+    return IntegrationTestSetup.instance;
   }
 
   static get isBooted(): boolean {
-    return IntegrationTestHarness.instance !== undefined;
+    return IntegrationTestSetup.instance !== undefined;
   }
 
-  private static async boot(): Promise<IntegrationTestHarness> {
+  private static async boot(): Promise<IntegrationTestSetup> {
     const container = await new PostgreSqlContainer('postgres:16-alpine').start();
     const pool = new Pool({ connectionString: container.getConnectionUri() });
     const db = drizzle(pool, { schema });
 
     await migrate(db, { migrationsFolder: 'src/config/database/migrations' });
 
-    return new IntegrationTestHarness(container, pool, db);
+    return new IntegrationTestSetup(container, pool, db);
   }
 
   async truncateAll(): Promise<void> {
@@ -88,7 +88,7 @@ export class IntegrationTestHarness {
   async shutdown(): Promise<void> {
     await this.pool.end();
     await this.container.stop();
-    IntegrationTestHarness.instance = undefined;
+    IntegrationTestSetup.instance = undefined;
   }
 }
 ```
@@ -102,11 +102,11 @@ Registered as `setupFilesAfterEach` in the Jest integration project. It stops th
 per worker, so no test file ever owns `shutdown()`:
 
 ```typescript
-import { IntegrationTestHarness } from '../src/config/database/integration-test.harness';
+import { IntegrationTestSetup } from '../src/config/database/integration-test.setup';
 
 afterAll(async () => {
-  if (IntegrationTestHarness.isBooted) {
-    await (await IntegrationTestHarness.getInstance()).shutdown();
+  if (IntegrationTestSetup.isBooted) {
+    await (await IntegrationTestSetup.getInstance()).shutdown();
   }
 });
 ```
@@ -122,7 +122,7 @@ Always `async`, because it awaits the harness.
 
 ```typescript
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   const sut = new DrizzleCharacterRepository(harness.db);
 
@@ -246,7 +246,7 @@ filters and the status codes.
 
 ```typescript
 async function makeSut() {
-  const harness = await IntegrationTestHarness.getInstance();
+  const harness = await IntegrationTestSetup.getInstance();
 
   const module = await Test.createTestingModule({
     imports: [AppModule],
@@ -300,7 +300,7 @@ status codes.
 
 ## Key rules
 
-- One harness, one container per Jest worker. Never boot a container in a test file.
+- One setup, one container per Jest worker. Never boot a container in a test file.
 - `shutdown()` belongs to `test/setup-integration.ts` only.
 - Fixed UUIDs for seeded rows that tests assert on; `randomUUID()` for "does not exist" probes.
 - Truncate, don't `DROP` — migrations run once per worker.

@@ -94,6 +94,6 @@ can reuse the mock factories the earlier ones established.
 8. **A test file is not done until `make check-fast` is green.** Lint and typecheck cover test files
    too; a suite that passes but does not typecheck is a failure.
 
-> The `references/` files still describe `integration-test.harness.ts` and a `restore()` factory.
-> Both are superseded (`integration-test.setup.ts`, `create()` only) but the code has not moved yet
-> — see `ARCHITECTURE-HANDOVER.md`. Follow the code that exists; follow this file for the rules.
+> The shared setup is `config/database/integration-test.setup.ts`, which also carries `firstRow`,
+> `rejectedDatabaseError` and `PG_ERROR`. Domain objects are built through `create()` only — there
+> is no `restore()` factory (roadmap 17).

@@ -9,7 +9,8 @@
   `docs/naming.md` and the three skills already describe the target.
 - The code does not. Every skill will now tell a contributor to do something the existing files do
   not do, so new and old code disagree until this lands. `ARCHITECTURE-HANDOVER.md` at the repo root
-  is the full gap list; this item is the commitment to close it.
+  was the full gap list; this item was the commitment to close it. (That file is gone — its content
+  is the task list below and the `## As built` section.)
 - Nothing here is a bug. It is drift between what the repo says and what it contains, which is the
   cheapest kind of debt to pay early and the most expensive to leave.
 
@@ -43,7 +44,6 @@
   computed response.
 
 ### Technical References:
-- `ARCHITECTURE-HANDOVER.md` — the file-by-file gap list and four open planning questions.
 - `docs/naming.md` — the closed suffix list and the retired-suffix table.
 - `docs/architecture-api.md` — canonical request flow, transaction section, domain object shape.
 - `docs/architecture-web.md` — the dumb-front-end rule and the state ordering.
@@ -53,8 +53,8 @@
   transactions without threading a `tx` argument: https://nodejs.org/api/async_context.html
 
 ## As built
-- All eight tasks landed on 2026-07-28. `ARCHITECTURE-HANDOVER.md` is spent and can go with the
-  task folder.
+- All eight tasks landed on 2026-07-28. `ARCHITECTURE-HANDOVER.md` and the task folder are deleted;
+  what they knew that the plan did not is below.
 - **Three of the handover's assumptions did not survive contact**, and each is recorded on its task:
   - `reference-source.loader.ts` was **split, not inlined** (task 02). It was 85% external-wire-format
     types and its reader had eight call sites, so it became `reference-source.type.ts` +
