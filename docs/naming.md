@@ -60,6 +60,7 @@ source.
 | Router / route-tree definition | `.router.ts` |
 | MSW request handlers for a feature | `.msw.mock.ts` |
 | Architecture rule test (layer boundaries) | `.architecture.test.ts` |
+| Committed expected-value fixture read by a test | `.fixture.json` |
 
 Not listed? Pick a short, singular, lowercase noun for the role and add it to this table in the same
 change. Don't invent a second suffix for a role that already has one.
