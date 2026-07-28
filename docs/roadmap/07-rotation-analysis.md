@@ -22,6 +22,9 @@
 - **Database** — `snapshot_rotation(snapshot_id, slot, spell_id, min_mobs)` from `characters.list`.
 - **Front-end** — rotation panel: configured vs fired, per-spell damage share, wasted GCD, and a
   recommended ordering for the selected context.
+- **Front-end** — composition surfaces (Hunt Run Planner, Boss Run Planner), moved here from doc 06:
+  pure layout over the capability features, holding no logic of their own. This is the first planner,
+  so it is the first point at which there is anything to compose.
 - **Dependencies** — none beyond doc 04.
 - **Seeders** — spells must be seeded (doc 02 blocker).
 

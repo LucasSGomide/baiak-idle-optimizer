@@ -1,6 +1,6 @@
 # 06 — Target context contract
 
-**Depends on:** 02 · **Status:** not-started · **Estimate:** 7
+**Depends on:** 02 · **Status:** done · **Estimate:** 7
 
 ## Context
 - Every planner answers the same question against a different target: a normal hunt, a stage boss, a
@@ -21,10 +21,10 @@
 - **Back-end** — an objective enum shared by all planners: `dps | sustain | ehp | xp_per_hour |
   gold_per_hour`, so "optimize for" is a parameter, not a fork in the code.
 - **Front-end** — a context picker component reused by every planner screen.
-- **Front-end** — composition surfaces (Hunt Run Planner, Boss Run Planner) are pure layout over
-  the capability features; they hold no logic of their own.
-- **Database** — none; contexts are derived from reference data, not stored. Optionally a
-  `saved_context` table if the UI needs named scenarios.
+- **Front-end** — composition surfaces (Hunt Run Planner, Boss Run Planner) moved to doc 07: they
+  are pure layout over the capability features, and none of those exist until a planner ships.
+- **Database** — none; contexts are derived from reference data, not stored. A `saved_context`
+  table for named scenarios is deferred, not planned — no screen in this item needs one.
 - **Dependencies** — none.
 - **Seeders** — none.
 

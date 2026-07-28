@@ -24,5 +24,6 @@ in an `## As built` section on the roadmap doc — see [../roadmap/](../roadmap/
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
+| [06](06-target-context/) | Target context contract | 5 | 5/5 | done |
 | [15](15-capture-pipeline-decomposition/) | Capture pipeline decomposition | 8 | 8/8 | done |
 | [16](16-front-end-foundation/) | Front-end foundation | 6 | 6/6 | done |
