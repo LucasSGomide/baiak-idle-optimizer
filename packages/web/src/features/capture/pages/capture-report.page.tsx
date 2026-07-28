@@ -1,9 +1,12 @@
 import { Link, useParams } from '@tanstack/react-router';
+import { useState } from 'react';
 
 import { useCaptureControllerReport } from '@/api/generated/captures/captures';
-import { formatCaptureInstant, heterogeneityReasonLabel } from '../utils/capture-format.util';
-import type { CaptureReport } from '../types/capture-report.type';
+import { Badge } from '@/shared/ui/badge';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
 import { ReportSegmentPanel } from '../components/report-segment.component';
+import type { CaptureReport, ReportSegment } from '../types/capture-report.type';
+import { formatCaptureInstant, heterogeneityReasonLabel } from '../utils/capture-format.util';
 
 /**
  * One capture, analysed: element split, damage share, crit rate, heal contribution, sustain and
@@ -22,7 +25,7 @@ export function CaptureReportPage() {
   });
 
   if (isPending) {
-    return <p className="text-sm text-neutral-400">Loading report…</p>;
+    return <p className="text-muted-foreground">Loading report…</p>;
   }
 
   if (isError) {
@@ -36,10 +39,10 @@ function NotFound({ captureId, error }: { captureId: string; error: unknown }) {
   return (
     <section>
       <h1 className="text-xl font-semibold">Capture {captureId}</h1>
-      <p role="alert" className="mt-4 text-sm text-red-400">
+      <p role="alert" className="text-destructive mt-4">
         No report for this capture: {error instanceof Error ? error.message : 'unknown error'}
       </p>
-      <Link to="/captures" className="mt-4 inline-block text-sm text-sky-400 underline">
+      <Link to="/captures" className="mt-4 inline-block underline underline-offset-4">
         Back to captures
       </Link>
     </section>
@@ -53,13 +56,15 @@ function Report({ report }: { report: CaptureReport }) {
 
   return (
     <section>
-      <header className="flex flex-wrap items-baseline gap-x-3">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-xl font-semibold">{report.huntName ?? 'Unknown hunt'}</h1>
-        <p className="text-sm text-neutral-400">started {formatCaptureInstant(report.startedAt)}</p>
+        <span className="text-muted-foreground">
+          started {formatCaptureInstant(report.startedAt)}
+        </span>
         <Link
           to="/captures/compare"
           search={{ before: report.id }}
-          className="ml-auto text-sm text-sky-400 underline"
+          className="ml-auto underline underline-offset-4"
         >
           Compare with…
         </Link>
@@ -68,9 +73,12 @@ function Report({ report }: { report: CaptureReport }) {
       {report.isHeterogeneous && <HeterogeneityWarning report={report} />}
 
       {report.critRateIsDisputed && (
-        <output className="mt-4 block rounded border border-amber-900/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
-          Crit rate is disputed: the game&apos;s bonuses panel disagrees with the measured 3.19%.
-          Every crit figure below is what was measured, unadjusted.
+        <output className="mt-4 flex flex-wrap items-center gap-2">
+          <Badge variant="destructive">crit rate disputed</Badge>
+          <span className="text-muted-foreground">
+            The game&apos;s bonuses panel disagrees with the measured 3.19%. Every crit figure below
+            is what was measured, unadjusted.
+          </span>
         </output>
       )}
 
@@ -85,16 +93,34 @@ function Report({ report }: { report: CaptureReport }) {
       </div>
 
       {all !== undefined && (
-        <details className="mt-4">
-          <summary className="cursor-pointer text-sm text-neutral-400">
-            Whole capture, boss and trash blended — read the split above first
-          </summary>
-          <div className="mt-3">
-            <ReportSegmentPanel segment={all} critRateIsDisputed={report.critRateIsDisputed} />
-          </div>
-        </details>
+        <BlendedSegment segment={all} critRateIsDisputed={report.critRateIsDisputed} />
       )}
     </section>
+  );
+}
+
+/**
+ * The blended segment stays reachable but out of the way: it is the number that hides the split,
+ * so it is never on screen until the split above it has been read past.
+ */
+function BlendedSegment({
+  segment,
+  critRateIsDisputed,
+}: {
+  segment: ReportSegment;
+  critRateIsDisputed: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mt-4">
+      <CollapsibleTrigger className="text-muted-foreground hover:text-foreground rounded underline-offset-4 hover:underline">
+        Whole capture, boss and trash blended — read the split above first
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-3">
+        <ReportSegmentPanel segment={segment} critRateIsDisputed={critRateIsDisputed} />
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -103,11 +129,16 @@ function HeterogeneityWarning({ report }: { report: CaptureReport }) {
     report.heterogeneousAt === null ? null : formatCaptureInstant(report.heterogeneousAt);
 
   return (
-    <output className="mt-4 block rounded border border-amber-900/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
-      State changed mid-capture
-      {report.reason !== null && <> — {heterogeneityReasonLabel(report.reason)}</>}
-      {changedAt !== null && <> at {changedAt}</>}. These numbers span a build change and are not
-      safe to read as one configuration.
+    <output className="mt-4 flex flex-wrap items-center gap-2">
+      <Badge variant="destructive">
+        {report.reason === null
+          ? 'state changed mid-capture'
+          : heterogeneityReasonLabel(report.reason)}
+      </Badge>
+      <span className="text-muted-foreground">
+        {changedAt !== null && <>at {changedAt}. </>}
+        These numbers span a build change and are not safe to read as one configuration.
+      </span>
     </output>
   );
 }

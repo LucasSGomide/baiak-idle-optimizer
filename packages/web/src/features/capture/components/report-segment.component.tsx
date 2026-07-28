@@ -1,3 +1,11 @@
+import type { ColumnDef } from '@tanstack/react-table';
+import { useMemo, useState } from 'react';
+
+import { Badge } from '@/shared/ui/badge';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
+import { DataTable } from '@/shared/ui/data-table.component';
+import type { ReportCharacter, ReportSegment } from '../types/capture-report.type';
 import {
   formatCount,
   formatPerHour,
@@ -5,7 +13,6 @@ import {
   formatWaveTime,
   segmentLabel,
 } from '../utils/capture-report-format.util';
-import type { ReportCharacter, ReportSegment } from '../types/capture-report.type';
 
 interface ReportSegmentPanelProps {
   segment: ReportSegment;
@@ -39,99 +46,127 @@ function elementSummary(character: ReportCharacter): string {
 }
 
 /**
+ * The column set is fixed and repeated for every segment, which is what `@tanstack/react-table`
+ * buys here — declared once, rendered per segment, rather than eight `<th>`/`<td>` pairs kept in
+ * sync by hand.
+ */
+function characterColumns(critRateIsDisputed: boolean): ColumnDef<ReportCharacter, unknown>[] {
+  return [
+    {
+      id: 'character',
+      header: 'Character',
+      cell: ({ row }) => (
+        <>
+          {row.original.name}
+          <span className="text-muted-foreground block text-xs/4">
+            {elementSummary(row.original)}
+          </span>
+        </>
+      ),
+    },
+    {
+      id: 'damage',
+      header: () => <span className="block text-right">Damage</span>,
+      cell: ({ row }) => <Figure>{formatCount(row.original.damage)}</Figure>,
+    },
+    {
+      id: 'share',
+      header: () => <span className="block text-right">Share</span>,
+      cell: ({ row }) => <Figure>{formatPercent(row.original.damageShare)}</Figure>,
+    },
+    {
+      id: 'crit',
+      header: () => <span className="block text-right">Crit</span>,
+      cell: ({ row }) => (
+        <div className="text-right tabular-nums">
+          <CritFigure disputed={critRateIsDisputed}>
+            {formatPercent(row.original.critRate)}
+          </CritFigure>
+        </div>
+      ),
+    },
+    {
+      id: 'kills',
+      header: () => <span className="block text-right">Kills</span>,
+      cell: ({ row }) => <Figure>{formatCount(row.original.kills)}</Figure>,
+    },
+    {
+      id: 'healing',
+      header: () => <span className="block text-right">Healing</span>,
+      cell: ({ row }) => <Figure>{formatCount(row.original.healingDone)}</Figure>,
+    },
+    {
+      id: 'healShare',
+      header: () => <span className="block text-right">Heal share</span>,
+      cell: ({ row }) => <Figure>{formatPercent(row.original.healShare)}</Figure>,
+    },
+    {
+      id: 'mana',
+      header: () => <span className="block text-right">Mana restored</span>,
+      cell: ({ row }) => <Figure>{formatCount(row.original.manaRestored)}</Figure>,
+    },
+  ];
+}
+
+function Figure({ children }: { children: string }) {
+  return <div className="text-right tabular-nums">{children}</div>;
+}
+
+/**
  * One segment of a capture. Boss and trash render as two of these side by side and are never
  * blended: boss waves are 15.7% of all combat events, and averaging them into a single figure is
  * the specific error this screen exists not to commit.
  *
- * Heal contribution and sustain sit in the same table as damage share on purpose — that is what
+ * The summary — label, wave time, xp/h, gold/h — is always on; the per-character breakdown opens.
+ * Heal contribution and sustain sit in the same table as damage share on purpose: that is what
  * makes a heal-focused build comparable to a damage one instead of looking like an empty column.
  */
 export function ReportSegmentPanel({ segment, critRateIsDisputed }: ReportSegmentPanelProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const label = segmentLabel(segment.segment);
+  const columns = useMemo(() => characterColumns(critRateIsDisputed), [critRateIsDisputed]);
+
   return (
-    <section
-      aria-label={segmentLabel(segment.segment)}
-      className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-5"
-    >
-      <header className="flex flex-wrap items-baseline gap-x-3">
-        <h2 className="text-lg font-semibold">{segmentLabel(segment.segment)}</h2>
-        <p className="text-sm text-neutral-400">{formatWaveTime(segment.durationMs)}</p>
-      </header>
+    <Card asChild>
+      <section aria-label={label}>
+        <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+          <CardHeader>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h2 className="text-base/6 font-semibold">{label}</h2>
+              <span className="text-muted-foreground">{formatWaveTime(segment.durationMs)}</span>
+            </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-        <dt className="text-neutral-400">xp</dt>
-        <dd>
-          {formatCount(segment.xp)}{' '}
-          <span className="text-neutral-500">({formatPerHour(segment.xpPerHour)})</span>
-        </dd>
-        <dt className="text-neutral-400">gold</dt>
-        <dd>
-          {formatCount(segment.gold)}{' '}
-          <span className="text-neutral-500">({formatPerHour(segment.goldPerHour)})</span>
-        </dd>
-      </dl>
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2">
+              <Badge variant="outline">
+                {formatCount(segment.xp)} xp ({formatPerHour(segment.xpPerHour)})
+              </Badge>
+              <Badge variant="outline">
+                {formatCount(segment.gold)} gold ({formatPerHour(segment.goldPerHour)})
+              </Badge>
+              <CollapsibleTrigger className="text-muted-foreground hover:text-foreground ml-auto rounded underline-offset-4 hover:underline">
+                {isOpen ? `Hide ${label} breakdown` : `Show ${label} breakdown`}
+              </CollapsibleTrigger>
+            </div>
+          </CardHeader>
 
-      {segment.characters.length === 0 ? (
-        <p className="mt-4 text-sm text-neutral-400">No combat was recorded in these waves.</p>
-      ) : (
-        <table className="mt-4 w-full text-left text-sm">
-          <caption className="sr-only">
-            Damage, crit, healing and sustain per character for {segmentLabel(segment.segment)}
-          </caption>
-          <thead className="text-xs uppercase text-neutral-500">
-            <tr>
-              <th scope="col">Character</th>
-              <th scope="col" className="text-right">
-                Damage
-              </th>
-              <th scope="col" className="text-right">
-                Share
-              </th>
-              <th scope="col" className="text-right">
-                Crit
-              </th>
-              <th scope="col" className="text-right">
-                Kills
-              </th>
-              <th scope="col" className="text-right">
-                Healing
-              </th>
-              <th scope="col" className="text-right">
-                Heal share
-              </th>
-              <th scope="col" className="text-right">
-                Mana restored
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {segment.characters.map((character) => (
-              <tr key={character.characterId} className="border-t border-neutral-800/70">
-                <th scope="row" className="py-2 font-normal">
-                  {character.name}
-                  <span className="block text-xs text-neutral-500">
-                    {elementSummary(character)}
-                  </span>
-                </th>
-                <td className="text-right">{formatCount(character.damage)}</td>
-                <td className="text-right">{formatPercent(character.damageShare)}</td>
-                <td className="text-right">
-                  <CritFigure disputed={critRateIsDisputed}>
-                    {formatPercent(character.critRate)}
-                  </CritFigure>
-                </td>
-                <td className="text-right">{formatCount(character.kills)}</td>
-                <td className="text-right">{formatCount(character.healingDone)}</td>
-                <td className="text-right">{formatPercent(character.healShare)}</td>
-                <td className="text-right">{formatCount(character.manaRestored)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+          <CollapsibleContent>
+            <CardContent>
+              {segment.characters.length === 0 ? (
+                <p className="text-muted-foreground">No combat was recorded in these waves.</p>
+              ) : (
+                // `DataTable` brings the scroll container with it — eight columns scroll here rather
+                // than breaking lines or pushing the page body sideways.
+                <DataTable columns={columns} data={segment.characters} />
+              )}
 
-      <p className="mt-3 text-xs text-neutral-500">
-        Damage is damage inflicted, not damage-to-kill — the measured baseline overkills by ~13%.
-      </p>
-    </section>
+              <p className="text-muted-foreground mt-3 text-xs/4">
+                Damage is damage inflicted, not damage-to-kill — the measured baseline overkills by
+                ~13%.
+              </p>
+            </CardContent>
+          </CollapsibleContent>
+        </Collapsible>
+      </section>
+    </Card>
   );
 }

@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { server } from '../../../../vitest.setup';
@@ -9,9 +10,9 @@ import {
   aSegment,
   anEmptySegment,
 } from '../mocks/capture-report.mock';
-import type { CaptureReport } from '../types/capture-report.type';
 import { renderCaptureRoute } from '../mocks/capture-route.harness';
 import { captureReportHandler } from '../mocks/capture.msw.mock';
+import type { CaptureReport } from '../types/capture-report.type';
 
 function renderPage(captureId: number) {
   return renderCaptureRoute(`/captures/${String(captureId)}`);
@@ -21,13 +22,31 @@ function serve(report: CaptureReport) {
   server.use(captureReportHandler([report]));
 }
 
+/** Per-character detail is behind expansion now; this is what puts it on screen. */
+async function openBreakdownOf(label: string) {
+  await userEvent.setup().click(screen.getByRole('button', { name: `Show ${label} breakdown` }));
+
+  return screen.getByRole('region', { name: label });
+}
+
 describe('CaptureReportPage', () => {
-  it('renders per-character damage share and the per-element split', async () => {
+  it('renders one collapsible segment per segment in the report', async () => {
     serve(aCaptureReport());
 
     renderPage(1);
 
     const boss = await screen.findByRole('region', { name: 'Boss waves' });
+    expect(within(boss).getByRole('button', { name: 'Show Boss waves breakdown' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Trash waves' })).toBeInTheDocument();
+  });
+
+  it('renders per-character damage share and the per-element split once opened', async () => {
+    serve(aCaptureReport());
+
+    renderPage(1);
+    await screen.findByRole('region', { name: 'Boss waves' });
+    const boss = await openBreakdownOf('Boss waves');
+
     expect(within(boss).getByRole('row', { name: /Finório/ })).toHaveTextContent('75.00%');
     expect(within(boss).getByText(/holy 3,000/)).toBeInTheDocument();
     expect(within(boss).getByText(/ice 1,000/)).toBeInTheDocument();
@@ -41,19 +60,30 @@ describe('CaptureReportPage', () => {
     expect(await screen.findByRole('region', { name: 'Boss waves' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Trash waves' })).toBeInTheDocument();
     // The `all` segment exists but is behind a disclosure — it is not the default view.
-    expect(screen.queryByRole('region', { name: 'Whole capture' })).not.toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Whole capture' })).not.toBeInTheDocument();
+  });
+
+  it('reveals the blended whole-capture segment only when asked for it', async () => {
+    serve(aCaptureReport());
+
+    renderPage(1);
+    await screen.findByRole('region', { name: 'Boss waves' });
+
+    await userEvent.setup().click(screen.getByRole('button', { name: /boss and trash blended/ }));
+
+    expect(screen.getByRole('region', { name: 'Whole capture' })).toBeInTheDocument();
   });
 
   it('puts heal contribution and sustain beside damage share, in one view', async () => {
     serve(aCaptureReport());
 
     renderPage(1);
-
-    const boss = await screen.findByRole('region', { name: 'Boss waves' });
-    const druidRow = within(boss).getByRole('row', { name: /Nihilus/ });
+    await screen.findByRole('region', { name: 'Boss waves' });
+    const boss = await openBreakdownOf('Boss waves');
 
     // The druid's 25% damage share is only half the story; the heal share and restored mana that
     // justify the build are on the same row.
+    const druidRow = within(boss).getByRole('row', { name: /Nihilus/ });
     expect(druidRow).toHaveTextContent('25.00%');
     expect(druidRow).toHaveTextContent('100.00%');
     expect(druidRow).toHaveTextContent('4,000');
@@ -63,15 +93,16 @@ describe('CaptureReportPage', () => {
     serve(aCaptureReport());
 
     renderPage(1);
+    await screen.findByRole('region', { name: 'Boss waves' });
+    const boss = await openBreakdownOf('Boss waves');
 
-    const boss = await screen.findByRole('region', { name: 'Boss waves' });
     expect(within(boss).getByRole('row', { name: /Finório/ })).toHaveTextContent(
       '3.00% (disputed)',
     );
     expect(within(boss).getByRole('row', { name: /Nihilus/ })).toHaveTextContent(
       '2.00% (disputed)',
     );
-    expect(screen.getByText(/bonuses panel disagrees/)).toBeInTheDocument();
+    expect(screen.getByText('crit rate disputed')).toBeInTheDocument();
   });
 
   it('renders an unknown ratio as an em dash rather than 0%', async () => {
@@ -82,10 +113,10 @@ describe('CaptureReportPage', () => {
     );
 
     renderPage(1);
+    await screen.findByRole('region', { name: 'Boss waves' });
+    const boss = await openBreakdownOf('Boss waves');
 
-    const boss = await screen.findByRole('region', { name: 'Boss waves' });
     const row = within(boss).getByRole('row', { name: /Finório/ });
-
     expect(row).not.toHaveTextContent('0.00%');
     expect(within(boss).getAllByText('—').length).toBeGreaterThan(0);
   });
@@ -101,7 +132,7 @@ describe('CaptureReportPage', () => {
 
     renderPage(1);
 
-    expect(await screen.findByText(/someone levelled up mid-capture/)).toBeInTheDocument();
+    expect(await screen.findByText('someone levelled up mid-capture')).toBeInTheDocument();
     expect(screen.getByText(/2026-01-01 12:22 UTC/)).toBeInTheDocument();
   });
 
@@ -111,6 +142,7 @@ describe('CaptureReportPage', () => {
     renderPage(404);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No report for this capture');
+    expect(screen.queryByRole('region', { name: 'Boss waves' })).not.toBeInTheDocument();
   });
 
   it('renders characters the API returned in the order it returned them', async () => {
@@ -125,8 +157,9 @@ describe('CaptureReportPage', () => {
     );
 
     renderPage(1);
+    await screen.findByRole('region', { name: 'Boss waves' });
+    const boss = await openBreakdownOf('Boss waves');
 
-    const boss = await screen.findByRole('region', { name: 'Boss waves' });
     const rows = within(boss).getAllByRole('row').slice(1);
 
     expect(rows[0]).toHaveTextContent('Nihilus');
