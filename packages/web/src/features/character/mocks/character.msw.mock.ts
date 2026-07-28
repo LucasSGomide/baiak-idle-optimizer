@@ -1,7 +1,7 @@
 import { HttpResponse, http } from 'msw';
 
 import { environment } from '@/config/environment.config';
-import type { Character } from './character.type';
+import type { Character } from '../types/character.type';
 
 /** `GET /characters` served from fixtures — the one request this feature makes. */
 export function charactersHandler(characters: Character[]) {

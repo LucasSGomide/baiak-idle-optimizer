@@ -3,7 +3,7 @@ import type {
   ReportCharacter,
   ReportSegment,
   ReportSegmentName,
-} from './capture-report.type';
+} from '../types/capture-report.type';
 
 /**
  * The replacement for `report.py --diff`: what moved between two captures. A single capture says

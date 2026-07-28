@@ -4,8 +4,8 @@ import {
   formatPercent,
   formatWaveTime,
   segmentLabel,
-} from './capture-report-format.util';
-import type { ReportCharacter, ReportSegment } from './capture-report.type';
+} from '../utils/capture-report-format.util';
+import type { ReportCharacter, ReportSegment } from '../types/capture-report.type';
 
 interface ReportSegmentPanelProps {
   segment: ReportSegment;

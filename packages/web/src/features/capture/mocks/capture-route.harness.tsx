@@ -8,9 +8,9 @@ import {
 } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 
-import { CaptureDiffPage } from './capture-diff.page';
-import { CaptureReportPage } from './capture-report.page';
-import { CapturesPage } from './captures.page';
+import { CaptureDiffPage } from '../pages/capture-diff.page';
+import { CaptureReportPage } from '../pages/capture-report.page';
+import { CapturesPage } from '../pages/captures.page';
 
 /**
  * The capture routes, mounted in memory for the integration tier.

@@ -1,4 +1,4 @@
-import type { Capture, CaptureHeterogeneityReason, PartyLevelRange } from './capture.type';
+import type { Capture, CaptureHeterogeneityReason, PartyLevelRange } from '../types/capture.type';
 
 /** Why the numbers inside a capture may not compare, in the user's words rather than the enum's. */
 const HETEROGENEITY_REASON_LABEL: Record<CaptureHeterogeneityReason, string> = {

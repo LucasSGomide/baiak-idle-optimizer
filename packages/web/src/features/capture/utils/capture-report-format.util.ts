@@ -1,4 +1,4 @@
-import type { ReportSegmentName } from './capture-report.type';
+import type { ReportSegmentName } from '../types/capture-report.type';
 
 /**
  * A `null` ratio from the API means **unknown**, not zero — a segment with no hits has no crit

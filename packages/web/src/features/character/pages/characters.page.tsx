@@ -1,5 +1,5 @@
 import { useCharacterControllerList } from '@/api/generated/characters/characters';
-import { CharacterStatePanel } from './character-state-panel.component';
+import { CharacterStatePanel } from '../components/character-state-panel.component';
 
 /**
  * Standalone home for the read-only state panel. The query lives here, not in the panel, so the

@@ -4,9 +4,14 @@ import {
   useCaptureControllerList,
   useCaptureControllerReport,
 } from '@/api/generated/captures/captures';
-import { formatPercent, formatPerHour, segmentLabel, UNKNOWN } from './capture-report-format.util';
-import type { CaptureReport } from './capture-report.type';
-import { diffReports, type CharacterDeltaType, type DeltaType } from './capture-diff.util';
+import {
+  formatPercent,
+  formatPerHour,
+  segmentLabel,
+  UNKNOWN,
+} from '../utils/capture-report-format.util';
+import type { CaptureReport } from '../types/capture-report.type';
+import { diffReports, type CharacterDeltaType, type DeltaType } from '../utils/capture-diff.util';
 
 /**
  * Replaces `report.py --diff`: pick two captures and see what moved. **No new endpoint** — both

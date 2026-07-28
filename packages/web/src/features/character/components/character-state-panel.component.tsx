@@ -6,8 +6,8 @@ import {
   groupStatsBySource,
   humanizeKey,
   statSourceLabel,
-} from './character-format.util';
-import type { Character, CharacterSnapshot, SnapshotEquipment } from './character.type';
+} from '../utils/character-format.util';
+import type { Character, CharacterSnapshot, SnapshotEquipment } from '../types/character.type';
 
 interface CharacterStatePanelProps {
   character: Character;

@@ -5,17 +5,30 @@ import { describe, expect, it } from 'vitest';
 
 const FEATURE_ROOT = __dirname;
 
-function featureFiles(): { name: string; source: string }[] {
-  return readdirSync(FEATURE_ROOT, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name))
-    .map((entry) => ({
-      name: entry.name,
-      source: readFileSync(join(FEATURE_ROOT, entry.name), 'utf8'),
-    }));
+/**
+ * The feature is nested by type (`pages/`, `components/`, `utils/`, …), so discovery walks the
+ * tree instead of listing one directory. Names are reported relative to the feature root so a
+ * failure says which file broke the rule and where it sits.
+ */
+function featureFiles(directory = FEATURE_ROOT, prefix = ''): { name: string; source: string }[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    const name = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
+
+    if (entry.isDirectory()) {
+      return featureFiles(path, name);
+    }
+
+    return /\.tsx?$/.test(entry.name) ? [{ name, source: readFileSync(path, 'utf8') }] : [];
+  });
 }
 
 const GENERATED_CLIENT = /from\s+['"][^'"]*api\/generated[^'"]*['"]/;
-const OTHER_FEATURE = /from\s+['"](?:@\/features\/(?!capture\/)|\.\.\/(?!capture\/)[a-z-]+\/)/;
+/**
+ * Absolute reaches at any feature, and relative reaches that climb out of `capture/` — from a
+ * type subfolder that is `../../<feature>/`. A sibling subfolder (`../components/x`) is legal.
+ */
+const OTHER_FEATURE = /from\s+['"](?:@\/features\/(?!capture\/)|\.\.\/\.\.\/(?!\.)[a-z-]+\/)/;
 
 /**
  * `packages/web/.oxlintrc.json` already fails the build on both of these. This asserts the same two

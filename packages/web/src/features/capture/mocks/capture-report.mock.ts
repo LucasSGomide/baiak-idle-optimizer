@@ -4,7 +4,7 @@ import type {
   ReportElement,
   ReportSegment,
   ReportSegmentName,
-} from './capture-report.type';
+} from '../types/capture-report.type';
 
 /**
  * Builders for `GET /captures/:id/report`, typed as the generated contract so a change to the API

@@ -3,7 +3,7 @@ import type {
   CharacterSnapshot,
   SnapshotEquipment,
   SnapshotImbuement,
-} from './character.type';
+} from '../types/character.type';
 
 /**
  * Builders for the `GET /characters` shapes. Typed as the generated contract, so a change to the

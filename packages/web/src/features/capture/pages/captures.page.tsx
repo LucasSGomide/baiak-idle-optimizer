@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 
 import { useCaptureControllerList } from '@/api/generated/captures/captures';
-import { CaptureRow } from './capture-row.component';
+import { CaptureRow } from '../components/capture-row.component';
 
 /**
  * The only read surface roadmap 04 owns: which captures exist, what they cover, and which ones are

@@ -1,11 +1,17 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { server } from '../../../vitest.setup';
-import { aCaptureReport, aDruid, aPaladin, aSegment, anEmptySegment } from './capture-report.mock';
-import type { CaptureReport } from './capture-report.type';
-import { renderCaptureRoute } from './capture-route.harness';
-import { captureReportHandler } from './capture.msw.mock';
+import { server } from '../../../../vitest.setup';
+import {
+  aCaptureReport,
+  aDruid,
+  aPaladin,
+  aSegment,
+  anEmptySegment,
+} from '../mocks/capture-report.mock';
+import type { CaptureReport } from '../types/capture-report.type';
+import { renderCaptureRoute } from '../mocks/capture-route.harness';
+import { captureReportHandler } from '../mocks/capture.msw.mock';
 
 function renderPage(captureId: number) {
   return renderCaptureRoute(`/captures/${String(captureId)}`);

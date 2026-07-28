@@ -1,4 +1,4 @@
-import type { Capture } from './capture.type';
+import type { Capture } from '../types/capture.type';
 
 /**
  * Builders for the `GET /captures` shapes. Typed as the generated contract, so a change to the API

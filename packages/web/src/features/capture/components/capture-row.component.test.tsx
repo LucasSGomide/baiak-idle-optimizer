@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { CaptureRow } from './capture-row.component';
-import { aCapture, aFlaggedCapture } from './capture.mock';
+import { aCapture, aFlaggedCapture } from '../mocks/capture.mock';
 
 describe('CaptureRow', () => {
   it('renders hunt, duration derived from the window, and the party level range', () => {

@@ -3,9 +3,9 @@ import { render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { server } from '../../../vitest.setup';
-import { aCharacter, anEquipmentPiece, aSnapshot } from './character.mock';
-import { charactersErrorHandler, charactersHandler } from './character.msw.mock';
+import { server } from '../../../../vitest.setup';
+import { aCharacter, anEquipmentPiece, aSnapshot } from '../mocks/character.mock';
+import { charactersErrorHandler, charactersHandler } from '../mocks/character.msw.mock';
 import { CharactersPage } from './characters.page';
 
 function renderPage() {

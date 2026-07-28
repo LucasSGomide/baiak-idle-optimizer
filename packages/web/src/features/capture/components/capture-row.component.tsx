@@ -3,8 +3,8 @@ import {
   formatCaptureInstant,
   formatPartyLevelRange,
   heterogeneityReasonLabel,
-} from './capture-format.util';
-import type { Capture } from './capture.type';
+} from '../utils/capture-format.util';
+import type { Capture } from '../types/capture.type';
 
 interface CaptureRowProps {
   capture: Capture;

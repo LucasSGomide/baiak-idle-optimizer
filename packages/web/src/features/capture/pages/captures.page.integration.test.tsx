@@ -1,10 +1,10 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { server } from '../../../vitest.setup';
-import { renderCaptureRoute } from './capture-route.harness';
-import { aCapture, aFlaggedCapture } from './capture.mock';
-import { capturesErrorHandler, capturesHandler } from './capture.msw.mock';
+import { server } from '../../../../vitest.setup';
+import { renderCaptureRoute } from '../mocks/capture-route.harness';
+import { aCapture, aFlaggedCapture } from '../mocks/capture.mock';
+import { capturesErrorHandler, capturesHandler } from '../mocks/capture.msw.mock';
 
 /** Each row links to its report, so the list needs the route tree to render at all. */
 function renderPage() {

@@ -1,10 +1,10 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 
-import { CaptureDiffPage } from '@/features/capture/capture-diff.page';
-import { CaptureReportPage } from '@/features/capture/capture-report.page';
-import { CapturesPage } from '@/features/capture/captures.page';
-import { CharactersPage } from '@/features/character/characters.page';
-import { HomePage } from '@/features/home/home.page';
+import { CaptureDiffPage } from '@/features/capture/pages/capture-diff.page';
+import { CaptureReportPage } from '@/features/capture/pages/capture-report.page';
+import { CapturesPage } from '@/features/capture/pages/captures.page';
+import { CharactersPage } from '@/features/character/pages/characters.page';
+import { HomePage } from '@/features/home/pages/home.page';
 import { RootLayout } from './root-layout.component';
 
 /**

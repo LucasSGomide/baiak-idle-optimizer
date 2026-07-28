@@ -1,9 +1,9 @@
 import { Link, useParams } from '@tanstack/react-router';
 
 import { useCaptureControllerReport } from '@/api/generated/captures/captures';
-import { formatCaptureInstant, heterogeneityReasonLabel } from './capture-format.util';
-import type { CaptureReport } from './capture-report.type';
-import { ReportSegmentPanel } from './report-segment.component';
+import { formatCaptureInstant, heterogeneityReasonLabel } from '../utils/capture-format.util';
+import type { CaptureReport } from '../types/capture-report.type';
+import { ReportSegmentPanel } from '../components/report-segment.component';
 
 /**
  * One capture, analysed: element split, damage share, crit rate, heal contribution, sustain and

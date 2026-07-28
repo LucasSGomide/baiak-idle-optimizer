@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { diffReports } from './capture-diff.util';
-import { aCaptureReport, aDruid, aPaladin, aSegment } from './capture-report.mock';
+import { aCaptureReport, aDruid, aPaladin, aSegment } from '../mocks/capture-report.mock';
 
 /** The diff is a pure function over two payloads, so it is proven here without rendering anything. */
 describe('diffReports', () => {

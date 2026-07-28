@@ -36,8 +36,13 @@
           {
             "patterns": [
               {
-                "group": ["**/features/*/*", "../*/*"],
-                "message": "architecture-web.md — a feature never imports another feature's internals. Promote the shared piece to src/shared/."
+                // Feature folders are nested by type now, so `../*/*` describes a sibling
+                // subfolder (`../components/x`) and has to stay legal. A reach into another
+                // feature is either relative and two levels up, or absolute — and inside a
+                // feature every absolute `@/features/...` is banned, own feature included, so
+                // one glob can tell the two apart. Import your own feature relatively.
+                "group": ["**/features/*/**", "../../*", "../../*/**"],
+                "message": "architecture-web.md — a feature never imports another feature's internals, and imports its own files relatively. Promote the shared piece to src/shared/."
               }
             ]
           }

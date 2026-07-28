@@ -1,4 +1,4 @@
-import type { SnapshotStat, SnapshotStatSource } from './character.type';
+import type { SnapshotStat, SnapshotStatSource } from '../types/character.type';
 
 /** Human labels for the stat vector's `source` — the panel groups by these. */
 const STAT_SOURCE_LABEL: Record<SnapshotStatSource, string> = {

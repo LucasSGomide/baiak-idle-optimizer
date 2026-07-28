@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { CharacterStatePanel } from './character-state-panel.component';
-import { aCharacter, anEquipmentPiece, aSnapshot } from './character.mock';
+import { aCharacter, anEquipmentPiece, aSnapshot } from '../mocks/character.mock';
 
 describe('CharacterStatePanel', () => {
   it('renders from props alone, with no query client or router around it', () => {

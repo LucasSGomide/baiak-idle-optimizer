@@ -11,7 +11,13 @@ API. Where this doc and naming.md disagree, naming.md wins.
 ```
 src/
   app/                    router tree (code-based), providers, root layout
-  features/<feature>/     flat: *.page.tsx, *.component.tsx, *.hook.ts, *.type.ts, tests, mocks
+  features/<feature>/
+    pages/                *.page.tsx
+    components/           *.component.tsx
+    hooks/                *.hook.ts
+    utils/                *.util.ts
+    types/                *.type.ts
+    mocks/                *.mock.ts, *.msw.mock.ts, *.harness.tsx
   shared/
     ui/                   Shadcn components (generated, lightly edited)
     hooks/
@@ -23,9 +29,19 @@ src/
 e2e/                      Playwright specs
 ```
 
-A feature folder is **flat**. The mandatory purpose suffix already says what each file is, so
-`components/`, `pages/` and `hooks/` subfolders buy nothing at this size. Split a feature into
-subfolders once it exceeds roughly eight files — per feature, not repo-wide.
+A feature folder is **grouped by type**. `pages/`, `components/`, `hooks/`, `utils/`, `types/` and
+`mocks/` are the only subfolders allowed, and **a subfolder is created only once it has a file to
+hold** — a one-page feature is `home/pages/home.page.tsx` and nothing else, not five empty
+directories. This costs a little: files that change together now sit apart. It buys back the thing
+prefixed filenames were faking, which is what `capture/` had grown into.
+
+Tests stay colocated with their subject, inside whichever subfolder it lives in. Architecture tests
+that assert on the feature as a whole sit at the feature root (or at `features/`), which is the only
+thing allowed to live outside a subfolder.
+
+Inside a feature, files import each other **relatively** — `../components/x` from a page. The
+`@/features/...` alias is for `app/` reaching a page; using it inside a feature is a lint error,
+because that is the only way one glob can tell "my own folder" from "someone else's".
 
 A feature owns its components, pages, hooks and mocks. Cross-feature reuse gets promoted to
 `shared/`; features never import from each other's internals.
@@ -84,7 +100,7 @@ to drop the `.page.tsx` suffix, so it is not used.
   lands with the first feature that needs it, rather than being spent on assertions the integration
   tier already makes.
 
-MSW handlers are colocated with the feature they serve, as `<feature>.msw.mock.ts`, and are derived
+MSW handlers live in their feature's `mocks/`, as `<feature>.msw.mock.ts`, and are derived
 from the generated types so they drift with the contract instead of silently going stale. The shared
 `setupServer` wiring lives in `vitest.setup.ts` at the package root.
 
@@ -94,7 +110,8 @@ from the generated types so they drift with the contract instead of silently goi
 `no-restricted-imports` overrides. A violation names the rule it broke; the fix is moving the code,
 never adding an override.
 
-1. A feature never imports another feature's internals — promote to `shared/` instead.
+1. A feature never imports another feature's internals — promote to `shared/` instead. The
+   same rule bans `@/features/...` from inside a feature: import your own files relatively.
 2. `api/generated` is imported only from `src/api`, feature hooks and pages — never from a
    `*.component.tsx` or anything in `shared/`.
 3. `process.env` is not read at all. `import.meta.env` is read only inside `src/config` — oxlint has

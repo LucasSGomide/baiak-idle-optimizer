@@ -1,8 +1,8 @@
 import { HttpResponse, http } from 'msw';
 
 import { environment } from '@/config/environment.config';
-import type { CaptureReport } from './capture-report.type';
-import type { Capture } from './capture.type';
+import type { CaptureReport } from '../types/capture-report.type';
+import type { Capture } from '../types/capture.type';
 
 /** `GET /captures` served from fixtures — the one request this feature makes. */
 export function capturesHandler(captures: Capture[]) {
