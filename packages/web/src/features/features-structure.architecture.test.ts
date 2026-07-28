@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -57,6 +57,21 @@ describe('feature folder structure', () => {
     );
 
     expect(empty).toEqual([]);
+  });
+
+  it('builds every table out of shared/ui rather than out of raw elements', () => {
+    const offenders = featureNames().flatMap((feature) =>
+      featureFiles(feature)
+        .filter((file) => file.endsWith('.tsx'))
+        .filter((file) =>
+          /<(table|thead|tbody)[\s>]/.test(
+            readFileSync(join(FEATURES_ROOT, feature, file), 'utf8'),
+          ),
+        )
+        .map((file) => `${feature}/${file}`),
+    );
+
+    expect(offenders).toEqual([]);
   });
 
   it('keeps every mock, MSW handler and harness in its feature mocks/', () => {

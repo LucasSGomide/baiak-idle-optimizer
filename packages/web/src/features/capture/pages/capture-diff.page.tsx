@@ -1,17 +1,28 @@
 import { useSearch } from '@tanstack/react-router';
+import type { ColumnDef } from '@tanstack/react-table';
+import { useMemo, useState } from 'react';
 
 import {
   useCaptureControllerList,
   useCaptureControllerReport,
 } from '@/api/generated/captures/captures';
+import { Badge } from '@/shared/ui/badge';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
+import { DataTable } from '@/shared/ui/data-table.component';
+import type { CaptureReport } from '../types/capture-report.type';
+import {
+  diffReports,
+  type CharacterDeltaType,
+  type DeltaType,
+  type SegmentDiffType,
+} from '../utils/capture-diff.util';
 import {
   formatPercent,
   formatPerHour,
   segmentLabel,
   UNKNOWN,
 } from '../utils/capture-report-format.util';
-import type { CaptureReport } from '../types/capture-report.type';
-import { diffReports, type CharacterDeltaType, type DeltaType } from '../utils/capture-diff.util';
 
 /**
  * Replaces `report.py --diff`: pick two captures and see what moved. **No new endpoint** — both
@@ -31,7 +42,7 @@ export function CaptureDiffPage() {
   return (
     <section>
       <h1 className="text-xl font-semibold">Compare captures</h1>
-      <p className="mt-1 text-sm text-neutral-400">
+      <p className="text-muted-foreground mt-1">
         Deltas are rates and shares, not raw totals — two captures of different length have
         incomparable sums.
       </p>
@@ -39,11 +50,11 @@ export function CaptureDiffPage() {
       <CaptureChoices captures={captures.data ?? []} before={before} after={after} />
 
       {(before === undefined || after === undefined) && (
-        <p className="mt-6 text-sm text-neutral-400">Pick two captures to compare.</p>
+        <p className="text-muted-foreground mt-6">Pick two captures to compare.</p>
       )}
 
       {(beforeReport.isError || afterReport.isError) && (
-        <p role="alert" className="mt-6 text-sm text-red-400">
+        <p role="alert" className="text-destructive mt-6">
           Could not load both reports.
         </p>
       )}
@@ -69,101 +80,117 @@ function CaptureChoices({
   after: number | undefined;
 }) {
   return (
-    <div className="mt-4 flex flex-wrap gap-2 text-sm">
+    <div className="mt-4 flex flex-wrap gap-2">
       {captures.map((capture) => {
         const role = capture.id === before ? 'before' : capture.id === after ? 'after' : undefined;
 
         return (
-          <a
-            key={capture.id}
-            href={`/captures/compare?before=${String(before ?? capture.id)}&after=${String(
-              before === undefined || before === capture.id ? (after ?? '') : capture.id,
-            )}`}
-            className={
-              role === undefined
-                ? 'rounded border border-neutral-800 px-2 py-1 text-neutral-300'
-                : 'rounded border border-sky-700 bg-sky-950/40 px-2 py-1 text-sky-200'
-            }
-          >
-            {capture.huntName ?? 'Unknown hunt'} #{capture.id}
-            {role !== undefined && <span className="ml-1 text-xs">({role})</span>}
-          </a>
+          <Badge key={capture.id} asChild variant={role === undefined ? 'outline' : 'default'}>
+            <a
+              href={`/captures/compare?before=${String(before ?? capture.id)}&after=${String(
+                before === undefined || before === capture.id ? (after ?? '') : capture.id,
+              )}`}
+            >
+              {capture.huntName ?? 'Unknown hunt'} #{capture.id}
+              {role !== undefined && <span>({role})</span>}
+            </a>
+          </Badge>
         );
       })}
     </div>
   );
 }
 
+/**
+ * A delta keeps its sign and its direction affordance. The badge is what says improvement or
+ * regression — the colour only reinforces a label that is already readable without it.
+ */
 function DeltaCell({ value, format }: { value: DeltaType; format: (n: number | null) => string }) {
   if (value.delta === null) {
     return (
-      <span title="Unknown on at least one side — not a delta against zero">
-        {format(value.before)} → {format(value.after)}{' '}
-        <span className="text-neutral-500">{UNKNOWN}</span>
+      <span
+        className="whitespace-nowrap"
+        title="Unknown on at least one side — not a delta against zero"
+      >
+        {format(value.before)} → {format(value.after)} <Badge variant="secondary">{UNKNOWN}</Badge>
       </span>
     );
   }
 
   const sign = value.delta > 0 ? '+' : '';
-  const tone = value.delta > 0 ? 'text-emerald-400' : value.delta < 0 ? 'text-red-400' : '';
+  const variant =
+    value.delta > 0
+      ? ('success' as const)
+      : value.delta < 0
+        ? ('destructive' as const)
+        : ('secondary' as const);
 
   return (
-    <span>
+    <span className="whitespace-nowrap">
       {format(value.before)} → {format(value.after)}{' '}
-      <span className={tone}>
-        ({sign}
-        {format(value.delta)})
-      </span>
+      <Badge variant={variant}>
+        {sign}
+        {format(value.delta)}
+      </Badge>
     </span>
   );
 }
 
-function CharacterRow({
-  character,
-  critRateIsDisputed,
-}: {
-  character: CharacterDeltaType;
-  critRateIsDisputed: boolean;
-}) {
-  return (
-    <tr className="border-t border-neutral-800/70">
-      <th scope="row" className="py-2 text-left font-normal">
-        {character.name}
-        {character.presence !== 'both' && (
-          <span className="ml-2 rounded bg-neutral-800 px-1 text-xs uppercase text-neutral-300">
-            {character.presence}
-          </span>
-        )}
-      </th>
-      <td>
-        <DeltaCell value={character.damageShare} format={formatPercent} />
-      </td>
-      <td>
-        <DeltaCell value={character.damagePerHour} format={formatPerHour} />
-      </td>
-      <td>
-        <DeltaCell value={character.critRate} format={formatPercent} />
-        {critRateIsDisputed && <span className="ml-1 text-amber-400">(disputed)</span>}
-      </td>
-      <td>
-        <DeltaCell value={character.healShare} format={formatPercent} />
-      </td>
-    </tr>
-  );
+/** Five fixed columns, repeated per segment — the case `@tanstack/react-table` is here for. */
+function deltaColumns(critRateIsDisputed: boolean): ColumnDef<CharacterDeltaType, unknown>[] {
+  return [
+    {
+      id: 'character',
+      header: 'Character',
+      cell: ({ row }) => (
+        <span className="flex items-center gap-2">
+          {row.original.name}
+          {row.original.presence !== 'both' && (
+            <Badge variant="secondary">{row.original.presence}</Badge>
+          )}
+        </span>
+      ),
+    },
+    {
+      id: 'damageShare',
+      header: 'Damage share',
+      cell: ({ row }) => <DeltaCell value={row.original.damageShare} format={formatPercent} />,
+    },
+    {
+      id: 'damagePerHour',
+      header: 'Damage per hour',
+      cell: ({ row }) => <DeltaCell value={row.original.damagePerHour} format={formatPerHour} />,
+    },
+    {
+      id: 'crit',
+      header: 'Crit',
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap">
+          <DeltaCell value={row.original.critRate} format={formatPercent} />
+          {critRateIsDisputed && <span className="ml-1 text-amber-400">(disputed)</span>}
+        </span>
+      ),
+    },
+    {
+      id: 'healShare',
+      header: 'Heal share',
+      cell: ({ row }) => <DeltaCell value={row.original.healShare} format={formatPercent} />,
+    },
+  ];
 }
 
 function Diff({ before, after }: { before: CaptureReport; after: CaptureReport }) {
   const diff = diffReports(before, after);
 
   return (
-    <div className="mt-6">
+    <div className="mt-6 space-y-4">
       {diff.warnings.length > 0 && (
-        <output
-          aria-label="Comparability warnings"
-          className="block rounded border border-amber-900/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200"
-        >
-          <p className="font-semibold">These captures may not be comparable</p>
-          <ul className="mt-1 list-disc pl-5">
+        <output aria-label="Comparability warnings" className="block">
+          <p className="flex items-center gap-2 font-semibold">
+            <Badge variant="destructive">not comparable</Badge>
+            These captures may not be comparable
+          </p>
+          <ul className="text-muted-foreground mt-1 list-disc pl-5">
             {diff.warnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
@@ -173,49 +200,66 @@ function Diff({ before, after }: { before: CaptureReport; after: CaptureReport }
 
       {/* Boss against boss, trash against trash — never one capture's boss against another's blend. */}
       {diff.segments.map((segment) => (
-        <section
+        <SegmentDiff
           key={segment.segment}
-          aria-label={`${segmentLabel(segment.segment)} diff`}
-          className="mt-6"
-        >
-          <h2 className="text-lg font-semibold">{segmentLabel(segment.segment)}</h2>
-
-          <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:w-96">
-            <dt className="text-neutral-400">xp per hour</dt>
-            <dd>
-              <DeltaCell value={segment.xpPerHour} format={formatPerHour} />
-            </dd>
-            <dt className="text-neutral-400">gold per hour</dt>
-            <dd>
-              <DeltaCell value={segment.goldPerHour} format={formatPerHour} />
-            </dd>
-          </dl>
-
-          <table className="mt-3 w-full text-left text-sm">
-            <caption className="sr-only">
-              Per-character deltas for {segmentLabel(segment.segment)}
-            </caption>
-            <thead className="text-xs uppercase text-neutral-500">
-              <tr>
-                <th scope="col">Character</th>
-                <th scope="col">Damage share</th>
-                <th scope="col">Damage per hour</th>
-                <th scope="col">Crit</th>
-                <th scope="col">Heal share</th>
-              </tr>
-            </thead>
-            <tbody>
-              {segment.characters.map((character) => (
-                <CharacterRow
-                  key={character.characterId}
-                  character={character}
-                  critRateIsDisputed={diff.critRateIsDisputed}
-                />
-              ))}
-            </tbody>
-          </table>
-        </section>
+          segment={segment}
+          critRateIsDisputed={diff.critRateIsDisputed}
+        />
       ))}
     </div>
+  );
+}
+
+/**
+ * The segment's rate deltas stay on screen; the per-character rows open. Five columns of
+ * `before → after (delta)` is the row that broke lines, and it now scrolls inside its own table
+ * rather than widening the page.
+ */
+function SegmentDiff({
+  segment,
+  critRateIsDisputed,
+}: {
+  segment: SegmentDiffType;
+  critRateIsDisputed: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const label = segmentLabel(segment.segment);
+  const columns = useMemo(() => deltaColumns(critRateIsDisputed), [critRateIsDisputed]);
+
+  return (
+    <Card asChild>
+      <section aria-label={`${label} diff`}>
+        <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+          <CardHeader>
+            <h2 className="text-base/6 font-semibold">{label}</h2>
+
+            <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-[max-content_1fr] sm:w-fit">
+              <dt className="text-muted-foreground">xp per hour</dt>
+              <dd>
+                <DeltaCell value={segment.xpPerHour} format={formatPerHour} />
+              </dd>
+              <dt className="text-muted-foreground">gold per hour</dt>
+              <dd>
+                <DeltaCell value={segment.goldPerHour} format={formatPerHour} />
+              </dd>
+            </dl>
+
+            <CollapsibleTrigger className="text-muted-foreground hover:text-foreground mt-2 self-start rounded underline-offset-4 hover:underline">
+              {isOpen ? `Hide ${label} characters` : `Show ${label} characters`}
+            </CollapsibleTrigger>
+          </CardHeader>
+
+          <CollapsibleContent>
+            <CardContent>
+              <DataTable
+                columns={columns}
+                data={segment.characters}
+                emptyMessage="Nobody was measured in these waves."
+              />
+            </CardContent>
+          </CollapsibleContent>
+        </Collapsible>
+      </section>
+    </Card>
   );
 }
