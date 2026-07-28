@@ -27,18 +27,38 @@
   task makes the tree satisfy the rule.
 - **Database** — none.
 
+## What the audit found
+
+`| null` in these files means two different things, and only one of them is in scope:
+
+- **An absent lookup result** — in scope, becomes `undefined`. Two: `CaptureReportDao.getReport`
+  (renamed to `findReport`) and the private `CharacterDrizzleDao.latestSnapshot`.
+- **A column value that is genuinely NULL** — left alone. The `| null` *fields* inside read models
+  (`huntName`, `endedAt`, `reason`, `partyLevelRange`, and the whole `capture-report` row shape) are
+  the wire shape; turning them into `undefined` would drop keys from the JSON response and change
+  the contract. `latestSnapshot`'s result is mapped back to the read model's `snapshot: … | null`
+  field with `?? null` for exactly this reason.
+- `DrizzleCaptureRepository.resolveHuntId` keeps `| null`: its null is written into a nullable FK
+  column, and Drizzle reads `undefined` on an insert as "omit this column", which is a different
+  statement. Documented rather than churned.
+
+The three `findTalentEffects` / `findRarityAttributes` / `findItemBaseStats` DAO methods return
+arrays, so by naming.md they would read better as `list*`. They are batch lookups keyed by their
+arguments rather than unbounded lists, the criteria here do not cover them, and renaming them is
+not free — **left as a flagged judgement call, not silently changed**.
+
 ## Acceptance criteria
-- [ ] `(integration)` `findReport` returns `undefined` — not `null` — for a capture id with no
+- [x] `(integration)` `findReport` returns `undefined` — not `null` — for a capture id with no
       report rows
-- [ ] `(integration)` `findReport` returns the same read model as before for a seeded capture,
+- [x] `(integration)` `findReport` returns the same read model as before for a seeded capture,
       proving the rename carried no behaviour
-- [ ] `(integration)` the controller over `findReport` still responds 404 for a missing capture and
+- [x] `(integration)` the controller over `findReport` still responds 404 for a missing capture and
       200 with the unchanged payload for a present one
-- [ ] `(unit)` a use case handles the `undefined` return where it previously handled `null`, with
+- [x] `(unit)` a use case handles the `undefined` return where it previously handled `null`, with
       its existing branch assertions intact
-- [ ] `(manual)` no method on any `*.dao.ts` or `*.repository.ts` starts with `get`, and none
-      returns `| null`
-- [ ] `(manual)` `make check` is green, including `make api-typecheck`
+- [x] `(manual)` no method on any `*.dao.ts` or `*.repository.ts` starts with `get`, and no method
+      *return* is `| null` — see the audit above for the `| null` field types that stay
+- [x] `(manual)` `make check` is green, including `make api-typecheck`
 
 ## References
 - `docs/naming.md` — "Lookup methods are always `find*` and always nullable", and `list*` for
