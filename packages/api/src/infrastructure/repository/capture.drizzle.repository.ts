@@ -28,18 +28,16 @@ import { gameSnapshot } from '../../config/database/schemas/game-snapshot.schema
 import { hunt } from '../../config/database/schemas/hunt.schema';
 import { monster } from '../../config/database/schemas/monster.schema';
 import { DATABASE, type AppDatabase } from '../../config/modules/database.module';
+import { character } from '../../config/database/schemas/character.schema';
 import type { Capture } from '../../domain/aggregate/capture.aggregate';
 import type {
-  AttributedCombatEventType,
-  AttributedFxEventsType,
-  CaptureMemberType,
   CaptureRepository,
-  CaptureSnapshotLinksType,
   SaveCaptureResultType,
-  SaveFxEventsResultType,
 } from '../../domain/repository/capture.repository';
+import type { Wave } from '../../domain/entity/wave.entity';
 import {
   toAttackTickValues,
+  toCapture,
   toCaptureValues,
   toCastEventValues,
   toCombatEventValues,
@@ -52,6 +50,23 @@ type MemberResolutionType = (typeof MEMBER_RESOLUTION_VALUES)[number];
 type HeterogeneityReasonType = (typeof HETEROGENEITY_REASON_VALUES)[number];
 
 type TransactionType = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
+
+/** The `wave` rows just written, keyed by the aggregate's own `Wave` objects. */
+type WaveIdMapType = Map<Wave, number | undefined>;
+
+/** Every character, keyed the two ways a capture can name one. */
+interface ResolvedCharactersType {
+  idByVocation: Map<string, number>;
+  idByName: Map<string, number>;
+}
+
+/** The four `fx` tables' row counts, for the operator's summary. */
+interface SaveFxEventsResultType {
+  castCount: number;
+  attackTickCount: number;
+  yieldCount: number;
+  levelupCount: number;
+}
 
 /**
  * ~500 waves per capture is far past the point where row-at-a-time inserts matter, so waves go in
@@ -72,29 +87,54 @@ export class DrizzleCaptureRepository implements CaptureRepository {
 
   constructor(@Inject(DATABASE) private readonly db: AppDatabase) {}
 
-  async findIdBySha256(sha256: string): Promise<number | undefined> {
+  async findBySha256(sha256: string): Promise<Capture | undefined> {
     try {
       const rows = await this.db
-        .select({ id: capture.id })
+        .select()
         .from(capture)
+        .leftJoin(hunt, eq(hunt.id, capture.huntId))
         .where(eq(capture.fileSha256, sha256))
         .limit(1);
+      const row = rows[0];
 
-      return rows[0]?.id;
+      if (row === undefined) return undefined;
+
+      const waveRows = await this.db
+        .select()
+        .from(wave)
+        .where(eq(wave.captureId, row.capture.id))
+        .orderBy(asc(wave.startedAt), asc(wave.id));
+
+      return toCapture(row.capture, row.hunt?.gameKey, waveRows);
     } catch (error) {
       throw this.rethrow(error, 'Failed to look up capture by sha256', { sha256 });
     }
   }
 
+  /**
+   * The whole aggregate in one transaction, in the only order the two materialisations allow:
+   * waves before the rows that reference them, `wave_stat` after the combat events it aggregates,
+   * and `capture_stat` last, once `yield_event` exists to supply its `xp` and `gold`.
+   */
   async save(source: Capture): Promise<SaveCaptureResultType> {
     try {
       return await this.db.transaction(async (tx) => {
         const gameSnapshotId = await this.latestGameSnapshotId(tx);
         const huntId = await this.resolveHuntId(tx, source.huntGameKey);
+        const links = source.snapshotLinks;
 
         const rows = await tx
           .insert(capture)
-          .values({ ...toCaptureValues(source), gameSnapshotId, huntId })
+          .values({
+            ...toCaptureValues(source),
+            gameSnapshotId,
+            huntId,
+            startSnapshotId: links?.startSnapshotId ?? null,
+            endSnapshotId: links?.endSnapshotId ?? null,
+            isHeterogeneous: links?.isHeterogeneous ?? false,
+            heterogeneityReason: (links?.reason ?? null) as HeterogeneityReasonType | null,
+            heterogeneousAt: links?.heterogeneousAt ?? null,
+          })
           .returning({ id: capture.id });
         const [row] = rows;
 
@@ -102,143 +142,179 @@ export class DrizzleCaptureRepository implements CaptureRepository {
           throw new InternalServerErrorException('Capture insert returned no row');
         }
 
-        const waveCount = await this.insertWaves(tx, source, row.id);
+        const captureId = row.id;
+        const waveCount = await this.insertWaves(tx, source, captureId);
+        const waveIds = await this.waveIdsInOrder(tx, captureId);
+        const waveIdOf = new Map(source.waves.map((each, index) => [each, waveIds[index]]));
 
-        return { captureId: row.id, waveCount };
+        const characters = await this.resolveCharacters(tx);
+        const memberCount = await this.insertMembers(tx, source, captureId, characters);
+        const characterIdByMember = await this.characterIdsByMember(tx, captureId);
+
+        const combatEventCount = await this.insertCombatEvents(tx, source, waveIdOf, characters);
+        await this.rollUpWaveStats(tx, captureId);
+
+        const fx = await this.insertFxEvents(tx, source, waveIdOf, characterIdByMember);
+
+        // The last write of the load, so this is where the capture-level rollup can finally see
+        // every yield it needs.
+        await this.rollUpCaptureStats(tx, captureId);
+
+        return { captureId, waveCount, combatEventCount, memberCount, ...fx };
       });
     } catch (error) {
       throw this.rethrow(error, 'Failed to persist capture', { sha256: source.fileSha256 });
     }
   }
 
-  async saveCombatEvents(captureId: number, events: AttributedCombatEventType[]): Promise<number> {
-    if (events.length === 0) return 0;
+  /**
+   * The roster resolves to either a vocation (the cast vote) or a character name (heal target,
+   * levelup). Mapping either onto a `character` row is this layer's job — the aggregate carries the
+   * evidence, not the id. A member matching nobody is dropped rather than guessed.
+   */
+  private async insertMembers(
+    tx: TransactionType,
+    source: Capture,
+    captureId: number,
+    characters: ResolvedCharactersType,
+  ): Promise<number> {
+    const values = (source.roster?.members ?? []).flatMap((member) => {
+      const characterId =
+        member.vocation === undefined
+          ? characters.idByName.get(member.name ?? '')
+          : characters.idByVocation.get(member.vocation);
 
-    try {
-      return await this.db.transaction(async (tx) => {
-        const waveIds = await this.waveIdsInOrder(tx, captureId);
-        const monsterIdByName = await this.resolveMonsterIds(tx, events);
-
-        const values = events.flatMap((attributed) => {
-          const waveId = waveIds[attributed.waveIndex];
-
-          if (waveId === undefined) return [];
-
-          return [
-            toCombatEventValues(
-              attributed.event,
-              waveId,
-              attributed.characterId,
-              monsterIdByName.get(attributed.event.foeName ?? '') ?? null,
-              attributed.targetCharacterId,
-            ),
-          ];
+      if (characterId === undefined) {
+        this.logger.warn('A capture member resolved to nobody in the party', {
+          memberId: member.memberId,
+          resolvedBy: member.resolvedBy,
+          vocation: member.vocation,
+          name: member.name,
         });
 
-        for (let index = 0; index < values.length; index += COMBAT_EVENT_INSERT_CHUNK) {
-          await tx
-            .insert(combatEvent)
-            .values(values.slice(index, index + COMBAT_EVENT_INSERT_CHUNK));
-        }
+        return [];
+      }
 
-        await this.rollUpWaveStats(tx, captureId);
-
-        return values.length;
-      });
-    } catch (error) {
-      throw this.rethrow(error, 'Failed to persist combat events', {
-        captureId,
-        eventCount: events.length,
-      });
-    }
-  }
-
-  async linkSnapshots(captureId: number, links: CaptureSnapshotLinksType): Promise<void> {
-    try {
-      await this.db
-        .update(capture)
-        .set({
-          startSnapshotId: links.startSnapshotId,
-          endSnapshotId: links.endSnapshotId,
-          isHeterogeneous: links.isHeterogeneous,
-          heterogeneityReason: links.reason as HeterogeneityReasonType | null,
-          heterogeneousAt: links.heterogeneousAt,
-        })
-        .where(eq(capture.id, captureId));
-    } catch (error) {
-      throw this.rethrow(error, 'Failed to link capture snapshots', { captureId });
-    }
-  }
-
-  async saveMembers(captureId: number, members: CaptureMemberType[]): Promise<number> {
-    if (members.length === 0) return 0;
-
-    try {
-      await this.db.insert(captureMember).values(
-        members.map((member) => ({
+      return [
+        {
           captureId,
           memberId: member.memberId,
-          characterId: member.characterId,
+          characterId,
           resolvedBy: member.resolvedBy as MemberResolutionType,
           voteCount: member.voteCount,
-        })),
-      );
+        },
+      ];
+    });
 
-      return members.length;
-    } catch (error) {
-      throw this.rethrow(error, 'Failed to persist capture members', { captureId });
-    }
+    if (values.length > 0) await tx.insert(captureMember).values(values);
+
+    return values.length;
   }
 
-  async saveFxEvents(
-    captureId: number,
-    events: AttributedFxEventsType,
-  ): Promise<SaveFxEventsResultType> {
-    try {
-      return await this.db.transaction(async (tx) => {
-        const waveIds = await this.waveIdsInOrder(tx, captureId);
-        const waveIdAt = (index: number): number | undefined => waveIds[index];
+  private async insertCombatEvents(
+    tx: TransactionType,
+    source: Capture,
+    waveIdOf: WaveIdMapType,
+    characters: ResolvedCharactersType,
+  ): Promise<number> {
+    const monsterIdByName = await this.resolveMonsterIds(tx, source);
 
-        const castValues = events.casts.flatMap(({ event, waveIndex, characterId }) => {
-          const waveId = waveIdAt(waveIndex);
+    const values = source.combatEvents.flatMap((attributed) => {
+      const waveId = waveIdOf.get(attributed.wave);
+      const characterId = characters.idByVocation.get(attributed.event.vocation);
 
-          return waveId === undefined ? [] : [toCastEventValues(event, waveId, characterId)];
-        });
-        const tickValues = events.attackTicks.flatMap(({ event, waveIndex, characterId }) => {
-          const waveId = waveIdAt(waveIndex);
+      if (waveId === undefined || characterId === undefined) return [];
 
-          return waveId === undefined ? [] : [toAttackTickValues(event, waveId, characterId)];
-        });
-        const yieldValues = events.yields.flatMap(({ event, waveIndex }) => {
-          const waveId = waveIdAt(waveIndex);
+      return [
+        toCombatEventValues(
+          attributed.event,
+          waveId,
+          characterId,
+          monsterIdByName.get(attributed.event.foeName ?? '') ?? null,
+          attributed.targetName === undefined
+            ? undefined
+            : characters.idByName.get(attributed.targetName),
+        ),
+      ];
+    });
 
-          return waveId === undefined ? [] : [toYieldEventValues(event, waveId)];
-        });
-        const levelupValues = events.levelups.flatMap(({ event, waveIndex, characterId }) => {
-          const waveId = waveIdAt(waveIndex);
-
-          return waveId === undefined ? [] : [toLevelupEventValues(event, waveId, characterId)];
-        });
-
-        await this.insertChunked(castValues, (chunk) => tx.insert(castEvent).values(chunk));
-        await this.insertChunked(tickValues, (chunk) => tx.insert(attackTick).values(chunk));
-        await this.insertChunked(yieldValues, (chunk) => tx.insert(yieldEvent).values(chunk));
-        await this.insertChunked(levelupValues, (chunk) => tx.insert(levelupEvent).values(chunk));
-
-        // The last write of the load, so this is where the capture-level rollup can finally see
-        // every yield it needs.
-        await this.rollUpCaptureStats(tx, captureId);
-
-        return {
-          castCount: castValues.length,
-          attackTickCount: tickValues.length,
-          yieldCount: yieldValues.length,
-          levelupCount: levelupValues.length,
-        };
-      });
-    } catch (error) {
-      throw this.rethrow(error, 'Failed to persist fx events', { captureId });
+    for (let index = 0; index < values.length; index += COMBAT_EVENT_INSERT_CHUNK) {
+      await tx.insert(combatEvent).values(values.slice(index, index + COMBAT_EVENT_INSERT_CHUNK));
     }
+
+    return values.length;
+  }
+
+  private async insertFxEvents(
+    tx: TransactionType,
+    source: Capture,
+    waveIdOf: WaveIdMapType,
+    characterIdByMember: Map<number, number>,
+  ): Promise<SaveFxEventsResultType> {
+    const actor = (memberId: number) => characterIdByMember.get(memberId);
+
+    const castValues = source.casts.flatMap(({ event, wave: inWave }) => {
+      const waveId = waveIdOf.get(inWave);
+
+      return waveId === undefined ? [] : [toCastEventValues(event, waveId, actor(event.memberId))];
+    });
+    const tickValues = source.attackTicks.flatMap(({ event, wave: inWave }) => {
+      const waveId = waveIdOf.get(inWave);
+
+      return waveId === undefined ? [] : [toAttackTickValues(event, waveId, actor(event.memberId))];
+    });
+    const yieldValues = source.yields.flatMap(({ event, wave: inWave }) => {
+      const waveId = waveIdOf.get(inWave);
+
+      return waveId === undefined ? [] : [toYieldEventValues(event, waveId)];
+    });
+    const levelupValues = source.levelups.flatMap(({ event, wave: inWave }) => {
+      const waveId = waveIdOf.get(inWave);
+
+      return waveId === undefined
+        ? []
+        : [toLevelupEventValues(event, waveId, actor(event.memberId))];
+    });
+
+    await this.insertChunked(castValues, (chunk) => tx.insert(castEvent).values(chunk));
+    await this.insertChunked(tickValues, (chunk) => tx.insert(attackTick).values(chunk));
+    await this.insertChunked(yieldValues, (chunk) => tx.insert(yieldEvent).values(chunk));
+    await this.insertChunked(levelupValues, (chunk) => tx.insert(levelupEvent).values(chunk));
+
+    return {
+      castCount: castValues.length,
+      attackTickCount: tickValues.length,
+      yieldCount: yieldValues.length,
+      levelupCount: levelupValues.length,
+    };
+  }
+
+  /**
+   * Every character, keyed the two ways the aggregate can name one. The party is simply every
+   * `character` row — one lookup, because doing it per event would be 34,000 queries.
+   */
+  private async resolveCharacters(tx: TransactionType): Promise<ResolvedCharactersType> {
+    const rows = await tx
+      .select({ id: character.id, name: character.name, vocation: character.vocation })
+      .from(character);
+
+    return {
+      idByVocation: new Map(rows.map((row) => [row.vocation as string, row.id])),
+      idByName: new Map(rows.map((row) => [row.name, row.id])),
+    };
+  }
+
+  /** The roster as it was just written, so the `fx` tables attribute to the same characters. */
+  private async characterIdsByMember(
+    tx: TransactionType,
+    captureId: number,
+  ): Promise<Map<number, number>> {
+    const rows = await tx
+      .select({ memberId: captureMember.memberId, characterId: captureMember.characterId })
+      .from(captureMember)
+      .where(eq(captureMember.captureId, captureId));
+
+    return new Map(rows.map((row) => [row.memberId, row.characterId]));
   }
 
   /**
@@ -442,9 +518,9 @@ export class DrizzleCaptureRepository implements CaptureRepository {
    */
   private async resolveMonsterIds(
     tx: TransactionType,
-    events: AttributedCombatEventType[],
+    source: Capture,
   ): Promise<Map<string, number>> {
-    const names = [...new Set(events.flatMap((each) => each.event.foeName ?? []))];
+    const names = [...new Set(source.combatEvents.flatMap((each) => each.event.foeName ?? []))];
 
     if (names.length === 0) return new Map();
 

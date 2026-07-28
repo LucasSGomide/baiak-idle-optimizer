@@ -25,8 +25,8 @@ export interface WaveLogParamsType {
   hunt: string;
   w: number;
   total: number;
-  /** `" (BOSS)"` on the stage boss, empty otherwise. */
-  boss: string;
+  /** The game marks the stage boss by appending `" (BOSS)"` to the announcement. */
+  isBoss: boolean;
 }
 
 /** `joined` frame payload — `{huntId, wave, group}`; one hunt per capture observed so far. */

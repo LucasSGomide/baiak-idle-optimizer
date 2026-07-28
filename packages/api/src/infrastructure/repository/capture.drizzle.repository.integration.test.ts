@@ -2,21 +2,29 @@ import { asc, eq, inArray } from 'drizzle-orm';
 
 import {
   capture,
+  captureMember,
   captureStat,
   combatEvent,
   wave,
   waveStat,
+  yieldEvent,
 } from '../../config/database/schemas/capture.schema';
 import { character } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { hunt } from '../../config/database/schemas/hunt.schema';
 import { monster } from '../../config/database/schemas/monster.schema';
 import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
-import { Capture, type CapturePropsType } from '../../domain/aggregate/capture.aggregate';
+import {
+  Capture,
+  type CapturePropsType,
+  type CombatEntryType,
+  type FxReadingsType,
+  type PartyShapeType,
+} from '../../domain/aggregate/capture.aggregate';
 import { CombatEvent } from '../../domain/entity/combat-event.entity';
-import { YieldEvent, YieldKind } from '../../domain/entity/fx-event.entity';
+import { YieldKind } from '../../domain/entity/fx-event.entity';
+import { Roster } from '../../domain/entity/roster.entity';
 import { Wave } from '../../domain/entity/wave.entity';
-import type { AttributedCombatEventType } from '../../domain/repository/capture.repository';
 import { CombatEventKind } from '../../domain/value-object/combat-event-kind.enum';
 import { Element } from '../../domain/value-object/element.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
@@ -24,9 +32,18 @@ import { DrizzleCaptureRepository } from './capture.drizzle.repository';
 
 const START = new Date('2026-01-01T00:00:00.000Z');
 
+/**
+ * The party every capture below is attributed against. `save` resolves a vocation and a name onto a
+ * `character` row itself, so a test that wants an event attributed seeds the matching character.
+ */
+const MOCK_PARTY: PartyShapeType = {
+  vocations: new Set([Vocation.PALADIN, Vocation.DRUID]),
+  names: new Set(['Finório', 'Nihilus']),
+};
+
 type AttributedOverridesType = {
-  characterId: number;
   waveIndex?: number;
+  vocation?: Vocation;
   kind?: CombatEventKind;
   foeName?: string;
   amount?: number | undefined;
@@ -35,32 +52,48 @@ type AttributedOverridesType = {
   mana?: number;
   crit?: boolean;
   killed?: boolean;
-  targetCharacterId?: number;
+  targetName?: string;
 };
 
-function attributed(overrides: AttributedOverridesType): AttributedCombatEventType {
+/**
+ * An entry timestamped inside the wave it belongs to. The aggregate attributes by instant now, so
+ * a test says "wave 1" by placing the event in wave 1's window rather than by passing an index.
+ */
+function attributed(overrides?: AttributedOverridesType): CombatEntryType {
   return {
-    waveIndex: overrides.waveIndex ?? 0,
-    characterId: overrides.characterId,
-    targetCharacterId: overrides.targetCharacterId,
+    targetName: overrides?.targetName,
     event: CombatEvent.create({
-      kind: overrides.kind ?? CombatEventKind.DEALT,
-      vocation: Vocation.PALADIN,
-      foeName: overrides.foeName,
-      element: 'element' in overrides ? overrides.element : Element.HOLY,
-      amount: overrides.amount ?? 247,
-      hp: overrides.hp,
-      mana: overrides.mana,
-      crit: overrides.crit ?? false,
+      kind: overrides?.kind ?? CombatEventKind.DEALT,
+      vocation: overrides?.vocation ?? Vocation.PALADIN,
+      foeName: overrides?.foeName,
+      element: overrides !== undefined && 'element' in overrides ? overrides.element : Element.HOLY,
+      amount: overrides?.amount ?? 247,
+      hp: overrides?.hp,
+      mana: overrides?.mana,
+      crit: overrides?.crit ?? false,
       fatal: false,
-      killed: overrides.killed ?? false,
-      at: new Date('2026-01-01T00:00:05.000Z'),
+      killed: overrides?.killed ?? false,
+      at: instantInWave(overrides?.waveIndex ?? 0),
     }),
   };
 }
 
+/**
+ * Five seconds into the wave at `index`. Every wave list below opens at `START` and runs in 10s
+ * or 20s steps, so this lands strictly inside the intended window.
+ */
+function instantInWave(index: number): Date {
+  return new Date(START.getTime() + index * 10_000 + 5_000);
+}
+
 type MakeSutPropsType = {
   overrides?: Partial<CapturePropsType>;
+};
+
+/** What a test wants attributed onto the aggregate before it is handed to `save`. */
+type CaptureContentType = Partial<CapturePropsType> & {
+  events?: CombatEntryType[];
+  fx?: Partial<FxReadingsType>;
 };
 
 async function makeSut(props?: MakeSutPropsType) {
@@ -84,8 +117,10 @@ async function makeSut(props?: MakeSutPropsType) {
     }),
   ];
 
-  const buildCapture = (overrides?: Partial<CapturePropsType>) =>
-    Capture.create({
+  const buildCapture = (content?: CaptureContentType) => {
+    const { events, fx, ...overrides } = content ?? {};
+
+    const built = Capture.create({
       fileSha256: 'a'.repeat(64),
       filePath: '/any-capture-root/aaaa.ndjson',
       userscriptVersion: '1.3.0',
@@ -96,6 +131,19 @@ async function makeSut(props?: MakeSutPropsType) {
       ...props?.overrides,
       ...overrides,
     });
+
+    built.attribute(events ?? [], MOCK_PARTY);
+    built.attributeFx({
+      casts: [],
+      attacks: [],
+      yields: [],
+      levelups: [],
+      levelupLogs: [],
+      ...fx,
+    });
+
+    return built;
+  };
 
   return { sut, harness, db: harness.db, buildCapture, mockCapture: buildCapture() };
 }
@@ -155,23 +203,22 @@ const ROLLUP_WAVES = [
   }),
 ];
 
-const NO_YIELDS = { casts: [], attackTicks: [], yields: [], levelups: [] };
-
 function yielded(kind: YieldKind, amount: number, waveIndex: number) {
-  return {
-    event: YieldEvent.create({ kind, amount, at: new Date('2026-01-01T00:00:05.000Z') }),
-    waveIndex,
-  };
+  return { kind, amount, at: instantInWave(waveIndex) };
 }
 
-/** Loads a capture all the way through the write path, which is what materializes both rollups. */
-async function seedRolledUpCapture(props?: { waves?: Wave[] }) {
+/**
+ * Loads a capture all the way through the write path, which is what materializes both rollups.
+ * Characters are seeded first because `save` resolves vocations onto them inside its transaction.
+ */
+async function seedRolledUpCapture(content?: CaptureContentType) {
   const { sut, db, buildCapture } = await makeSut();
   await seedGameSnapshot(db);
   const paladinId = await seedCharacter(db);
-  const { captureId } = await sut.save(buildCapture({ waves: props?.waves ?? ROLLUP_WAVES }));
+  const druidId = await seedCharacter(db, { name: 'Nihilus', vocation: Vocation.DRUID });
+  const saved = await sut.save(buildCapture({ waves: ROLLUP_WAVES, ...content }));
 
-  return { sut, db, captureId, paladinId };
+  return { sut, db, captureId: saved.captureId, paladinId, druidId, saved };
 }
 
 describe('DrizzleCaptureRepository', () => {
@@ -247,16 +294,25 @@ describe('DrizzleCaptureRepository', () => {
       await seedGameSnapshot(db);
 
       // Two waves with the same (cycle, wave_no) violate the unique constraint on the second row,
-      // after the capture row has already been inserted inside the same transaction.
-      const duplicated = Wave.create({
+      // after the capture row has already been inserted inside the same transaction. They still
+      // form a valid timeline — the aggregate rejects overlaps, so the clash has to be on the key
+      // alone.
+      const first = Wave.create({
         cycle: 1,
         waveNo: 1,
         isBoss: false,
         startedAt: START,
+        endedAt: new Date('2026-01-01T00:00:14.000Z'),
+      });
+      const duplicateKey = Wave.create({
+        cycle: 1,
+        waveNo: 1,
+        isBoss: false,
+        startedAt: new Date('2026-01-01T00:00:14.000Z'),
         endedAt: undefined,
       });
 
-      await expect(sut.save(buildCapture({ waves: [duplicated, duplicated] }))).rejects.toThrow(
+      await expect(sut.save(buildCapture({ waves: [first, duplicateKey] }))).rejects.toThrow(
         'Failed to persist capture',
       );
 
@@ -274,9 +330,9 @@ describe('DrizzleCaptureRepository', () => {
     });
   });
 
-  describe('saveCombatEvents', () => {
+  describe('save — combat events', () => {
     it('should resolve a foe display name onto its monster row', async () => {
-      const { sut, db, mockCapture } = await makeSut();
+      const { sut, db, buildCapture } = await makeSut();
       const snapshotId = await seedGameSnapshot(db);
       const monsterRow = firstRow(
         await db
@@ -291,14 +347,17 @@ describe('DrizzleCaptureRepository', () => {
           })
           .returning({ id: monster.id }),
       );
-      const characterId = await seedCharacter(db);
-      const { captureId } = await sut.save(mockCapture);
+      await seedCharacter(db);
 
-      await sut.saveCombatEvents(captureId, [
-        attributed({ foeName: 'Glooth Bandit', characterId }),
-        // The boss variant appends ` Boss` and has no monster row.
-        attributed({ foeName: 'Glooth Bandit Boss', characterId }),
-      ]);
+      await sut.save(
+        buildCapture({
+          events: [
+            attributed({ foeName: 'Glooth Bandit' }),
+            // The boss variant appends ` Boss` and has no monster row.
+            attributed({ foeName: 'Glooth Bandit Boss' }),
+          ],
+        }),
+      );
 
       const rows = await db.select().from(combatEvent).orderBy(asc(combatEvent.id));
       expect(rows).toHaveLength(2);
@@ -310,15 +369,46 @@ describe('DrizzleCaptureRepository', () => {
       );
     });
 
-    it('should keep absent fields null rather than coercing them to zero', async () => {
-      const { sut, db, mockCapture } = await makeSut();
+    it('should resolve the acting vocation onto its character row', async () => {
+      const { sut, db, buildCapture } = await makeSut();
       await seedGameSnapshot(db);
-      const characterId = await seedCharacter(db);
-      const { captureId } = await sut.save(mockCapture);
+      const paladinId = await seedCharacter(db);
+      const druidId = await seedCharacter(db, { name: 'Nihilus', vocation: Vocation.DRUID });
 
-      await sut.saveCombatEvents(captureId, [
-        attributed({ characterId, kind: CombatEventKind.HEAL_SELF, amount: 349 }),
-      ]);
+      await sut.save(
+        buildCapture({
+          events: [
+            attributed({ vocation: Vocation.PALADIN }),
+            attributed({ vocation: Vocation.DRUID, targetName: 'Finório' }),
+          ],
+        }),
+      );
+
+      const rows = await db.select().from(combatEvent).orderBy(asc(combatEvent.id));
+      expect(rows.map((row) => row.characterId)).toEqual([paladinId, druidId]);
+      // The heal names its beneficiary, and the name resolves to the paladin's row.
+      expect(rows[1]?.targetCharacterId).toBe(paladinId);
+    });
+
+    it('should leave the heal target null when the name matches no character', async () => {
+      const { sut, db, buildCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      await seedCharacter(db);
+
+      await sut.save(buildCapture({ events: [attributed({ targetName: 'Nobody' })] }));
+
+      const row = firstRow(await db.select().from(combatEvent));
+      expect(row.targetCharacterId).toBeNull();
+    });
+
+    it('should keep absent fields null rather than coercing them to zero', async () => {
+      const { sut, db, buildCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      await seedCharacter(db);
+
+      await sut.save(
+        buildCapture({ events: [attributed({ kind: CombatEventKind.HEAL_SELF, amount: 349 })] }),
+      );
 
       const row = firstRow(await db.select().from(combatEvent));
       expect(row).toEqual(
@@ -327,31 +417,38 @@ describe('DrizzleCaptureRepository', () => {
     });
 
     it('should leave no rows behind when one row in the batch is invalid', async () => {
-      const { sut, db, mockCapture } = await makeSut();
+      const { sut, db, buildCapture } = await makeSut();
       await seedGameSnapshot(db);
-      const characterId = await seedCharacter(db);
-      const { captureId } = await sut.save(mockCapture);
+      await seedCharacter(db);
 
       await expect(
-        sut.saveCombatEvents(captureId, [
-          attributed({ characterId }),
-          // A character that does not exist violates the FK, mid-batch.
-          attributed({ characterId: 999_999 }),
-        ]),
-      ).rejects.toThrow('Failed to persist combat events');
+        sut.save(
+          buildCapture({
+            events: [
+              attributed(),
+              // `amount` is an integer column; this overflows it mid-batch.
+              attributed({ amount: 2_147_483_648 }),
+            ],
+          }),
+        ),
+      ).rejects.toThrow('Failed to persist capture');
 
       expect(await db.select().from(combatEvent)).toEqual([]);
-      // The rollup shares the write's transaction, so a mid-batch failure takes it down too.
+      // Everything shares one transaction, so a mid-batch failure takes the whole write down.
+      expect(await db.select().from(capture)).toEqual([]);
+      expect(await db.select().from(wave)).toEqual([]);
       expect(await db.select().from(waveStat)).toEqual([]);
+      expect(await db.select().from(captureStat)).toEqual([]);
     });
 
-    it('should map a wave index onto the wave that was announced at that position', async () => {
-      const { sut, db, mockCapture } = await makeSut();
+    it('should attach each event to the wave that was live at its instant', async () => {
+      const { sut, db, buildCapture } = await makeSut();
       await seedGameSnapshot(db);
-      const characterId = await seedCharacter(db);
-      const { captureId } = await sut.save(mockCapture);
+      await seedCharacter(db);
 
-      await sut.saveCombatEvents(captureId, [attributed({ characterId, waveIndex: 1 })]);
+      const { captureId } = await sut.save(
+        buildCapture({ events: [attributed({ waveIndex: 1 })] }),
+      );
 
       const waveRows = await db
         .select()
@@ -363,34 +460,38 @@ describe('DrizzleCaptureRepository', () => {
       expect(row.waveId).toBe(waveRows[1]?.id);
     });
 
-    it('should write nothing and report zero for an empty batch', async () => {
+    it('should write nothing and report zero for a capture with no events', async () => {
       const { sut, db, mockCapture } = await makeSut();
       await seedGameSnapshot(db);
-      const { captureId } = await sut.save(mockCapture);
 
-      await expect(sut.saveCombatEvents(captureId, [])).resolves.toBe(0);
+      await expect(sut.save(mockCapture)).resolves.toEqual(
+        expect.objectContaining({ combatEventCount: 0 }),
+      );
       expect(await db.select().from(combatEvent)).toEqual([]);
     });
   });
 
   /**
-   * The rollup is materialized inside `saveCombatEvents`' transaction, so these assert on what
-   * `wave_stat` holds once the events are written — never on a separate call.
+   * The rollup is materialized inside `save`'s transaction, so these assert on what `wave_stat`
+   * holds once the events are written — never on a separate call.
    */
   describe('wave_stat rollup', () => {
     it('should write one row per wave, character and element, matching a count over the events', async () => {
-      const { sut, db, mockCapture } = await makeSut();
+      const { sut, db, buildCapture } = await makeSut();
       await seedGameSnapshot(db);
-      const paladinId = await seedCharacter(db);
-      const { captureId } = await sut.save(mockCapture);
+      await seedCharacter(db);
 
-      await sut.saveCombatEvents(captureId, [
-        attributed({ characterId: paladinId, amount: 200, crit: true }),
-        attributed({ characterId: paladinId, amount: 47, killed: true }),
-        attributed({ characterId: paladinId, element: Element.PHYSICAL, amount: 100 }),
-        // A second wave, so the grain is proven to split by wave and not only by element.
-        attributed({ characterId: paladinId, waveIndex: 1, amount: 300 }),
-      ]);
+      await sut.save(
+        buildCapture({
+          events: [
+            attributed({ amount: 200, crit: true }),
+            attributed({ amount: 47, killed: true }),
+            attributed({ element: Element.PHYSICAL, amount: 100 }),
+            // A second wave, so the grain is proven to split by wave and not only by element.
+            attributed({ waveIndex: 1, amount: 300 }),
+          ],
+        }),
+      );
 
       const rows = await db.select().from(waveStat).orderBy(asc(waveStat.id));
       const waveIds = [...new Set(rows.map((row) => row.waveId))];
@@ -413,35 +514,37 @@ describe('DrizzleCaptureRepository', () => {
     });
 
     it('should land healing and restored mana only on the non-elemental row', async () => {
-      const { sut, db, mockCapture } = await makeSut();
+      const { sut, db, buildCapture } = await makeSut();
       await seedGameSnapshot(db);
       const paladinId = await seedCharacter(db);
       const druidId = await seedCharacter(db, { name: 'Nihilus', vocation: Vocation.DRUID });
-      const { captureId } = await sut.save(mockCapture);
 
-      await sut.saveCombatEvents(captureId, [
-        attributed({ characterId: paladinId, amount: 247 }),
-        attributed({
-          characterId: druidId,
-          kind: CombatEventKind.HEAL_OTHER,
-          element: undefined,
-          amount: 498,
-          targetCharacterId: paladinId,
+      await sut.save(
+        buildCapture({
+          events: [
+            attributed({ amount: 247 }),
+            attributed({
+              vocation: Vocation.DRUID,
+              kind: CombatEventKind.HEAL_OTHER,
+              element: undefined,
+              amount: 498,
+              targetName: 'Finório',
+            }),
+            attributed({
+              kind: CombatEventKind.HEAL_SELF,
+              element: undefined,
+              amount: 349,
+            }),
+            attributed({
+              vocation: Vocation.DRUID,
+              kind: CombatEventKind.POTION,
+              element: undefined,
+              amount: 400,
+              mana: 400,
+            }),
+          ],
         }),
-        attributed({
-          characterId: paladinId,
-          kind: CombatEventKind.HEAL_SELF,
-          element: undefined,
-          amount: 349,
-        }),
-        attributed({
-          characterId: druidId,
-          kind: CombatEventKind.POTION,
-          element: undefined,
-          amount: 400,
-          mana: 400,
-        }),
-      ]);
+      );
 
       const rows = await db.select().from(waveStat);
       const nonElemental = rows.filter((row) => row.element === null);
@@ -471,36 +574,36 @@ describe('DrizzleCaptureRepository', () => {
     });
 
     it('should sum damage taken and drained mana from taken, never from a mana potion', async () => {
-      const { sut, db, mockCapture } = await makeSut();
+      const { sut, db, buildCapture } = await makeSut();
       await seedGameSnapshot(db);
-      const paladinId = await seedCharacter(db);
-      const { captureId } = await sut.save(mockCapture);
+      await seedCharacter(db);
 
-      await sut.saveCombatEvents(captureId, [
-        attributed({
-          characterId: paladinId,
-          kind: CombatEventKind.TAKEN,
-          element: Element.PHYSICAL,
-          amount: undefined,
-          hp: 349,
-          mana: 25,
+      await sut.save(
+        buildCapture({
+          events: [
+            attributed({
+              kind: CombatEventKind.TAKEN,
+              element: Element.PHYSICAL,
+              amount: undefined,
+              hp: 349,
+              mana: 25,
+            }),
+            attributed({
+              kind: CombatEventKind.TAKEN,
+              element: Element.PHYSICAL,
+              amount: undefined,
+              hp: 120,
+              mana: 0,
+            }),
+            attributed({
+              kind: CombatEventKind.POTION,
+              element: undefined,
+              amount: 400,
+              mana: 400,
+            }),
+          ],
         }),
-        attributed({
-          characterId: paladinId,
-          kind: CombatEventKind.TAKEN,
-          element: Element.PHYSICAL,
-          amount: undefined,
-          hp: 120,
-          mana: 0,
-        }),
-        attributed({
-          characterId: paladinId,
-          kind: CombatEventKind.POTION,
-          element: undefined,
-          amount: 400,
-          mana: 400,
-        }),
-      ]);
+      );
 
       const rows = await db.select().from(waveStat);
       const physical = rows.find((row) => row.element === 'physical');
@@ -522,21 +625,19 @@ describe('DrizzleCaptureRepository', () => {
    */
   describe('capture_stat rollup', () => {
     it('should sum boss and trash to exactly the all segment for every measure', async () => {
-      const { sut, db, captureId, paladinId } = await seedRolledUpCapture();
-
-      await sut.saveCombatEvents(captureId, [
-        attributed({ characterId: paladinId, waveIndex: 0, amount: 200 }),
-        attributed({ characterId: paladinId, waveIndex: 1, amount: 300, crit: true }),
-        attributed({
-          characterId: paladinId,
-          waveIndex: 0,
-          kind: CombatEventKind.TAKEN,
-          element: Element.PHYSICAL,
-          amount: undefined,
-          hp: 50,
-        }),
-      ]);
-      await sut.saveFxEvents(captureId, NO_YIELDS);
+      const { db, captureId, paladinId } = await seedRolledUpCapture({
+        events: [
+          attributed({ waveIndex: 0, amount: 200 }),
+          attributed({ waveIndex: 1, amount: 300, crit: true }),
+          attributed({
+            waveIndex: 0,
+            kind: CombatEventKind.TAKEN,
+            element: Element.PHYSICAL,
+            amount: undefined,
+            hp: 50,
+          }),
+        ],
+      });
 
       const rows = await db.select().from(captureStat).where(eq(captureStat.captureId, captureId));
       const at = (segment: string, element: string | null) =>
@@ -558,20 +659,18 @@ describe('DrizzleCaptureRepository', () => {
     });
 
     it('should equal the wave_stat sums it was rolled up from', async () => {
-      const { sut, db, captureId, paladinId } = await seedRolledUpCapture();
-
-      await sut.saveCombatEvents(captureId, [
-        attributed({ characterId: paladinId, waveIndex: 0, amount: 200 }),
-        attributed({ characterId: paladinId, waveIndex: 1, amount: 300 }),
-        attributed({
-          characterId: paladinId,
-          waveIndex: 1,
-          kind: CombatEventKind.HEAL_SELF,
-          element: undefined,
-          amount: 349,
-        }),
-      ]);
-      await sut.saveFxEvents(captureId, NO_YIELDS);
+      const { db, captureId } = await seedRolledUpCapture({
+        events: [
+          attributed({ waveIndex: 0, amount: 200 }),
+          attributed({ waveIndex: 1, amount: 300 }),
+          attributed({
+            waveIndex: 1,
+            kind: CombatEventKind.HEAL_SELF,
+            element: undefined,
+            amount: 349,
+          }),
+        ],
+      });
 
       const waveIds = (
         await db.select({ id: wave.id }).from(wave).where(eq(wave.captureId, captureId))
@@ -597,10 +696,9 @@ describe('DrizzleCaptureRepository', () => {
     });
 
     it('should sum wave spans for duration, skipping a wave the recording cut off', async () => {
-      const { sut, db, captureId, paladinId } = await seedRolledUpCapture();
-
-      await sut.saveCombatEvents(captureId, [attributed({ characterId: paladinId, waveIndex: 0 })]);
-      await sut.saveFxEvents(captureId, NO_YIELDS);
+      const { db, captureId } = await seedRolledUpCapture({
+        events: [attributed({ waveIndex: 0 })],
+      });
 
       const party = (
         await db.select().from(captureStat).where(eq(captureStat.captureId, captureId))
@@ -616,16 +714,15 @@ describe('DrizzleCaptureRepository', () => {
     });
 
     it('should keep xp and gold on the party row and split them across the segments', async () => {
-      const { sut, db, captureId, paladinId } = await seedRolledUpCapture();
-
-      await sut.saveCombatEvents(captureId, [attributed({ characterId: paladinId, waveIndex: 0 })]);
-      await sut.saveFxEvents(captureId, {
-        ...NO_YIELDS,
-        yields: [
-          yielded(YieldKind.XP, 2280, 0),
-          yielded(YieldKind.GOLD, 127, 1),
-          yielded(YieldKind.XP, 500, 1),
-        ],
+      const { db, captureId } = await seedRolledUpCapture({
+        events: [attributed({ waveIndex: 0 })],
+        fx: {
+          yields: [
+            yielded(YieldKind.XP, 2280, 0),
+            yielded(YieldKind.GOLD, 127, 1),
+            yielded(YieldKind.XP, 500, 1),
+          ],
+        },
       });
 
       const rows = await db.select().from(captureStat).where(eq(captureStat.captureId, captureId));
@@ -642,13 +739,11 @@ describe('DrizzleCaptureRepository', () => {
     });
 
     it('should still write zeroed boss rows for a capture with no boss wave', async () => {
-      const trashOnly = ROLLUP_WAVES.filter((each) => !each.isBoss);
-      const { sut, db, captureId, paladinId } = await seedRolledUpCapture({ waves: trashOnly });
-
-      await sut.saveCombatEvents(captureId, [
-        attributed({ characterId: paladinId, waveIndex: 0, amount: 200 }),
-      ]);
-      await sut.saveFxEvents(captureId, { ...NO_YIELDS, yields: [yielded(YieldKind.XP, 2280, 0)] });
+      const { db, captureId } = await seedRolledUpCapture({
+        waves: ROLLUP_WAVES.filter((each) => !each.isBoss),
+        events: [attributed({ waveIndex: 0, amount: 200 })],
+        fx: { yields: [yielded(YieldKind.XP, 2280, 0)] },
+      });
 
       const boss = (
         await db.select().from(captureStat).where(eq(captureStat.captureId, captureId))
@@ -664,19 +759,124 @@ describe('DrizzleCaptureRepository', () => {
     });
   });
 
-  describe('findIdBySha256', () => {
-    it('should return the id of an already-loaded file', async () => {
+  describe('findBySha256', () => {
+    it('should return the aggregate for an already-loaded file, waves and all', async () => {
       const { sut, db, mockCapture } = await makeSut();
       await seedGameSnapshot(db);
-      const { captureId } = await sut.save(mockCapture);
+      await sut.save(mockCapture);
 
-      await expect(sut.findIdBySha256('a'.repeat(64))).resolves.toBe(captureId);
+      const found = await sut.findBySha256('a'.repeat(64));
+
+      expect(found?.fileSha256).toBe('a'.repeat(64));
+      expect(found?.startedAt).toEqual(START);
+      expect(found?.userscriptVersion).toBe('1.3.0');
+      expect(found?.waves.map((each) => [each.waveNo, each.isBoss])).toEqual([
+        [9, false],
+        [10, true],
+      ]);
+    });
+
+    it('should carry the hunt game key back rather than the surrogate id it was stored under', async () => {
+      const { sut, db, buildCapture } = await makeSut();
+      const snapshotId = await seedGameSnapshot(db);
+      await db.insert(hunt).values({
+        gameKey: 'glooth-cave',
+        name: 'Glooth Bandit',
+        minLevel: 150,
+        firstSeenSnapshotId: snapshotId,
+        lastSeenSnapshotId: snapshotId,
+      });
+      await sut.save(buildCapture({ huntGameKey: 'glooth-cave' }));
+
+      await expect(sut.findBySha256('a'.repeat(64))).resolves.toEqual(
+        expect.objectContaining({ huntGameKey: 'glooth-cave' }),
+      );
     });
 
     it('should return undefined for a file that has never been loaded', async () => {
       const { sut } = await makeSut();
 
-      await expect(sut.findIdBySha256('b'.repeat(64))).resolves.toBeUndefined();
+      await expect(sut.findBySha256('b'.repeat(64))).resolves.toBeUndefined();
+    });
+  });
+
+  describe('the aggregate as the whole API', () => {
+    it('should expose save and findBySha256 only, with no method taking a captureId', () => {
+      const methods = Object.getOwnPropertyNames(DrizzleCaptureRepository.prototype).filter(
+        (name) => name !== 'constructor' && !name.startsWith('#'),
+      );
+
+      // The five surrogate-id row-writers are gone: a repository's whole API is the aggregate.
+      expect(methods).toEqual(expect.arrayContaining(['save', 'findBySha256']));
+      expect(methods).not.toContain('findIdBySha256');
+      expect(methods).not.toContain('saveCombatEvents');
+      expect(methods).not.toContain('saveMembers');
+      expect(methods).not.toContain('linkSnapshots');
+      expect(methods).not.toContain('saveFxEvents');
+    });
+
+    it('should persist the roster, snapshot links and fx tables in the same write', async () => {
+      const { sut, db, buildCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      const paladinId = await seedCharacter(db);
+
+      const built = buildCapture({
+        events: [attributed()],
+        fx: { yields: [yielded(YieldKind.XP, 2280, 0)] },
+      });
+      built.assignRoster(
+        Roster.resolve({
+          casts: [{ memberId: 0, at: instantInWave(0) }],
+          actions: [
+            {
+              vocation: Vocation.PALADIN,
+              targetName: undefined,
+              amount: 247,
+              at: instantInWave(0),
+            },
+          ],
+          heals: [],
+          levelups: [],
+          levelupLogs: [],
+        }),
+      );
+      built.assignSnapshotLinks({
+        startSnapshotId: null,
+        endSnapshotId: null,
+        isHeterogeneous: true,
+        reason: null,
+        heterogeneousAt: null,
+      });
+
+      const saved = await sut.save(built);
+
+      expect(saved).toEqual(
+        expect.objectContaining({ memberCount: 1, combatEventCount: 1, yieldCount: 1 }),
+      );
+
+      const members = await db.select().from(captureMember);
+      expect(members).toEqual([
+        expect.objectContaining({ memberId: 0, characterId: paladinId, resolvedBy: 'cast_vote' }),
+      ]);
+      expect(await db.select().from(yieldEvent)).toHaveLength(1);
+
+      const row = firstRow(await db.select().from(capture).where(eq(capture.id, saved.captureId)));
+      expect(row.isHeterogeneous).toBe(true);
+    });
+
+    it('should write nothing at all when the same sha256 is saved twice', async () => {
+      const { sut, db, mockCapture, buildCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      await seedCharacter(db);
+      await sut.save(mockCapture);
+
+      await expect(sut.save(buildCapture({ events: [attributed()] }))).rejects.toThrow(
+        'Failed to persist capture',
+      );
+
+      expect(await db.select().from(capture)).toHaveLength(1);
+      // The second attempt's events never landed — the unique sha256 stopped the whole write.
+      expect(await db.select().from(combatEvent)).toEqual([]);
     });
   });
 });

@@ -1,9 +1,39 @@
 import { BadRequestException } from '@nestjs/common';
 
+import { CombatEvent } from '../entity/combat-event.entity';
+import { SpellGroup, YieldKind } from '../entity/fx-event.entity';
+import { Roster } from '../entity/roster.entity';
 import { Wave } from '../entity/wave.entity';
-import { Capture, type CapturePropsType } from './capture.aggregate';
+import { CombatEventKind } from '../value-object/combat-event-kind.enum';
+import { Vocation } from '../value-object/vocation.enum';
+import {
+  Capture,
+  type CapturePropsType,
+  type CombatEntryType,
+  type FxReadingsType,
+  type PartyShapeType,
+  type WaveAnnouncementType,
+} from './capture.aggregate';
 
 const START = new Date('2026-01-01T00:00:00.000Z');
+const START_MS = START.getTime();
+
+function announcement(overrides?: Partial<WaveAnnouncementType>): WaveAnnouncementType {
+  return { waveNo: 1, isBoss: false, at: START, ...overrides };
+}
+
+/** Announces `count` waves 10 seconds apart, marking wave 10 of 10 as the stage boss. */
+function cycleAnnouncements(cycleIndex: number, count = 10): WaveAnnouncementType[] {
+  return Array.from({ length: count }, (_unused, index) => {
+    const waveNo = index + 1;
+
+    return announcement({
+      waveNo,
+      isBoss: waveNo === 10,
+      at: new Date(START_MS + (cycleIndex * 10 + index) * 10_000),
+    });
+  });
+}
 
 type MakeSutPropsType = {
   overrides?: Partial<CapturePropsType>;
@@ -41,6 +71,38 @@ function makeSut(props?: MakeSutPropsType) {
   return { sut: Capture.create(mockProps), mockProps, mockWaves };
 }
 
+/** The reference captures' party — paladin and druid, one character per vocation. */
+const mockParty: PartyShapeType = {
+  vocations: new Set([Vocation.PALADIN, Vocation.DRUID]),
+  names: new Set(['Finório', 'Finéco']),
+};
+
+function combatEntry(
+  offsetMs: number,
+  overrides?: Partial<CombatEntryType & { vocation: Vocation }>,
+): CombatEntryType {
+  return {
+    event: CombatEvent.create({
+      kind: CombatEventKind.DEALT,
+      vocation: overrides?.vocation ?? Vocation.PALADIN,
+      foeName: 'Glooth Bandit',
+      element: undefined,
+      amount: 247,
+      hp: undefined,
+      mana: undefined,
+      crit: false,
+      fatal: false,
+      killed: false,
+      at: new Date(START_MS + offsetMs),
+    }),
+    targetName: overrides?.targetName,
+  };
+}
+
+function fxReadings(overrides?: Partial<FxReadingsType>): FxReadingsType {
+  return { casts: [], attacks: [], yields: [], levelups: [], levelupLogs: [], ...overrides };
+}
+
 describe('Capture', () => {
   describe('create', () => {
     it('should reject a sha256 that is not 64 lowercase hex characters', () => {
@@ -59,6 +121,103 @@ describe('Capture', () => {
       const { sut } = makeSut({ overrides: { endedAt: undefined } });
 
       expect(sut.endedAt).toBeUndefined();
+    });
+
+    it('should reject two waves whose windows overlap', () => {
+      const overlapping = [
+        Wave.create({
+          cycle: 1,
+          waveNo: 1,
+          isBoss: false,
+          startedAt: START,
+          // Runs five seconds past the moment wave 2 opens.
+          endedAt: new Date('2026-01-01T00:00:19.000Z'),
+        }),
+        Wave.create({
+          cycle: 1,
+          waveNo: 2,
+          isBoss: false,
+          startedAt: new Date('2026-01-01T00:00:14.000Z'),
+          endedAt: undefined,
+        }),
+      ];
+
+      expect(() => makeSut({ overrides: { waves: overlapping } })).toThrow(BadRequestException);
+    });
+
+    it('should reject waves whose start times are not monotonically increasing', () => {
+      const backwards = [
+        Wave.create({
+          cycle: 1,
+          waveNo: 1,
+          isBoss: false,
+          startedAt: new Date('2026-01-01T00:00:14.000Z'),
+          endedAt: undefined,
+        }),
+        Wave.create({ cycle: 1, waveNo: 2, isBoss: false, startedAt: START, endedAt: undefined }),
+      ];
+
+      expect(() => makeSut({ overrides: { waves: backwards } })).toThrow(BadRequestException);
+    });
+
+    it('should accept a capture that announced no waves — that is short, not corrupt', () => {
+      const { sut } = makeSut({ overrides: { waves: [] } });
+
+      expect(sut.waves).toEqual([]);
+    });
+  });
+
+  describe('segment', () => {
+    it('should close each wave at the next announcement and leave the last one open', () => {
+      const waves = Capture.segment([
+        announcement({ waveNo: 1 }),
+        announcement({ waveNo: 2, at: new Date(START_MS + 14_000) }),
+      ]);
+
+      expect(waves[0]?.startedAt).toEqual(START);
+      expect(waves[0]?.endedAt).toEqual(new Date(START_MS + 14_000));
+      expect(waves[1]?.endedAt).toBeUndefined();
+    });
+
+    it('should mark wave 10 of 10 as the boss when the announcement carries the marker', () => {
+      const [wave] = Capture.segment([announcement({ waveNo: 10, isBoss: true })]);
+
+      expect(wave?.isBoss).toBe(true);
+    });
+
+    it('should not mark wave 10 as the boss without the marker', () => {
+      const [wave] = Capture.segment([announcement({ waveNo: 10 })]);
+
+      expect(wave?.isBoss).toBe(false);
+    });
+
+    it('should start a new cycle when the wave number stops advancing', () => {
+      const waves = Capture.segment([...cycleAnnouncements(0), ...cycleAnnouncements(1)]);
+
+      expect(waves).toHaveLength(20);
+      expect(waves.slice(0, 10).every((wave) => wave.cycle === 1)).toBe(true);
+      expect(waves.slice(10).every((wave) => wave.cycle === 2)).toBe(true);
+      // The pair that would collide on (capture_id, wave_no) without a cycle.
+      expect(waves[0]?.waveNo).toBe(waves[10]?.waveNo);
+    });
+
+    it('should treat a repeated wave number as a new cycle', () => {
+      const waves = Capture.segment([
+        announcement({ waveNo: 3 }),
+        announcement({ waveNo: 3, at: new Date(START_MS + 10_000) }),
+      ]);
+
+      expect(waves.map((wave) => wave.cycle)).toEqual([1, 2]);
+    });
+
+    it('should cut nothing when no wave was ever announced', () => {
+      expect(Capture.segment([])).toEqual([]);
+    });
+
+    it('should cut waves a capture accepts — segmentation cannot produce an invalid list', () => {
+      const waves = Capture.segment([...cycleAnnouncements(0), ...cycleAnnouncements(1)]);
+
+      expect(() => makeSut({ overrides: { waves } })).not.toThrow();
     });
   });
 
@@ -79,6 +238,213 @@ describe('Capture', () => {
       const { sut } = makeSut();
 
       expect(sut.waveAt(new Date('2025-12-31T23:59:59.000Z'))).toBeUndefined();
+    });
+  });
+
+  describe('attribute', () => {
+    it('should attach each entry to the wave live at its timestamp, without being told an index', () => {
+      const { sut } = makeSut();
+
+      sut.attribute([combatEntry(5_000), combatEntry(20_000)], mockParty);
+
+      expect(sut.combatEvents.map((each) => each.wave.waveNo)).toEqual([1, 2]);
+    });
+
+    it('should keep the acting vocation on the event rather than a character id', () => {
+      const { sut } = makeSut();
+
+      sut.attribute([combatEntry(5_000, { vocation: Vocation.DRUID })], mockParty);
+
+      expect(sut.combatEvents[0]?.event.vocation).toBe(Vocation.DRUID);
+    });
+
+    it('should count an entry preceding the first wave and attach it to none', () => {
+      const { sut } = makeSut();
+
+      const report = sut.attribute([combatEntry(-5_000), combatEntry(5_000)], mockParty);
+
+      expect(sut.combatEvents).toHaveLength(1);
+      expect(report.noWave).toBe(1);
+      expect(report.droppedEvents).toBe(1);
+    });
+
+    it('should count an entry whose vocation the party does not cover and drop it', () => {
+      const { sut } = makeSut();
+
+      const report = sut.attribute(
+        [combatEntry(5_000), combatEntry(6_000, { vocation: Vocation.KNIGHT })],
+        mockParty,
+      );
+
+      expect(sut.combatEvents).toHaveLength(1);
+      expect(report.unresolvedVocations).toEqual([Vocation.KNIGHT]);
+      expect(report.droppedEvents).toBe(1);
+    });
+
+    it('should report each unresolved vocation once, so the caller logs one line not one per row', () => {
+      const { sut } = makeSut();
+
+      const report = sut.attribute(
+        [
+          combatEntry(5_000, { vocation: Vocation.KNIGHT }),
+          combatEntry(6_000, { vocation: Vocation.KNIGHT }),
+          combatEntry(7_000, { vocation: Vocation.KNIGHT }),
+        ],
+        mockParty,
+      );
+
+      expect(report.unresolvedVocations).toEqual([Vocation.KNIGHT]);
+      expect(report.droppedEvents).toBe(3);
+    });
+
+    it('should keep a heal naming somebody outside the party and report the target', () => {
+      const { sut } = makeSut();
+
+      const report = sut.attribute([combatEntry(5_000, { targetName: 'Someone Else' })], mockParty);
+
+      // The heal still happened and still counts for its healer — not a dropped event.
+      expect(sut.combatEvents).toHaveLength(1);
+      expect(report.droppedEvents).toBe(0);
+      expect(report.unresolvedTargets).toEqual(['Someone Else']);
+    });
+
+    it('should not report a heal target the party does cover', () => {
+      const { sut } = makeSut();
+
+      const report = sut.attribute([combatEntry(5_000, { targetName: 'Finório' })], mockParty);
+
+      expect(report.unresolvedTargets).toEqual([]);
+    });
+  });
+
+  describe('attributeFx', () => {
+    it('should attach each fx kind to the wave live at its timestamp', () => {
+      const { sut } = makeSut();
+
+      sut.attributeFx(
+        fxReadings({
+          casts: [
+            {
+              memberId: 0,
+              words: 'exori dir san',
+              cdMs: 4000,
+              gcdMs: 2000,
+              group: SpellGroup.ATTACK,
+              at: new Date(START_MS + 5_000),
+            },
+          ],
+          attacks: [{ memberId: 0, intervalMs: 1606.4, at: new Date(START_MS + 20_000) }],
+          yields: [{ kind: YieldKind.XP, amount: 2280, at: new Date(START_MS + 5_000) }],
+        }),
+      );
+
+      expect(sut.casts[0]?.wave.waveNo).toBe(1);
+      expect(sut.attackTicks[0]?.wave.waveNo).toBe(2);
+      expect(sut.yields[0]?.event.amount).toBe(2280);
+    });
+
+    it('should drop an fx row that precedes the first wave', () => {
+      const { sut } = makeSut();
+
+      sut.attributeFx(
+        fxReadings({
+          yields: [{ kind: YieldKind.GOLD, amount: 127, at: new Date(START_MS - 5_000) }],
+        }),
+      );
+
+      expect(sut.yields).toEqual([]);
+    });
+
+    it('should keep an fx row whose member no roster signal resolved', () => {
+      const { sut } = makeSut();
+
+      sut.attributeFx(
+        fxReadings({
+          casts: [
+            {
+              memberId: 3,
+              words: 'exura sio',
+              cdMs: undefined,
+              gcdMs: undefined,
+              group: undefined,
+              at: new Date(START_MS + 5_000),
+            },
+          ],
+        }),
+      );
+
+      // The cast still happened and still belongs to its wave; who cast it is the roster's problem.
+      expect(sut.casts).toHaveLength(1);
+      expect(sut.casts[0]?.event.memberId).toBe(3);
+    });
+
+    it('should pair a levelup with a log frame a millisecond away', () => {
+      const { sut } = makeSut();
+
+      sut.attributeFx(
+        fxReadings({
+          levelups: [{ memberId: 1, at: new Date(START_MS + 5_000) }],
+          // Three of the eight pairs in the reference capture are offset by exactly this much.
+          levelupLogs: [{ level: 161, at: new Date(START_MS + 5_001) }],
+        }),
+      );
+
+      expect(sut.levelups[0]?.event.level).toBe(161);
+    });
+
+    it('should leave the level unattributed when two members levelled in the same window', () => {
+      const { sut } = makeSut();
+
+      sut.attributeFx(
+        fxReadings({
+          levelups: [{ memberId: 1, at: new Date(START_MS + 5_000) }],
+          levelupLogs: [
+            { level: 161, at: new Date(START_MS + 5_000) },
+            { level: 92, at: new Date(START_MS + 5_010) },
+          ],
+        }),
+      );
+
+      expect(sut.levelups[0]?.event.level).toBeUndefined();
+    });
+
+    it('should leave the level unattributed when no log frame is near the levelup', () => {
+      const { sut } = makeSut();
+
+      sut.attributeFx(
+        fxReadings({
+          levelups: [{ memberId: 1, at: new Date(START_MS + 5_000) }],
+          levelupLogs: [{ level: 161, at: new Date(START_MS + 9_000) }],
+        }),
+      );
+
+      expect(sut.levelups[0]?.event.level).toBeUndefined();
+    });
+  });
+
+  describe('assignRoster', () => {
+    it('should hold the party the capture was recorded with', () => {
+      const { sut } = makeSut();
+      const roster = Roster.resolve({
+        casts: [{ memberId: 0, at: new Date(START_MS + 5_000) }],
+        actions: [
+          {
+            vocation: Vocation.PALADIN,
+            targetName: undefined,
+            amount: 247,
+            at: new Date(START_MS + 5_010),
+          },
+        ],
+        heals: [],
+        levelups: [],
+        levelupLogs: [],
+      });
+
+      sut.assignRoster(roster);
+
+      expect(sut.roster?.members).toEqual([
+        expect.objectContaining({ memberId: 0, vocation: Vocation.PALADIN }),
+      ]);
     });
   });
 });

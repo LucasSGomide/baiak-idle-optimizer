@@ -1,105 +1,49 @@
 import type { Capture } from '../aggregate/capture.aggregate';
-import type { CombatEvent } from '../entity/combat-event.entity';
-import type { AttackTick, CastEvent, LevelupEvent, YieldEvent } from '../entity/fx-event.entity';
 
 export const CAPTURE_REPOSITORY = Symbol('CaptureRepository');
 
+/** What one capture's write produced, for the operator running `capture:load`. */
 export interface SaveCaptureResultType {
+  /** The new row's id — the handle `make capture-report id=<captureId>` is run with. */
   captureId: number;
   waveCount: number;
-}
-
-/**
- * A combat event plus the two things only the loader knows: which wave it happened in, and which
- * character acted. Kept beside the entity rather than on it because `wave_id` and `character_id`
- * are surrogate keys the domain has no business holding (gotcha #3).
- */
-export interface AttributedCombatEventType {
-  event: CombatEvent;
-  /** Position of the wave within the saved capture, in the order `Capture.waves` returned them. */
-  waveIndex: number;
-  characterId: number;
-  /**
-   * The healed party member, for `healOther` only — undefined everywhere else, and undefined when
-   * the entry names somebody outside the roster. It is what makes `healing_received` computable.
-   */
-  targetCharacterId: number | undefined;
-}
-
-/** The snapshot links and heterogeneity verdict for one capture. */
-export interface CaptureSnapshotLinksType {
-  startSnapshotId: number | null;
-  endSnapshotId: number | null;
-  isHeterogeneous: boolean;
-  reason: string | null;
-  heterogeneousAt: Date | null;
-}
-
-/** A derived roster row: the game's member index mapped onto a character, with its evidence. */
-export interface CaptureMemberType {
-  memberId: number;
-  characterId: number;
-  resolvedBy: string;
-  voteCount: number;
-}
-
-/**
- * The four `fx`-derived event kinds, each already attributed to a wave. `characterId` is optional
- * throughout: a member no roster signal resolved keeps a null actor rather than a guess.
- */
-export interface AttributedFxEventsType {
-  casts: { event: CastEvent; waveIndex: number; characterId: number | undefined }[];
-  attackTicks: { event: AttackTick; waveIndex: number; characterId: number | undefined }[];
-  yields: { event: YieldEvent; waveIndex: number }[];
-  levelups: { event: LevelupEvent; waveIndex: number; characterId: number | undefined }[];
-}
-
-export interface SaveFxEventsResultType {
+  combatEventCount: number;
+  memberCount: number;
   castCount: number;
   attackTickCount: number;
   yieldCount: number;
   levelupCount: number;
 }
 
+/**
+ * The write side of a capture. Its whole API is the aggregate: no surrogate id ever crosses this
+ * boundary inward, which is what keeps wave indexes, character ids and row shapes out of the
+ * caller (gotcha #3). The read side is `application/dao/capture.dao.ts`, which returns read models
+ * and never an aggregate.
+ */
 export interface CaptureRepository {
-  /** The existing capture's id, or undefined — how a re-load of the same file becomes a no-op. */
-  findIdBySha256(sha256: string): Promise<number | undefined>;
+  /**
+   * The capture already loaded from this file, or undefined. The sha256 is the natural key, so this
+   * is how a re-load becomes a no-op before spending a pass over 37 MB.
+   */
+  findBySha256(sha256: string): Promise<Capture | undefined>;
 
   /**
-   * Persists the capture and all its waves in one transaction, resolving `hunt_game_key` to its
-   * `hunt` row and attaching the game snapshot that was live.
+   * Persists the whole aggregate in **one transaction** — capture, waves, combat events, roster,
+   * snapshot links and the four `fx` tables commit together or not at all.
+   *
+   * Resolving what the aggregate carries onto rows is this layer's job: `huntGameKey` onto a `hunt`
+   * row, each event's vocation and each resolved member onto a `character` row, and `foeName` onto
+   * a `monster` row. A name with no reference row keeps its text and leaves the FK null — data
+   * drift is not a load failure.
+   *
+   * **It also materializes `wave_stat` and `capture_stat`, inside the same transaction.** The
+   * rollups are not separate calls on purpose: a capture whose events committed without its stats
+   * would read as empty. `wave_stat` is a set-based aggregate over the combat event rows just
+   * written; `capture_stat` rolls up from `wave_stat` after the `yield_event` rows exist, because
+   * that is where its `xp` and `gold` come from. Rows and numbers become visible together.
+   *
+   * Combat events batch (~34k rows per capture); a mid-flight failure leaves none of them behind.
    */
   save(capture: Capture): Promise<SaveCaptureResultType>;
-
-  /**
-   * Persists a capture's combat events in one transaction, resolving each `foe_name` onto its
-   * `monster` row. ~34k rows per capture, so this batches — a mid-flight failure leaves none of
-   * them behind.
-   *
-   * **It also materializes `wave_stat` from those rows, in the same transaction.** The rollup is
-   * not a separate call on purpose: a capture whose events are committed without its stats would
-   * be a capture that reads as empty, and the two can only be made atomic by sharing this
-   * transaction. It is a set-based aggregate over the rows just written, never a second pass in
-   * TypeScript.
-   */
-  saveCombatEvents(captureId: number, events: AttributedCombatEventType[]): Promise<number>;
-
-  /**
-   * Populates the snapshot FKs task 01 left nullable and the heterogeneity flag. Separate from
-   * `save` because the links are decided after the capture's window is known.
-   */
-  linkSnapshots(captureId: number, links: CaptureSnapshotLinksType): Promise<void>;
-
-  /** Persists the derived party roster. Members no signal resolved are simply not passed in. */
-  saveMembers(captureId: number, members: CaptureMemberType[]): Promise<number>;
-
-  /**
-   * Persists the four `fx`-derived event tables in one transaction.
-   *
-   * **It also materializes `capture_stat` from `wave_stat`, in the same transaction.** This is the
-   * load's last write, and the only point where the capture-level rollup can see the `yield_event`
-   * rows its `xp` and `gold` come from. Same reasoning as `saveCombatEvents`: the numbers and the
-   * rows they summarise become visible together or not at all.
-   */
-  saveFxEvents(captureId: number, events: AttributedFxEventsType): Promise<SaveFxEventsResultType>;
 }

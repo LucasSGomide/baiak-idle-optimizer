@@ -141,6 +141,11 @@ async function loadAndReport(sourceFile: string) {
   await seedParty(db);
 
   const result = await load.execute(join(CAPTURES_ROOT, sourceFile));
+
+  if (result.captureId === undefined) {
+    throw new Error('Expected a fresh load to have written a capture');
+  }
+
   const captureReport = await report.execute(result.captureId);
   const all = captureReport.segments.find((segment) => segment.segment === 'all');
 

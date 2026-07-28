@@ -10,6 +10,7 @@ import { capture, combatEvent, wave, waveStat } from '../../config/database/sche
 import { character, characterSnapshot } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
+import type { LoadCaptureResultType } from './load-capture.use-case';
 import type { EnvironmentConfig } from '../../config/environment.config';
 import { DATABASE } from '../../config/modules/database.module';
 import { CAPTURE_REPOSITORY } from '../../domain/repository/capture.repository';
@@ -37,6 +38,15 @@ import { SnapshotLinkingService } from './snapshot-linking.service';
  */
 const CYCLES = 2;
 const WAVES_PER_CYCLE = 10;
+
+/** A fresh load always writes a capture; `captureId` is only absent on the already-loaded path. */
+function loadedId(result: LoadCaptureResultType): number {
+  if (result.captureId === undefined) {
+    throw new Error('Expected a fresh load to have written a capture');
+  }
+
+  return result.captureId;
+}
 
 function fixtureLines(combatEntries?: Record<string, unknown>[]): string[] {
   const lines = [mockJoinedFrame({ at: MOCK_CAPTURE_START_MS })];
@@ -163,7 +173,7 @@ describe('LoadCaptureUseCase (integration)', () => {
       const { sut, db, mockSourcePath } = await makeSut();
       await seedGameSnapshotFactory(db);
 
-      const { captureId } = await sut.execute(mockSourcePath);
+      const captureId = loadedId(await sut.execute(mockSourcePath));
 
       const rows = await db
         .select()
@@ -180,7 +190,7 @@ describe('LoadCaptureUseCase (integration)', () => {
       const { sut, db, mockSourcePath } = await makeSut();
       await seedGameSnapshotFactory(db);
 
-      const { captureId } = await sut.execute(mockSourcePath);
+      const captureId = loadedId(await sut.execute(mockSourcePath));
 
       const rows = await db.select().from(wave).where(eq(wave.captureId, captureId));
 
@@ -194,11 +204,12 @@ describe('LoadCaptureUseCase (integration)', () => {
       const { sut, db, mockSourcePath } = await makeSut();
       await seedGameSnapshotFactory(db);
 
-      const first = await sut.execute(mockSourcePath);
+      await sut.execute(mockSourcePath);
       const second = await sut.execute(mockSourcePath);
 
       expect(second).toEqual({
-        captureId: first.captureId,
+        // The re-load short-circuits on the aggregate, which carries no surrogate id.
+        captureId: undefined,
         waveCount: 0,
         combatEventCount: 0,
         castCount: 0,
@@ -261,7 +272,7 @@ describe('LoadCaptureUseCase (integration)', () => {
         buildHash: 'a'.repeat(64),
       });
 
-      const { captureId } = await sut.execute(mockSourcePath);
+      const captureId = loadedId(await sut.execute(mockSourcePath));
 
       const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
       expect(row.startSnapshotId).toBe(before);
@@ -287,7 +298,7 @@ describe('LoadCaptureUseCase (integration)', () => {
         buildHash: 'b'.repeat(64),
       });
 
-      const { captureId } = await sut.execute(mockSourcePath);
+      const captureId = loadedId(await sut.execute(mockSourcePath));
 
       const rows = await db.select().from(capture);
       // Flag, do not split — one capture row, carrying the reason.
@@ -312,7 +323,7 @@ describe('LoadCaptureUseCase (integration)', () => {
         buildHash: 'a'.repeat(64),
       });
 
-      const { captureId } = await sut.execute(mockSourcePath);
+      const captureId = loadedId(await sut.execute(mockSourcePath));
 
       const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
       expect(row.startSnapshotId).toBeNull();
@@ -358,7 +369,7 @@ describe('LoadCaptureUseCase (integration)', () => {
       await seedGameSnapshotFactory(db);
       const paladinId = await seedParty(db);
 
-      const { captureId } = await sut.execute(mockSourcePath);
+      const captureId = loadedId(await sut.execute(mockSourcePath));
 
       const waveIds = (
         await db.select({ id: wave.id }).from(wave).where(eq(wave.captureId, captureId))
@@ -380,7 +391,7 @@ describe('LoadCaptureUseCase (integration)', () => {
       const { sut, db, mockSourcePath } = await makeSut();
       await seedGameSnapshotFactory(db);
 
-      const { captureId } = await sut.execute(mockSourcePath);
+      const captureId = loadedId(await sut.execute(mockSourcePath));
 
       const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
       expect(row.fileSha256).toMatch(/^[0-9a-f]{64}$/);

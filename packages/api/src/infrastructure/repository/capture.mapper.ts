@@ -1,4 +1,5 @@
-import type { Capture } from '../../domain/aggregate/capture.aggregate';
+import { Capture } from '../../domain/aggregate/capture.aggregate';
+import { Wave } from '../../domain/entity/wave.entity';
 import type { CombatEvent } from '../../domain/entity/combat-event.entity';
 import type {
   AttackTick,
@@ -8,7 +9,6 @@ import type {
   YieldEvent,
   YieldKind,
 } from '../../domain/entity/fx-event.entity';
-import type { Wave } from '../../domain/entity/wave.entity';
 import type { CombatEventKind } from '../../domain/value-object/combat-event-kind.enum';
 import type { Element } from '../../domain/value-object/element.enum';
 
@@ -179,6 +179,53 @@ export function toLevelupEventValues(
     level: event.level ?? null,
     at: event.at,
   };
+}
+
+/**
+ * Rows back into the aggregate, structurally typed rather than by importing the Drizzle schema's
+ * inferred select types — same reason as every `to*Values` above (gotcha #3).
+ *
+ * Only what identifies a capture is rebuilt: the sha256 dedupe check is this method's whole
+ * purpose, and re-reading 34,000 combat events to answer "have I seen this file" would be absurd.
+ */
+export interface CaptureRowType {
+  fileSha256: string;
+  filePath: string;
+  userscriptVersion: string | null;
+  startedAt: Date;
+  endedAt: Date | null;
+}
+
+export interface WaveRowType {
+  cycle: number;
+  waveNo: number;
+  isBoss: boolean;
+  startedAt: Date;
+  endedAt: Date | null;
+}
+
+export function toCapture(
+  row: CaptureRowType,
+  huntGameKey: string | null | undefined,
+  waves: WaveRowType[],
+): Capture {
+  return Capture.create({
+    fileSha256: row.fileSha256,
+    filePath: row.filePath,
+    userscriptVersion: row.userscriptVersion ?? undefined,
+    huntGameKey: huntGameKey ?? undefined,
+    startedAt: row.startedAt,
+    endedAt: row.endedAt ?? undefined,
+    waves: waves.map((each) =>
+      Wave.create({
+        cycle: each.cycle,
+        waveNo: each.waveNo,
+        isBoss: each.isBoss,
+        startedAt: each.startedAt,
+        endedAt: each.endedAt ?? undefined,
+      }),
+    ),
+  });
 }
 
 export function toWaveValues(wave: Wave, captureId: number): WaveRowValuesType {

@@ -55,6 +55,7 @@ source.
 | Blob/file storage interface / impl | `.storage.ts` |
 | Injectable application service (computation shared by use cases) | `.service.ts` |
 | Source loader (reads committed data files) | `.loader.ts` |
+| Wire-format reader (pure, parses an external format into typed readings) | `.reader.ts` |
 | Test harness (containers, app bootstrap) | `.harness.ts` |
 | Pure helper module (no state, no framework) | `.util.ts` |
 | Router / route-tree definition | `.router.ts` |

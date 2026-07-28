@@ -1,13 +1,16 @@
 import { BadRequestException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
-import type { Capture } from '../../domain/aggregate/capture.aggregate';
+import { Capture } from '../../domain/aggregate/capture.aggregate';
 import { Vocation } from '../../domain/value-object/vocation.enum';
 import {
   CAPTURE_REPOSITORY,
   type CaptureRepository,
 } from '../../domain/repository/capture.repository';
-import { mockCaptureRepositoryFactory } from '../../domain/repository/capture.repository.mock';
+import {
+  mockCaptureRepositoryFactory,
+  mockSaveCaptureResult,
+} from '../../domain/repository/capture.repository.mock';
 import { CHARACTER_DAO } from '../dao/character.dao';
 import { mockCharacterDaoFactory } from '../dao/character.dao.mock';
 import { CAPTURE_STORAGE } from '../storage/capture.storage';
@@ -69,9 +72,27 @@ async function makeSut(props?: MakeSutPropsType) {
   };
 }
 
-/** The combat events the use case handed the repository. */
+/** What `findBySha256` returns for a file that was already ingested. */
+function alreadyLoadedCapture(): Capture {
+  return Capture.create({
+    fileSha256: 'a'.repeat(64),
+    filePath: '/any-capture-root/aaaa.ndjson',
+    userscriptVersion: '1.3.0',
+    huntGameKey: 'glooth-cave',
+    startedAt: new Date(MOCK_CAPTURE_START_MS),
+    endedAt: new Date(MOCK_CAPTURE_START_MS + 14_000),
+    waves: [],
+  });
+}
+
+/** The attributed combat events on the aggregate the use case handed the repository. */
 function savedEvents(mockCaptureRepository: jest.Mocked<CaptureRepository>) {
-  return mockCaptureRepository.saveCombatEvents.mock.calls[0]?.[1] ?? [];
+  return savedCapture(mockCaptureRepository).combatEvents;
+}
+
+/** The wave index of an attributed event, which the aggregate now expresses as a Wave. */
+function waveIndexOf(capture: Capture, wave: (typeof capture.waves)[number]): number {
+  return capture.waves.indexOf(wave);
 }
 
 /** The aggregate the use case handed the repository. */
@@ -93,7 +114,11 @@ describe('LoadCaptureUseCase', () => {
   describe('execute', () => {
     it('should store the file and persist a capture with one wave per announcement', async () => {
       const { sut, mockCaptureStorage, mockCaptureRepository, mockSourcePath } = await makeSut();
-      mockCaptureRepository.save.mockResolvedValue({ captureId: 7, waveCount: 2 });
+      mockCaptureRepository.save.mockResolvedValue({
+        ...mockSaveCaptureResult,
+        captureId: 7,
+        waveCount: 2,
+      });
 
       const result = await sut.execute(mockSourcePath);
 
@@ -136,12 +161,12 @@ describe('LoadCaptureUseCase', () => {
 
     it('should skip re-loading a file already in the database', async () => {
       const { sut, mockCaptureStorage, mockCaptureRepository, mockSourcePath } = await makeSut();
-      mockCaptureRepository.findIdBySha256.mockResolvedValue(42);
+      mockCaptureRepository.findBySha256.mockResolvedValue(alreadyLoadedCapture());
 
       const result = await sut.execute(mockSourcePath);
 
       expect(result).toEqual({
-        captureId: 42,
+        captureId: undefined,
         waveCount: 0,
         combatEventCount: 0,
         castCount: 0,
@@ -216,7 +241,7 @@ describe('LoadCaptureUseCase', () => {
       expect(savedCapture(mockCaptureRepository).waves).toEqual([]);
     });
 
-    it('should resolve each entry to the party character of its vocation', async () => {
+    it('should keep the acting vocation on each entry for the repository to resolve', async () => {
       const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
@@ -229,8 +254,11 @@ describe('LoadCaptureUseCase', () => {
 
       await sut.execute(mockSourcePath);
 
-      // paladin -> 7 (Finório), druid -> 9 (Finéco), per the mock party.
-      expect(savedEvents(mockCaptureRepository).map((each) => each.characterId)).toEqual([7, 9]);
+      // The aggregate carries the vocation; mapping it onto a character row is persistence.
+      expect(savedEvents(mockCaptureRepository).map((each) => each.event.vocation)).toEqual([
+        Vocation.PALADIN,
+        Vocation.DRUID,
+      ]);
     });
 
     it('should attribute each entry to the wave live at its timestamp', async () => {
@@ -245,7 +273,8 @@ describe('LoadCaptureUseCase', () => {
 
       await sut.execute(mockSourcePath);
 
-      expect(savedEvents(mockCaptureRepository).map((each) => each.waveIndex)).toEqual([0, 1]);
+      const capture = savedCapture(mockCaptureRepository);
+      expect(capture.combatEvents.map((each) => waveIndexOf(capture, each.wave))).toEqual([0, 1]);
     });
 
     it('should drop an entry preceding the first wave announcement rather than attaching it to wave 1', async () => {
@@ -282,7 +311,29 @@ describe('LoadCaptureUseCase', () => {
 
       expect(savedEvents(mockCaptureRepository)).toHaveLength(1);
       expect(result.droppedEvents).toBe(1);
-      expect(mockCaptureRepository.saveCombatEvents).toHaveBeenCalledTimes(1);
+      expect(mockCaptureRepository.save).toHaveBeenCalledTimes(1);
+    });
+
+    it('should keep a heal naming somebody outside the party and leave its target unresolved', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+        lines: [
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          mockCombatlogFrame(
+            [{ ...MOCK_COMBATLOG_ENTRIES.healOther, target: 'Someone Else' }],
+            MOCK_CAPTURE_START_MS + 1_000,
+          ),
+        ],
+      });
+
+      const result = await sut.execute(mockSourcePath);
+
+      // The heal still happened and still counts for its healer — only `healing_received` loses a
+      // beneficiary, so this is not a dropped event.
+      const [saved] = savedEvents(mockCaptureRepository);
+      expect(saved?.event.vocation).toBe(Vocation.DRUID);
+      // The name is kept verbatim; it resolves to no character row, which is persistence's problem.
+      expect(saved?.targetName).toBe('Someone Else');
+      expect(result.droppedEvents).toBe(0);
     });
 
     it('should report the persisted combat event count', async () => {
@@ -292,7 +343,10 @@ describe('LoadCaptureUseCase', () => {
           mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS + 1_000),
         ],
       });
-      mockCaptureRepository.saveCombatEvents.mockResolvedValue(1);
+      mockCaptureRepository.save.mockResolvedValue({
+        ...mockSaveCaptureResult,
+        combatEventCount: 1,
+      });
 
       await expect(sut.execute(mockSourcePath)).resolves.toEqual(
         expect.objectContaining({ combatEventCount: 1, droppedEvents: 0 }),
@@ -310,14 +364,19 @@ describe('LoadCaptureUseCase', () => {
 
       await sut.execute(mockSourcePath);
 
-      expect(mockCaptureRepository.saveMembers).toHaveBeenCalledTimes(1);
-      expect(mockCaptureRepository.saveMembers).toHaveBeenCalledWith(1, [
-        // slot 0 cast, paladin acted at the same instant, paladin is character 7 in the mock party.
-        { memberId: 0, characterId: 7, resolvedBy: 'cast_vote', voteCount: 1 },
+      // slot 0 cast and the paladin acted at the same instant, so the vote names the vocation.
+      expect(savedCapture(mockCaptureRepository).roster?.members).toEqual([
+        {
+          memberId: 0,
+          vocation: 'paladin',
+          name: undefined,
+          resolvedBy: 'cast_vote',
+          voteCount: 1,
+        },
       ]);
     });
 
-    it('should attribute fx events to their wave and to the resolved member', async () => {
+    it('should attribute fx events to their wave and keep their member index', async () => {
       const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
@@ -331,10 +390,12 @@ describe('LoadCaptureUseCase', () => {
 
       await sut.execute(mockSourcePath);
 
-      const [, fx] = mockCaptureRepository.saveFxEvents.mock.calls[0] ?? [];
-      expect(fx?.casts).toEqual([expect.objectContaining({ waveIndex: 0, characterId: 7 })]);
-      expect(fx?.attackTicks[0]?.event.intervalMs).toBe(1606.425702811245);
-      expect(fx?.yields.map((each) => each.event.kind)).toEqual(['xp', 'gold']);
+      const capture = savedCapture(mockCaptureRepository);
+      expect(capture.casts).toHaveLength(1);
+      expect(waveIndexOf(capture, capture.casts[0]!.wave)).toBe(0);
+      expect(capture.casts[0]?.event.memberId).toBe(0);
+      expect(capture.attackTicks[0]?.event.intervalMs).toBe(1606.425702811245);
+      expect(capture.yields.map((each) => each.event.kind)).toEqual(['xp', 'gold']);
     });
 
     it('should record a levelup with the level from its co-timed log frame', async () => {
@@ -348,11 +409,13 @@ describe('LoadCaptureUseCase', () => {
 
       await sut.execute(mockSourcePath);
 
-      const [, fx] = mockCaptureRepository.saveFxEvents.mock.calls[0] ?? [];
-      expect(fx?.levelups).toHaveLength(1);
-      expect(fx?.levelups[0]?.event.level).toBe(161);
-      // The levelup signal named Finéco, who is character 9 in the mock party.
-      expect(fx?.levelups[0]?.characterId).toBe(9);
+      const capture = savedCapture(mockCaptureRepository);
+      expect(capture.levelups).toHaveLength(1);
+      expect(capture.levelups[0]?.event.level).toBe(161);
+      // The levelup signal named Finéco, so the roster carries the name for the repository to map.
+      expect(capture.roster?.members).toEqual([
+        expect.objectContaining({ memberId: 1, name: 'Finéco', resolvedBy: 'levelup' }),
+      ]);
     });
 
     it('should read the level from a log frame a millisecond off the levelup frame', async () => {
@@ -368,8 +431,7 @@ describe('LoadCaptureUseCase', () => {
 
       await sut.execute(mockSourcePath);
 
-      const [, fx] = mockCaptureRepository.saveFxEvents.mock.calls[0] ?? [];
-      expect(fx?.levelups[0]?.event.level).toBe(161);
+      expect(savedCapture(mockCaptureRepository).levelups[0]?.event.level).toBe(161);
     });
 
     it('should leave an unresolved member null on its fx rows rather than dropping them', async () => {
@@ -383,10 +445,10 @@ describe('LoadCaptureUseCase', () => {
 
       await sut.execute(mockSourcePath);
 
-      const [, fx] = mockCaptureRepository.saveFxEvents.mock.calls[0] ?? [];
-      expect(fx?.casts).toHaveLength(1);
-      expect(fx?.casts[0]?.characterId).toBeUndefined();
-      expect(mockCaptureRepository.saveMembers).toHaveBeenCalledWith(1, []);
+      const capture = savedCapture(mockCaptureRepository);
+      // The cast still happened and still belongs to its wave; nobody owns it.
+      expect(capture.casts).toHaveLength(1);
+      expect(capture.roster?.members).toEqual([]);
     });
 
     it('should store an unknown spell group as absent rather than failing the load', async () => {
@@ -402,9 +464,34 @@ describe('LoadCaptureUseCase', () => {
 
       await sut.execute(mockSourcePath);
 
-      const [, fx] = mockCaptureRepository.saveFxEvents.mock.calls[0] ?? [];
-      expect(fx?.casts[0]?.event.group).toBeUndefined();
-      expect(fx?.casts[0]?.event.words).toBe('exori dir san');
+      const capture = savedCapture(mockCaptureRepository);
+      expect(capture.casts[0]?.event.group).toBeUndefined();
+      expect(capture.casts[0]?.event.words).toBe('exori dir san');
+    });
+
+    it('should orchestrate named steps only, holding no attribution of its own', async () => {
+      const { sut } = await makeSut();
+      const own = Object.getOwnPropertyNames(Object.getPrototypeOf(sut));
+
+      // The 533-line version did all of this inline. Attribution lives on `Capture` now, frame
+      // reading on `CaptureFrameReader` and roster voting on `Roster`.
+      expect(own).not.toContain('parse');
+      expect(own).not.toContain('attribute');
+      expect(own).not.toContain('attributeFx');
+      expect(own).not.toContain('resolveMembers');
+    });
+
+    it('should link snapshots through the service rather than a second use case', async () => {
+      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut();
+      const link = jest.spyOn(SnapshotLinkingService.prototype, 'link');
+
+      await sut.execute(mockSourcePath);
+
+      expect(link).toHaveBeenCalledTimes(1);
+      // The verdict rides on the aggregate now, so it commits with everything else.
+      expect(savedCapture(mockCaptureRepository).snapshotLinks).toBeDefined();
+
+      link.mockRestore();
     });
 
     it('should reject a file with no readable frames', async () => {
