@@ -1,6 +1,6 @@
 # 16 — Front-end foundation: UI primitives and feature folders
 
-**Depends on:** — · **Status:** not-started · **Estimate:** 8
+**Depends on:** — · **Status:** done · **Estimate:** 8
 
 ## Context
 - `packages/web/src/shared/ui/` is empty. Shadcn is configured and its dependencies are installed,
