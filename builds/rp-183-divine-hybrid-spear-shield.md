@@ -111,8 +111,8 @@ Not captured in that number, and probably larger in practice:
 - **AoE.** Divine Caldera (r3) and Divine Barrage both get +6% spell / +20.3% holy. On 928 kills over 42 minutes, area damage is what clears trash.
 - **Sustain.** +2.4% life leech on ~2.0M damage ≈ **48k HP self-healed** over a comparable window — against 241k HP taken and 270 druid heal casts. Every point of that is druid uptime returned to damage.
 
-> Re-capture the same Glooth hunt after applying (`make socket-capture label=post-respec`) and
-> `make capture-compare` the two. That diff is the only honest test.
+> Re-capture the same Glooth hunt after applying, load it, and diff it against the baseline at
+> `/captures/compare`. That diff is the only honest test.
 
 ## Rotation & Helper
 

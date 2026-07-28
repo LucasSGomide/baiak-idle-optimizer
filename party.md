@@ -137,7 +137,7 @@ there, making it a druid-carried hunt.
 
 | # | Question | Blocked on |
 |---|---|---|
-| 1 | Does the `rp-183` Divine Hybrid respec actually beat the glass cannon? | A post-respec capture on the same hunt, then `make capture-compare` against the baseline |
+| 1 | Does the `rp-183` Divine Hybrid respec actually beat the glass cannon? | A post-respec capture on the same hunt, then the `/captures/compare` diff against the baseline |
 | 2 | Spear + shield, or stay on the bow? | `Weapon Attack` on a spear (atk 25) vs a bow (atk 0) — the cleanest test of the zero-atk theory |
 | 3 | **The druid, not the paladin, is running the rune.** Its rotation is `exevo gran mas tera` (≥4), `exevo gran mas frigo` (≥4), **`adori mas flam` (≥2)**, **`exori flam`** — half the slots are fire, and `adori mas flam` costs gold per cast. Fire was 15.2% of druid damage. Is it beating a third nature spell? | Nothing; compare in a capture |
 | 4 | Lock the druid to ice — respec, and drop `exevo gran mas tera` from the rotation | Nothing; decision made, not executed. Note both nature spells are gated at `≥4` mobs, so on small pulls the druid casts *only* fire |

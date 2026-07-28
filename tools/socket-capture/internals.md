@@ -129,7 +129,7 @@ mob ids.
 
 **`cd.slot` == `atk.memberId` == `heal.targetId` — the party-member index.** Established by joining
 the two streams on healing: slot 1's 576 `exura sio` casts matched `combatlog` `healOther` exactly,
-and slot 0's 18 `exura gran san` matched `healSelf`. `report.py` uses precisely that correspondence
+and slot 0's 18 `exura gran san` matched `healSelf`. The loader's roster resolution uses precisely that correspondence
 to name members with a `voc`, and leaves them as `member N` when the match is ambiguous.
 
 Two more traps:
@@ -155,7 +155,7 @@ them.
 {"kind":"protocol","socket":1,"code":10,"bytes":57,"seq":1,"t":1769...}
 ```
 
-`report.py` reads `kind:"msg"` with `type:"combatlog"` (damage) and `type:"fx"` (rotation, attack
+`capture:load` reads `kind:"msg"` with `type:"combatlog"` (damage) and `type:"fx"` (rotation, attack
 speed, sustain, yield); everything else is counted so you can see what else the socket carries (loot,
 forge results, boss state).
 

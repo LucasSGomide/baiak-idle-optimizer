@@ -1,7 +1,7 @@
 # Combat capture — step by step
 
-This records the real damage numbers the game server sends your browser, and turns them into a
-report. No guessing, no reading the chat window.
+This records the real damage numbers the game server sends your browser, and loads them into the
+app, which turns them into a report. No guessing, no reading the chat window.
 
 **It only listens.** It never sends anything to the game, never clicks, never plays for you.
 
@@ -10,7 +10,7 @@ You need to do four things, in this order:
 1. Start the recorder on your PC (a small Python program)
 2. Install the browser add-on (once, ever)
 3. Reload the game and check it says "installed"
-4. Hunt, then run the report
+4. Hunt, then load the capture and run the report
 
 Steps 1–3 take about five minutes the first time. After that, every capture is just steps 1, 3 and 4.
 
@@ -37,12 +37,11 @@ You should see:
 browser.
 
 It records a fixed **15-minute window**, and the clock only starts when the first combat frame
-arrives — so the time you spend on steps 2 and 3 costs you nothing. When the window closes it writes
-the report by itself; that's Step 4, and you don't have to do anything for it.
+arrives — so the time you spend on steps 2 and 3 costs you nothing. When the window closes it drops
+an `.ndjson` file in `captures/`; turning that into numbers is Step 4.
 
 ```bash
-make socket-capture duration=30m       # longer window — better for rare procs
-make socket-capture label=post-respec  # name the run after what changed
+make socket-capture duration=30m  # longer window — better for rare procs
 ```
 
 > This program does nothing but sit there and write to a file. It is not connected to the game.
@@ -112,54 +111,54 @@ Then look at your Step 1 terminal. Within a few seconds of the game connecting i
 
 ---
 
-## Step 4 — Get your report
+## Step 4 — Load it and get your report
 
-Hunt. When the 15 minutes are up the recorder stops on its own and writes the report:
+Hunt. When the 15 minutes are up the recorder stops on its own:
 
 ```
 [sink] window complete — 4108 combat frames
-wrote /home/.../measurements/2026-07-25-glooth-cave.json
-wrote /home/.../measurements/2026-07-25-glooth-cave.md
+[sink] wrote tools/socket-capture/captures/2026-07-25T00-43-35-484Z.ndjson
 ```
 
-The name comes out of the capture itself — the date you played and the hunt id the game sent. If a
-file with that name already exists (same hunt, same day) it stops rather than overwrite; re-run with
-`label=` to say what was different, or `force=1` if you really meant to replace it.
+Load that file into the database, then render it:
+
+```bash
+make capture-load file=tools/socket-capture/captures/2026-07-25T00-43-35-484Z.ndjson
+make capture-report id=1                        # the capture id the load printed
+make capture-report id=1 label=post-respec      # name the run after what changed
+```
+
+`capture:report` writes `measurements/{date}-{hunt}[-{label}].md`. The name comes out of the capture
+itself — the date you played and the hunt the game named. If a file with that name already exists
+(same hunt, same day) it stops rather than overwrite; re-run with `label=` to say what was different.
+Measurements are appended to, never rewritten.
+
+The same numbers are on screen at `/captures` in the app, where boss and trash waves are shown side
+by side rather than averaged together.
 
 You get:
 
 - how much damage each character did, and each one's share of the party
 - the split by element per character — i.e. how much is auto-attack vs spells
-- your **real** crit rate and Onslaught (`fatal`) proc rate
+- your **real** crit rate, flagged as disputed because the game's bonuses panel disagrees with it
 - what's hurting you, by element → which `Protect` imbuement to run
-- whether crits ever land on spells
-- **your rotation** — how many times each spell actually fired, and whether your big cooldowns are
-  idling instead of being recast
-- **your real attack speed**, measured per character against the 2000 ms base
-- **mana and HP restored** per character — whether your mana is actually keeping up
-- **xp/h and gold/h**, plus level-ups and skill advances in the window
+- healing done and received per character, and **mana restored** — whether your mana keeps up
+- **xp/h and gold/h**, computed from time actually spent in waves rather than wall clock
+- all of it split into **boss** and **trash**, because boss waves are 15.7% of combat events and
+  averaging them in hides both
 
 ### Before and after a respec
 
 This is the whole point: prove a build change actually helped.
 
-1. Capture a hunt on the old build → `make socket-capture label=pre-respec`
-2. Respec, then hunt **the same place** — same 15-minute window, so the two are comparable
-3. Capture again → `make socket-capture label=post-respec`
-4. Compare:
+1. Capture a hunt on the old build, load it, and report it with `label=pre-respec`
+2. Respec, then hunt **the same place** — same window length, so the two are comparable
+3. Capture, load and report again with `label=post-respec`
+4. Open `/captures/compare` in the app and pick the two captures
 
-```bash
-make capture-compare \
-    before=measurements/2026-07-25-glooth-cave-pre-respec.json \
-    after=measurements/2026-07-26-glooth-cave-post-respec.json
-```
-
-That writes `measurements/2026-07-26-glooth-cave-compare.md`. Either side can also be a raw
-`.ndjson` straight out of `captures/`.
-
-> For the comparison to mean anything: same hunt, same party, similar duration. The numbers are per
-> second of *wall clock*, so lots of walking or waiting for respawn drags the average down. The
-> comparison checks both of those and prints a warning at the top if they don't hold.
+The diff compares boss against boss and trash against trash, in rates rather than raw totals, and
+warns at the top when the two are not comparable — a different hunt, a different party, a large
+duration mismatch, or either capture flagged as spanning a build change.
 
 ---
 
@@ -209,7 +208,7 @@ curl -s http://127.0.0.1:8787/health
 |---|---|
 | `baiak-socket-capture.user.js` | The browser add-on script you paste into Tampermonkey |
 | `sink.py` | The recorder from Step 1 |
-| `report.py` | Makes the report, and the before/after comparison |
+| — | The report itself is the app's: `make capture-load` then `make capture-report` |
 | `selftest.mjs` | For developers: `node selftest.mjs` checks the decoder still works |
 | `internals.md` | For developers: how the game's data format works |
 | `captures/` | Your recordings land here. Not committed to git |

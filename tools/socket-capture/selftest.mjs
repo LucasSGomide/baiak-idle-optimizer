@@ -3,7 +3,7 @@
  *
  * Loads baiak-socket-capture.user.js into a stub page environment, feeds it synthetic Colyseus
  * frames built to the wire format documented in the userscript header, and checks that the decoded
- * events match. Also writes a sample NDJSON so report.py can be exercised without a real hunt.
+ * events match. Also writes a sample NDJSON so the loader can be exercised without a real hunt.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -234,7 +234,7 @@ check('ignored URL recorded for diagnosis', api.stats.ignoredUrls[0] === 'wss://
 const out = join(here, 'captures', 'selftest.ndjson');
 try {
   writeFileSync(out, events.map((e) => JSON.stringify(e)).join('\n') + '\n');
-  console.log(`\nwrote ${out} — try: python3 tools/socket-capture/report.py ${out}`);
+  console.log(`\nwrote ${out} — try: make capture-load file=${out}`);
 } catch (e) {
   console.log(`\n(could not write fixture: ${e.message})`);
 }
