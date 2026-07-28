@@ -42,6 +42,15 @@ export class EnvironmentConfig {
   CAPTURE_STORAGE_ROOT: string = resolve(__dirname, '../../../../.captures');
 
   /**
+   * Where `capture:report` writes its markdown. `measurements/` is the human-readable record of
+   * every run and is committed — this feature *generates* that folder rather than replacing it,
+   * which is why it defaults inside the repo where `CAPTURE_STORAGE_ROOT` deliberately does not.
+   */
+  @IsString()
+  @IsNotEmpty()
+  MEASUREMENTS_ROOT: string = resolve(__dirname, '../../../../measurements');
+
+  /**
    * Copied from the browser session (`localStorage["baiak-idle-token"]`). Empty means "not
    * configured" — only the snapshot CLI needs it, so the HTTP server boots without one. The token
    * stays server-side; it is never exposed through any endpoint (roadmap 03 blocker).
