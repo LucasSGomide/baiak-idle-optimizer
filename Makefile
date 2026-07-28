@@ -26,7 +26,7 @@ socket-capture:  ## record a fixed window (default 15m) into tools/socket-captur
 	@# Recording and reporting are separate steps now that the report is the app's: `capture-load`
 	@# streams the file into Postgres and `capture-report` renders it into measurements/.
 	$(PY) $(CAPTURE)/sink.py --duration $(duration)
-	@echo 'recorded. next: make capture-load file=<the .ndjson above>, then make capture-report id=<id>'
+	@echo 'recorded. next: make capture-load file=<the .ndjson filename above>, then make capture-report id=<id>'
 
 setup:  ## install workspace deps and create each package's .env from the example
 	$(PNPM) install
@@ -75,9 +75,12 @@ db-seed-reference:  ## load the committed reference data (idempotent — re-run 
 character-snapshot:  ## capture every character from the game API into immutable snapshots
 	$(API) character:snapshot
 
-capture-load:  ## file=<path.ndjson> — stream a socket capture into the capture and wave tables
-	@test -n "$(file)" || { echo 'usage: make capture-load file=<path.ndjson>'; exit 2; }
-	$(API) capture:load $(abspath $(file))
+capture-load:  ## file=<name.ndjson> — stream a socket capture into the capture and wave tables
+	@# A bare filename resolves against CAPTURE_SOURCE_ROOT (tools/socket-capture/captures by
+	@# default) inside the CLI, so no `abspath` here — that would pin it to the repo root and turn
+	@# every bare name into a file that does not exist. An absolute path still works.
+	@test -n "$(file)" || { echo 'usage: make capture-load file=<name.ndjson>'; exit 2; }
+	$(API) capture:load $(file)
 
 capture-report:  ## id=<captureId> label=<what-changed> — write a markdown report into measurements/
 	@test -n "$(id)" || { echo 'usage: make capture-report id=<captureId> [label=<what-changed>]'; exit 2; }
