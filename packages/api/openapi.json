@@ -51,6 +51,54 @@
         ]
       }
     },
+    "/captures/diff": {
+      "get": {
+        "description": "Boss and trash are diffed separately and never blended. A character measured on only one side is reported as added or removed with a null delta, never as a change against zero, and `warnings` says when the comparison itself is unsafe.",
+        "operationId": "CaptureController_diff",
+        "parameters": [
+          {
+            "name": "before",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": 2,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureDiffResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The two ids are the same"
+          },
+          "404": {
+            "description": "Either id carries no capture"
+          }
+        },
+        "summary": "What moved between two captures — shares, rates and party changes",
+        "tags": [
+          "captures"
+        ]
+      }
+    },
     "/captures/{id}/report": {
       "get": {
         "description": "Boss and trash are reported side by side and never blended. Every ratio is null rather than zero when its denominator is zero, and crit figures carry a disputed flag.",
@@ -479,6 +527,163 @@
           "all"
         ],
         "description": "Boss and trash are reported side by side; `all` is their sum"
+      },
+      "DeltaResponseDto": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null when the value is unknown on that side — never 0",
+            "example": 0.3454
+          },
+          "after": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null when the value is unknown on that side — never 0",
+            "example": 0.3721
+          },
+          "delta": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null when either side is unknown — never a delta against a zero that is not there",
+            "example": 0.0267
+          }
+        },
+        "required": [
+          "before",
+          "after",
+          "delta"
+        ]
+      },
+      "CharacterPresence": {
+        "type": "string",
+        "enum": [
+          "both",
+          "added",
+          "removed"
+        ],
+        "description": "Whether the character was measured on both sides of the diff, or added or removed. One side only means the deltas are null — not a change against zero"
+      },
+      "CharacterDeltaResponseDto": {
+        "type": "object",
+        "properties": {
+          "characterId": {
+            "type": "number",
+            "example": 7
+          },
+          "name": {
+            "type": "string",
+            "example": "Finório"
+          },
+          "presence": {
+            "description": "Whether the character was measured on both sides of the diff, or added or removed. One side only means the deltas are null — not a change against zero",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CharacterPresence"
+              }
+            ]
+          },
+          "damageShare": {
+            "$ref": "#/components/schemas/DeltaResponseDto"
+          },
+          "critRate": {
+            "$ref": "#/components/schemas/DeltaResponseDto"
+          },
+          "healShare": {
+            "$ref": "#/components/schemas/DeltaResponseDto"
+          },
+          "damagePerHour": {
+            "description": "A rate, not a total: two captures of different length have incomparable sums",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeltaResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "characterId",
+          "name",
+          "presence",
+          "damageShare",
+          "critRate",
+          "healShare",
+          "damagePerHour"
+        ]
+      },
+      "SegmentDiffResponseDto": {
+        "type": "object",
+        "properties": {
+          "segment": {
+            "description": "Boss and trash are reported side by side; `all` is their sum",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaptureSegment"
+              }
+            ]
+          },
+          "xpPerHour": {
+            "$ref": "#/components/schemas/DeltaResponseDto"
+          },
+          "goldPerHour": {
+            "$ref": "#/components/schemas/DeltaResponseDto"
+          },
+          "characters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CharacterDeltaResponseDto"
+            }
+          }
+        },
+        "required": [
+          "segment",
+          "xpPerHour",
+          "goldPerHour",
+          "characters"
+        ]
+      },
+      "CaptureDiffResponseDto": {
+        "type": "object",
+        "properties": {
+          "beforeId": {
+            "type": "number",
+            "example": 1
+          },
+          "afterId": {
+            "type": "number",
+            "example": 2
+          },
+          "warnings": {
+            "description": "Why this comparison may mislead — different hunt, different party, mismatched window lengths, or a capture whose state changed mid-run. Rendering the diff without these is a bug",
+            "example": [
+              "Window lengths differ by more than 25%. Rare procs in the shorter capture are noisy."
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "critRateIsDisputed": {
+            "type": "boolean",
+            "description": "Always true — a delta of a disputed rate is still disputed",
+            "example": true
+          },
+          "segments": {
+            "description": "Boss beside trash, never blended",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SegmentDiffResponseDto"
+            }
+          }
+        },
+        "required": [
+          "beforeId",
+          "afterId",
+          "warnings",
+          "critRateIsDisputed",
+          "segments"
+        ]
       },
       "Element": {
         "type": "string",

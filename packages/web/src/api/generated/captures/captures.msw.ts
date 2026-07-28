@@ -9,8 +9,18 @@ import { faker } from '@faker-js/faker';
 import { HttpResponse, http } from 'msw';
 import type { RequestHandlerOptions } from 'msw';
 
-import { CaptureSegment, Element, HeterogeneityReason, Vocation } from '.././model';
-import type { CaptureReportResponseDto, CaptureResponseDto } from '.././model';
+import {
+  CaptureSegment,
+  CharacterPresence,
+  Element,
+  HeterogeneityReason,
+  Vocation,
+} from '.././model';
+import type {
+  CaptureDiffResponseDto,
+  CaptureReportResponseDto,
+  CaptureResponseDto,
+} from '.././model';
 
 export const getCaptureControllerListResponseMock = (): CaptureResponseDto[] =>
   Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -37,6 +47,117 @@ export const getCaptureControllerListResponseMock = (): CaptureResponseDto[] =>
       },
     },
   }));
+
+export const getCaptureControllerDiffResponseMock = (
+  overrideResponse: Partial<CaptureDiffResponseDto> = {},
+): CaptureDiffResponseDto => ({
+  beforeId: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  afterId: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  warnings: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 1, max: 20 } }),
+  ),
+  critRateIsDisputed: faker.datatype.boolean(),
+  segments: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      segment: faker.helpers.arrayElement(Object.values(CaptureSegment)),
+      xpPerHour: {
+        before: faker.helpers.arrayElement([
+          faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          null,
+        ]),
+        after: faker.helpers.arrayElement([
+          faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          null,
+        ]),
+        delta: faker.helpers.arrayElement([
+          faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          null,
+        ]),
+      },
+      goldPerHour: {
+        before: faker.helpers.arrayElement([
+          faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          null,
+        ]),
+        after: faker.helpers.arrayElement([
+          faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          null,
+        ]),
+        delta: faker.helpers.arrayElement([
+          faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          null,
+        ]),
+      },
+      characters: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => ({
+        characterId: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+        name: faker.string.alpha({ length: { min: 1, max: 20 } }),
+        presence: faker.helpers.arrayElement(Object.values(CharacterPresence)),
+        damageShare: {
+          before: faker.helpers.arrayElement([
+            faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+            null,
+          ]),
+          after: faker.helpers.arrayElement([
+            faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+            null,
+          ]),
+          delta: faker.helpers.arrayElement([
+            faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+            null,
+          ]),
+        },
+        critRate: {
+          before: faker.helpers.arrayElement([
+            faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+            null,
+          ]),
+          after: faker.helpers.arrayElement([
+            faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+            null,
+          ]),
+          delta: faker.helpers.arrayElement([
+            faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+            null,
+          ]),
+        },
+        healShare: {
+          before: faker.helpers.arrayElement([
+            faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+            null,
+          ]),
+          after: faker.helpers.arrayElement([
+            faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+            null,
+          ]),
+          delta: faker.helpers.arrayElement([
+            faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+            null,
+          ]),
+        },
+        damagePerHour: {
+          ...{
+            before: faker.helpers.arrayElement([
+              faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+              null,
+            ]),
+            after: faker.helpers.arrayElement([
+              faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+              null,
+            ]),
+            delta: faker.helpers.arrayElement([
+              faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+              null,
+            ]),
+          },
+        },
+      })),
+    }),
+  ),
+  ...overrideResponse,
+});
 
 export const getCaptureControllerReportResponseMock = (
   overrideResponse: Partial<CaptureReportResponseDto> = {},
@@ -138,6 +259,32 @@ export const getCaptureControllerListMockHandler = (
   );
 };
 
+export const getCaptureControllerDiffMockHandler = (
+  overrideResponse?:
+    | CaptureDiffResponseDto
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<CaptureDiffResponseDto> | CaptureDiffResponseDto),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    '*/captures/diff',
+    async (info) => {
+      return new HttpResponse(
+        JSON.stringify(
+          overrideResponse !== undefined
+            ? typeof overrideResponse === 'function'
+              ? await overrideResponse(info)
+              : overrideResponse
+            : getCaptureControllerDiffResponseMock(),
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+    options,
+  );
+};
+
 export const getCaptureControllerReportMockHandler = (
   overrideResponse?:
     | CaptureReportResponseDto
@@ -165,5 +312,6 @@ export const getCaptureControllerReportMockHandler = (
 };
 export const getCapturesMock = () => [
   getCaptureControllerListMockHandler(),
+  getCaptureControllerDiffMockHandler(),
   getCaptureControllerReportMockHandler(),
 ];

@@ -4,6 +4,7 @@ import { CAPTURE_REPORT_DAO } from '../../application/dao/capture-report.dao';
 import { CAPTURE_DAO } from '../../application/dao/capture.dao';
 import { CHARACTER_DAO } from '../../application/dao/character.dao';
 import { CAPTURE_PORT } from '../../application/port/capture.port';
+import { DiffCapturesUseCase } from '../../application/read/diff-captures.use-case';
 import { GetCaptureReportUseCase } from '../../application/read/get-capture-report.use-case';
 import { ListCapturesUseCase } from '../../application/read/list-captures.use-case';
 import { LoadCaptureUseCase } from '../../application/write/load-capture.use-case';
@@ -21,6 +22,7 @@ import { DrizzleCaptureRepository } from '../../infrastructure/repository/captur
     LoadCaptureUseCase,
     ListCapturesUseCase,
     GetCaptureReportUseCase,
+    DiffCapturesUseCase,
     { provide: CAPTURE_PORT, useClass: LocalCaptureAdapter },
     { provide: CAPTURE_DAO, useClass: DrizzleCaptureDao },
     { provide: CAPTURE_REPORT_DAO, useClass: DrizzleCaptureReportDao },

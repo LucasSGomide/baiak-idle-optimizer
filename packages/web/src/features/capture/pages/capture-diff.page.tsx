@@ -3,20 +3,14 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 
 import {
+  useCaptureControllerDiff,
   useCaptureControllerList,
-  useCaptureControllerReport,
 } from '@/api/generated/captures/captures';
 import { Badge } from '@/shared/ui/badge';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
 import { DataTable } from '@/shared/ui/data-table.component';
-import type { CaptureReport } from '../types/capture-report.type';
-import {
-  diffReports,
-  type CharacterDeltaType,
-  type DeltaType,
-  type SegmentDiffType,
-} from '../utils/capture-diff.util';
+import type { CaptureDiff, CharacterDelta, Delta, SegmentDiff } from '../types/capture-diff.type';
 import {
   formatPercent,
   formatPerHour,
@@ -25,19 +19,19 @@ import {
 } from '../utils/capture-report-format.util';
 
 /**
- * Replaces `report.py --diff`: pick two captures and see what moved. **No new endpoint** — both
- * sides come from `GET /captures/:id/report`, keyed per capture id so each report is cached and
- * shared with the single-capture screen, and the deltas are computed client-side.
+ * Replaces `report.py --diff`: pick two captures and see what moved.
+ *
+ * The deltas come from `GET /captures/diff`. They used to be computed here, which put a game rule —
+ * presence, per-hour normalisation, the mismatch threshold — in the front-end; the screen now
+ * formats what it is given (CLAUDE.md non-negotiable 9).
  */
 export function CaptureDiffPage() {
   const { before, after } = useSearch({ from: '/captures/compare' });
   const captures = useCaptureControllerList();
-  const beforeReport = useCaptureControllerReport(before ?? 0, {
-    query: { enabled: before !== undefined, retry: false },
-  });
-  const afterReport = useCaptureControllerReport(after ?? 0, {
-    query: { enabled: after !== undefined, retry: false },
-  });
+  const diff = useCaptureControllerDiff(
+    { before: before ?? 0, after: after ?? 0 },
+    { query: { enabled: before !== undefined && after !== undefined, retry: false } },
+  );
 
   return (
     <section>
@@ -53,15 +47,13 @@ export function CaptureDiffPage() {
         <p className="text-muted-foreground mt-6">Pick two captures to compare.</p>
       )}
 
-      {(beforeReport.isError || afterReport.isError) && (
+      {diff.isError && (
         <p role="alert" className="text-destructive mt-6">
           Could not load both reports.
         </p>
       )}
 
-      {beforeReport.data !== undefined && afterReport.data !== undefined && (
-        <Diff before={beforeReport.data} after={afterReport.data} />
-      )}
+      {diff.data !== undefined && <Diff diff={diff.data} />}
     </section>
   );
 }
@@ -105,7 +97,7 @@ function CaptureChoices({
  * A delta keeps its sign and its direction affordance. The badge is what says improvement or
  * regression — the colour only reinforces a label that is already readable without it.
  */
-function DeltaCell({ value, format }: { value: DeltaType; format: (n: number | null) => string }) {
+function DeltaCell({ value, format }: { value: Delta; format: (n: number | null) => string }) {
   if (value.delta === null) {
     return (
       <span
@@ -137,7 +129,7 @@ function DeltaCell({ value, format }: { value: DeltaType; format: (n: number | n
 }
 
 /** Five fixed columns, repeated per segment — the case `@tanstack/react-table` is here for. */
-function deltaColumns(critRateIsDisputed: boolean): ColumnDef<CharacterDeltaType, unknown>[] {
+function deltaColumns(critRateIsDisputed: boolean): ColumnDef<CharacterDelta, unknown>[] {
   return [
     {
       id: 'character',
@@ -179,9 +171,7 @@ function deltaColumns(critRateIsDisputed: boolean): ColumnDef<CharacterDeltaType
   ];
 }
 
-function Diff({ before, after }: { before: CaptureReport; after: CaptureReport }) {
-  const diff = diffReports(before, after);
-
+function Diff({ diff }: { diff: CaptureDiff }) {
   return (
     <div className="mt-6 space-y-4">
       {diff.warnings.length > 0 && (
@@ -219,7 +209,7 @@ function SegmentDiff({
   segment,
   critRateIsDisputed,
 }: {
-  segment: SegmentDiffType;
+  segment: SegmentDiff;
   critRateIsDisputed: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);

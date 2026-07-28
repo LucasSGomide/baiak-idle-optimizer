@@ -1,23 +1,23 @@
-import type {
-  CaptureReport,
-  ReportCharacter,
-  ReportSegment,
-  ReportSegmentName,
-} from '../types/capture-report.type';
+import { CaptureSegment } from '../../domain/value-object/capture-segment.enum';
+import { CharacterPresence } from './character-presence.enum';
+import {
+  MS_PER_HOUR,
+  type CaptureReportCharacterType,
+  type CaptureReportSegmentType,
+  type CaptureReportType,
+} from './capture-report.util';
 
 /**
- * The replacement for `report.py --diff`: what moved between two captures. A single capture says
- * what happened; a diff says what changed, which is how a respec, a gear swap or an imbuement is
- * actually judged.
+ * What moved between two captures. A single capture says what happened; a diff says what changed,
+ * which is how a respec, a gear swap or an imbuement is actually judged.
  *
- * Pure over two report payloads — no query, no rendering, no new endpoint. The screen fetches both
- * reports from `GET /captures/:id/report` and calls this.
+ * These rules used to live in `packages/web`. They are rule-shaped — presence classification,
+ * per-hour normalisation, a mismatch threshold, a null-versus-zero rule — and the CLI and the
+ * reports want the same answers, so they belong here (CLAUDE.md non-negotiable 9).
  */
 
-const MS_PER_HOUR = 3_600_000;
-
 /** A duration mismatch beyond this makes raw totals meaningless and rare procs noisy. */
-const DURATION_MISMATCH_THRESHOLD = 0.25;
+export const DURATION_MISMATCH_THRESHOLD = 0.25;
 
 export interface DeltaType {
   before: number | null;
@@ -26,12 +26,10 @@ export interface DeltaType {
   delta: number | null;
 }
 
-export type CharacterPresenceType = 'both' | 'added' | 'removed';
-
 export interface CharacterDeltaType {
   characterId: number;
   name: string;
-  presence: CharacterPresenceType;
+  presence: CharacterPresence;
   damageShare: DeltaType;
   critRate: DeltaType;
   healShare: DeltaType;
@@ -40,13 +38,15 @@ export interface CharacterDeltaType {
 }
 
 export interface SegmentDiffType {
-  segment: ReportSegmentName;
+  segment: CaptureSegment;
   xpPerHour: DeltaType;
   goldPerHour: DeltaType;
   characters: CharacterDeltaType[];
 }
 
 export interface CaptureDiffType {
+  beforeId: number;
+  afterId: number;
   /** Mandatory and prominent — a misleading diff is worse than no diff. */
   warnings: string[];
   critRateIsDisputed: boolean;
@@ -65,25 +65,32 @@ function perHour(value: number, durationMs: number): number | null {
   return durationMs === 0 ? null : value / (durationMs / MS_PER_HOUR);
 }
 
-function segmentOf(report: CaptureReport, segment: ReportSegmentName): ReportSegment | undefined {
+function segmentOf(
+  report: CaptureReportType,
+  segment: CaptureSegment,
+): CaptureReportSegmentType | undefined {
   return report.segments.find((each) => each.segment === segment);
 }
 
 function characterDelta(
   characterId: number,
-  before: ReportCharacter | undefined,
-  after: ReportCharacter | undefined,
+  before: CaptureReportCharacterType | undefined,
+  after: CaptureReportCharacterType | undefined,
   beforeDurationMs: number,
   afterDurationMs: number,
 ): CharacterDeltaType {
   // Present on one side only is **added or removed**, not a delta against zero: a character who was
   // not in the party did not deal zero damage, they were not measured. Both sides are still shown,
   // but the delta itself stays unknown.
-  const presence: CharacterPresenceType =
-    before === undefined ? 'added' : after === undefined ? 'removed' : 'both';
+  const presence: CharacterPresence =
+    before === undefined
+      ? CharacterPresence.ADDED
+      : after === undefined
+        ? CharacterPresence.REMOVED
+        : CharacterPresence.BOTH;
 
   const paired = (beforeValue: number | null, afterValue: number | null): DeltaType =>
-    presence === 'both'
+    presence === CharacterPresence.BOTH
       ? delta(beforeValue, afterValue)
       : { before: beforeValue, after: afterValue, delta: null };
 
@@ -102,12 +109,12 @@ function characterDelta(
 }
 
 function diffSegment(
-  segment: ReportSegmentName,
-  before: CaptureReport,
-  after: CaptureReport,
+  segment: CaptureSegment,
+  before: CaptureReportType,
+  after: CaptureReportType,
 ): SegmentDiffType {
   // Boss compares to boss and trash to trash. Diffing one capture's boss against another's blended
-  // total would be the same averaging error the report screen refuses to make.
+  // total would be the same averaging error the report refuses to make.
   const beforeSegment = segmentOf(before, segment);
   const afterSegment = segmentOf(after, segment);
   const beforeDurationMs = beforeSegment?.durationMs ?? 0;
@@ -137,8 +144,8 @@ function diffSegment(
   };
 }
 
-function rosterOf(report: CaptureReport): string[] {
-  const all = segmentOf(report, 'all');
+function rosterOf(report: CaptureReportType): string[] {
+  const all = segmentOf(report, CaptureSegment.ALL);
 
   return [...(all?.characters ?? []).map((each) => each.name)].sort((left, right) =>
     left.localeCompare(right),
@@ -146,7 +153,10 @@ function rosterOf(report: CaptureReport): string[] {
 }
 
 /** Mirrors `report.py`'s `comparability_warnings()`, checked rather than merely stated. */
-export function comparabilityWarnings(before: CaptureReport, after: CaptureReport): string[] {
+export function comparabilityWarnings(
+  before: CaptureReportType,
+  after: CaptureReportType,
+): string[] {
   const warnings: string[] = [];
 
   for (const [label, report] of [
@@ -177,8 +187,8 @@ export function comparabilityWarnings(before: CaptureReport, after: CaptureRepor
     );
   }
 
-  const beforeDuration = segmentOf(before, 'all')?.durationMs ?? 0;
-  const afterDuration = segmentOf(after, 'all')?.durationMs ?? 0;
+  const beforeDuration = segmentOf(before, CaptureSegment.ALL)?.durationMs ?? 0;
+  const afterDuration = segmentOf(after, CaptureSegment.ALL)?.durationMs ?? 0;
 
   if (
     beforeDuration > 0 &&
@@ -192,12 +202,19 @@ export function comparabilityWarnings(before: CaptureReport, after: CaptureRepor
   return warnings;
 }
 
-export function diffReports(before: CaptureReport, after: CaptureReport): CaptureDiffType {
+export function diffCaptureReports(
+  before: CaptureReportType,
+  after: CaptureReportType,
+): CaptureDiffType {
   return {
+    beforeId: before.id,
+    afterId: after.id,
     warnings: comparabilityWarnings(before, after),
     // A delta of a disputed rate is still disputed — the caveat does not drop because the number
     // is now a difference.
     critRateIsDisputed: before.critRateIsDisputed || after.critRateIsDisputed,
-    segments: (['boss', 'trash'] as const).map((segment) => diffSegment(segment, before, after)),
+    segments: [CaptureSegment.BOSS, CaptureSegment.TRASH].map((segment) =>
+      diffSegment(segment, before, after),
+    ),
   };
 }

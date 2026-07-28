@@ -17,7 +17,12 @@ import type {
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { CaptureReportResponseDto, CaptureResponseDto } from '.././model';
+import type {
+  CaptureControllerDiffParams,
+  CaptureDiffResponseDto,
+  CaptureReportResponseDto,
+  CaptureResponseDto,
+} from '.././model';
 
 import { apiFetch } from '../../client';
 
@@ -128,6 +133,135 @@ export function useCaptureControllerList<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getCaptureControllerListQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  query.queryKey = queryOptions.queryKey;
+
+  return query;
+}
+
+/**
+ * Boss and trash are diffed separately and never blended. A character measured on only one side is reported as added or removed with a null delta, never as a change against zero, and `warnings` says when the comparison itself is unsafe.
+ * @summary What moved between two captures — shares, rates and party changes
+ */
+export const captureControllerDiff = (
+  params: CaptureControllerDiffParams,
+  signal?: AbortSignal,
+) => {
+  return apiFetch<CaptureDiffResponseDto>({
+    url: `/captures/diff`,
+    method: 'GET',
+    params,
+    ...(signal ? { signal } : {}),
+  });
+};
+
+export const getCaptureControllerDiffQueryKey = (params?: CaptureControllerDiffParams) => {
+  return [`/captures/diff`, ...(params ? [params] : [])] as const;
+};
+
+export const getCaptureControllerDiffQueryOptions = <
+  TData = Awaited<ReturnType<typeof captureControllerDiff>>,
+  TError = void,
+>(
+  params: CaptureControllerDiffParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerDiff>>, TError, TData>
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getCaptureControllerDiffQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof captureControllerDiff>>> = ({ signal }) =>
+    captureControllerDiff(params, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof captureControllerDiff>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type CaptureControllerDiffQueryResult = NonNullable<
+  Awaited<ReturnType<typeof captureControllerDiff>>
+>;
+export type CaptureControllerDiffQueryError = void;
+
+export function useCaptureControllerDiff<
+  TData = Awaited<ReturnType<typeof captureControllerDiff>>,
+  TError = void,
+>(
+  params: CaptureControllerDiffParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerDiff>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof captureControllerDiff>>,
+          TError,
+          Awaited<ReturnType<typeof captureControllerDiff>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useCaptureControllerDiff<
+  TData = Awaited<ReturnType<typeof captureControllerDiff>>,
+  TError = void,
+>(
+  params: CaptureControllerDiffParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerDiff>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof captureControllerDiff>>,
+          TError,
+          Awaited<ReturnType<typeof captureControllerDiff>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useCaptureControllerDiff<
+  TData = Awaited<ReturnType<typeof captureControllerDiff>>,
+  TError = void,
+>(
+  params: CaptureControllerDiffParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerDiff>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary What moved between two captures — shares, rates and party changes
+ */
+
+export function useCaptureControllerDiff<
+  TData = Awaited<ReturnType<typeof captureControllerDiff>>,
+  TError = void,
+>(
+  params: CaptureControllerDiffParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerDiff>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getCaptureControllerDiffQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

@@ -2,6 +2,7 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEnum } from 'class-validator';
 
+import { CharacterPresence } from '../../../application/read/character-presence.enum';
 import { CaptureSegment } from '../../../domain/value-object/capture-segment.enum';
 import { Element } from '../../../domain/value-object/element.enum';
 import { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
@@ -43,6 +44,18 @@ export const ApiCaptureSegmentProperty = () =>
       description: 'Boss and trash are reported side by side; `all` is their sum',
     }),
     IsEnum(CaptureSegment),
+  );
+
+export const ApiCharacterPresenceProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: CharacterPresence,
+      enumName: 'CharacterPresence',
+      description:
+        'Whether the character was measured on both sides of the diff, or added or removed. ' +
+        'One side only means the deltas are null — not a change against zero',
+    }),
+    IsEnum(CharacterPresence),
   );
 
 export const ApiElementProperty = () =>

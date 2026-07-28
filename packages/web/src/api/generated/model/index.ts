@@ -5,16 +5,21 @@
  * OpenAPI spec version: 0.0.0
  */
 
+export * from './captureControllerDiffParams';
+export * from './captureDiffResponseDto';
 export * from './captureReportResponseDto';
 export * from './captureReportResponseDtoReason';
 export * from './captureResponseDto';
 export * from './captureResponseDtoPartyLevelRange';
 export * from './captureResponseDtoReason';
 export * from './captureSegment';
+export * from './characterDeltaResponseDto';
+export * from './characterPresence';
 export * from './characterResponseDto';
 export * from './characterResponseDtoSnapshot';
 export * from './characterSnapshotResponseDto';
 export * from './characterSnapshotResponseDtoSkills';
+export * from './deltaResponseDto';
 export * from './element';
 export * from './equipSlot';
 export * from './heterogeneityReason';
@@ -23,6 +28,7 @@ export * from './partyLevelRangeResponseDto';
 export * from './reportCharacterResponseDto';
 export * from './reportElementResponseDto';
 export * from './reportSegmentResponseDto';
+export * from './segmentDiffResponseDto';
 export * from './snapshotEquipmentAttributeResponseDto';
 export * from './snapshotEquipmentResponseDto';
 export * from './snapshotImbuementResponseDto';

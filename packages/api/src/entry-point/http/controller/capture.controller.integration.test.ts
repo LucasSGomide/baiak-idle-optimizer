@@ -16,6 +16,7 @@ import {
   seedCharacterWithSnapshotsFactory,
   seedHuntFactory,
 } from '../../../infrastructure/dao/capture.drizzle.dao.integration.mock';
+import type { CaptureDiffResponseDto } from '../dto/capture-diff-response.dto';
 import type { CaptureReportResponseDto } from '../dto/capture-report-response.dto';
 import type { CaptureResponseDto } from '../dto/capture-response.dto';
 import { GlobalExceptionFilter } from '../filters/global-exception.filter';
@@ -368,6 +369,124 @@ describe('CaptureController', () => {
 
       expect(response.statusCode).toBe(404);
       expect(response.json<{ message: string }>().message).toContain('999999');
+
+      await app.close();
+    });
+  });
+  describe('GET /captures/diff', () => {
+    /** Two captures of the same hunt and party, so only the numbers differ. */
+    async function seedTwoCaptures(db: Awaited<ReturnType<typeof makeSut>>['db']) {
+      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      const { seedHuntId } = await seedHuntFactory(db, seedSnapshotId, 'Glooth Bandit');
+      const { seedCharacterId: paladinId } = await seedCharacterWithSnapshotsFactory(db, {
+        gameSnapshotId: seedSnapshotId,
+        name: 'Finorio',
+        vocation: 'paladin',
+        snapshots: [],
+      });
+
+      const captureIds: number[] = [];
+
+      for (const [index, damage] of [300, 600].entries()) {
+        const { seedCaptureId } = await seedCaptureFactory(db, {
+          gameSnapshotId: seedSnapshotId,
+          fileSha256: String(index + 1).repeat(64),
+          huntId: seedHuntId,
+          startedAt: CAPTURE_START,
+          endedAt: new Date('2026-01-02T01:00:00.000Z'),
+          memberCharacterIds: [paladinId],
+        });
+
+        for (const segment of ['boss', 'trash', 'all'] as const) {
+          await seedCaptureStatFactory(db, {
+            captureId: seedCaptureId,
+            segment,
+            characterId: paladinId,
+            element: 'holy',
+            damage,
+            hits: 100,
+            crits: 3,
+          });
+          await seedCaptureStatFactory(db, {
+            captureId: seedCaptureId,
+            segment,
+            durationMs: 3_600_000,
+            xp: 100_000,
+            gold: 10_000,
+          });
+        }
+
+        captureIds.push(seedCaptureId);
+      }
+
+      return { beforeId: captureIds[0] as number, afterId: captureIds[1] as number, paladinId };
+    }
+
+    it('should diff two captures, boss beside trash and never blended', async () => {
+      const { app, db } = await makeSut();
+      const { beforeId, afterId } = await seedTwoCaptures(db);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/captures/diff?before=${String(beforeId)}&after=${String(afterId)}`,
+      });
+
+      expect(response.statusCode).toBe(200);
+
+      const body = response.json<CaptureDiffResponseDto>();
+      expect({ beforeId: body.beforeId, afterId: body.afterId }).toEqual({ beforeId, afterId });
+      expect(body.segments.map((segment) => segment.segment)).toEqual(['boss', 'trash']);
+      expect(body.critRateIsDisputed).toBe(true);
+
+      await app.close();
+    });
+
+    it('should report the damage-per-hour delta for a character on both sides', async () => {
+      const { app, db } = await makeSut();
+      const { beforeId, afterId, paladinId } = await seedTwoCaptures(db);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/captures/diff?before=${String(beforeId)}&after=${String(afterId)}`,
+      });
+
+      const boss = response.json<CaptureDiffResponseDto>().segments[0];
+      const paladin = boss?.characters.find((each) => each.characterId === paladinId);
+
+      // Same one-hour window on both sides, so the per-hour rate is the raw damage.
+      expect(paladin?.presence).toBe('both');
+      expect(paladin?.damagePerHour.before).toBeCloseTo(300, 6);
+      expect(paladin?.damagePerHour.after).toBeCloseTo(600, 6);
+      expect(paladin?.damagePerHour.delta).toBeCloseTo(300, 6);
+
+      await app.close();
+    });
+
+    it('should return 404 naming whichever id carries no capture', async () => {
+      const { app, db } = await makeSut();
+      const { beforeId } = await seedTwoCaptures(db);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/captures/diff?before=${String(beforeId)}&after=999999`,
+      });
+
+      expect(response.statusCode).toBe(404);
+      expect(response.json<{ message: string }>().message).toContain('999999');
+
+      await app.close();
+    });
+
+    it('should reject diffing a capture against itself', async () => {
+      const { app, db } = await makeSut();
+      const { beforeId } = await seedTwoCaptures(db);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/captures/diff?before=${String(beforeId)}&after=${String(beforeId)}`,
+      });
+
+      expect(response.statusCode).toBe(400);
 
       await app.close();
     });

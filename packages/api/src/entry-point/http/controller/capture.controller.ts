@@ -1,10 +1,20 @@
-import { Controller, Get, Inject, Param, ParseIntPipe } from '@nestjs/common';
-import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Inject, Param, ParseIntPipe, Query } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 
+import { DiffCapturesUseCase } from '../../../application/read/diff-captures.use-case';
 import { GetCaptureReportUseCase } from '../../../application/read/get-capture-report.use-case';
 import { ListCapturesUseCase } from '../../../application/read/list-captures.use-case';
+import { CaptureDiffResponseDto } from '../dto/capture-diff-response.dto';
 import { CaptureReportResponseDto } from '../dto/capture-report-response.dto';
 import { CaptureResponseDto } from '../dto/capture-response.dto';
+import { toCaptureDiffResponse } from '../mapper/capture-diff.mapper';
 
 /**
  * The list only: which captures exist, what they cover and which are unsafe to compare. Waves and
@@ -19,6 +29,7 @@ export class CaptureController {
     @Inject(ListCapturesUseCase) private readonly listCapturesUseCase: ListCapturesUseCase,
     @Inject(GetCaptureReportUseCase)
     private readonly getCaptureReportUseCase: GetCaptureReportUseCase,
+    @Inject(DiffCapturesUseCase) private readonly diffCapturesUseCase: DiffCapturesUseCase,
   ) {}
 
   @Get()
@@ -28,6 +39,27 @@ export class CaptureController {
     const readModels = await this.listCapturesUseCase.execute();
 
     return readModels.map((readModel) => CaptureResponseDto.from(readModel));
+  }
+
+  /** Declared before `:id/report` so `diff` is never read as a capture id. */
+  @Get('diff')
+  @ApiOperation({
+    summary: 'What moved between two captures — shares, rates and party changes',
+    description:
+      'Boss and trash are diffed separately and never blended. A character measured on only one ' +
+      'side is reported as added or removed with a null delta, never as a change against zero, ' +
+      'and `warnings` says when the comparison itself is unsafe.',
+  })
+  @ApiQuery({ name: 'before', type: Number, example: 1 })
+  @ApiQuery({ name: 'after', type: Number, example: 2 })
+  @ApiOkResponse({ type: CaptureDiffResponseDto })
+  @ApiBadRequestResponse({ description: 'The two ids are the same' })
+  @ApiNotFoundResponse({ description: 'Either id carries no capture' })
+  async diff(
+    @Query('before', ParseIntPipe) before: number,
+    @Query('after', ParseIntPipe) after: number,
+  ): Promise<CaptureDiffResponseDto> {
+    return toCaptureDiffResponse(await this.diffCapturesUseCase.execute(before, after));
   }
 
   @Get(':id/report')
