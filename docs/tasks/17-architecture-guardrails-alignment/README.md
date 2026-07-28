@@ -12,7 +12,7 @@ that changes behaviour.
 |---|---|---|---|---|---|
 | [01](01-ports-and-adapters.md) | Ports and adapters rename | back-end | — | 6/6 | done |
 | [02](02-retired-suffixes.md) | Retired suffixes: reader, loader, fixture, service | back-end | — | 6/6 | done |
-| [03](03-integration-test-setup.md) | One integration-test setup and the lint opt-out glob | back-end | — | 0/6 | not-started |
+| [03](03-integration-test-setup.md) | One integration-test setup and the lint opt-out glob | back-end | — | 6/6 | done |
 | [04](04-find-and-nullable-audit.md) | find* and nullable audit | back-end | — | 0/6 | not-started |
 | [05](05-transaction-interceptor.md) | Per-request transaction interceptor | back-end | 03 | 0/8 | not-started |
 | [06](06-generated-msw-handlers.md) | Generated MSW handlers and one render setup | front-end | — | 0/7 | not-started |

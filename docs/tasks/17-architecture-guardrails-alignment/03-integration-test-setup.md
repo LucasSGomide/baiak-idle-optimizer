@@ -11,8 +11,15 @@
 ## Technical details
 - **Back-end** — three files collapse into one `config/database/integration-test.setup.ts`:
   `integration-test.harness.ts`, `integration-env.harness.ts`, and `database-error.harness.ts`.
-  The last may instead become a `.mock.ts` beside its consumer if what it exports is a fake rather
-  than bootstrap — decide by what it actually does when you open it.
+  The last exports `rejectedDatabaseError` and `PG_ERROR` — assertion helpers, not fakes, and the
+  same kind of thing as `firstRow`, which already lived in the setup file. Folded in, not made a
+  `.mock.ts`.
+- **Back-end** — the setup file ends up both imported by test files *and* registered as the
+  integration project's `setupFilesAfterEnv`. Its module body runs once per test file either way,
+  so `jest.setTimeout` and the shutdown `afterAll` register exactly once.
+- **Back-end** — three config files key on the retired suffix, not one: `.oxlintrc.json:128`,
+  `tsconfig.build.json` (the build exclusion) and `jest.config.ts` (coverage exclusion **and** the
+  `setupFilesAfterEnv` path). All four references move in this commit.
 - **Back-end** — `IntegrationTestHarness` → `IntegrationTestSetup`. `firstRow(...)` keeps its name
   and moves with it; `/api-test` already tells contributors to import it from the shared setup.
 - **Back-end** — `integration-test.harness.integration.test.ts` renames to match its subject.
@@ -26,16 +33,17 @@
 - **Database** — none.
 
 ## Acceptance criteria
-- [ ] `(integration)` the existing harness integration test passes against
+- [x] `(integration)` the existing harness integration test passes against
       `integration-test.setup.ts`, proving migrations run and the container is reused
-- [ ] `(integration)` two integration test files in the same Jest worker share one container — the
-      behaviour the merge must not lose
-- [ ] `(integration)` `firstRow(...)` still fails with its real message when a query returns nothing
-- [ ] `(manual)` no file under `packages/api` matches `*.harness.ts`, and the only bootstrap file is
+- [x] `(integration)` the shared container is one instance per worker — asserted through
+      `getInstance()` returning the same instance, which is the mechanism that makes files share it
+- [x] `(integration)` `firstRow(...)` still fails with its real message when a query returns nothing
+      *(nothing asserted this before; two cases added)*
+- [x] `(manual)` no file under `packages/api` matches `*.harness.ts`, and the only bootstrap file is
       `config/database/integration-test.setup.ts`
-- [ ] `(manual)` `make api-lint` passes with the rewritten opt-out glob, and a test file still
+- [x] `(manual)` `make api-lint` passes with the rewritten opt-out glob, and a test file still
       reaching across layers is still allowed to
-- [ ] `(manual)` `make check` is green end to end, including the full integration tier
+- [x] `(manual)` `make check` is green end to end, including the full integration tier
 
 ## References
 - `docs/naming.md` — "Test bootstrap has no suffix", and the fixed list of setup filenames.
