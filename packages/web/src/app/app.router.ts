@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 
+import { CaptureDiffPage } from '@/features/capture/capture-diff.page';
 import { CaptureReportPage } from '@/features/capture/capture-report.page';
 import { CapturesPage } from '@/features/capture/captures.page';
 import { CharactersPage } from '@/features/character/characters.page';
@@ -30,6 +31,21 @@ const capturesRoute = createRoute({
   component: CapturesPage,
 });
 
+/**
+ * `/captures/compare` is declared before `/captures/$captureId` for readability only — Tanstack
+ * Router already ranks a static segment above a dynamic one, so `compare` is never swallowed by the
+ * id route.
+ */
+const captureCompareRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/captures/compare',
+  component: CaptureDiffPage,
+  validateSearch: (search: Record<string, unknown>): { before?: number; after?: number } => ({
+    ...(typeof search['before'] === 'undefined' ? {} : { before: Number(search['before']) }),
+    ...(typeof search['after'] === 'undefined' ? {} : { after: Number(search['after']) }),
+  }),
+});
+
 const captureReportRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/captures/$captureId',
@@ -40,6 +56,7 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   charactersRoute,
   capturesRoute,
+  captureCompareRoute,
   captureReportRoute,
 ]);
 
