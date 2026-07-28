@@ -8,7 +8,10 @@ import { Element } from '../../../domain/value-object/element.enum';
 import { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
 import { HeterogeneityReason } from '../../../domain/value-object/heterogeneity-reason.enum';
 import { ImbuementTier } from '../../../domain/value-object/imbuement-tier.enum';
+import { PlannerObjective } from '../../../domain/value-object/planner-objective.enum';
 import { StatSource } from '../../../domain/value-object/stat-source.enum';
+import { TargetContextKind } from '../../../domain/value-object/target-context-kind.enum';
+import { TargetVariant } from '../../../domain/value-object/target-variant.enum';
 import { Tier } from '../../../domain/value-object/tier.enum';
 import { Vocation } from '../../../domain/value-object/vocation.enum';
 
@@ -60,6 +63,45 @@ export const ApiCharacterPresenceProperty = () =>
 
 export const ApiElementProperty = () =>
   applyDecorators(ApiProperty({ enum: Element, enumName: 'Element' }), IsEnum(Element));
+
+export const ApiTargetContextKindProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: TargetContextKind,
+      enumName: 'TargetContextKind',
+      description:
+        'What the planner is pointed at. `stage_boss` and `boss_run` carry a stated uncertainty ' +
+        'rather than a fabricated number; `pvp` has no builder yet',
+    }),
+    IsEnum(TargetContextKind),
+  );
+
+export const ApiTargetVariantProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: TargetVariant,
+      enumName: 'TargetVariant',
+      description: 'Which server multiplier table the creature is fought under',
+    }),
+    IsEnum(TargetVariant),
+  );
+
+/** Exposed as a list so the picker offers every variant without hardcoding one. */
+export const ApiTargetVariantArrayProperty = () =>
+  applyDecorators(
+    ApiProperty({ enum: TargetVariant, enumName: 'TargetVariant', isArray: true }),
+    IsEnum(TargetVariant, { each: true }),
+  );
+
+/**
+ * On the contract before anything consumes it, deliberately: a planner added later must not have
+ * to change the shape to say what it is optimising for.
+ */
+export const ApiPlannerObjectiveArrayProperty = () =>
+  applyDecorators(
+    ApiProperty({ enum: PlannerObjective, enumName: 'PlannerObjective', isArray: true }),
+    IsEnum(PlannerObjective, { each: true }),
+  );
 
 /** Nullable: a capture whose state held still carries no reason at all. */
 export const ApiHeterogeneityReasonProperty = () =>

@@ -133,6 +133,147 @@
           "captures"
         ]
       }
+    },
+    "/target-contexts/targets": {
+      "get": {
+        "description": "The picker renders from this alone — a new hunt or a new objective must appear without a front-end change.",
+        "operationId": "TargetContextController_targets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetCatalogResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every pickable target, with the variants and objectives a planner accepts",
+        "tags": [
+          "target-contexts"
+        ]
+      }
+    },
+    "/target-contexts/hunts/{huntId}": {
+      "get": {
+        "description": "Resistances and the incoming damage mix are averaged per element, effective HP and the fight duration by spawn share. A hunt declaring no stage boss reports none rather than a derived one.",
+        "operationId": "TargetContextController_huntContext",
+        "parameters": [
+          {
+            "name": "huntId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "vocation",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Vocation"
+            }
+          },
+          {
+            "name": "level",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetContextResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The vocation or level is not one the game declares"
+          },
+          "404": {
+            "description": "No hunt carries that id, or it has no spawn pool"
+          }
+        },
+        "summary": "The target context for a hunt — its spawn pool averaged by share",
+        "tags": [
+          "target-contexts"
+        ]
+      }
+    },
+    "/target-contexts/monsters/{monsterId}": {
+      "get": {
+        "description": "The multipliers come from the newest `game_snapshot`, never from a constant. A `stage_boss` or `boss_run` context names the fields boss stat derivation has not resolved instead of presenting them as measured.",
+        "operationId": "TargetContextController_monsterContext",
+        "parameters": [
+          {
+            "name": "monsterId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "variant",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/TargetVariant"
+            }
+          },
+          {
+            "name": "vocation",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Vocation"
+            }
+          },
+          {
+            "name": "level",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetContextResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The variant, vocation or level is not a declared value"
+          },
+          "404": {
+            "description": "No monster carries that id"
+          }
+        },
+        "summary": "The target context for one creature, scaled by the server’s variant multipliers",
+        "tags": [
+          "target-contexts"
+        ]
+      }
     }
   },
   "info": {
@@ -958,6 +1099,267 @@
           "heterogeneousAt",
           "critRateIsDisputed",
           "segments"
+        ]
+      },
+      "TargetOptionResponseDto": {
+        "type": "object",
+        "properties": {
+          "huntId": {
+            "type": "number",
+            "example": 1
+          },
+          "huntKey": {
+            "type": "string",
+            "example": "troll-cave"
+          },
+          "huntName": {
+            "type": "string",
+            "example": "Troll Cave"
+          },
+          "minLevel": {
+            "type": "number",
+            "example": 1
+          },
+          "stageBossMonsterId": {
+            "type": "number",
+            "nullable": true,
+            "example": null,
+            "description": "The hunt’s stage boss, when it declares one — 18 of 60 do not"
+          },
+          "stageBossName": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          }
+        },
+        "required": [
+          "huntId",
+          "huntKey",
+          "huntName",
+          "minLevel",
+          "stageBossMonsterId",
+          "stageBossName"
+        ]
+      },
+      "TargetVariant": {
+        "type": "string",
+        "enum": [
+          "monster",
+          "boss",
+          "stage_boss"
+        ]
+      },
+      "PlannerObjective": {
+        "type": "string",
+        "enum": [
+          "dps",
+          "sustain",
+          "ehp",
+          "xp_per_hour",
+          "gold_per_hour"
+        ]
+      },
+      "TargetCatalogResponseDto": {
+        "type": "object",
+        "properties": {
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TargetOptionResponseDto"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TargetVariant"
+            }
+          },
+          "objectives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannerObjective"
+            }
+          }
+        },
+        "required": [
+          "targets",
+          "variants",
+          "objectives"
+        ]
+      },
+      "TargetContextKind": {
+        "type": "string",
+        "enum": [
+          "hunt",
+          "stage_boss",
+          "boss_run",
+          "pvp"
+        ],
+        "description": "What the planner is pointed at. `stage_boss` and `boss_run` carry a stated uncertainty rather than a fabricated number; `pvp` has no builder yet"
+      },
+      "ElementValueResponseDto": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Element"
+              }
+            ]
+          },
+          "value": {
+            "type": "number",
+            "example": 20,
+            "description": "Positive is resistant, negative is vulnerable — never clamped to zero"
+          }
+        },
+        "required": [
+          "element",
+          "value"
+        ]
+      },
+      "TargetConstraintsResponseDto": {
+        "type": "object",
+        "properties": {
+          "vocation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Vocation"
+              }
+            ]
+          },
+          "level": {
+            "type": "number",
+            "example": 100
+          },
+          "ownedItemKeys": {
+            "description": "Game keys of the items a gear planner may pick from. Empty until one asks for it",
+            "example": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "vocation",
+          "level",
+          "ownedItemKeys"
+        ]
+      },
+      "TargetContextResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "What the planner is pointed at. `stage_boss` and `boss_run` carry a stated uncertainty rather than a fabricated number; `pvp` has no builder yet",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TargetContextKind"
+              }
+            ]
+          },
+          "targetKey": {
+            "type": "string",
+            "example": "troll-cave"
+          },
+          "targetName": {
+            "type": "string",
+            "example": "Troll Cave"
+          },
+          "resistances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ElementValueResponseDto"
+            }
+          },
+          "effectiveHp": {
+            "type": "number",
+            "example": 200,
+            "description": "HP after the server’s variant multiplier"
+          },
+          "incomingDamageMix": {
+            "description": "Shares of the damage the target deals, summing to 1 — or all zero if it deals none",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ElementValueResponseDto"
+            }
+          },
+          "expectedFightDurationMs": {
+            "type": "number",
+            "nullable": true,
+            "example": 8800,
+            "description": "Null when nothing derives it — the field is then named in `unverifiedFields`"
+          },
+          "monsterCount": {
+            "type": "number",
+            "example": 4,
+            "description": "`maxAlive` for a hunt, 1 for a single creature"
+          },
+          "spawnCadenceMs": {
+            "type": "number",
+            "nullable": true,
+            "example": 2200,
+            "description": "Milliseconds between respawns"
+          },
+          "maxKillsPerHour": {
+            "type": "number",
+            "nullable": true,
+            "example": 1636.36,
+            "description": "The ceiling the spawn cadence imposes, however fast the party kills. Null with no cadence"
+          },
+          "stageBossKey": {
+            "type": "string",
+            "nullable": true,
+            "example": null,
+            "description": "Null when the hunt declares no stage boss — never a guessed one"
+          },
+          "constraints": {
+            "$ref": "#/components/schemas/TargetConstraintsResponseDto"
+          },
+          "isUncertain": {
+            "type": "boolean",
+            "example": false,
+            "description": "True exactly when `unverifiedFields` is non-empty"
+          },
+          "unverifiedFields": {
+            "description": "Fields carrying a number no data source has confirmed. Rendering one as measured is a bug",
+            "example": [
+              "effectiveHp",
+              "incomingDamageMix"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "snapshotId": {
+            "type": "number",
+            "example": 1,
+            "description": "The game snapshot the numbers were derived from"
+          },
+          "hash": {
+            "type": "string",
+            "example": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "description": "Stable over the whole context — the key a planner result is cacheable under"
+          }
+        },
+        "required": [
+          "kind",
+          "targetKey",
+          "targetName",
+          "resistances",
+          "effectiveHp",
+          "incomingDamageMix",
+          "expectedFightDurationMs",
+          "monsterCount",
+          "spawnCadenceMs",
+          "maxKillsPerHour",
+          "stageBossKey",
+          "constraints",
+          "isUncertain",
+          "unverifiedFields",
+          "snapshotId",
+          "hash"
         ]
       }
     }
