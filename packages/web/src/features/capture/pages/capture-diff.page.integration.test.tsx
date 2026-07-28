@@ -62,6 +62,18 @@ describe('CaptureDiffPage', () => {
     expect(screen.queryByRole('region', { name: 'Whole capture diff' })).not.toBeInTheDocument();
   });
 
+  it('renders its segments trash first and boss last, whatever order the API sent', async () => {
+    // The API sends boss first; run order is trash then boss, and that is a render decision.
+    serve(aCaptureDiff());
+
+    renderDiff(1, 2);
+
+    const trash = await screen.findByRole('region', { name: 'Trash waves diff' });
+    const boss = screen.getByRole('region', { name: 'Boss waves diff' });
+
+    expect(trash.compareDocumentPosition(boss) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('keeps per-character delta rows out of the DOM until a segment is opened', async () => {
     serve(aCaptureDiff());
 

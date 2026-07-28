@@ -41,6 +41,46 @@ describe('CaptureReportPage', () => {
     expect(screen.getByRole('region', { name: 'Trash waves' })).toBeInTheDocument();
   });
 
+  it('stacks trash above boss in one column, at every breakpoint', async () => {
+    serve(aCaptureReport());
+
+    renderPage(1);
+
+    const trash = await screen.findByRole('region', { name: 'Trash waves' });
+    const boss = screen.getByRole('region', { name: 'Boss waves' });
+
+    // A run reads in the order it happened; side by side read as a comparison of two things.
+    expect(trash.compareDocumentPosition(boss) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // One column at every width — no `lg:` breakpoint splits them back apart.
+    const stack = trash.closest('div.flex');
+    expect(stack).not.toBeNull();
+    expect(stack?.className).toContain('flex-col');
+    expect(stack?.className).not.toContain('grid-cols');
+  });
+
+  it('renders a lone segment full width, with no empty slot beside it', async () => {
+    serve(aCaptureReport({ segments: [aSegment('trash')] }));
+
+    renderPage(1);
+
+    const trash = await screen.findByRole('region', { name: 'Trash waves' });
+
+    expect(screen.queryByRole('region', { name: 'Boss waves' })).not.toBeInTheDocument();
+    expect(trash.parentElement?.children).toHaveLength(1);
+  });
+
+  it('keeps the blended segment last, after both parts of the split', async () => {
+    serve(aCaptureReport());
+
+    renderPage(1);
+    await screen.findByRole('region', { name: 'Boss waves' });
+
+    const boss = screen.getByRole('region', { name: 'Boss waves' });
+    const blended = screen.getByRole('button', { name: /boss and trash blended/ });
+
+    expect(boss.compareDocumentPosition(blended) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('renders per-character damage share and the per-element split once opened', async () => {
     serve(aCaptureReport());
 

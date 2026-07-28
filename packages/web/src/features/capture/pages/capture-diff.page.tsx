@@ -18,6 +18,15 @@ import {
   UNKNOWN,
 } from '../utils/capture-report-format.util';
 
+/** Run order: trash first, boss last. A segment the API adds later sorts after both. */
+const SEGMENT_ORDER: ReadonlyArray<SegmentDiff['segment']> = ['trash', 'boss'];
+
+function segmentRank(segment: SegmentDiff['segment']): number {
+  const rank = SEGMENT_ORDER.indexOf(segment);
+
+  return rank === -1 ? SEGMENT_ORDER.length : rank;
+}
+
 /**
  * Replaces `report.py --diff`: pick two captures and see what moved.
  *
@@ -188,14 +197,20 @@ function Diff({ diff }: { diff: CaptureDiff }) {
         </output>
       )}
 
-      {/* Boss against boss, trash against trash — never one capture's boss against another's blend. */}
-      {diff.segments.map((segment) => (
-        <SegmentDiff
-          key={segment.segment}
-          segment={segment}
-          critRateIsDisputed={diff.critRateIsDisputed}
-        />
-      ))}
+      {/*
+        Boss against boss, trash against trash — never one capture's boss against another's blend.
+        The API sends boss first; the run order is trash then boss, and that is a render decision,
+        so it is made here rather than by reshaping the response.
+      */}
+      {[...diff.segments]
+        .sort((left, right) => segmentRank(left.segment) - segmentRank(right.segment))
+        .map((segment) => (
+          <SegmentDiff
+            key={segment.segment}
+            segment={segment}
+            critRateIsDisputed={diff.critRateIsDisputed}
+          />
+        ))}
     </div>
   );
 }

@@ -82,13 +82,17 @@ function Report({ report }: { report: CaptureReport }) {
         </output>
       )}
 
-      {/* Two columns, never one blended number. */}
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        {boss !== undefined && (
-          <ReportSegmentPanel segment={boss} critRateIsDisputed={report.critRateIsDisputed} />
-        )}
+      {/*
+        Stacked full-width rows, trash first and boss last — a run reads in the order it happened.
+        Side by side read as a comparison of two things, which they are not: they are two parts of
+        one capture. Still never one blended number.
+      */}
+      <div className="mt-6 flex flex-col gap-4">
         {trash !== undefined && (
           <ReportSegmentPanel segment={trash} critRateIsDisputed={report.critRateIsDisputed} />
+        )}
+        {boss !== undefined && (
+          <ReportSegmentPanel segment={boss} critRateIsDisputed={report.critRateIsDisputed} />
         )}
       </div>
 
