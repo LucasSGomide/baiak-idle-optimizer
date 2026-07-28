@@ -27,7 +27,6 @@ import type { CharacterSnapshot } from '../../domain/aggregate/character-snapsho
 import type {
   CharacterSnapshotRepository,
   SaveSnapshotResultType,
-  SnapshotStatRowType,
 } from '../../domain/repository/character-snapshot.repository';
 import {
   toCharacterValues,
@@ -60,6 +59,8 @@ export class DrizzleCharacterSnapshotRepository implements CharacterSnapshotRepo
         }
 
         const snapshotId = await this.insertSnapshot(tx, snapshot, characterId, gameSnapshotId);
+        await this.replaceStats(tx, snapshot, snapshotId);
+
         return { characterId, snapshotId, deduplicated: false };
       });
     } catch (error) {
@@ -69,20 +70,24 @@ export class DrizzleCharacterSnapshotRepository implements CharacterSnapshotRepo
     }
   }
 
-  async replaceStats(snapshotId: number, stats: SnapshotStatRowType[]): Promise<void> {
-    try {
-      await this.db.transaction(async (tx) => {
-        await tx.delete(snapshotStat).where(eq(snapshotStat.snapshotId, snapshotId));
+  /**
+   * The derived stat vector, replaced wholesale in the snapshot's own transaction — re-flattening
+   * never duplicates, and a snapshot is never briefly visible without its stats.
+   */
+  private async replaceStats(
+    tx: TransactionType,
+    snapshot: CharacterSnapshot,
+    snapshotId: number,
+  ): Promise<void> {
+    await tx.delete(snapshotStat).where(eq(snapshotStat.snapshotId, snapshotId));
 
-        if (stats.length === 0) return;
+    if (snapshot.stats.length === 0) return;
 
-        await tx
-          .insert(snapshotStat)
-          .values(stats.map((stat) => ({ snapshotId, ...stat, source: stat.source as string })));
-      });
-    } catch (error) {
-      throw this.rethrow(error, 'Failed to replace snapshot stats', { snapshotId });
-    }
+    await tx
+      .insert(snapshotStat)
+      .values(
+        snapshot.stats.map((stat) => ({ snapshotId, ...stat, source: stat.source as string })),
+      );
   }
 
   /** Snapshots are judged against the server state live when taken — the latest reference bundle. */

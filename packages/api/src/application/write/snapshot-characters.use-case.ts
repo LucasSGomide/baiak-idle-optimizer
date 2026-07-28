@@ -1,6 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { CharacterSnapshot } from '../../domain/aggregate/character-snapshot.aggregate';
+import {
+  CharacterSnapshot,
+  type StatReferenceValuesType,
+} from '../../domain/aggregate/character-snapshot.aggregate';
 import {
   CHARACTER_SNAPSHOT_REPOSITORY,
   type CharacterSnapshotRepository,
@@ -14,7 +17,7 @@ import {
   type BaiakGameClient,
   type ParsedCharacter,
 } from '../client/baiak-game.client';
-import { StatFlatteningService } from './stat-flattening.service';
+import { STAT_REFERENCE_DAO, type StatReferenceDao } from '../dao/stat-reference.dao';
 
 export interface SnapshotCharactersResultType {
   seen: number;
@@ -36,9 +39,7 @@ export class SnapshotCharactersUseCase {
     @Inject(BAIAK_GAME_CLIENT) private readonly baiakGameClient: BaiakGameClient,
     @Inject(CHARACTER_SNAPSHOT_REPOSITORY)
     private readonly characterSnapshotRepository: CharacterSnapshotRepository,
-    // The explicit @Inject keeps the class a value import — `import type` would erase the
-    // constructor metadata Nest resolves the dependency from.
-    @Inject(StatFlatteningService) private readonly statFlatteningService: StatFlatteningService,
+    @Inject(STAT_REFERENCE_DAO) private readonly statReferenceDao: StatReferenceDao,
   ) {}
 
   async execute(): Promise<SnapshotCharactersResultType> {
@@ -50,21 +51,59 @@ export class SnapshotCharactersUseCase {
 
     for (const parsed of characters) {
       const snapshot = this.toSnapshot(parsed, capturedAt);
-      const result = await this.characterSnapshotRepository.save(snapshot);
 
-      if (result.deduplicated) {
-        deduplicated += 1;
-        continue;
+      // Flattening is the aggregate's own behaviour; this layer only fetches what it multiplies
+      // against. The vector rides on the snapshot, so `save` commits it in the same transaction.
+      const report = snapshot.flatten(await this.referenceValuesFor(snapshot));
+
+      if (report.unknownAttributeGameIds.length > 0) {
+        this.logger.warn('Unknown rarity attributes skipped while flattening', {
+          gameId: snapshot.gameId,
+          attributeGameIds: report.unknownAttributeGameIds,
+        });
       }
 
-      inserted += 1;
-      await this.statFlatteningService.flatten(snapshot, result.snapshotId);
+      const result = await this.characterSnapshotRepository.save(snapshot);
+
+      if (result.deduplicated) deduplicated += 1;
+      else inserted += 1;
     }
 
     const summary = { seen: characters.length, inserted, deduplicated };
     this.logger.log('Character snapshots captured', summary);
 
     return summary;
+  }
+
+  /**
+   * The reference values flattening multiplies against, fetched for exactly what this build wears.
+   * The aggregate never reaches for a DAO — it is handed the numbers.
+   */
+  private async referenceValuesFor(snapshot: CharacterSnapshot): Promise<StatReferenceValuesType> {
+    const nodeGameKeys = snapshot.talents.map((talent) => talent.nodeGameKey);
+    const attributeGameIds = [
+      ...new Set(
+        snapshot.equipment.flatMap((piece) =>
+          piece.attributes.map((attribute) => attribute.attributeGameId),
+        ),
+      ),
+    ];
+    const itemGameKeys = [...new Set(snapshot.equipment.map((piece) => piece.itemGameKey))];
+
+    return {
+      talentEffects:
+        nodeGameKeys.length === 0
+          ? []
+          : await this.statReferenceDao.findTalentEffects(nodeGameKeys),
+      rarityAttributes:
+        attributeGameIds.length === 0
+          ? []
+          : await this.statReferenceDao.findRarityAttributes(attributeGameIds),
+      itemBaseStats:
+        itemGameKeys.length === 0
+          ? []
+          : await this.statReferenceDao.findItemBaseStats(itemGameKeys),
+    };
   }
 
   private toSnapshot(parsed: ParsedCharacter, capturedAt: Date): CharacterSnapshot {

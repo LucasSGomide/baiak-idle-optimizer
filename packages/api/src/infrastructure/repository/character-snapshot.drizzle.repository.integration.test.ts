@@ -13,8 +13,10 @@ import {
 import { imbuement } from '../../config/database/schemas/imbuement.schema';
 import { PG_ERROR, rejectedDatabaseError } from '../../config/database/database-error.harness';
 import { firstRow, IntegrationTestHarness } from '../../config/database/integration-test.harness';
-import { mockCharacterSnapshotAggregateFactory } from '../../domain/aggregate/character-snapshot.aggregate.mock';
-import { StatSource } from '../../domain/value-object/stat-source.enum';
+import {
+  mockCharacterSnapshotAggregateFactory,
+  mockFlattenedCharacterSnapshotFactory,
+} from '../../domain/aggregate/character-snapshot.aggregate.mock';
 import { DrizzleCharacterSnapshotRepository } from './character-snapshot.drizzle.repository';
 
 async function makeSut() {
@@ -164,25 +166,61 @@ describe('DrizzleCharacterSnapshotRepository', () => {
     });
   });
 
-  describe('replaceStats', () => {
-    it('should write the stat rows and replace them wholesale on a re-run', async () => {
+  describe('the stat vector', () => {
+    it('should persist the snapshot and its stat vector in the same save', async () => {
       const { sut, db } = await makeSut();
-      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
-      const { snapshotId } = await sut.save(mockCharacterSnapshot);
+      const { mockCharacterSnapshot } = mockFlattenedCharacterSnapshotFactory();
 
-      await sut.replaceStats(snapshotId, [
-        { statKey: 'atkPct', value: 15, source: StatSource.TALENT },
-        { statKey: 'critChance', value: 1.05, source: StatSource.RARITY_ATTR },
-      ]);
-      await sut.replaceStats(snapshotId, [
-        { statKey: 'atkPct', value: 12, source: StatSource.TALENT },
-      ]);
+      await sut.save(mockCharacterSnapshot);
 
       const statRows = await db.select().from(snapshotStat);
-      expect(statRows).toHaveLength(1);
-      expect(firstRow(statRows)).toEqual(
-        expect.objectContaining({ statKey: 'atkPct', value: 12, source: 'talent' }),
+      expect(statRows).toHaveLength(2);
+      expect(statRows).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ statKey: 'atkPct', value: 15, source: 'talent' }),
+          // 0.35 per level × 3 levels, kept as the float it actually is.
+          expect.objectContaining({
+            statKey: 'critChance',
+            value: 0.35 * 3,
+            source: 'rarity_attr',
+          }),
+        ]),
       );
+    });
+
+    it('should replace the vector wholesale rather than adding to it', async () => {
+      const { sut, db } = await makeSut();
+      // A different build, so this inserts a second snapshot rather than deduping.
+      const { mockCharacterSnapshot: first } = mockFlattenedCharacterSnapshotFactory();
+      const { mockCharacterSnapshot: second } = mockFlattenedCharacterSnapshotFactory(
+        { talents: [{ nodeGameKey: 'p_might', rank: 8 }] },
+        {
+          talentEffects: [
+            { nodeGameKey: 'p_might', effectKey: 'atkPct', value: 1.5, isPerRank: true },
+          ],
+          rarityAttributes: [],
+          itemBaseStats: [],
+        },
+      );
+
+      await sut.save(first);
+      await sut.save(second);
+
+      // Each snapshot owns exactly one vector; re-flattening never piles rows up.
+      const statRows = await db.select().from(snapshotStat);
+      expect(statRows.filter((row) => row.value === 12)).toHaveLength(1);
+    });
+
+    it('should leave exactly one stat vector when an unchanged build is re-saved', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot } = mockFlattenedCharacterSnapshotFactory();
+
+      await sut.save(mockCharacterSnapshot);
+      const second = await sut.save(mockCharacterSnapshot);
+
+      expect(second.deduplicated).toBe(true);
+      expect(await db.select().from(characterSnapshot)).toHaveLength(1);
+      expect(await db.select().from(snapshotStat)).toHaveLength(2);
     });
   });
 

@@ -24,7 +24,6 @@ import {
 } from '../client/baiak-game.client.mock';
 import { STAT_REFERENCE_DAO } from '../dao/stat-reference.dao';
 import { SnapshotCharactersUseCase } from './snapshot-characters.use-case';
-import { StatFlatteningService } from './stat-flattening.service';
 
 async function makeSut() {
   const harness = await IntegrationTestHarness.getInstance();
@@ -33,7 +32,6 @@ async function makeSut() {
   const module = await Test.createTestingModule({
     providers: [
       SnapshotCharactersUseCase,
-      StatFlatteningService,
       { provide: BAIAK_GAME_CLIENT, useValue: mockBaiakGameClient },
       { provide: CHARACTER_SNAPSHOT_REPOSITORY, useClass: DrizzleCharacterSnapshotRepository },
       { provide: STAT_REFERENCE_DAO, useClass: DrizzleStatReferenceDao },

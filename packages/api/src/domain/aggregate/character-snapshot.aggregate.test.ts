@@ -3,9 +3,30 @@ import { BadRequestException } from '@nestjs/common';
 import { EquipSlot } from '../value-object/equip-slot.enum';
 import { ImbuementTier } from '../value-object/imbuement-tier.enum';
 import { Tier } from '../value-object/tier.enum';
+import { StatSource } from '../value-object/stat-source.enum';
 import { Vocation } from '../value-object/vocation.enum';
-import type { CharacterSnapshotPropsType } from './character-snapshot.aggregate';
+import { mockCharacterSnapshotAggregateFactory } from './character-snapshot.aggregate.mock';
+import type {
+  CharacterSnapshotPropsType,
+  StatReferenceValuesType,
+} from './character-snapshot.aggregate';
 import { CharacterSnapshot } from './character-snapshot.aggregate';
+
+/** Empty by default — each test supplies only the reference values it is about. */
+function reference(overrides?: Partial<StatReferenceValuesType>): StatReferenceValuesType {
+  return { talentEffects: [], rarityAttributes: [], itemBaseStats: [], ...overrides };
+}
+
+/**
+ * The shared mock build: p_might at rank 10, p_aim at rank 5, a weapon rolling attribute 5 at
+ * level 3 and attribute 18 at level 2, and two applied imbuements.
+ */
+function flattened(overrides?: Partial<StatReferenceValuesType>) {
+  const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
+  const report = mockCharacterSnapshot.flatten(reference(overrides));
+
+  return { snapshot: mockCharacterSnapshot, stats: mockCharacterSnapshot.stats, report };
+}
 
 function makeSut(props?: { overrides?: Partial<CharacterSnapshotPropsType> }) {
   const mockProps: CharacterSnapshotPropsType = {
@@ -150,6 +171,161 @@ describe('CharacterSnapshot', () => {
       });
 
       expect(upgraded.sut.buildHash).not.toBe(sut.buildHash);
+    });
+  });
+
+  describe('flatten', () => {
+    it('should contribute value × rank for per-rank effects and the value once for notables', () => {
+      const { stats } = flattened({
+        talentEffects: [
+          { nodeGameKey: 'p_might', effectKey: 'atkPct', value: 1.5, isPerRank: true },
+          { nodeGameKey: 'p_aim', effectKey: 'critChance', value: 8, isPerRank: false },
+        ],
+      });
+
+      expect(stats).toContainEqual({ statKey: 'atkPct', source: StatSource.TALENT, value: 15 });
+      expect(stats).toContainEqual({ statKey: 'critChance', source: StatSource.TALENT, value: 8 });
+    });
+
+    it('should expand absorb_all and dmg_all into seven per-element entries each', () => {
+      const { stats } = flattened({
+        talentEffects: [
+          { nodeGameKey: 'p_aim', effectKey: 'absorb_all', value: 2, isPerRank: false },
+          { nodeGameKey: 'p_aim', effectKey: 'dmg_all', value: 3, isPerRank: false },
+        ],
+      });
+
+      const absorb = stats.filter((each) => each.statKey.startsWith('absorb_'));
+      const dmg = stats.filter((each) => each.statKey.startsWith('dmg_'));
+
+      expect(absorb).toHaveLength(7);
+      expect(dmg).toHaveLength(7);
+      expect(absorb).toContainEqual({
+        statKey: 'absorb_physical',
+        source: StatSource.TALENT,
+        value: 2,
+      });
+      expect(dmg).toContainEqual({ statKey: 'dmg_death', source: StatSource.TALENT, value: 3 });
+    });
+
+    it('should contribute perLevel × level for rolled attributes with source rarity_attr', () => {
+      const { stats } = flattened({
+        rarityAttributes: [
+          { gameId: 5, name: 'Crit Chance', perLevel: 0.35 },
+          { gameId: 18, name: 'Attack Speed', perLevel: 0.5 },
+        ],
+      });
+
+      expect(stats).toContainEqual({
+        statKey: 'critChance',
+        source: StatSource.RARITY_ATTR,
+        value: 0.35 * 3,
+      });
+      expect(stats).toContainEqual({
+        statKey: 'attackSpeed',
+        source: StatSource.RARITY_ATTR,
+        value: 1,
+      });
+    });
+
+    it('should contribute item base stats with source item_base', () => {
+      const { stats } = flattened({
+        itemBaseStats: [
+          { itemGameKey: 'falcon bow', statKey: 'atk', value: 48 },
+          { itemGameKey: 'falcon bow', statKey: 'skills.distance', value: 3 },
+        ],
+      });
+
+      expect(stats).toContainEqual({ statKey: 'atk', source: StatSource.ITEM_BASE, value: 48 });
+      expect(stats).toContainEqual({
+        statKey: 'skills.distance',
+        source: StatSource.ITEM_BASE,
+        value: 3,
+      });
+    });
+
+    it('should carry a StatSource on every entry', () => {
+      const { stats } = flattened({
+        talentEffects: [
+          { nodeGameKey: 'p_might', effectKey: 'atkPct', value: 1.5, isPerRank: true },
+        ],
+        rarityAttributes: [{ gameId: 5, name: 'Crit Chance', perLevel: 0.35 }],
+        itemBaseStats: [{ itemGameKey: 'falcon bow', statKey: 'atk', value: 48 }],
+      });
+
+      expect(stats).toHaveLength(3);
+      expect(stats.map((each) => each.source).sort()).toEqual(
+        [StatSource.ITEM_BASE, StatSource.RARITY_ATTR, StatSource.TALENT].sort(),
+      );
+    });
+
+    it('should produce no imbuement-sourced entries, without failing on applied imbuements', () => {
+      const { snapshot, stats } = flattened();
+
+      expect(snapshot.equipment.some((piece) => piece.imbuements.length > 0)).toBe(true);
+      expect(stats.filter((each) => each.source === StatSource.IMBUEMENT)).toEqual([]);
+    });
+
+    it('should keep the same stat key from two sources as two entries', () => {
+      const { stats } = flattened({
+        talentEffects: [
+          { nodeGameKey: 'p_aim', effectKey: 'critChance', value: 4, isPerRank: false },
+        ],
+        rarityAttributes: [{ gameId: 5, name: 'Crit Chance', perLevel: 0.35 }],
+      });
+
+      expect(stats.filter((each) => each.statKey === 'critChance')).toEqual(
+        expect.arrayContaining([
+          { statKey: 'critChance', source: StatSource.TALENT, value: 4 },
+          { statKey: 'critChance', source: StatSource.RARITY_ATTR, value: 0.35 * 3 },
+        ]),
+      );
+      expect(stats.filter((each) => each.statKey === 'critChance')).toHaveLength(2);
+    });
+
+    it('should sum repeated contributions into one entry per stat key and source', () => {
+      const { stats } = flattened({
+        talentEffects: [
+          { nodeGameKey: 'p_might', effectKey: 'atkPct', value: 1.5, isPerRank: true },
+          { nodeGameKey: 'p_aim', effectKey: 'atkPct', value: 1, isPerRank: true },
+        ],
+      });
+
+      expect(stats.filter((each) => each.statKey === 'atkPct')).toEqual([
+        { statKey: 'atkPct', source: StatSource.TALENT, value: 1.5 * 10 + 1 * 5 },
+      ]);
+    });
+
+    it('should report an attribute the reference bundle does not know rather than guessing', () => {
+      const { stats, report } = flattened({
+        rarityAttributes: [{ gameId: 5, name: 'Crit Chance', perLevel: 0.35 }],
+      });
+
+      // Attribute 18 is rolled on the mock weapon but absent from the reference values.
+      expect(report.unknownAttributeGameIds).toEqual([18]);
+      expect(stats.filter((each) => each.source === StatSource.RARITY_ATTR)).toHaveLength(1);
+    });
+
+    it('should hold no stats until it has been flattened', () => {
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
+
+      expect(mockCharacterSnapshot.stats).toEqual([]);
+    });
+
+    it('should replace the vector on a re-flatten rather than adding to it', () => {
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
+      const effects = reference({
+        talentEffects: [
+          { nodeGameKey: 'p_might', effectKey: 'atkPct', value: 1.5, isPerRank: true },
+        ],
+      });
+
+      mockCharacterSnapshot.flatten(effects);
+      mockCharacterSnapshot.flatten(effects);
+
+      expect(mockCharacterSnapshot.stats).toEqual([
+        { statKey: 'atkPct', source: StatSource.TALENT, value: 15 },
+      ]);
     });
   });
 });

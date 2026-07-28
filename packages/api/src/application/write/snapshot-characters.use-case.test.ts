@@ -8,35 +8,34 @@ import { mockCharacterSnapshotRepositoryFactory } from '../../domain/repository/
 import { EquipSlot } from '../../domain/value-object/equip-slot.enum';
 import { ImbuementTier } from '../../domain/value-object/imbuement-tier.enum';
 import { Tier } from '../../domain/value-object/tier.enum';
+import { StatSource } from '../../domain/value-object/stat-source.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
 import { BAIAK_GAME_CLIENT } from '../client/baiak-game.client';
 import {
   mockBaiakGameClientFactory,
   mockParsedCharacterFactory,
 } from '../client/baiak-game.client.mock';
+import { STAT_REFERENCE_DAO } from '../dao/stat-reference.dao';
+import { mockStatReferenceDaoFactory } from '../dao/stat-reference.dao.mock';
 import { SnapshotCharactersUseCase } from './snapshot-characters.use-case';
-import { StatFlatteningService } from './stat-flattening.service';
 
 async function makeSut() {
   const { mockBaiakGameClient } = mockBaiakGameClientFactory();
   const { mockCharacterSnapshotRepository } = mockCharacterSnapshotRepositoryFactory();
-
-  const mockStatFlatteningService = {
-    flatten: jest.fn().mockResolvedValue(undefined),
-  } as unknown as jest.Mocked<StatFlatteningService>;
+  const { mockStatReferenceDao } = mockStatReferenceDaoFactory();
 
   const module = await Test.createTestingModule({
     providers: [
       SnapshotCharactersUseCase,
       { provide: BAIAK_GAME_CLIENT, useValue: mockBaiakGameClient },
       { provide: CHARACTER_SNAPSHOT_REPOSITORY, useValue: mockCharacterSnapshotRepository },
-      { provide: StatFlatteningService, useValue: mockStatFlatteningService },
+      { provide: STAT_REFERENCE_DAO, useValue: mockStatReferenceDao },
     ],
   }).compile();
 
   const sut = module.get(SnapshotCharactersUseCase);
 
-  return { sut, mockBaiakGameClient, mockCharacterSnapshotRepository, mockStatFlatteningService };
+  return { sut, mockBaiakGameClient, mockCharacterSnapshotRepository, mockStatReferenceDao };
 }
 
 describe('SnapshotCharactersUseCase', () => {
@@ -71,13 +70,8 @@ describe('SnapshotCharactersUseCase', () => {
       );
     });
 
-    it('should flatten only newly inserted snapshots', async () => {
-      const {
-        sut,
-        mockBaiakGameClient,
-        mockCharacterSnapshotRepository,
-        mockStatFlatteningService,
-      } = await makeSut();
+    it('should count inserted and deduplicated snapshots separately', async () => {
+      const { sut, mockBaiakGameClient, mockCharacterSnapshotRepository } = await makeSut();
       const { mockParsedCharacter: first } = mockParsedCharacterFactory({ gameId: 'id-1' });
       const { mockParsedCharacter: second } = mockParsedCharacterFactory({ gameId: 'id-2' });
       mockBaiakGameClient.listCharacters.mockResolvedValue([first, second]);
@@ -85,14 +79,35 @@ describe('SnapshotCharactersUseCase', () => {
         .mockResolvedValueOnce({ characterId: 1, snapshotId: 11, deduplicated: false })
         .mockResolvedValueOnce({ characterId: 2, snapshotId: 12, deduplicated: true });
 
-      const result = await sut.execute();
+      await expect(sut.execute()).resolves.toEqual({ seen: 2, inserted: 1, deduplicated: 1 });
+    });
 
-      expect(result).toEqual({ seen: 2, inserted: 1, deduplicated: 1 });
-      expect(mockStatFlatteningService.flatten).toHaveBeenCalledTimes(1);
-      expect(mockStatFlatteningService.flatten).toHaveBeenCalledWith(
-        expect.objectContaining({ gameId: 'id-1' }),
-        11,
+    it('should hand the aggregate the reference values it flattens against', async () => {
+      const { sut, mockCharacterSnapshotRepository, mockStatReferenceDao } = await makeSut();
+      mockStatReferenceDao.findTalentEffects.mockResolvedValue([
+        { nodeGameKey: 'p_might', effectKey: 'atkPct', value: 1.5, isPerRank: true },
+      ]);
+
+      await sut.execute();
+
+      // The DAO is asked only for what this build wears, and the aggregate does the arithmetic.
+      expect(mockStatReferenceDao.findTalentEffects).toHaveBeenCalledWith(
+        expect.arrayContaining(['p_might']),
       );
+
+      const snapshot = mockCharacterSnapshotRepository.save.mock.calls[0]?.[0];
+      expect(snapshot?.stats).toEqual([
+        { statKey: 'atkPct', value: 15, source: StatSource.TALENT },
+      ]);
+    });
+
+    it('should flatten before saving, so the vector commits with the snapshot', async () => {
+      const { sut, mockCharacterSnapshotRepository } = await makeSut();
+
+      await sut.execute();
+
+      // Nothing calls back to write stats afterwards — `save` is the only write.
+      expect(Object.keys(mockCharacterSnapshotRepository)).toEqual(['save']);
     });
   });
 

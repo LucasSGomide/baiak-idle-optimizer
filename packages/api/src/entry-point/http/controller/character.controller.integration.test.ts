@@ -9,7 +9,10 @@ import { imbuement } from '../../../config/database/schemas/imbuement.schema';
 import { IntegrationTestHarness } from '../../../config/database/integration-test.harness';
 import { CharacterModule } from '../../../config/modules/character.module';
 import { DatabaseModule } from '../../../config/modules/database.module';
-import { mockCharacterSnapshotAggregateFactory } from '../../../domain/aggregate/character-snapshot.aggregate.mock';
+import {
+  mockCharacterSnapshotAggregateFactory,
+  mockFlattenedCharacterSnapshotFactory,
+} from '../../../domain/aggregate/character-snapshot.aggregate.mock';
 import { StatSource } from '../../../domain/value-object/stat-source.enum';
 import { DrizzleCharacterSnapshotRepository } from '../../../infrastructure/repository/character-snapshot.drizzle.repository';
 import { GlobalExceptionFilter } from '../filters/global-exception.filter';
@@ -109,12 +112,9 @@ describe('CharacterController', () => {
 
     it('should include the stat vector with a source on every entry', async () => {
       const { app, repository } = await makeSut();
-      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
-      const { snapshotId } = await repository.save(mockCharacterSnapshot);
-      await repository.replaceStats(snapshotId, [
-        { statKey: 'atkPct', value: 15, source: StatSource.TALENT },
-        { statKey: 'critChance', value: 1.05, source: StatSource.RARITY_ATTR },
-      ]);
+      // The vector rides on the aggregate now, so `save` is the only call that writes it.
+      const { mockCharacterSnapshot } = mockFlattenedCharacterSnapshotFactory();
+      await repository.save(mockCharacterSnapshot);
 
       const response = await app.inject({ method: 'GET', url: '/characters' });
 

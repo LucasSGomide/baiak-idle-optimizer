@@ -1,5 +1,4 @@
 import type { CharacterSnapshot } from '../aggregate/character-snapshot.aggregate';
-import type { StatSource } from '../value-object/stat-source.enum';
 
 export const CHARACTER_SNAPSHOT_REPOSITORY = Symbol('CharacterSnapshotRepository');
 
@@ -13,19 +12,19 @@ export interface SaveSnapshotResultType {
   deduplicated: boolean;
 }
 
-export interface SnapshotStatRowType {
-  statKey: string;
-  value: number;
-  source: StatSource;
-}
-
+/**
+ * The write side of a character snapshot. Its whole API is the aggregate — the read side is
+ * `application/dao/character.dao.ts`, which returns read models and never an aggregate.
+ */
 export interface CharacterSnapshotRepository {
   /**
    * Upserts the character by game id (name/vocation refreshed) and persists the snapshot with all
-   * its children in one transaction, deduping unchanged builds by `buildHash`.
+   * its children **and its derived stat vector** in one transaction, deduping unchanged builds by
+   * `buildHash`.
+   *
+   * The stat vector is replaced wholesale rather than merged, so re-flattening never duplicates.
+   * On the dedupe path nothing is inserted: the existing row's volatile fields and imbuement
+   * `ms_remaining` are refreshed and its one stat vector is left alone.
    */
   save(snapshot: CharacterSnapshot): Promise<SaveSnapshotResultType>;
-
-  /** Replaces the snapshot's derived stat vector wholesale — re-flattening never duplicates. */
-  replaceStats(snapshotId: number, stats: SnapshotStatRowType[]): Promise<void>;
 }

@@ -2,7 +2,10 @@ import { EquipSlot } from '../value-object/equip-slot.enum';
 import { ImbuementTier } from '../value-object/imbuement-tier.enum';
 import { Tier } from '../value-object/tier.enum';
 import { Vocation } from '../value-object/vocation.enum';
-import type { CharacterSnapshotPropsType } from './character-snapshot.aggregate';
+import type {
+  CharacterSnapshotPropsType,
+  StatReferenceValuesType,
+} from './character-snapshot.aggregate';
 import { CharacterSnapshot } from './character-snapshot.aggregate';
 
 const defaultProps: CharacterSnapshotPropsType = {
@@ -41,10 +44,33 @@ const defaultProps: CharacterSnapshotPropsType = {
   ],
 };
 
+/**
+ * Reference values that flatten the default build into exactly two entries — one per source, which
+ * is what a test asserting on the stat vector's shape needs. `p_might` at rank 10 × 1.5 gives
+ * `atkPct` 15; rarity attribute 5 at level 3 × 0.35 gives `critChance` 1.05.
+ */
+export const mockStatReferenceValues: StatReferenceValuesType = {
+  talentEffects: [{ nodeGameKey: 'p_might', effectKey: 'atkPct', value: 1.5, isPerRank: true }],
+  rarityAttributes: [{ gameId: 5, name: 'Crit Chance', perLevel: 0.35 }],
+  itemBaseStats: [],
+};
+
 export function mockCharacterSnapshotAggregateFactory(
   overrides?: Partial<CharacterSnapshotPropsType>,
 ): { mockCharacterSnapshot: CharacterSnapshot } {
   return {
     mockCharacterSnapshot: CharacterSnapshot.create({ ...defaultProps, ...overrides }),
   };
+}
+
+/** The same aggregate with its stat vector already derived, for tests about persistence. */
+export function mockFlattenedCharacterSnapshotFactory(
+  overrides?: Partial<CharacterSnapshotPropsType>,
+  reference: StatReferenceValuesType = mockStatReferenceValues,
+): { mockCharacterSnapshot: CharacterSnapshot } {
+  const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory(overrides);
+
+  mockCharacterSnapshot.flatten(reference);
+
+  return { mockCharacterSnapshot };
 }
