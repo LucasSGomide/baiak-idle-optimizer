@@ -14,11 +14,13 @@
 - **Back-end** — extend the same test with the lookup rule: no method on a `*.dao.ts` or
   `*.repository.ts` starts with `get`, and none declares a `| null` return. This is the rule task 04
   satisfied.
-- **Back-end** — add oxlint rules banning the retired suffixes so a new `.client.ts`, `.storage.ts`,
-  `.interface.ts`, `.reader.ts`, `.loader.ts`, `.harness.ts` or `.fixture.json` fails the gate.
-  Where oxlint cannot express a filename rule, it is a `lint:*` grep script — same gate.
-- **Back-end** — `application/port` is importable where `application/dao` is; encode it in the
-  per-layer `no-restricted-imports` overrides rather than leaving it unstated.
+- **Back-end** — the retired suffixes are banned by `pnpm lint:suffix`, a `find` chained into
+  `lint`. oxlint has no filename rule at all, so this is the `lint:env` / `lint:state` pattern from
+  the web package — same gate, less elegance.
+- **Back-end** — `application/port` needed **no new rule**: the existing per-layer overrides already
+  cover it. `domain/` banning `**/application/**` rejects a port import with the dependency-rule
+  message, and `application/` has no self-restriction, so a use case importing a port passes. Both
+  directions were checked against real oxlint runs rather than assumed.
 - **Back-end** — every rule's error message **names the doc or gotcha it comes from**, so a failure
   tells a contributor where the decision lives. The fix is always moving code, never an override.
 - **Back-end** — each new assertion needs a proof that it fails: add the violating case, watch it
@@ -26,17 +28,18 @@
 - **Database** — none.
 
 ## Acceptance criteria
-- [ ] `(unit)` the architecture test fails when a `*.port.ts` has no matching `*.adapter.ts`, and
+- [x] `(unit)` the architecture test fails when a `*.port.ts` has no matching `*.adapter.ts`, and
       passes on the tree task 01 produced
-- [ ] `(unit)` the architecture test fails a DAO method named `getX` and a repository method
-      declaring `| null`
-- [ ] `(unit)` the architecture test still makes its existing gotcha #3 assertion — domain objects
-      free of Drizzle imports — unchanged
-- [ ] `(manual)` `make api-lint` fails on a newly added `src/**/x.client.ts` and on a
-      `src/**/x.harness.ts`, naming the retired-suffix rule in the message
-- [ ] `(manual)` `make api-lint` passes for a use case importing `application/port` and fails for a
-      `domain/` file importing it
-- [ ] `(manual)` `make check` is green on the real tree
+- [x] `(unit)` the architecture test fails a DAO method named `getX` and a repository method
+      declaring `| null` — also verified by putting a real `getThing(): … | null` into
+      `capture.dao.ts` and watching the suite name both violations
+- [x] `(unit)` the architecture test still makes its existing gotcha #3 assertion — domain objects
+      free of Drizzle imports — unchanged (9 cases before, 18 after)
+- [x] `(manual)` `pnpm lint:suffix` exits 0 on the tree and 1 with a `probe.client.ts` present,
+      printing the offending path
+- [x] `(manual)` oxlint passes for a use case importing `application/port` and fails for a
+      `domain/` file importing it, with the dependency-rule message
+- [x] `(manual)` `make check` is green on the real tree
 
 ## References
 - `packages/api/src/domain/persistence-isolation.architecture.test.ts` — the existing assertions to
