@@ -59,7 +59,7 @@ type StatRowType = {
 export class DrizzleCaptureReportDao implements CaptureReportDao {
   constructor(@Inject(DATABASE) private readonly db: AppDatabase) {}
 
-  async getReport(captureId: number): Promise<CaptureReportReadModel | null> {
+  async findReport(captureId: number): Promise<CaptureReportReadModel | undefined> {
     const rows = await this.db
       .select({
         captureId: capture.id,
@@ -95,7 +95,7 @@ export class DrizzleCaptureReportDao implements CaptureReportDao {
 
     const header = rows[0];
 
-    if (header === undefined) return null;
+    if (header === undefined) return undefined;
 
     return {
       id: header.captureId,

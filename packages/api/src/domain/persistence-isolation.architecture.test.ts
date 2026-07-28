@@ -62,7 +62,7 @@ describe('persistence mappers', () => {
  * A repository is the **write** side and its whole API is the aggregate: a method takes aggregates
  * and value objects, never a surrogate id, and never hands back a read model. A DAO is the **read**
  * side and owes no aggregate: it returns `*ReadModel` shapes only. Surrogate ids are legal *inputs*
- * to a DAO — `getReport(captureId)` is exactly what the read side is for.
+ * to a DAO — `findReport(captureId)` is exactly what the read side is for.
  *
  * Neither rule is drawable by oxlint: both are about method signatures inside a layer whose imports
  * are already legal. The fix for a failure is always moving the method, never adding an exemption.
@@ -186,7 +186,7 @@ describe('the repository / DAO standard', () => {
 
     it('should allow a DAO to take a surrogate id — that is what the read side is for', () => {
       const legal = `export interface CaptureReportDao {
-  getReport(captureId: number): Promise<CaptureReportReadModel | null>;
+  findReport(captureId: number): Promise<CaptureReportReadModel | undefined>;
 }`;
 
       expect(daoViolations('capture-report.dao.ts', legal, ['Capture'])).toEqual([]);
@@ -220,7 +220,7 @@ describe('the repository / DAO standard', () => {
       // If the parse silently stops matching, every assertion above passes on an empty list.
       expect(parsed(repositories)).toEqual(expect.arrayContaining(['save', 'findBySha256']));
       expect(parsed(daos)).toEqual(
-        expect.arrayContaining(['listCaptures', 'getReport', 'listPartyMembers']),
+        expect.arrayContaining(['listCaptures', 'findReport', 'listPartyMembers']),
       );
       expect(domainClassNames()).toEqual(expect.arrayContaining(['Capture', 'Wave', 'Roster']));
     });

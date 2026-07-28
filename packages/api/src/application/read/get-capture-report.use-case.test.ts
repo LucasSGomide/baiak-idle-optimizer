@@ -36,7 +36,7 @@ describe('GetCaptureReportUseCase', () => {
 
       const result = await sut.execute(1);
 
-      expect(mockCaptureReportDao.getReport).toHaveBeenCalledWith(1);
+      expect(mockCaptureReportDao.findReport).toHaveBeenCalledWith(1);
       expect(result.segments.map((segment) => segment.segment)).toEqual(['boss', 'trash', 'all']);
     });
 
@@ -86,7 +86,7 @@ describe('GetCaptureReportUseCase', () => {
     it('should return null rather than zero for every ratio with a zero denominator', async () => {
       const { mockCaptureReportDao } = mockCaptureReportDaoFactory();
       const { mockCaptureReportReadModel } = mockEmptySegmentReportFactory();
-      mockCaptureReportDao.getReport.mockResolvedValue(mockCaptureReportReadModel);
+      mockCaptureReportDao.findReport.mockResolvedValue(mockCaptureReportReadModel);
 
       const module = await Test.createTestingModule({
         providers: [
@@ -119,7 +119,7 @@ describe('GetCaptureReportUseCase', () => {
 
     it('should throw NotFound when no capture carries the id', async () => {
       const { sut, mockCaptureReportDao } = await makeSut();
-      mockCaptureReportDao.getReport.mockResolvedValue(null);
+      mockCaptureReportDao.findReport.mockResolvedValue(undefined);
 
       await expect(sut.execute(404)).rejects.toThrow(NotFoundException);
     });

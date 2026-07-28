@@ -118,12 +118,12 @@ describe('DrizzleCaptureReportDao', () => {
     await harness.truncateAll();
   });
 
-  describe('getReport', () => {
+  describe('findReport', () => {
     it('should return the capture header with all three segments', async () => {
       const { sut, db } = await makeSut();
       const { seedCaptureId } = await seedReport(db);
 
-      const report = await sut.getReport(seedCaptureId);
+      const report = await sut.findReport(seedCaptureId);
 
       expect(report).toEqual(
         expect.objectContaining({
@@ -140,7 +140,7 @@ describe('DrizzleCaptureReportDao', () => {
       const { sut, db } = await makeSut();
       const { seedCaptureId, druidId } = await seedReport(db);
 
-      const report = await sut.getReport(seedCaptureId);
+      const report = await sut.findReport(seedCaptureId);
       const all = report?.segments.find((segment) => segment.segment === 'all');
       const druid = all?.characters.find((each) => each.characterId === druidId);
 
@@ -161,7 +161,7 @@ describe('DrizzleCaptureReportDao', () => {
       const { sut, db } = await makeSut();
       const { seedCaptureId } = await seedReport(db);
 
-      const report = await sut.getReport(seedCaptureId);
+      const report = await sut.findReport(seedCaptureId);
       const boss = report?.segments.find((segment) => segment.segment === 'boss');
       const trash = report?.segments.find((segment) => segment.segment === 'trash');
 
@@ -176,7 +176,7 @@ describe('DrizzleCaptureReportDao', () => {
       const { sut, db } = await makeSut();
       await seedReport(db);
 
-      await expect(sut.getReport(999_999)).resolves.toBeNull();
+      await expect(sut.findReport(999_999)).resolves.toBeUndefined();
     });
 
     it('should return a capture that has no stats at all rather than null', async () => {
@@ -188,7 +188,7 @@ describe('DrizzleCaptureReportDao', () => {
         startedAt: CAPTURE_START,
       });
 
-      const report = await sut.getReport(seedCaptureId);
+      const report = await sut.findReport(seedCaptureId);
 
       // Existing-but-empty is not missing — the 404 turns on this distinction.
       expect(report?.id).toBe(seedCaptureId);
@@ -211,7 +211,7 @@ describe('DrizzleCaptureReportDao', () => {
       });
 
       try {
-        const report = await new DrizzleCaptureReportDao(counted).getReport(seedCaptureId);
+        const report = await new DrizzleCaptureReportDao(counted).findReport(seedCaptureId);
 
         expect(report?.segments).toHaveLength(3);
         expect(statements).toHaveLength(1);

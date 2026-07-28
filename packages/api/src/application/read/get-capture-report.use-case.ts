@@ -67,9 +67,9 @@ export class GetCaptureReportUseCase {
   constructor(@Inject(CAPTURE_REPORT_DAO) private readonly captureReportDao: CaptureReportDao) {}
 
   async execute(captureId: number): Promise<CaptureReportType> {
-    const report = await this.captureReportDao.getReport(captureId);
+    const report = await this.captureReportDao.findReport(captureId);
 
-    if (report === null) {
+    if (report === undefined) {
       throw new NotFoundException(`No capture with id ${captureId}`);
     }
 

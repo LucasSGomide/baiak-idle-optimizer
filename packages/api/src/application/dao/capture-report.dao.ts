@@ -68,5 +68,5 @@ export interface CaptureReportReadModel {
 
 export interface CaptureReportDao {
   /** Null when no capture carries that id — the use case turns that into a 404. */
-  getReport(captureId: number): Promise<CaptureReportReadModel | null>;
+  findReport(captureId: number): Promise<CaptureReportReadModel | undefined>;
 }

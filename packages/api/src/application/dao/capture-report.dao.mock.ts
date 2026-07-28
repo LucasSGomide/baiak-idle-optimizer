@@ -132,7 +132,7 @@ export function mockCaptureReportDaoFactory() {
   const { mockCaptureReportReadModel } = mockCaptureReportReadModelFactory();
 
   const mockCaptureReportDao: jest.Mocked<CaptureReportDao> = {
-    getReport: jest.fn().mockResolvedValue(mockCaptureReportReadModel),
+    findReport: jest.fn().mockResolvedValue(mockCaptureReportReadModel),
   };
 
   return { mockCaptureReportDao, mockCaptureReportReadModel };

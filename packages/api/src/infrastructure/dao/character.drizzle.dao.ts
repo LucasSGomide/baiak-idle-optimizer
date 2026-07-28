@@ -112,14 +112,18 @@ export class DrizzleCharacterDao implements CharacterDao {
         gameId: row.gameId,
         name: row.name,
         vocation: row.vocation as Vocation,
-        snapshot,
+        // The read model exposes an explicit null: the field is part of the wire shape and
+        // omitting it would change the response, which absence of a snapshot must not do.
+        snapshot: snapshot ?? null,
       });
     }
 
     return readModels;
   }
 
-  private async latestSnapshot(characterId: number): Promise<CharacterSnapshotReadModel | null> {
+  private async latestSnapshot(
+    characterId: number,
+  ): Promise<CharacterSnapshotReadModel | undefined> {
     const rows = await this.db
       .select({
         id: characterSnapshot.id,
@@ -133,7 +137,7 @@ export class DrizzleCharacterDao implements CharacterDao {
       .limit(1);
     const [row] = rows;
 
-    if (row === undefined) return null;
+    if (row === undefined) return undefined;
 
     return {
       capturedAt: row.capturedAt,
