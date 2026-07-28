@@ -22,6 +22,7 @@ renumbered**. Ordering lives in this table only.
 | [02](02-reference-data-ingest.md) | Reference data ingest | 9 | 01 | done |
 | [03](03-character-snapshots.md) | Character snapshots and stat flattening | 9 | 01, 02 | done |
 | [05](05-combat-analytics.md) | Combat analytics | 9 | 03, 04 | done |
+| [16](16-front-end-foundation.md) | Front-end foundation: UI primitives and feature folders | 8 | — | not-started |
 | [06](06-target-context.md) | Target context contract | 7 | 02 | not-started |
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
