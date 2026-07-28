@@ -7,6 +7,22 @@ description: Grill an idea into a roadmap item, an exploration, or a ditched rec
 
 The planning is the deliverable. The doc is a receipt — keep it short.
 
+## How to talk
+
+Short and plain. The user reads every word, so every extra word costs them.
+
+- Short sentences. One idea each. Cut any sentence that only sets up the next one.
+- Plain words over jargon. Say "the parsing code" not "the anti-corruption layer". If a term
+  like *aggregate* or *port* is the real name of the thing, use it once and say what it means
+  in four words.
+- Lead with the point. No "before questions", no "that reframes X", no recapping what you just
+  read. State the finding, then stop.
+- Findings: one line each, max 3 lines. `file:line` beats describing the file.
+- Questions: 2 lines of setup, max. Options get one short sentence, not a paragraph.
+- No praise, no filler ("great question", "you're right that"), no summarising your own answer.
+
+Aim for a third of what feels natural. When a section runs long, delete — don't compress.
+
 ## Flow
 
 1. **No argument?** Ask what the idea is. Nothing else happens first.
