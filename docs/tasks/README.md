@@ -19,8 +19,6 @@ roadmap doc, so implementing it never requires opening the parent.
   read as open work. Anything the breakdown learned that the plan did not already say goes into an
   `## As built` section on the roadmap doc before the folder goes.
 
-| # | Roadmap item | Tasks | Progress | Status |
-|---|---|---|---|---|
-| [04](04-capture-ingestion/) | Capture ingestion | 5 | 0/5 | not-started |
-
-Items 01–03 are `done` — see [../roadmap/](../roadmap/).
+_No breakdown is open._ Items 01–05 are `done`; each folder was deleted with its item, and what the
+breakdown learned lives in an `## As built` section on the roadmap doc — see
+[../roadmap/](../roadmap/).

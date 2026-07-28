@@ -57,6 +57,30 @@
   slice is now `docs/tasks/04-capture-ingestion/06-capture-read-endpoint.md` and 05 depends on it.
   It is plumbing over columns that are already populated.
 
+## As built
+What the breakdown learned that the plan above did not already say. The task folder is gone; this is
+the record.
+
+- **The roster is derived per capture, not configured.** `capture_member` maps the game's
+  `memberId`/`slot` onto a character with the signal that resolved it and its vote count, so
+  "resolved by 2000 clean votes" stays distinguishable from "resolved by one stray levelup" when a
+  downstream number looks wrong. A member no signal resolved keeps a null `character_id` rather than
+  a guess.
+- **`combat_event.mana` is overloaded by design.** On `potion` it is the amount *restored*; on
+  `taken` it is mana *drained* by a foe. Spell costs are not in the wire format at all, so "mana
+  spent" is not measurable from a capture — roadmap 05 splits the column into `mana_restored` and
+  `mana_drained` rather than inventing it.
+- **`fx.heal` is not healing.** Its 13,642 frames in the reference capture are passive regen at
+  1–2 hp (`targetId` 0) plus a duplicate of the 2,526 druid potion entries, so it is not persisted
+  at all. Healing comes from `combatlog` only: `healOther` 824, `healSelf` 36.
+- **`GET /captures` was split out rather than folded into the front-end task.** A front-end task
+  that invents a controller is a task that skipped review; the read slice became its own task.
+- **A capture's `start_snapshot_id` is one snapshot, not party state** — whichever member snapshotted
+  most recently. The list row therefore shows a party level *range* over the roster's start-bracket
+  snapshots.
+- **A nullable `@ApiProperty` must state its `type`** or the generated client silently loses it.
+  That cost real time here and is now gotcha #7.
+
 ## Blockers:
 - ~~Decide capture file storage~~ — **resolved**: local disk path with the sha256 as identity,
   behind a `CaptureStorage` interface with a local-disk implementation injected by token. An S3

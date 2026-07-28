@@ -18,23 +18,23 @@ renumbered**. Ordering lives in this table only.
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
 | [01](01-database-foundation.md) | Database foundation | 10 | — | done |
+| [04](04-capture-ingestion.md) | Capture ingestion | 10 | 01, 02, 03 | done |
 | [02](02-reference-data-ingest.md) | Reference data ingest | 9 | 01 | done |
-| [03](03-character-snapshots.md) | Character snapshots and stat flattening | 9 | 01, 02 | in-progress |
+| [03](03-character-snapshots.md) | Character snapshots and stat flattening | 9 | 01, 02 | done |
+| [05](05-combat-analytics.md) | Combat analytics | 9 | 03, 04 | done |
+| [06](06-target-context.md) | Target context contract | 7 | 02 | not-started |
+| [12](12-boss-run-support.md) | Boss run support | 6 | 04 | not-started |
+| [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 
 ## Blocked
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [04](04-capture-ingestion.md) | Capture ingestion | 10 | 01, 02, 03 | done |
-| [05](05-combat-analytics.md) | Combat analytics | 9 | 03, 04 | not-started |
 | [07](07-rotation-analysis.md) | Rotation analysis | 8 | 02, 04, 06 | not-started |
 | [08](08-gear-planner.md) | Gear planner | 8 | 02, 03, 06 | not-started |
 | [10](10-talent-planner.md) | Talent planner | 8 | 02, 03, 06 | not-started |
-| [06](06-target-context.md) | Target context contract | 7 | 02 | not-started |
 | [09](09-imbuement-planner.md) | Imbuement planner | 7 | 02, 03, 06, 08 | not-started |
 | [11](11-hunt-selector.md) | Hunt selector | 7 | 02, 03, 06 | not-started |
-| [12](12-boss-run-support.md) | Boss run support | 6 | 04 | not-started |
-| [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 
 ## Parked
 
