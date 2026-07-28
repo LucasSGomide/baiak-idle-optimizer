@@ -17,7 +17,7 @@ renumbered**. Ordering lives in this table only.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [15](15-capture-pipeline-decomposition.md) | Capture pipeline decomposition | 11 | — | built |
+| [15](15-capture-pipeline-decomposition.md) | Capture pipeline decomposition | 11 | — | done |
 | [01](01-database-foundation.md) | Database foundation | 10 | — | done |
 | [04](04-capture-ingestion.md) | Capture ingestion | 10 | 01, 02, 03 | done |
 | [02](02-reference-data-ingest.md) | Reference data ingest | 9 | 01 | done |

@@ -1,6 +1,6 @@
 # 15 — Capture pipeline decomposition
 
-**Depends on:** — · **Status:** built · **Estimate:** 11
+**Depends on:** — · **Status:** done · **Estimate:** 11
 
 ## Context
 - `load-capture.use-case.ts` is 533 lines and does everything: parse, segment, resolve the roster,
