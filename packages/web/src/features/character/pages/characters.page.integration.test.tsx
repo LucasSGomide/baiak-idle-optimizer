@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -18,8 +19,13 @@ function renderPage() {
   return render(<CharactersPage />, { wrapper: Wrapper });
 }
 
+/** Detail is behind expansion now, so anything below the summary is asserted after this. */
+async function openDetailOf(card: HTMLElement) {
+  await userEvent.setup().click(within(card).getByRole('button', { name: 'Show snapshot detail' }));
+}
+
 describe('CharactersPage', () => {
-  it('shows each character with its latest snapshot', async () => {
+  it('renders one card per character with its snapshot summary', async () => {
     server.use(
       charactersHandler([
         aCharacter(),
@@ -30,14 +36,19 @@ describe('CharactersPage', () => {
     renderPage();
 
     expect(await screen.findByRole('heading', { name: 'Finorio' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Nyra' })).toBeInTheDocument();
+    expect(screen.getAllByRole('article')).toHaveLength(2);
 
     const finorio = screen.getByRole('article', { name: 'Finorio character state' });
-    expect(within(finorio).getByText(/Knight/)).toBeInTheDocument();
-    expect(within(finorio).getByText(/level 120/)).toBeInTheDocument();
-    expect(within(finorio).getByText('crystal_sword')).toBeInTheDocument();
+    expect(within(finorio).getByText('Knight')).toBeInTheDocument();
+    expect(within(finorio).getByText('level 120')).toBeInTheDocument();
+    // Equipment is detail — the summary counts it rather than listing it.
+    expect(within(finorio).queryByText('crystal_sword')).not.toBeInTheDocument();
+    expect(within(finorio).getByText('1 equipped')).toBeInTheDocument();
+
+    await openDetailOf(finorio);
+
+    expect(within(finorio).getByRole('button', { name: 'crystal_sword' })).toBeInTheDocument();
     expect(within(finorio).getByText('legendary')).toBeInTheDocument();
-    expect(within(finorio).getByText(/Crit Chance/)).toBeInTheDocument();
   });
 
   it('renders the stat vector grouped by source, so a total stays explainable', async () => {
@@ -57,7 +68,9 @@ describe('CharactersPage', () => {
 
     renderPage();
 
-    const talent = await screen.findByRole('region', { name: 'Talent' });
+    await openDetailOf(await screen.findByRole('article'));
+
+    const talent = screen.getByRole('region', { name: 'Talent' });
     expect(within(talent).getByText('Crit chance')).toBeInTheDocument();
     expect(within(talent).getByText('12')).toBeInTheDocument();
 
@@ -87,6 +100,7 @@ describe('CharactersPage', () => {
     renderPage();
 
     expect(await screen.findByText('No characters have been ingested yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 
   it('surfaces a failing request instead of rendering an empty page', async () => {
@@ -108,6 +122,8 @@ describe('CharactersPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('Imbuements: none applied')).toBeInTheDocument();
+    await openDetailOf(await screen.findByRole('article'));
+
+    expect(screen.getByText('Imbuements: none applied')).toBeInTheDocument();
   });
 });

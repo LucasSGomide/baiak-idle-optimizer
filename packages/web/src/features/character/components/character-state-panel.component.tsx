@@ -1,5 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
+import { Badge } from '@/shared/ui/badge';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
+import type { Character, CharacterSnapshot, SnapshotEquipment } from '../types/character.type';
 import {
   formatCapturedAt,
   formatHuntTime,
@@ -7,7 +12,6 @@ import {
   humanizeKey,
   statSourceLabel,
 } from '../utils/character-format.util';
-import type { Character, CharacterSnapshot, SnapshotEquipment } from '../types/character.type';
 
 interface CharacterStatePanelProps {
   character: Character;
@@ -16,36 +20,56 @@ interface CharacterStatePanelProps {
 /**
  * Read-only view of one character's latest snapshot. Renders from props alone so a planner screen
  * can embed it inline next to whatever decision it is supporting; the page above it owns the query.
+ *
+ * The summary is always on; equipment, imbuements, talents and stats open on demand. Four of these
+ * stacked was the densest always-on block in the app, and almost none of it is being read at once.
  */
 export function CharacterStatePanel({ character }: CharacterStatePanelProps) {
   const { name, vocation, snapshot } = character;
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <article
-      aria-label={`${name} character state`}
-      className="rounded-lg border border-neutral-800 bg-neutral-900/40 p-5"
-    >
-      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="text-lg font-semibold">{name}</h2>
-        <p className="text-sm text-neutral-400">
-          {humanizeKey(vocation)}
-          {snapshot !== null && <> · level {snapshot.level}</>}
-        </p>
-        {snapshot !== null && (
-          <p className="ml-auto text-xs text-neutral-500">
-            captured {formatCapturedAt(snapshot.capturedAt)}
-          </p>
-        )}
-      </header>
+    <Card asChild>
+      <article aria-label={`${name} character state`}>
+        <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+          <CardHeader>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h2 className="text-base/6 font-semibold">{name}</h2>
+              <Badge variant="secondary">{humanizeKey(vocation)}</Badge>
+              {snapshot !== null && <Badge variant="outline">level {snapshot.level}</Badge>}
 
-      {snapshot === null ? (
-        <p className="mt-4 text-sm text-neutral-400">
-          No snapshot captured yet — run the character snapshot command to fill this in.
-        </p>
-      ) : (
-        <SnapshotSections snapshot={snapshot} />
-      )}
-    </article>
+              {snapshot !== null && (
+                <p className="text-muted-foreground ml-auto text-xs/4">
+                  captured {formatCapturedAt(snapshot.capturedAt)}
+                </p>
+              )}
+            </div>
+
+            {snapshot === null ? (
+              <p className="text-muted-foreground mt-2">
+                No snapshot captured yet — run the character snapshot command to fill this in.
+              </p>
+            ) : (
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Badge variant="outline">{snapshot.equipment.length} equipped</Badge>
+                <Badge variant="outline">{snapshot.talents.length} talents</Badge>
+                <CollapsibleTrigger className="text-muted-foreground hover:text-foreground ml-auto rounded underline-offset-4 hover:underline">
+                  {isOpen ? 'Hide snapshot detail' : 'Show snapshot detail'}
+                </CollapsibleTrigger>
+              </div>
+            )}
+          </CardHeader>
+
+          {snapshot !== null && (
+            <CollapsibleContent>
+              <CardContent>
+                <SnapshotSections snapshot={snapshot} />
+              </CardContent>
+            </CollapsibleContent>
+          )}
+        </Collapsible>
+      </article>
+    </Card>
   );
 }
 
@@ -54,15 +78,15 @@ function SnapshotSections({ snapshot }: { snapshot: CharacterSnapshot }) {
   const statGroups = groupStatsBySource(snapshot.stats);
 
   return (
-    <div className="mt-5 grid gap-6 md:grid-cols-2">
+    <div className="grid gap-6 md:grid-cols-2">
       <Section title="Skills">
         {skills.length === 0 ? (
           <Empty>No skills reported</Empty>
         ) : (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
             {skills.map(([skill, level]) => (
               <div key={skill} className="flex justify-between gap-2">
-                <dt className="text-neutral-400">{humanizeKey(skill)}</dt>
+                <dt className="text-muted-foreground">{humanizeKey(skill)}</dt>
                 <dd className="tabular-nums">{level}</dd>
               </div>
             ))}
@@ -74,10 +98,10 @@ function SnapshotSections({ snapshot }: { snapshot: CharacterSnapshot }) {
         {snapshot.talents.length === 0 ? (
           <Empty>No talent points spent</Empty>
         ) : (
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-1">
             {snapshot.talents.map((talent) => (
               <li key={talent.nodeGameKey} className="flex justify-between gap-2">
-                <span className="text-neutral-400">{talent.nodeName}</span>
+                <Abbreviated full={talent.nodeGameKey}>{talent.nodeName}</Abbreviated>
                 <span className="tabular-nums">{talent.rank}</span>
               </li>
             ))}
@@ -104,16 +128,16 @@ function SnapshotSections({ snapshot }: { snapshot: CharacterSnapshot }) {
           <div className="space-y-3">
             {statGroups.map((group) => (
               <section key={group.source} aria-label={statSourceLabel(group.source)}>
-                <h4 className="text-xs uppercase tracking-wide text-neutral-500">
+                <h4 className="text-muted-foreground text-xs/4 tracking-wide uppercase">
                   {statSourceLabel(group.source)}
                 </h4>
-                <dl className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                <dl className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
                   {group.stats.map((stat) => (
                     <div
                       key={`${stat.source}-${stat.statKey}`}
                       className="flex justify-between gap-2"
                     >
-                      <dt className="text-neutral-400">{humanizeKey(stat.statKey)}</dt>
+                      <dt className="text-muted-foreground">{humanizeKey(stat.statKey)}</dt>
                       <dd className="tabular-nums">{stat.value}</dd>
                     </div>
                   ))}
@@ -129,34 +153,38 @@ function SnapshotSections({ snapshot }: { snapshot: CharacterSnapshot }) {
 
 function EquipmentPiece({ piece }: { piece: SnapshotEquipment }) {
   return (
-    <li className="rounded border border-neutral-800 p-3 text-sm">
-      <p className="flex flex-wrap items-baseline gap-2">
-        <span className="text-neutral-400">{humanizeKey(piece.slot)}</span>
-        <span className="font-medium">{piece.itemGameKey}</span>
-        <span className="text-xs uppercase tracking-wide text-neutral-500">{piece.tier}</span>
+    <li className="rounded-md border p-3">
+      <p className="flex flex-wrap items-center gap-2">
+        <span className="text-muted-foreground">{humanizeKey(piece.slot)}</span>
+        <Abbreviated full={piece.itemGameKey}>{piece.itemGameKey}</Abbreviated>
+        <Badge variant="secondary">{piece.tier}</Badge>
       </p>
 
       {piece.attributes.length > 0 && (
-        <ul className="mt-2 text-neutral-300">
+        <ul className="mt-2 flex flex-wrap gap-1">
           {piece.attributes.map((attribute) => (
             <li key={attribute.attributeGameId}>
-              {attribute.name} <span className="tabular-nums">+{attribute.level}</span>
+              <Badge variant="outline">
+                {attribute.name} <span className="tabular-nums">+{attribute.level}</span>
+              </Badge>
             </li>
           ))}
         </ul>
       )}
 
-      <div className="mt-2 text-neutral-400">
+      <div className="text-muted-foreground mt-2">
         {/* Empty means no imbuement is applied. The endpoint does not know the piece's slot
             capacity, so this must never read as "no slots". */}
         {piece.imbuements.length === 0 ? (
           <p>Imbuements: none applied</p>
         ) : (
-          <ul>
+          <ul className="flex flex-wrap gap-1">
             {piece.imbuements.map((imbuement) => (
               <li key={imbuement.imbuementGameId}>
-                {humanizeKey(imbuement.imbuementGameId)} ({imbuement.tier}) —{' '}
-                {formatHuntTime(imbuement.msRemaining)}
+                <Badge variant="outline">
+                  {humanizeKey(imbuement.imbuementGameId)} ({imbuement.tier}) —{' '}
+                  {formatHuntTime(imbuement.msRemaining)}
+                </Badge>
               </li>
             ))}
           </ul>
@@ -166,15 +194,30 @@ function EquipmentPiece({ piece }: { piece: SnapshotEquipment }) {
   );
 }
 
+/**
+ * A value the row is too narrow for is truncated with the game's own key one keyboard focus away,
+ * rather than silently cut off at an ellipsis nobody can expand.
+ */
+function Abbreviated({ full, children }: { full: string; children: ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger className="max-w-[18ch] truncate text-left font-medium">
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>{full}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-2 text-sm font-semibold text-neutral-200">{title}</h3>
+      <h3 className="mb-2 font-semibold">{title}</h3>
       {children}
     </section>
   );
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-neutral-500">{children}</p>;
+  return <p className="text-muted-foreground">{children}</p>;
 }
