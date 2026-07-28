@@ -10,7 +10,7 @@ that changes behaviour.
 
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
-| [01](01-ports-and-adapters.md) | Ports and adapters rename | back-end | — | 0/6 | not-started |
+| [01](01-ports-and-adapters.md) | Ports and adapters rename | back-end | — | 6/6 | done |
 | [02](02-retired-suffixes.md) | Retired suffixes: reader, loader, fixture, service | back-end | — | 0/6 | not-started |
 | [03](03-integration-test-setup.md) | One integration-test setup and the lint opt-out glob | back-end | — | 0/6 | not-started |
 | [04](04-find-and-nullable-audit.md) | find* and nullable audit | back-end | — | 0/6 | not-started |

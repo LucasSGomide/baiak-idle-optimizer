@@ -30,21 +30,25 @@
   `infrastructure/adapter` replace them with the same permissions.
 - **Back-end** — no behaviour change. Every existing test keeps its assertions and moves with its
   subject; only names and paths change.
+- **Back-end** — `CAPTURE_STORAGE_ROOT` in `config/environment.config.ts` is an **environment
+  variable, not a DI token**, and keeps its name. Renaming it would be a deployment change.
 - **Database** — none.
 
 ## Acceptance criteria
-- [ ] `(integration)` `capture.local.adapter.integration.test.ts` proves the adapter reads and
-      writes a capture file through the `CapturePort` interface, with the assertions the old
-      `capture.local.storage.test.ts` made
-- [ ] `(integration)` `baiak-game.http.adapter` resolves from the Nest container under the
+- [x] `(unit)` `capture.local.adapter.test.ts` proves the adapter stores and streams back a capture
+      file through the `CapturePort` interface, with the assertions the old
+      `capture.local.storage.test.ts` made. *(Written as `(integration)`; corrected — this adapter
+      touches the filesystem under `tmpdir`, not Postgres, so the testcontainers tier would be
+      wrong for it.)*
+- [x] `(integration)` `baiak-game.http.adapter` resolves from the Nest container under the
       `BAIAK_GAME_PORT` token — proving the renamed token is registered, not just declared
-- [ ] `(unit)` a use case injecting `CAPTURE_PORT` builds through `Test.createTestingModule` with
+- [x] `(unit)` a use case injecting `CAPTURE_PORT` builds through `Test.createTestingModule` with
       the mock factory bound to the renamed token
-- [ ] `(manual)` no file under `packages/api/src` matches `*.client.ts` or `*.storage.ts`, and
+- [x] `(manual)` no file under `packages/api/src` matches `*.client.ts` or `*.storage.ts`, and
       `application/client`, `application/storage`, `infrastructure/client`, `infrastructure/storage`
       no longer exist
-- [ ] `(manual)` `grep -r "CAPTURE_STORAGE\|BAIAK_GAME_CLIENT" packages/api/src` returns nothing
-- [ ] `(manual)` `make check` is green, including the API integration tier
+- [x] `(manual)` `grep -r "CAPTURE_STORAGE\|BAIAK_GAME_CLIENT" packages/api/src` returns nothing
+- [x] `(manual)` `make check` is green, including the API integration tier
 
 ## References
 - `docs/naming.md` — the ports-and-adapters rule and the deliberate repository/DAO exemption; the
