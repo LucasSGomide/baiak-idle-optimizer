@@ -5,6 +5,7 @@ import { CaptureReportPage } from '@/features/capture/pages/capture-report.page'
 import { CapturesPage } from '@/features/capture/pages/captures.page';
 import { CharactersPage } from '@/features/character/pages/characters.page';
 import { HomePage } from '@/features/home/pages/home.page';
+import { TargetContextPage } from '@/features/planner/pages/target-context.page';
 import { RootLayout } from './root-layout.component';
 
 /**
@@ -52,12 +53,20 @@ const captureReportRoute = createRoute({
   component: CaptureReportPage,
 });
 
+/** The picker every planner screen will reuse; it ships with the contract, not with a planner. */
+const targetContextRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/planner/target',
+  component: TargetContextPage,
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   charactersRoute,
   capturesRoute,
   captureCompareRoute,
   captureReportRoute,
+  targetContextRoute,
 ]);
 
 export function createAppRouter() {
