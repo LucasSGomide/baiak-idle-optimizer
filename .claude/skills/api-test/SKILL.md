@@ -37,12 +37,13 @@ can reuse the mock factories the earlier ones established.
    | --- | --- | --- |
    | `.use-case.ts` (`application/read`, `application/write`) | unit | [Use cases](./references/use-case.md) |
    | `.aggregate.ts` / `.entity.ts` / `.vo.ts` | unit | [Domain objects](./references/domain-objects.md) |
-   | `.repository.ts` / `.dao.ts` in `infrastructure/` | integration | [Integration](./references/integration.md) |
+   | `.repository.ts` / `.dao.ts` / `.adapter.ts` in `infrastructure/` | integration | [Integration](./references/integration.md) |
    | `.controller.ts` | integration | [Integration](./references/integration.md) |
-   | `.mapper.ts`, guards, filters, pure helpers | unit | General alone is enough |
+   | `.validator.ts`, `.service.ts`, `.mapper.ts`, guards, filters, interceptors, `.util.ts` | unit | General alone is enough |
 
-   Interfaces in `domain/repository/` and `application/dao/` are not tested — they get a
-   `.mock.ts` factory instead (see General).
+   **Everything is tested** — there is no "too thin to test" tier. Interfaces (`domain/repository/`,
+   `application/dao/`, `application/port/`) are the only exception: they get a `.mock.ts` factory
+   instead of a test (see General).
 
 2. **Plan, then implement.**
    - List every behaviorally distinct branch in the file under test.
@@ -63,14 +64,14 @@ can reuse the mock factories the earlier ones established.
    having run it.
 
    **Typecheck is not optional for tests, and `make api-build` does not cover them.**
-   `tsconfig.build.json` excludes every `*.test.ts`, `*.mock.ts` and `*.harness.ts`; only
-   `make api-typecheck` typechecks what you just wrote.
+   `tsconfig.build.json` excludes every `*.test.ts` and `*.mock.ts`; only `make api-typecheck`
+   typechecks what you just wrote.
 
    Two strict flags shape how test code has to be written:
 
-   - **`noUncheckedIndexedAccess`** — `rows[0]` is `T | undefined`. Use `firstRow(...)` from
-     `config/database/integration-test.harness.ts` rather than `!`; it fails with a real message
-     when a query returns nothing.
+   - **`noUncheckedIndexedAccess`** — `rows[0]` is `T | undefined`. Use `firstRow(...)` from the
+     shared integration setup rather than `!`; it fails with a real message when a query returns
+     nothing.
    - **`exactOptionalPropertyTypes`** — a mock cannot pass `{ foo: undefined }` for `foo?: string`.
      Omit the key instead.
 
@@ -83,9 +84,16 @@ can reuse the mock factories the earlier ones established.
    also checking that the DI tokens and `@Inject` decorators are right.
 4. **Controllers get no unit tests.** They are covered through the real Nest app in an
    `.integration.test.ts` (architecture-api.md).
-5. **Domain objects are tested with zero mocks.** If a domain unit test needs a mock, the domain
-   object has a dependency it shouldn't have.
-6. **Integration tests share one Postgres harness** — never boot `PostgreSqlContainer` inline in a
+5. **Domain objects are tested with zero mocks.** They are built through their own static `create`
+   — which is also how they load from the database, so persisted-state cases are just different
+   props. If a domain unit test needs a mock, the domain object has a dependency it shouldn't have.
+6. **Integration tests share one Postgres setup** — never boot `PostgreSqlContainer` inline in a
    test file (Integration reference).
-7. **A test file is not done until `make check-fast` is green.** Lint and typecheck cover test files
+7. **Expected values are typed code, never a committed JSON blob.** A large expected output lives in
+   a `.mock.ts` beside the test; `.fixture.json` is retired.
+8. **A test file is not done until `make check-fast` is green.** Lint and typecheck cover test files
    too; a suite that passes but does not typecheck is a failure.
+
+> The `references/` files still describe `integration-test.harness.ts` and a `restore()` factory.
+> Both are superseded (`integration-test.setup.ts`, `create()` only) but the code has not moved yet
+> — see `ARCHITECTURE-HANDOVER.md`. Follow the code that exists; follow this file for the rules.
