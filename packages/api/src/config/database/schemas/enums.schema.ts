@@ -61,6 +61,13 @@ export const YIELD_KIND_VALUES = ['xp', 'gold'] as const;
 export const MEMBER_RESOLUTION_VALUES = ['cast_vote', 'heal_target', 'levelup'] as const;
 
 /**
+ * Which slice of a capture a `capture_stat` row covers. `all` is a stored segment, not a derived
+ * one — three rows per grain keeps every read a single `WHERE segment = ?` instead of a conditional
+ * aggregate, and an immutable capture's numbers are materialized by rule.
+ */
+export const CAPTURE_SEGMENT_VALUES = ['boss', 'trash', 'all'] as const;
+
+/**
  * Why a capture's character state is not uniform across its window. `imbuement_expiry` is a
  * `build_change` the loader can attribute precisely; `build_change` is the catch-all for a
  * `build_hash` that moved for any other reason (a respec, new gear).
@@ -76,4 +83,5 @@ export const imbuementTierEnum = pgEnum('ImbuementTier', IMBUEMENT_TIER_VALUES);
 export const spellGroupEnum = pgEnum('SpellGroup', SPELL_GROUP_VALUES);
 export const yieldKindEnum = pgEnum('YieldKind', YIELD_KIND_VALUES);
 export const memberResolutionEnum = pgEnum('MemberResolution', MEMBER_RESOLUTION_VALUES);
+export const captureSegmentEnum = pgEnum('CaptureSegment', CAPTURE_SEGMENT_VALUES);
 export const heterogeneityReasonEnum = pgEnum('HeterogeneityReason', HETEROGENEITY_REASON_VALUES);

@@ -12,6 +12,7 @@ import {
 
 import { character, characterSnapshot } from './character.schema';
 import {
+  captureSegmentEnum,
   combatEventKindEnum,
   heterogeneityReasonEnum,
   elementEnum,
@@ -76,7 +77,12 @@ export const wave = pgTable(
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
     endedAt: timestamp('ended_at', { withTimezone: true }),
   },
-  (table) => [unique('wave_capture_cycle_no_key').on(table.captureId, table.cycle, table.waveNo)],
+  (table) => [
+    unique('wave_capture_cycle_no_key').on(table.captureId, table.cycle, table.waveNo),
+    // Boss waves are 15.7% of all combat events and are never folded into a trash average, so
+    // every analytic query filters on this pair.
+    index('wave_capture_boss_idx').on(table.captureId, table.isBoss),
+  ],
 );
 
 /**
@@ -95,6 +101,14 @@ export const combatEvent = pgTable(
       .notNull()
       .references(() => wave.id, { onDelete: 'cascade' }),
     characterId: bigint('character_id', { mode: 'number' }).references(() => character.id),
+    /**
+     * Who was healed, for `healOther` only — the actor is `character_id`, the beneficiary is here.
+     * Without it `healing_received` is not computable at all. Null when the entry names nobody in
+     * the capture's roster: an unresolved name is counted, never guessed onto a party member.
+     */
+    targetCharacterId: bigint('target_character_id', { mode: 'number' }).references(
+      () => character.id,
+    ),
     kind: combatEventKindEnum('kind').notNull(),
     foeName: text('foe_name'),
     monsterId: bigint('monster_id', { mode: 'number' }).references(() => monster.id),
@@ -216,4 +230,112 @@ export const captureMember = pgTable(
     voteCount: integer('vote_count').notNull(),
   },
   (table) => [unique('capture_member_capture_member_key').on(table.captureId, table.memberId)],
+);
+
+/**
+ * Every analytic number in roadmap 05 is a sum over `combat_event` grouped by wave and character.
+ * Captures are immutable once loaded, so those sums are materialized inside the load transaction
+ * and can never go stale — no query ever re-aggregates the 34k-row event table.
+ *
+ * **`element` is part of the grain and is nullable on purpose.** Elemental measures (`damage`,
+ * `hits`, `crits`, `kills`, `damage_taken`, `mana_drained`) live on rows carrying an element;
+ * non-elemental ones (`healing_done`, `healing_received`, `mana_restored`) live on the single
+ * `element IS NULL` row per character, because their source entries carry no element at all. Each
+ * measure is non-zero in exactly one family, so `SUM(col)` over a character's rows is correct
+ * without a filter and nothing double-counts.
+ *
+ * The unique constraint is `NULLS NOT DISTINCT` — Postgres's default would treat every
+ * `element IS NULL` row as unique and let the non-elemental grain duplicate silently.
+ */
+export const waveStat = pgTable(
+  'wave_stat',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    waveId: bigint('wave_id', { mode: 'number' })
+      .notNull()
+      .references(() => wave.id, { onDelete: 'cascade' }),
+    characterId: bigint('character_id', { mode: 'number' })
+      .notNull()
+      .references(() => character.id),
+    element: elementEnum('element'),
+    /** Σ `dealt.amount`. Damage *inflicted*, not damage-to-kill — foes overkill by ~13%. */
+    damage: integer('damage').notNull().default(0),
+    hits: integer('hits').notNull().default(0),
+    crits: integer('crits').notNull().default(0),
+    kills: integer('kills').notNull().default(0),
+    /** Σ `healOther.amount` + `healSelf.amount`, keyed on the healer. */
+    healingDone: integer('healing_done').notNull().default(0),
+    /** Σ `healOther.amount`, keyed on `target_character_id` — the beneficiary, not the healer. */
+    healingReceived: integer('healing_received').notNull().default(0),
+    damageTaken: integer('damage_taken').notNull().default(0),
+    /**
+     * The roadmap's `mana_spent` is not measurable: `combat_event.mana` is overloaded by design —
+     * on `potion` it is the amount restored, on `taken` it is mana drained by a foe — and spell
+     * costs are not in the wire format at all. Two honest columns instead of one invented one.
+     */
+    manaRestored: integer('mana_restored').notNull().default(0),
+    manaDrained: integer('mana_drained').notNull().default(0),
+  },
+  (table) => [
+    unique('wave_stat_wave_character_element_key')
+      .on(table.waveId, table.characterId, table.element)
+      .nullsNotDistinct(),
+  ],
+);
+
+/**
+ * `wave_stat` rolled up to the capture, split three ways by `segment`. Every capture-level question
+ * the report screen asks — damage share, crit rate, xp/gold per hour — must be answerable for boss
+ * and trash separately, and folding boss waves into a capture average silently is the specific
+ * mistake this table exists to prevent.
+ *
+ * It is rolled up **from `wave_stat`, never from `combat_event`**: one aggregation path, so the two
+ * tables cannot disagree.
+ *
+ * Two grains share the table, distinguished by a null `character_id`:
+ *
+ * - **character rows** carry the combat measures, at the same nullable-`element` grain `wave_stat`
+ *   uses.
+ * - **party rows** (`character_id IS NULL`, `element IS NULL`) carry `duration_ms`, `xp` and
+ *   `gold`. Those three belong to the party, not to anyone in it — `fx.xp`/`fx.gold` frames carry
+ *   no `memberId` at all — so they are never divided across the roster. They are zero on character
+ *   rows, and the combat measures are zero on party rows.
+ *
+ * Per-hour rates are **not** stored: they are one division the read layer does from `xp`/`gold` and
+ * `duration_ms`, and storing them would be a second place for the same number to be wrong.
+ */
+export const captureStat = pgTable(
+  'capture_stat',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    captureId: bigint('capture_id', { mode: 'number' })
+      .notNull()
+      .references(() => capture.id, { onDelete: 'cascade' }),
+    /** Null on the party row, which is where `duration_ms`, `xp` and `gold` live. */
+    characterId: bigint('character_id', { mode: 'number' }).references(() => character.id),
+    element: elementEnum('element'),
+    segment: captureSegmentEnum('segment').notNull(),
+    damage: integer('damage').notNull().default(0),
+    hits: integer('hits').notNull().default(0),
+    crits: integer('crits').notNull().default(0),
+    kills: integer('kills').notNull().default(0),
+    healingDone: integer('healing_done').notNull().default(0),
+    healingReceived: integer('healing_received').notNull().default(0),
+    damageTaken: integer('damage_taken').notNull().default(0),
+    manaRestored: integer('mana_restored').notNull().default(0),
+    manaDrained: integer('mana_drained').notNull().default(0),
+    /**
+     * The summed span of the segment's waves — **not** capture wall-clock. Idle time between waves
+     * is not hunting time and would deflate every per-hour rate. A wave the recording cut off has a
+     * null `ended_at` and contributes nothing rather than an invented end.
+     */
+    durationMs: integer('duration_ms').notNull().default(0),
+    xp: integer('xp').notNull().default(0),
+    gold: integer('gold').notNull().default(0),
+  },
+  (table) => [
+    unique('capture_stat_capture_character_element_segment_key')
+      .on(table.captureId, table.characterId, table.element, table.segment)
+      .nullsNotDistinct(),
+  ],
 );

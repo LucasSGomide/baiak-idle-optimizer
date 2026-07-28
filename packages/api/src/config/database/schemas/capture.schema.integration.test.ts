@@ -6,10 +6,12 @@ import {
   attackTick,
   capture,
   captureMember,
+  captureStat,
   castEvent,
   combatEvent,
   levelupEvent,
   wave,
+  waveStat,
   yieldEvent,
 } from './capture.schema';
 import { character } from './character.schema';
@@ -55,6 +57,18 @@ async function seedCapture(db: Awaited<ReturnType<typeof makeSut>>['sut']) {
   );
 
   return { captureId: captureRow.id, waveId: waveRow.id, gameSnapshotId: seedSnapshotId };
+}
+
+/** `wave_stat.character_id` is NOT NULL — a stat row always belongs to somebody. */
+async function seedStatCharacter(db: Awaited<ReturnType<typeof makeSut>>['sut']) {
+  const row = firstRow(
+    await db
+      .insert(character)
+      .values({ gameId: 'any-game-id', name: 'Finório', vocation: 'paladin' })
+      .returning({ id: character.id }),
+  );
+
+  return row.id;
 }
 
 describe('capture, wave and event schema', () => {
@@ -226,6 +240,135 @@ describe('capture, wave and event schema', () => {
       await sut.delete(capture).where(eq(capture.id, captureId));
 
       expect(await sut.select().from(captureMember)).toEqual([]);
+    });
+  });
+
+  describe('wave_stat', () => {
+    it('should reject a second row for the same wave, character and element', async () => {
+      const { sut } = await makeSut();
+      const { waveId } = await seedCapture(sut);
+      const characterId = await seedStatCharacter(sut);
+
+      const values = { waveId, characterId, element: 'holy' as const, damage: 247 };
+      await sut.insert(waveStat).values(values);
+
+      const error = await rejectedDatabaseError(sut.insert(waveStat).values(values));
+
+      expect(error.code).toBe(PG_ERROR.UNIQUE_VIOLATION);
+      expect(error.constraint).toBe('wave_stat_wave_character_element_key');
+    });
+
+    /**
+     * The non-elemental grain is the one that would duplicate silently: Postgres's default unique
+     * semantics treat every NULL as distinct, so without `NULLS NOT DISTINCT` a character could
+     * collect two `element IS NULL` rows and every healing sum would double.
+     */
+    it('should reject a second non-elemental row for the same wave and character', async () => {
+      const { sut } = await makeSut();
+      const { waveId } = await seedCapture(sut);
+      const characterId = await seedStatCharacter(sut);
+
+      const values = { waveId, characterId, element: null, healingDone: 498 };
+      await sut.insert(waveStat).values(values);
+
+      const error = await rejectedDatabaseError(sut.insert(waveStat).values(values));
+
+      expect(error.code).toBe(PG_ERROR.UNIQUE_VIOLATION);
+      expect(error.constraint).toBe('wave_stat_wave_character_element_key');
+    });
+
+    it('should cascade a capture delete through its waves to their stats', async () => {
+      const { sut } = await makeSut();
+      const { captureId, waveId } = await seedCapture(sut);
+      const characterId = await seedStatCharacter(sut);
+      await sut.insert(waveStat).values({ waveId, characterId, element: 'holy', damage: 247 });
+
+      await sut.delete(capture).where(eq(capture.id, captureId));
+
+      expect(await sut.select().from(waveStat)).toEqual([]);
+    });
+
+    it('should serve a boss/trash split from the wave index rather than a sequential scan', async () => {
+      const { sut } = await makeSut();
+      const { captureId } = await seedCapture(sut);
+
+      // Boss waves are 15.7% of all combat events; every analytic query filters on this pair, so
+      // enough rows that the planner prefers the index over a scan.
+      await sut.execute(sql`
+        INSERT INTO wave (capture_id, cycle, wave_no, is_boss, started_at)
+        SELECT ${captureId}::bigint, 2, g, g % 10 = 0, now()
+        FROM generate_series(1, 5000) AS g
+      `);
+      await sut.execute(sql`ANALYZE wave`);
+
+      const explained = await sut.execute<{ 'QUERY PLAN': string }>(
+        sql`EXPLAIN SELECT * FROM wave WHERE capture_id = ${captureId} AND is_boss`,
+      );
+      const plan = explained.rows.map((row) => row['QUERY PLAN']).join('\n');
+
+      expect(plan).toContain('wave_capture_boss_idx');
+      expect(plan).not.toContain('Seq Scan');
+    });
+  });
+
+  describe('capture_stat', () => {
+    it('should reject a second row for the same capture, character, element and segment', async () => {
+      const { sut } = await makeSut();
+      const { captureId } = await seedCapture(sut);
+      const characterId = await seedStatCharacter(sut);
+
+      const values = { captureId, characterId, element: 'holy' as const, segment: 'boss' as const };
+      await sut.insert(captureStat).values(values);
+
+      const error = await rejectedDatabaseError(sut.insert(captureStat).values(values));
+
+      expect(error.code).toBe(PG_ERROR.UNIQUE_VIOLATION);
+      expect(error.constraint).toBe('capture_stat_capture_character_element_segment_key');
+    });
+
+    /** The party row is all-null but for the segment, so it is the one that could duplicate. */
+    it('should reject a second party row for the same capture and segment', async () => {
+      const { sut } = await makeSut();
+      const { captureId } = await seedCapture(sut);
+
+      const values = {
+        captureId,
+        characterId: null,
+        element: null,
+        segment: 'all' as const,
+        xp: 1,
+      };
+      await sut.insert(captureStat).values(values);
+
+      const error = await rejectedDatabaseError(sut.insert(captureStat).values(values));
+
+      expect(error.code).toBe(PG_ERROR.UNIQUE_VIOLATION);
+      expect(error.constraint).toBe('capture_stat_capture_character_element_segment_key');
+    });
+
+    it('should reject a segment outside the CaptureSegment enum', async () => {
+      const { sut } = await makeSut();
+      const { captureId } = await seedCapture(sut);
+
+      const error = await rejectedDatabaseError(
+        sut.execute(sql`
+          INSERT INTO capture_stat (capture_id, segment)
+          VALUES (${captureId}::bigint, 'bosses')
+        `),
+      );
+
+      expect(error.code).toBe(PG_ERROR.INVALID_TEXT_REPRESENTATION);
+      expect(error.message).toMatch(/invalid input value for enum "CaptureSegment"/);
+    });
+
+    it('should cascade a capture delete through its stats', async () => {
+      const { sut } = await makeSut();
+      const { captureId } = await seedCapture(sut);
+      await sut.insert(captureStat).values({ captureId, segment: 'all', xp: 2280 });
+
+      await sut.delete(capture).where(eq(capture.id, captureId));
+
+      expect(await sut.select().from(captureStat)).toEqual([]);
     });
   });
 

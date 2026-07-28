@@ -78,6 +78,20 @@
       "when": 1785190311155,
       "tag": "0010_capture_heterogeneity",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1785200450707,
+      "tag": "0011_wave_stat_rollup",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1785200837636,
+      "tag": "0012_capture_stat_rollup",
+      "breakpoints": true
     }
   ]
 }
