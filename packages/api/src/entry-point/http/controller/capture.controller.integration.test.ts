@@ -10,11 +10,13 @@ import { seedGameSnapshotFactory } from '../../../config/database/schemas/game-s
 import { CaptureModule } from '../../../config/modules/capture.module';
 import { DatabaseModule } from '../../../config/modules/database.module';
 import { HeterogeneityReason } from '../../../domain/value-object/heterogeneity-reason.enum';
+import { seedCaptureStatFactory } from '../../../infrastructure/dao/capture-report.drizzle.dao.integration.mock';
 import {
   seedCaptureFactory,
   seedCharacterWithSnapshotsFactory,
   seedHuntFactory,
 } from '../../../infrastructure/dao/capture.drizzle.dao.integration.mock';
+import type { CaptureReportResponseDto } from '../dto/capture-report-response.dto';
 import type { CaptureResponseDto } from '../dto/capture-response.dto';
 import { GlobalExceptionFilter } from '../filters/global-exception.filter';
 
@@ -165,6 +167,207 @@ describe('CaptureController', () => {
 
       expect(response.statusCode).toBe(200);
       expect(response.json<CaptureResponseDto[]>()).toEqual([]);
+
+      await app.close();
+    });
+  });
+
+  describe('GET /captures/:id/report', () => {
+    /** A paladin who deals and a druid who heals — the comparison the roadmap opens with. */
+    async function seedReportedCapture(db: Awaited<ReturnType<typeof makeSut>>['db']) {
+      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      const { seedHuntId } = await seedHuntFactory(db, seedSnapshotId, 'Glooth Bandit');
+      const { seedCharacterId: paladinId } = await seedCharacterWithSnapshotsFactory(db, {
+        gameSnapshotId: seedSnapshotId,
+        name: 'Finorio',
+        vocation: 'paladin',
+        snapshots: [],
+      });
+      const { seedCharacterId: druidId } = await seedCharacterWithSnapshotsFactory(db, {
+        gameSnapshotId: seedSnapshotId,
+        name: 'Fineco',
+        vocation: 'druid',
+        snapshots: [],
+      });
+      const { seedCaptureId } = await seedCaptureFactory(db, {
+        gameSnapshotId: seedSnapshotId,
+        fileSha256: 'e'.repeat(64),
+        huntId: seedHuntId,
+        startedAt: CAPTURE_START,
+        endedAt: new Date('2026-01-02T02:03:00.000Z'),
+        memberCharacterIds: [paladinId, druidId],
+      });
+
+      for (const segment of ['boss', 'trash', 'all'] as const) {
+        const scale = segment === 'boss' ? 1 : segment === 'trash' ? 3 : 4;
+
+        await seedCaptureStatFactory(db, {
+          captureId: seedCaptureId,
+          segment,
+          characterId: paladinId,
+          element: 'holy',
+          damage: 300 * scale,
+          hits: 100 * scale,
+          crits: 3 * scale,
+          kills: 10 * scale,
+        });
+        await seedCaptureStatFactory(db, {
+          captureId: seedCaptureId,
+          segment,
+          characterId: druidId,
+          element: 'ice',
+          damage: 100 * scale,
+          hits: 50 * scale,
+        });
+        await seedCaptureStatFactory(db, {
+          captureId: seedCaptureId,
+          segment,
+          characterId: druidId,
+          healingDone: 200 * scale,
+          manaRestored: 400 * scale,
+        });
+        await seedCaptureStatFactory(db, {
+          captureId: seedCaptureId,
+          segment,
+          durationMs: 900_000 * scale,
+          xp: 100_000 * scale,
+          gold: 10_000 * scale,
+        });
+      }
+
+      return { seedCaptureId, paladinId, druidId };
+    }
+
+    it('should return boss, trash and all with per-character and per-element numbers', async () => {
+      const { app, db } = await makeSut();
+      const { seedCaptureId, paladinId } = await seedReportedCapture(db);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/captures/${seedCaptureId}/report`,
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = response.json<CaptureReportResponseDto>();
+      expect(body.segments.map((segment) => segment.segment)).toEqual(['boss', 'trash', 'all']);
+
+      const boss = body.segments[0];
+      expect(boss?.xp).toBe(100_000);
+      expect(boss?.gold).toBe(10_000);
+
+      const paladin = boss?.characters.find((each) => each.characterId === paladinId);
+      expect(paladin).toEqual(
+        expect.objectContaining({ name: 'Finorio', vocation: 'paladin', damage: 300 }),
+      );
+      expect(paladin?.elements).toEqual([
+        expect.objectContaining({ element: 'holy', damage: 300 }),
+      ]);
+
+      await app.close();
+    });
+
+    it('should derive damage share summing to one and a crit rate of crits over hits', async () => {
+      const { app, db } = await makeSut();
+      const { seedCaptureId, paladinId } = await seedReportedCapture(db);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/captures/${seedCaptureId}/report`,
+      });
+
+      const boss = response.json<CaptureReportResponseDto>().segments[0];
+      const shares = boss?.characters.map((each) => each.damageShare ?? 0) ?? [];
+      expect(shares.reduce((total, share) => total + share, 0)).toBeCloseTo(1, 10);
+
+      const paladin = boss?.characters.find((each) => each.characterId === paladinId);
+      expect(paladin?.critRate).toBeCloseTo(3 / 100, 10);
+      // Heal contribution sits beside damage share, so a heal-heavy build is judgeable in one view.
+      expect(boss?.characters.find((each) => each.healingDone > 0)?.healShare).toBe(1);
+
+      await app.close();
+    });
+
+    it('should return null rather than zero for a ratio with no denominator', async () => {
+      const { app, db } = await makeSut();
+      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      const { seedCharacterId } = await seedCharacterWithSnapshotsFactory(db, {
+        gameSnapshotId: seedSnapshotId,
+        name: 'Finorio',
+        vocation: 'paladin',
+        snapshots: [],
+      });
+      const { seedCaptureId } = await seedCaptureFactory(db, {
+        gameSnapshotId: seedSnapshotId,
+        fileSha256: 'f'.repeat(64),
+        startedAt: CAPTURE_START,
+      });
+      await seedCaptureStatFactory(db, {
+        captureId: seedCaptureId,
+        segment: 'boss',
+        characterId: seedCharacterId,
+        element: 'holy',
+      });
+      await seedCaptureStatFactory(db, { captureId: seedCaptureId, segment: 'boss' });
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/captures/${seedCaptureId}/report`,
+      });
+
+      const boss = response.json<CaptureReportResponseDto>().segments[0];
+      expect(boss?.characters[0]?.critRate).toBeNull();
+      expect(boss?.characters[0]?.damageShare).toBeNull();
+      expect(boss?.characters[0]?.healShare).toBeNull();
+      expect(boss?.xpPerHour).toBeNull();
+
+      await app.close();
+    });
+
+    it('should give boss and trash different per-hour rates for the same capture', async () => {
+      const { app, db } = await makeSut();
+      const { seedCaptureId } = await seedReportedCapture(db);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/captures/${seedCaptureId}/report`,
+      });
+
+      const body = response.json<CaptureReportResponseDto>();
+      const boss = body.segments[0];
+      const trash = body.segments[1];
+
+      expect(boss?.xpPerHour).toBeCloseTo(100_000 / (900_000 / 3_600_000), 5);
+      expect(trash?.xpPerHour).toBeCloseTo(300_000 / (2_700_000 / 3_600_000), 5);
+      expect(boss?.goldPerHour).toBeCloseTo(10_000 / (900_000 / 3_600_000), 5);
+
+      await app.close();
+    });
+
+    it('should flag the crit rate as disputed and leave the measured value alone', async () => {
+      const { app, db } = await makeSut();
+      const { seedCaptureId, paladinId } = await seedReportedCapture(db);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/captures/${seedCaptureId}/report`,
+      });
+
+      const body = response.json<CaptureReportResponseDto>();
+      expect(body.critRateIsDisputed).toBe(true);
+      const paladin = body.segments[0]?.characters.find((each) => each.characterId === paladinId);
+      expect(paladin?.crits).toBe(3);
+      expect(paladin?.critRate).toBeCloseTo(3 / 100, 10);
+
+      await app.close();
+    });
+
+    it('should return 404 for a capture id that does not exist', async () => {
+      const { app } = await makeSut();
+
+      const response = await app.inject({ method: 'GET', url: '/captures/999999/report' });
+
+      expect(response.statusCode).toBe(404);
+      expect(response.json<{ message: string }>().message).toContain('999999');
 
       await app.close();
     });

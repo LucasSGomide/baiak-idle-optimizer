@@ -1,7 +1,9 @@
-import { Controller, Get, Inject } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Inject, Param, ParseIntPipe } from '@nestjs/common';
+import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
+import { GetCaptureReportUseCase } from '../../../application/read/get-capture-report.use-case';
 import { ListCapturesUseCase } from '../../../application/read/list-captures.use-case';
+import { CaptureReportResponseDto } from '../dto/capture-report-response.dto';
 import { CaptureResponseDto } from '../dto/capture-response.dto';
 
 /**
@@ -15,6 +17,8 @@ export class CaptureController {
   // constructor metadata Nest resolves the dependency from.
   constructor(
     @Inject(ListCapturesUseCase) private readonly listCapturesUseCase: ListCapturesUseCase,
+    @Inject(GetCaptureReportUseCase)
+    private readonly getCaptureReportUseCase: GetCaptureReportUseCase,
   ) {}
 
   @Get()
@@ -24,5 +28,18 @@ export class CaptureController {
     const readModels = await this.listCapturesUseCase.execute();
 
     return readModels.map((readModel) => CaptureResponseDto.from(readModel));
+  }
+
+  @Get(':id/report')
+  @ApiOperation({
+    summary: 'One capture analysed — damage share, crit rate, healing, sustain and yields',
+    description:
+      'Boss and trash are reported side by side and never blended. Every ratio is null rather ' +
+      'than zero when its denominator is zero, and crit figures carry a disputed flag.',
+  })
+  @ApiOkResponse({ type: CaptureReportResponseDto })
+  @ApiNotFoundResponse({ description: 'No capture carries that id' })
+  async report(@Param('id', ParseIntPipe) id: number): Promise<CaptureReportResponseDto> {
+    return CaptureReportResponseDto.from(await this.getCaptureReportUseCase.execute(id));
   }
 }

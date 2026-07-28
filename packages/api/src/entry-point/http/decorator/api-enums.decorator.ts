@@ -2,6 +2,8 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEnum } from 'class-validator';
 
+import { CaptureSegment } from '../../../domain/value-object/capture-segment.enum';
+import { Element } from '../../../domain/value-object/element.enum';
 import { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
 import { HeterogeneityReason } from '../../../domain/value-object/heterogeneity-reason.enum';
 import { ImbuementTier } from '../../../domain/value-object/imbuement-tier.enum';
@@ -32,6 +34,19 @@ export const ApiImbuementTierProperty = () =>
 
 export const ApiStatSourceProperty = () =>
   applyDecorators(ApiProperty({ enum: StatSource, enumName: 'StatSource' }), IsEnum(StatSource));
+
+export const ApiCaptureSegmentProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: CaptureSegment,
+      enumName: 'CaptureSegment',
+      description: 'Boss and trash are reported side by side; `all` is their sum',
+    }),
+    IsEnum(CaptureSegment),
+  );
+
+export const ApiElementProperty = () =>
+  applyDecorators(ApiProperty({ enum: Element, enumName: 'Element' }), IsEnum(Element));
 
 /** Nullable: a capture whose state held still carries no reason at all. */
 export const ApiHeterogeneityReasonProperty = () =>

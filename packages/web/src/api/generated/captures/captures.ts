@@ -17,7 +17,7 @@ import type {
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { CaptureResponseDto } from '.././model';
+import type { CaptureReportResponseDto, CaptureResponseDto } from '.././model';
 
 import { apiFetch } from '../../client';
 
@@ -128,6 +128,132 @@ export function useCaptureControllerList<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getCaptureControllerListQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  query.queryKey = queryOptions.queryKey;
+
+  return query;
+}
+
+/**
+ * Boss and trash are reported side by side and never blended. Every ratio is null rather than zero when its denominator is zero, and crit figures carry a disputed flag.
+ * @summary One capture analysed — damage share, crit rate, healing, sustain and yields
+ */
+export const captureControllerReport = (id: number, signal?: AbortSignal) => {
+  return apiFetch<CaptureReportResponseDto>({
+    url: `/captures/${id}/report`,
+    method: 'GET',
+    ...(signal ? { signal } : {}),
+  });
+};
+
+export const getCaptureControllerReportQueryKey = (id?: number) => {
+  return [`/captures/${id}/report`] as const;
+};
+
+export const getCaptureControllerReportQueryOptions = <
+  TData = Awaited<ReturnType<typeof captureControllerReport>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerReport>>, TError, TData>
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getCaptureControllerReportQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof captureControllerReport>>> = ({
+    signal,
+  }) => captureControllerReport(id, signal);
+
+  return { queryKey, queryFn, enabled: !!id, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof captureControllerReport>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type CaptureControllerReportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof captureControllerReport>>
+>;
+export type CaptureControllerReportQueryError = void;
+
+export function useCaptureControllerReport<
+  TData = Awaited<ReturnType<typeof captureControllerReport>>,
+  TError = void,
+>(
+  id: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerReport>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof captureControllerReport>>,
+          TError,
+          Awaited<ReturnType<typeof captureControllerReport>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useCaptureControllerReport<
+  TData = Awaited<ReturnType<typeof captureControllerReport>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerReport>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof captureControllerReport>>,
+          TError,
+          Awaited<ReturnType<typeof captureControllerReport>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useCaptureControllerReport<
+  TData = Awaited<ReturnType<typeof captureControllerReport>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerReport>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary One capture analysed — damage share, crit rate, healing, sustain and yields
+ */
+
+export function useCaptureControllerReport<
+  TData = Awaited<ReturnType<typeof captureControllerReport>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerReport>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getCaptureControllerReportQueryOptions(id, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

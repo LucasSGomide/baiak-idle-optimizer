@@ -50,6 +50,41 @@
           "captures"
         ]
       }
+    },
+    "/captures/{id}/report": {
+      "get": {
+        "description": "Boss and trash are reported side by side and never blended. Every ratio is null rather than zero when its denominator is zero, and crit figures carry a disputed flag.",
+        "operationId": "CaptureController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureReportResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No capture carries that id"
+          }
+        },
+        "summary": "One capture analysed — damage share, crit rate, healing, sustain and yields",
+        "tags": [
+          "captures"
+        ]
+      }
     }
   },
   "info": {
@@ -434,6 +469,290 @@
           "reason",
           "heterogeneousAt",
           "partyLevelRange"
+        ]
+      },
+      "CaptureSegment": {
+        "type": "string",
+        "enum": [
+          "boss",
+          "trash",
+          "all"
+        ],
+        "description": "Boss and trash are reported side by side; `all` is their sum"
+      },
+      "Element": {
+        "type": "string",
+        "enum": [
+          "physical",
+          "energy",
+          "earth",
+          "fire",
+          "ice",
+          "holy",
+          "death"
+        ]
+      },
+      "ReportElementResponseDto": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Element"
+              }
+            ]
+          },
+          "damage": {
+            "type": "number",
+            "example": 12929
+          },
+          "hits": {
+            "type": "number",
+            "example": 1894
+          },
+          "crits": {
+            "type": "number",
+            "example": 60
+          },
+          "kills": {
+            "type": "number",
+            "example": 214
+          },
+          "damageTaken": {
+            "type": "number",
+            "example": 3490
+          },
+          "manaDrained": {
+            "type": "number",
+            "example": 0
+          }
+        },
+        "required": [
+          "element",
+          "damage",
+          "hits",
+          "crits",
+          "kills",
+          "damageTaken",
+          "manaDrained"
+        ]
+      },
+      "ReportCharacterResponseDto": {
+        "type": "object",
+        "properties": {
+          "characterId": {
+            "type": "number",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Finório"
+          },
+          "vocation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Vocation"
+              }
+            ]
+          },
+          "damage": {
+            "type": "number",
+            "example": 12929
+          },
+          "hits": {
+            "type": "number",
+            "example": 1894
+          },
+          "crits": {
+            "type": "number",
+            "example": 60
+          },
+          "kills": {
+            "type": "number",
+            "example": 214
+          },
+          "healingDone": {
+            "type": "number",
+            "example": 12266
+          },
+          "healingReceived": {
+            "type": "number",
+            "example": 498
+          },
+          "damageTaken": {
+            "type": "number",
+            "example": 3490
+          },
+          "manaRestored": {
+            "type": "number",
+            "example": 400,
+            "description": "Mana restored by potions — the sustain measure"
+          },
+          "manaDrained": {
+            "type": "number",
+            "example": 25,
+            "description": "Mana drained by foes, not mana spent on spells"
+          },
+          "damageShare": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null when the denominator is zero — unknown, never 0",
+            "example": 0.3454
+          },
+          "critRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Measured crit rate, unmodified. The payload flags it disputed — never publish it bare",
+            "example": 0.0319
+          },
+          "healShare": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null when the denominator is zero — unknown, never 0",
+            "example": 0.98
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportElementResponseDto"
+            }
+          }
+        },
+        "required": [
+          "characterId",
+          "name",
+          "vocation",
+          "damage",
+          "hits",
+          "crits",
+          "kills",
+          "healingDone",
+          "healingReceived",
+          "damageTaken",
+          "manaRestored",
+          "manaDrained",
+          "damageShare",
+          "critRate",
+          "healShare",
+          "elements"
+        ]
+      },
+      "ReportSegmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "segment": {
+            "description": "Boss and trash are reported side by side; `all` is their sum",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaptureSegment"
+              }
+            ]
+          },
+          "durationMs": {
+            "type": "number",
+            "example": 7380000,
+            "description": "Summed wave spans, not capture wall-clock — idle time is not hunting time"
+          },
+          "xp": {
+            "type": "number",
+            "example": 2280000
+          },
+          "gold": {
+            "type": "number",
+            "example": 127000
+          },
+          "xpPerHour": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null when the denominator is zero — unknown, never 0",
+            "example": 1112195
+          },
+          "goldPerHour": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null when the denominator is zero — unknown, never 0",
+            "example": 61951
+          },
+          "characters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCharacterResponseDto"
+            }
+          }
+        },
+        "required": [
+          "segment",
+          "durationMs",
+          "xp",
+          "gold",
+          "xpPerHour",
+          "goldPerHour",
+          "characters"
+        ]
+      },
+      "CaptureReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "huntName": {
+            "type": "string",
+            "example": "Glooth Bandit",
+            "nullable": true
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-01T00:00:00.000Z"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isHeterogeneous": {
+            "type": "boolean",
+            "example": false
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Null exactly when the capture is not flagged",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HeterogeneityReason"
+              }
+            ]
+          },
+          "heterogeneousAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "critRateIsDisputed": {
+            "type": "boolean",
+            "example": true,
+            "description": "The game's bonuses panel disagrees with the measured crit rate. Every crit figure must be rendered with that caveat visible"
+          },
+          "segments": {
+            "description": "Always boss, trash and all — boss waves are never folded into an average",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSegmentResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "huntName",
+          "startedAt",
+          "endedAt",
+          "isHeterogeneous",
+          "reason",
+          "heterogeneousAt",
+          "critRateIsDisputed",
+          "segments"
         ]
       }
     }
