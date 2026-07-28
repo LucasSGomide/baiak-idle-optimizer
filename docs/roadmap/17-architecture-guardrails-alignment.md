@@ -1,6 +1,6 @@
 # 17 — Architecture guardrails alignment
 
-**Depends on:** — · **Status:** not-started · **Estimate:** 7
+**Depends on:** — · **Status:** in-progress · **Estimate:** 7
 
 ## Context
 - The standards were tightened in one pass on 2026-07-28: closed suffix list, ports/adapters,
