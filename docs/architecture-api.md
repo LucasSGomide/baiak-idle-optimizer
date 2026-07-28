@@ -107,6 +107,25 @@ Queries bypass the domain entirely: `application/read` use cases depend on `appl
 interfaces, and `infrastructure/dao` implements them with Drizzle queries returning read models
 shaped for the response. Do not load aggregates to serve a read.
 
+## The repository / DAO standard
+
+The two sides of persistence answer to opposite rules, and both are enforced by
+`domain/persistence-isolation.architecture.test.ts`:
+
+- **A repository is the write side, and its whole API is the aggregate.** A
+  `domain/repository/*.repository.ts` method takes aggregates and value objects — never a surrogate
+  id — and never returns a `*ReadModel`. `save(capture)` and `findBySha256(): Capture | undefined`,
+  not `saveCombatEvents(captureId, rows)`. Resolving what the aggregate carries onto rows
+  (`huntGameKey` → a `hunt` row, a vocation → a `character` row) is the repository's and its
+  mapper's job, driven by what the aggregate carries.
+- **A DAO is the read side, and it owes no aggregate.** An `application/dao/*.dao.ts` method returns
+  `*ReadModel` shapes only, never an aggregate or an entity. Surrogate ids are legal *inputs* —
+  `getReport(captureId)` is exactly what the read side is for.
+
+A row-writer keyed by a parent id (`saveX(parentId, rows)`) is the shape this rule exists to stop:
+it forces the caller to carry the ids and row shapes the aggregate should own. The fix for a failure
+is always moving the method, never adding an exemption.
+
 ## Errors
 
 There is **no custom error base class and no shared error package.** Throw the built-in
