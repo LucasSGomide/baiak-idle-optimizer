@@ -31,6 +31,7 @@ export * from './reportCharacterResponseDto';
 export * from './reportElementResponseDto';
 export * from './reportSegmentResponseDto';
 export * from './segmentDiffResponseDto';
+export * from './snapshotCharactersResponseDto';
 export * from './snapshotEquipmentAttributeResponseDto';
 export * from './snapshotEquipmentResponseDto';
 export * from './snapshotImbuementResponseDto';

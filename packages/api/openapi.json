@@ -26,6 +26,35 @@
         ]
       }
     },
+    "/characters/snapshot": {
+      "post": {
+        "description": "Repeat runs of an unchanged build dedupe rather than insert, so the counts say what the run actually wrote.",
+        "operationId": "CharacterController_snapshot",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotCharactersResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "BAIAK_TOKEN is unset or expired"
+          },
+          "502": {
+            "description": "The game API failed for any other reason"
+          }
+        },
+        "summary": "Capture every character from the game API into snapshots",
+        "tags": [
+          "characters"
+        ]
+      }
+    },
     "/captures": {
       "get": {
         "operationId": "CaptureController_list",
@@ -564,6 +593,31 @@
           "name",
           "vocation",
           "snapshot"
+        ]
+      },
+      "SnapshotCharactersResponseDto": {
+        "type": "object",
+        "properties": {
+          "seen": {
+            "type": "number",
+            "example": 4,
+            "description": "Characters the game API returned"
+          },
+          "inserted": {
+            "type": "number",
+            "example": 2,
+            "description": "Snapshots written, one per build that moved"
+          },
+          "deduplicated": {
+            "type": "number",
+            "example": 2,
+            "description": "Characters whose build hash already had a snapshot, so nothing was written"
+          }
+        },
+        "required": [
+          "seen",
+          "inserted",
+          "deduplicated"
         ]
       },
       "HeterogeneityReason": {

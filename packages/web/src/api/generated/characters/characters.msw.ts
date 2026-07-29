@@ -10,7 +10,7 @@ import { HttpResponse, http } from 'msw';
 import type { RequestHandlerOptions } from 'msw';
 
 import { EquipSlot, ImbuementTier, StatSource, Tier, Vocation } from '.././model';
-import type { CharacterResponseDto } from '.././model';
+import type { CharacterResponseDto, SnapshotCharactersResponseDto } from '.././model';
 
 export const getCharacterControllerListResponseMock = (): CharacterResponseDto[] =>
   Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -70,6 +70,15 @@ export const getCharacterControllerListResponseMock = (): CharacterResponseDto[]
     },
   }));
 
+export const getCharacterControllerSnapshotResponseMock = (
+  overrideResponse: Partial<SnapshotCharactersResponseDto> = {},
+): SnapshotCharactersResponseDto => ({
+  seen: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  inserted: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  deduplicated: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  ...overrideResponse,
+});
+
 export const getCharacterControllerListMockHandler = (
   overrideResponse?:
     | CharacterResponseDto[]
@@ -95,4 +104,33 @@ export const getCharacterControllerListMockHandler = (
     options,
   );
 };
-export const getCharactersMock = () => [getCharacterControllerListMockHandler()];
+
+export const getCharacterControllerSnapshotMockHandler = (
+  overrideResponse?:
+    | SnapshotCharactersResponseDto
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<SnapshotCharactersResponseDto> | SnapshotCharactersResponseDto),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    '*/characters/snapshot',
+    async (info) => {
+      return new HttpResponse(
+        JSON.stringify(
+          overrideResponse !== undefined
+            ? typeof overrideResponse === 'function'
+              ? await overrideResponse(info)
+              : overrideResponse
+            : getCharacterControllerSnapshotResponseMock(),
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+    options,
+  );
+};
+export const getCharactersMock = () => [
+  getCharacterControllerListMockHandler(),
+  getCharacterControllerSnapshotMockHandler(),
+];

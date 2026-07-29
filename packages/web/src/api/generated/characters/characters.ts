@@ -4,20 +4,23 @@
  * tibia-idle API
  * OpenAPI spec version: 0.0.0
  */
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { CharacterResponseDto } from '.././model';
+import type { CharacterResponseDto, SnapshotCharactersResponseDto } from '.././model';
 
 import { apiFetch } from '../../client';
 
@@ -138,3 +141,78 @@ export function useCharacterControllerList<
 
   return query;
 }
+
+/**
+ * Repeat runs of an unchanged build dedupe rather than insert, so the counts say what the run actually wrote.
+ * @summary Capture every character from the game API into snapshots
+ */
+export const characterControllerSnapshot = (signal?: AbortSignal) => {
+  return apiFetch<SnapshotCharactersResponseDto>({
+    url: `/characters/snapshot`,
+    method: 'POST',
+    ...(signal ? { signal } : {}),
+  });
+};
+
+export const getCharacterControllerSnapshotMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof characterControllerSnapshot>>,
+    TError,
+    void,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof characterControllerSnapshot>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ['characterControllerSnapshot'];
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof characterControllerSnapshot>>,
+    void
+  > = () => {
+    return characterControllerSnapshot();
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CharacterControllerSnapshotMutationResult = NonNullable<
+  Awaited<ReturnType<typeof characterControllerSnapshot>>
+>;
+
+export type CharacterControllerSnapshotMutationError = void;
+
+/**
+ * @summary Capture every character from the game API into snapshots
+ */
+export const useCharacterControllerSnapshot = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof characterControllerSnapshot>>,
+      TError,
+      void,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof characterControllerSnapshot>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationOptions = getCharacterControllerSnapshotMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
