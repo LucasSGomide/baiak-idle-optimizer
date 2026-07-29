@@ -1,19 +1,23 @@
+import { formatDecimal } from '@/shared/lib/number.util';
+
 import type { Kind, Objective, TargetSelection, Variant } from '../types/target-context.type';
 
 /**
  * Display formatting only (non-negotiable 9). Nothing here derives a figure — every function takes
  * a number the API sent and decides how it looks, and `null` renders as an em dash so "unknown"
  * can never be read as zero.
+ *
+ * Every unbounded figure goes through `formatDecimal`, which caps fraction digits at two.
  */
 
 export const UNKNOWN = '—';
 
 export function formatCount(value: number | null): string {
-  return value === null ? UNKNOWN : value.toLocaleString('en-US');
+  return value === null ? UNKNOWN : formatDecimal(value);
 }
 
 export function formatMilliseconds(value: number | null): string {
-  return value === null ? UNKNOWN : `${(value / 1000).toLocaleString('en-US')}s`;
+  return value === null ? UNKNOWN : `${formatDecimal(value / 1000)}s`;
 }
 
 export function formatPerHour(value: number | null): string {

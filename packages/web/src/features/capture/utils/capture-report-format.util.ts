@@ -1,9 +1,14 @@
+import { formatDecimal } from '@/shared/lib/number.util';
+
 import type { ReportSegmentName } from '../types/capture-report.type';
 
 /**
  * A `null` ratio from the API means **unknown**, not zero — a segment with no hits has no crit
  * rate, it does not have a 0% one. Everything nullable renders as an em dash so the two can never
  * be read as the same thing.
+ *
+ * Percentages keep `toFixed(2)` rather than `formatDecimal`: they sit in table columns where a
+ * fixed width reads better than a dropped trailing zero. Everything unbounded is capped at two.
  */
 export const UNKNOWN = '—';
 
@@ -12,7 +17,7 @@ export function formatPercent(value: number | null): string {
 }
 
 export function formatCount(value: number): string {
-  return value.toLocaleString('en-US');
+  return formatDecimal(value);
 }
 
 export function formatPerHour(value: number | null): string {
