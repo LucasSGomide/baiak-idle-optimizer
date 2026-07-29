@@ -5,8 +5,13 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { server } from '../../../../vitest.setup';
-import { aCharacter, anEquipmentPiece, aSnapshot } from '../mocks/character.mock';
-import { charactersErrorHandler, charactersHandler } from '../mocks/character.mock';
+import { aCharacter, anEquipmentPiece, aSnapshot, aSnapshotRun } from '../mocks/character.mock';
+import {
+  charactersErrorHandler,
+  charactersHandler,
+  snapshotErrorHandler,
+  snapshotHandler,
+} from '../mocks/character.mock';
 import { CharactersPage } from './characters.page';
 
 function renderPage() {
@@ -125,5 +130,61 @@ describe('CharactersPage', () => {
     await openDetailOf(await screen.findByRole('article'));
 
     expect(screen.getByText('Imbuements: none applied')).toBeInTheDocument();
+  });
+
+  describe('sync button', () => {
+    /** Renders the page with the list already settled, then presses Sync. */
+    async function renderAndSync() {
+      renderPage();
+      await screen.findByRole('article');
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Sync from game' }));
+    }
+
+    it('renders the counts the API returned, unchanged', async () => {
+      server.use(charactersHandler([aCharacter()]));
+      server.use(snapshotHandler(aSnapshotRun({ seen: 4, inserted: 3, deduplicated: 1 })));
+
+      await renderAndSync();
+
+      expect(await screen.findByText('4 seen')).toBeInTheDocument();
+      expect(screen.getByText('3 inserted')).toBeInTheDocument();
+      expect(screen.getByText('1 unchanged')).toBeInTheDocument();
+    });
+
+    it('invalidates the characters query, so the list re-renders with the refreshed data', async () => {
+      server.use(charactersHandler([aCharacter({ snapshot: aSnapshot({ level: 120 }) })]));
+      server.use(snapshotHandler(aSnapshotRun()));
+
+      renderPage();
+      expect(await screen.findByText('level 120')).toBeInTheDocument();
+
+      // What the refetch after the sync will find.
+      server.use(charactersHandler([aCharacter({ snapshot: aSnapshot({ level: 121 }) })]));
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Sync from game' }));
+
+      expect(await screen.findByText('level 121')).toBeInTheDocument();
+    });
+
+    it('names BAIAK_TOKEN on a 401 rather than reporting a generic failure', async () => {
+      server.use(charactersHandler([aCharacter()]));
+      server.use(snapshotErrorHandler(401));
+
+      await renderAndSync();
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('BAIAK_TOKEN');
+      expect(alert).toHaveTextContent('baiak-idle-token');
+    });
+
+    it('reports a game API failure on a 502, distinct from the token message', async () => {
+      server.use(charactersHandler([aCharacter()]));
+      server.use(snapshotErrorHandler(502));
+
+      await renderAndSync();
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('The game API did not answer');
+      expect(alert).not.toHaveTextContent('BAIAK_TOKEN');
+    });
   });
 });

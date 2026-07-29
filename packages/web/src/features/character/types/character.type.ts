@@ -1,6 +1,7 @@
 import type {
   CharacterResponseDto,
   CharacterSnapshotResponseDto,
+  SnapshotCharactersResponseDto,
   SnapshotEquipmentResponseDto,
   SnapshotImbuementResponseDto,
   SnapshotStatResponseDto,
@@ -20,3 +21,5 @@ export type SnapshotImbuement = SnapshotImbuementResponseDto;
 export type SnapshotStat = SnapshotStatResponseDto;
 export type SnapshotTalent = SnapshotTalentResponseDto;
 export type SnapshotStatSource = StatSource;
+/** What one sync run reported: `{ seen, inserted, deduplicated }`, straight off the wire. */
+export type SnapshotCharactersResult = SnapshotCharactersResponseDto;

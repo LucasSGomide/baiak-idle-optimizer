@@ -1,10 +1,14 @@
 import { HttpResponse, http } from 'msw';
 
-import { getCharacterControllerListMockHandler } from '@/api/generated/characters/characters.msw';
+import {
+  getCharacterControllerListMockHandler,
+  getCharacterControllerSnapshotMockHandler,
+} from '@/api/generated/characters/characters.msw';
 
 import type {
   Character,
   CharacterSnapshot,
+  SnapshotCharactersResult,
   SnapshotEquipment,
   SnapshotImbuement,
 } from '../types/character.type';
@@ -66,4 +70,25 @@ export function charactersHandler(characters: Character[]) {
 /** `GET /characters` failing, for the page's error state — the generated handler only does 200. */
 export function charactersErrorHandler() {
   return http.get('*/characters', () => HttpResponse.json({ message: 'boom' }, { status: 500 }));
+}
+
+export function aSnapshotRun(
+  overrides: Partial<SnapshotCharactersResult> = {},
+): SnapshotCharactersResult {
+  return { seen: 4, inserted: 3, deduplicated: 1, ...overrides };
+}
+
+/** `POST /characters/snapshot` returning exactly these counts, through the generated handler. */
+export function snapshotHandler(result: SnapshotCharactersResult) {
+  return getCharacterControllerSnapshotMockHandler(result);
+}
+
+/**
+ * `POST /characters/snapshot` failing with a status the screen has to tell apart — 401 for an
+ * expired `BAIAK_TOKEN`, 502 for the game API itself. The generated handler only does 200.
+ */
+export function snapshotErrorHandler(status: number) {
+  return http.post('*/characters/snapshot', () =>
+    HttpResponse.json({ message: 'boom' }, { status }),
+  );
 }
