@@ -91,12 +91,17 @@ function mockGameApi(props?: { status?: number }) {
   const { mockCharactersListResponse } = mockCharactersListResponseFactory();
   const status = props?.status ?? 200;
 
-  jest.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(JSON.stringify(status === 200 ? mockCharactersListResponse : {}), {
-      status,
-      headers: { 'content-type': 'application/json' },
-    }),
-  );
+  const body = JSON.stringify(status === 200 ? mockCharactersListResponse : {});
+
+  // A fresh Response per call — a single instance would have its body consumed by the first
+  // request, and the second would fail with "Body is unusable" instead of hitting the dedupe path.
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(() =>
+      Promise.resolve(
+        new Response(body, { status, headers: { 'content-type': 'application/json' } }),
+      ),
+    );
 }
 
 describe('CharacterController', () => {

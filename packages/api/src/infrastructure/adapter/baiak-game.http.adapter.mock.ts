@@ -57,7 +57,10 @@ export function mockCharactersListResponseFactory() {
             state: {
               stamina: 1_000,
               skills: { magic: 60 },
-              tree: { d_wisdom: 8 },
+              // Every key here has to exist in the seeded talent catalog
+              // (`.claude/skills/tibia-idle-build/scripts/nodes.json`) — an unknown one is a 404
+              // from the aggregate, not a parse failure.
+              tree: { d_nature: 8 },
               equipment: {},
             },
           },
