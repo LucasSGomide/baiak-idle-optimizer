@@ -19,11 +19,10 @@ roadmap doc, so implementing it never requires opening the parent.
   read as open work. Anything the breakdown learned that the plan did not already say goes into an
   `## As built` section on the roadmap doc before the folder goes.
 
-Items 01–05 and 17 are `done`; each folder was deleted with its item, and what the breakdown learned lives
-in an `## As built` section on the roadmap doc — see [../roadmap/](../roadmap/).
+No breakdown is open. Items 01–06 and 15–17 are `done`; each folder was deleted with its item, and
+what the breakdown learned lives in an `## As built` section on the roadmap doc — see
+[../roadmap/](../roadmap/).
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [06](06-target-context/) | Target context contract | 5 | 5/5 | done |
-| [15](15-capture-pipeline-decomposition/) | Capture pipeline decomposition | 8 | 8/8 | done |
-| [16](16-front-end-foundation/) | Front-end foundation | 6 | 6/6 | done |
+| — | — | — | — | — |

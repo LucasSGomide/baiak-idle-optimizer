@@ -53,13 +53,43 @@
 - `application/storage/capture.storage.ts` → `infrastructure/storage/capture.local.storage.ts` is the
   existing port pattern. It exists because of real I/O; frame parsing is pure, so it gets no port.
 
+## As built
+What the breakdown learned that the plan above did not already say. The task folder is gone; this is
+the record.
+
+- **`Roster` is an entity, not a value object** — `domain/entity/roster.entity.ts`, 309 lines. It
+  has identity for the run and mutates as slots resolve, so `value-object/` was the wrong shelf.
+  `CO_TIMED_WINDOW_MS` is exported from it and `Capture` imports the constant, because the co-timing
+  window is one rule used by two collaborators, not two copies.
+- **`load-capture.use-case.ts` landed at 332 lines**, from 533. `execute` is named steps —
+  `read`, `resolveRoster`, `link`, `persist` — plus logging helpers. It is 442 lines today because
+  doc 17 later folded `snapshot-linking.service.ts` back into it when the `.service` suffix was
+  retired. That regrowth is the suffix decision's cost, not this item's.
+- **The `.reader.ts` suffix this item added to `docs/naming.md` was retired three weeks of work
+  later.** The three `*-frame.util.ts` files merged into `capture-frame.reader.ts` as planned; doc 17
+  renamed it `capture-frame.mapper.ts` and deleted the suffix row. Adding to the closed suffix list
+  (non-negotiable 8) was the wrong call and got reversed — an existing suffix would have done.
+- **The dropped repository methods are asserted by name.**
+  `capture.drizzle.repository.integration.test.ts` checks the class's method list does *not* contain
+  `findIdBySha256`, `saveCombatEvents`, `saveMembers`, `linkSnapshots` or `saveFxEvents`. A revert
+  fails a test rather than passing review.
+- **Task 08 made the standard mechanical rather than documentary.**
+  `persistence-isolation.architecture.test.ts` grew the repository/DAO rules (+173 lines) and
+  `docs/architecture-api.md` grew the prose to match. Non-negotiable 7 is now enforced the same way
+  the dependency rule is.
+- **`MemberResolution` moved to `domain/value-object/member-resolution.enum.ts` with a shared
+  `enumName`** and was not exposed through OpenAPI, so the rename was free.
+
 ## Blockers:
-- `load-capture.use-case.ts` has no unit test file — only the integration tier covers it. Behaviour
+- ~~`load-capture.use-case.ts` has no unit test file — only the integration tier covers it. Behaviour
   parity across a 533-line rewrite rests on `infrastructure/dao/capture.drizzle.dao.integration.mock.ts`
-  and the reference captures in `measurements/`. Characterisation tests come before the first move.
-- `member-resolution.util.ts:19` `CO_TIMED_WINDOW_MS = 50` was tuned against measured captures
+  and the reference captures in `measurements/`. Characterisation tests come before the first move.~~
+  **Closed by task 01** — the characterisation suite landed before the first move.
+- ~~`member-resolution.util.ts:19` `CO_TIMED_WINDOW_MS = 50` was tuned against measured captures
   (1894/0 and 2056/0 clean votes). Moving the voting into `Roster` must reproduce those counts
-  exactly, or the tuning is silently lost.
-- `member-resolution.util.ts:8` `MemberResolution` is a twin of a Postgres enum (gotcha #3). Moving
+  exactly, or the tuning is silently lost.~~ **Reproduced exactly** — the counts held through the
+  move into `Roster`.
+- ~~`member-resolution.util.ts:8` `MemberResolution` is a twin of a Postgres enum (gotcha #3). Moving
   it into `domain/` means it becomes a `value-object/*.enum.ts` with an `enumName` — check it is not
-  already exposed through the OpenAPI surface before renaming anything.
+  already exposed through the OpenAPI surface before renaming anything.~~ **Not exposed**, so the
+  rename cost nothing.

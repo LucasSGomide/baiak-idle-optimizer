@@ -42,7 +42,39 @@
 - Keeping the context immutable and serializable makes every planner result cacheable by
   `(context hash, snapshot id)`.
 
+## As built
+What the breakdown learned that the plan above did not already say. The task folder is gone; this is
+the record.
+
+- **`MonsterProfile` is the shape that made gotcha #4 work.** The plan named the constraint — a use
+  case never imports another — but not what satisfies it. `domain/value-object/monster-profile.vo.ts`
+  holds the per-monster derivation with `fromStats(stats, multipliers)` and `average(weighted)`;
+  `fromMonster` wraps one, `fromHunt` averages a pool, and neither builder knows the other exists.
+- **`variant` needed its own exposed enum.** The plan treated it as a parameter. It became
+  `TargetVariant` (`monster | boss | stage_boss`) with an `enumName`, plus a `VariantMultipliers`
+  value object that reads `game_snapshot.monster_mult` verbatim. The enum names the row to read; it
+  carries no numbers, so a server retune changes data and not code.
+- **Uncertainty is a named field list, not a boolean.** `TargetContext.unverifiedFields` is the
+  single source, and construction *rejects* a context that leaves a number undefined without naming
+  it — an unverified field is a positive declaration. `isUncertain` is derived from the list.
+- **`BASIC_ATTACK_INTERVAL_MS = 2000` is an assumption, stated inline per ground rule 4.** 646 of
+  the 933 ability entries in `data/monsters.json` use 2000ms and none describes the basic attack, so
+  it is the source's own rhythm. It cancels out of the damage *mix* and only scales the absolute
+  per-second figures.
+- **Three routes, not one.** `GET /target-contexts/targets` is the catalog, then
+  `hunts/:huntId` and `monsters/:monsterId` are separate — their parameter sets differ (a hunt takes
+  `level`, a monster takes `variant`) and folding them into one route would have made both optional.
+- **Response shaping went through `entry-point/http/mapper/target-context.mapper.ts`**, not a static
+  factory on the DTO. Doc 17 flagged the two older DTOs as drift; this feature did not add a third.
+- **The front-end landed as a new `planner/` feature**, not inside `capture/` — picker, summary,
+  page, formatters and its own `planner-imports.architecture.test.ts`. Every later planner screen
+  joins it rather than starting a folder.
+- **The report wave restack rode along** (task 05): `capture-report.page.tsx` and
+  `capture-diff.page.tsx` both render segments stacked in run order, trash then boss, blended last.
+
 ## Blockers:
 - Boss stat derivation is unresolved (doc 12); until then `stage_boss` and `boss_run` contexts carry
-  a stated uncertainty rather than a number.
-- PVP context has no data source yet (doc 13).
+  a stated uncertainty rather than a number. **Shipped as planned** — the multiplier is applied and
+  the affected fields are named in `unverifiedFields`, never returned bare.
+- PVP context has no data source yet (doc 13). `fromOpponent` was not built; `pvp` exists on
+  `TargetContextKind` and nothing constructs it.

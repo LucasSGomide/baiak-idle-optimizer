@@ -43,14 +43,40 @@
 - Type subfolders split files that change together, which is the known cost being accepted here:
   https://feature-sliced.design/blog/frontend-folder-structure
 
+## As built
+What the breakdown learned that the plan above did not already say. The task folder is gone; this is
+the record.
+
+- **Tailwind v4 CSS-variables-only worked; `tailwind.config: ""` stayed empty.** `src/styles.css` is
+  the whole theme: `@import 'tailwindcss'`, a `@custom-variant dark (&:is(.dark *))`, two token
+  blocks (`:root` and `.dark`) in Shadcn's neutral base, and an `@theme inline` that maps them to
+  utility names. No config file was reintroduced.
+- **`data-table.component.tsx` is the one hand-written file in `shared/ui/`.** The five vendored
+  primitives keep their generator names (`table.tsx`, `card.tsx`, `badge.tsx`, `collapsible.tsx`,
+  `tooltip.tsx`); the `@tanstack/react-table` wrapper is ours, so it carries the suffix.
+  `docs/naming.md` now states the exception — generated code keeps its generator's filenames — which
+  is what keeps the two conventions living in one folder from reading as an inconsistency.
+- **One `ui-primitives.test.tsx` covers all five vendored primitives**, rather than a spec beside
+  each. Vendored code is not ours to unit-test; the file asserts they render and theme correctly.
+- **The "only create a folder that has a file" rule held under pressure.** `home/` has exactly
+  `pages/`. No feature grew a `hooks/` folder, because none needed one — the query hooks stayed
+  in the generated client.
+- **`capture/` came out at 19 files across five subfolders**, above the old flat limit of 8 that
+  this item retired. The split is by type, and the two `*-format.util.ts` files are the only pair
+  that still reads as prefixed grouping.
+- The four screen rebuilds were, as budgeted, mostly test rewrites — the styling was the small half.
+
 ## Blockers:
-- `features/capture/capture-imports.architecture.test.ts` asserts on the current flat paths and will
-  fail on the first move; it has to be rewritten as part of the reorganisation, not after.
-- Tailwind v4 is in use with no `tailwind.config.*` — `components.json` has `tailwind.config: ""`.
+- ~~`features/capture/capture-imports.architecture.test.ts` asserts on the current flat paths and will
+  fail on the first move; it has to be rewritten as part of the reorganisation, not after.~~
+  Rewritten inside task 01, as planned.
+- ~~Tailwind v4 is in use with no `tailwind.config.*` — `components.json` has `tailwind.config: ""`.
   Confirm the installed Shadcn components work CSS-variables-only against `src/styles.css` before
-  committing to the full rebuild.
-- Nine `*.integration.test.tsx` / `*.test.tsx` files assert against the current markup. Rebuilding
-  four screens rewrites most of their queries; budget that as the bulk of the work, not the styling.
-- The `.page.tsx` / `.component.tsx` suffixes are mandated by `docs/naming.md` and the router in
-  `app/app.router.ts` imports pages by path — both need updating in the same commit as the moves.
+  committing to the full rebuild.~~ **Confirmed** — see the As built note above.
+- ~~Nine `*.integration.test.tsx` / `*.test.tsx` files assert against the current markup. Rebuilding
+  four screens rewrites most of their queries; budget that as the bulk of the work, not the styling.~~
+  Accurate estimate.
+- ~~The `.page.tsx` / `.component.tsx` suffixes are mandated by `docs/naming.md` and the router in
+  `app/app.router.ts` imports pages by path — both need updating in the same commit as the moves.~~
+  Done in task 01's single commit.
 
