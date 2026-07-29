@@ -10,6 +10,21 @@ interface ApiRequest {
 }
 
 /**
+ * The status is data, not prose. A screen that has to tell an expired token (401) from a failing
+ * game API (502) cannot do it by reading a message string, and this is the only place that still
+ * knows the number.
+ */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+/**
  * The single fetch instance Orval generates against (`orval.config.ts` → override.mutator). Nothing
  * else in the app calls `fetch` directly — see architecture-web.md, Data access.
  */
@@ -29,15 +44,19 @@ export async function apiFetch<TResponse>({
     }
   }
 
+  // Only a request that carries a body declares its type. Fastify rejects
+  // `Content-Type: application/json` with nothing after it — "Body cannot be empty when
+  // content-type is set to 'application/json'" — which is what a bodyless POST like
+  // `/characters/snapshot` used to send.
   const response = await fetch(target.toString(), {
     method,
-    headers: { 'Content-Type': 'application/json', ...headers },
+    headers: { ...(data === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
     ...(signal === undefined ? {} : { signal }),
   });
 
   if (!response.ok) {
-    throw new Error(`${method} ${url} failed with ${String(response.status)}`);
+    throw new ApiError(response.status, `${method} ${url} failed with ${String(response.status)}`);
   }
 
   if (response.status === 204) {
