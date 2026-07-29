@@ -1,6 +1,6 @@
 # 18 — Character sync button
 
-**Depends on:** 03, 16 · **Status:** not-started · **Estimate:** 2
+**Depends on:** 03, 16 · **Status:** in-progress · **Estimate:** 2
 
 ## Context
 - Refreshing character data means leaving the app for a terminal, so the characters screen is
