@@ -13,9 +13,9 @@ renumbered**. Ordering lives in this table only.
 - Status: `not-started` · `in-progress` · `parked` · `done`. Blocked is derived, never stored.
 - Add items with `/roadmap-plan-item`.
 
-**Next up, in this order:** [18](18-character-sync-button.md) character sync button, then
-[19](19-recorder-control.md) recorder control. Both are small and sit at the bottom of Ready because
-the table sorts by estimate — the sort is not a priority, this line is.
+**Next up, in this order:** [19](19-recorder-control.md) recorder control, then
+[20](20-capture-refresh-button.md) capture refresh button. Both are small and sit at the bottom of
+Ready because the table sorts by estimate — the sort is not a priority, this line is.
 
 ## Ready
 
@@ -38,7 +38,7 @@ the table sorts by estimate — the sort is not a priority, this line is.
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [19](19-recorder-control.md) | Recorder control from the game page | 4 | — | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
-| [18](18-character-sync-button.md) | Character sync button | 2 | 03, 16 | in-progress |
+| [18](18-character-sync-button.md) | Character sync button | 2 | 03, 16 | done |
 
 ## Blocked
 

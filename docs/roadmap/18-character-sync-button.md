@@ -1,6 +1,6 @@
 # 18 — Character sync button
 
-**Depends on:** 03, 16 · **Status:** in-progress · **Estimate:** 2
+**Depends on:** 03, 16 · **Status:** done · **Estimate:** 2
 
 ## Context
 - Refreshing character data means leaving the app for a terminal, so the characters screen is
@@ -44,6 +44,32 @@
 - `wiki/09-api-trpc.md` — auth is a bearer token copied from a browser session by hand, because
   login is Cloudflare Turnstile-gated.
 - `docs/gotchas.md` #2 (`enumName`) and #7 (a nullable `@ApiProperty` states its `type`).
+
+## As built
+- Both tasks landed on 2026-07-29 and the task folder is deleted; what it knew that the plan did not
+  is below.
+- **Neither blocker needed new code.** `BaiakGameHttpAdapter` already threw `UnauthorizedException`
+  for the missing and the expired token and `BadGatewayException` for everything else, so the
+  endpoint only had to not swallow them — the controller re-throws and
+  `global-exception.filter.ts` shapes 401 vs 502. Throttling shipped as the disabled-while-pending
+  button and nothing more; the game API is still unthrottled server-side.
+- The response DTO is built by `entry-point/http/mapper/snapshot-characters.mapper.ts`, so this item
+  added no fourth static DTO factory. The two doc 17 flagged (`CaptureResponseDto.from()`,
+  `CaptureReportResponseDto.from()`) are untouched and still open.
+- The rollback criterion needed the test to override `CHARACTER_SNAPSHOT_REPOSITORY` with a wrapper
+  that **delegates to the real repository and then throws** — a pure mock writes no rows, so it
+  proves nothing about what `transaction.interceptor.ts` takes back out.
+- The controller test module has to wire `APP_INTERCEPTOR` by hand. Production wires it in
+  `app.module.ts`, and without it the request has no transaction to roll back.
+- **The integration tier caught two bugs in its own fixtures the first time it ran**, both invisible
+  to the unit tier because neither touches a real database or a second request:
+  - `baiak-game.http.adapter.mock.ts` gave the druid a `d_wisdom` talent, which is not a node in
+    `.claude/skills/tibia-idle-build/scripts/nodes.json`. The aggregate rejects an unknown node with
+    a 404, so the endpoint 404'd rather than snapshotting. Mock talent keys have to exist in the
+    seeded catalog.
+  - Mocking `fetch` with `mockResolvedValue(new Response(...))` hands every call the *same*
+    `Response`, whose body the first request consumes. The dedupe test's second run died on "Body is
+    unusable". `mockImplementation` returning a fresh `Response` per call is the fix.
 
 ## Blockers:
 - `SnapshotCharactersUseCase` calls the game's tRPC API, which is captcha-gated — `BAIAK_TOKEN` is
