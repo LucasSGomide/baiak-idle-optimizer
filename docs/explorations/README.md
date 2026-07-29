@@ -11,8 +11,10 @@ headers, sorted by estimate desc; add items with `/roadmap-plan-item`.
 | # | Idea | Est | Depends on | Verdict |
 |---|---|---|---|---|
 | [02](02-keeper-item-rules.md) | Alert when an item with wanted rolled attributes lands in the pouch | 6 | R14 | viable, verified |
+| [05](05-deployed-capture-ingestion.md) | Capture ingestion when the API is not on your machine | 5 | R18 | viable, not yet spiked |
 | [01](01-loot-pouch-alerts.md) | Sound alert when the Loot Pouch nears full / before auto-sell fires | 5 | 02 | viable, verified |
 | [03](03-loot-tier-list.md) | Per-hunt ranking of what to skip, keep and sell | 3 | R11 | viable, not yet spiked |
+| [04](04-sprite-images.md) | Item and monster sprites from the game's asset endpoint | 3 | R02 | viable, not yet spiked |
 
 ## The rule boundary — read this before building any of it
 
