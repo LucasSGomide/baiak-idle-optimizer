@@ -13,10 +13,11 @@ renumbered**. Ordering lives in this table only.
 - Status: `not-started` · `in-progress` · `parked` · `done`. Blocked is derived, never stored.
 - Add items with `/roadmap-plan-item`.
 
-**Next up:** [20](20-capture-refresh-button.md) capture refresh button — but it needs re-planning
-first. It was written against `CAPTURE_SOURCE_ROOT` and a folder of unloaded `.ndjson` files, and
-[19](19-recorder-control.md) deleted both. The table sorts by estimate; the sort is not a priority,
-this line is.
+**Next up:** [21](21-hunt-name-on-every-capture.md) hunt name on every capture. It is a regression
+[19](19-recorder-control.md) introduced, so it jumps the queue — every capture recorded mid-session
+has no hunt today. Then [20](20-capture-refresh-button.md) capture refresh button, which needs
+re-planning first: it was written against `CAPTURE_SOURCE_ROOT` and a folder of unloaded `.ndjson`
+files, and 19 deleted both. The table sorts by estimate; the sort is not a priority, this line is.
 
 ## Ready
 
@@ -39,6 +40,7 @@ this line is.
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
+| [21](21-hunt-name-on-every-capture.md) | Hunt name on every capture | 3 | 19 | not-started |
 | [18](18-character-sync-button.md) | Character sync button | 2 | 03, 16 | done |
 
 ## Blocked
