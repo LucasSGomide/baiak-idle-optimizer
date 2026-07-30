@@ -13,9 +13,10 @@ renumbered**. Ordering lives in this table only.
 - Status: `not-started` · `in-progress` · `parked` · `done`. Blocked is derived, never stored.
 - Add items with `/roadmap-plan-item`.
 
-**Next up, in this order:** [19](19-recorder-control.md) recorder control, then
-[20](20-capture-refresh-button.md) capture refresh button. Both are small and sit at the bottom of
-Ready because the table sorts by estimate — the sort is not a priority, this line is.
+**Next up:** [20](20-capture-refresh-button.md) capture refresh button — but it needs re-planning
+first. It was written against `CAPTURE_SOURCE_ROOT` and a folder of unloaded `.ndjson` files, and
+[19](19-recorder-control.md) deleted both. The table sorts by estimate; the sort is not a priority,
+this line is.
 
 ## Ready
 
@@ -31,12 +32,12 @@ Ready because the table sorts by estimate — the sort is not a priority, this l
 | [08](08-gear-planner.md) | Gear planner | 8 | 02, 03, 06 | not-started |
 | [10](10-talent-planner.md) | Talent planner | 8 | 02, 03, 06 | not-started |
 | [16](16-front-end-foundation.md) | Front-end foundation: UI primitives and feature folders | 8 | — | done |
+| [19](19-recorder-control.md) | Recorder control from the game page | 8 | 04 | done |
 | [06](06-target-context.md) | Target context contract | 7 | 02 | done |
 | [11](11-hunt-selector.md) | Hunt selector | 7 | 02, 03, 06 | not-started |
 | [17](17-architecture-guardrails-alignment.md) | Architecture guardrails alignment | 7 | — | done |
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
-| [19](19-recorder-control.md) | Recorder control from the game page | 4 | — | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [18](18-character-sync-button.md) | Character sync button | 2 | 03, 16 | done |
 
