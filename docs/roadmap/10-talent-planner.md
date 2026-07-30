@@ -1,6 +1,6 @@
 # 10 — Talent planner
 
-**Depends on:** 02, 03, 06 · **Status:** not-started · **Estimate:** 8
+**Depends on:** 02, 03, 06 · **Status:** in-progress · **Estimate:** 8
 
 ## Context
 - 34 unspent talent points are sitting idle across the party because deciding where they go means

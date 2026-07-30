@@ -51,7 +51,7 @@
 ## Blockers:
 - Whether the API exposes the **inventory** (not just equipped items) is unverified; without it the
   planner can only recommend items you may not own.
-- Imbuement effect values are not seeded (doc 02 blocker), so the imbuement term in the score is
+- Imbuement effect values are not seeded (now owned by doc 23), so the imbuement term in the score is
   missing until then.
 - The damage formula itself is not documented — how atk, skill, attribute percentages and
   resistances combine must be fitted against captures or extracted from the bundle.

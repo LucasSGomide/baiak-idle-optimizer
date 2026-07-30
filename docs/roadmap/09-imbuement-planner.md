@@ -1,6 +1,6 @@
 # 09 — Imbuement planner
 
-**Depends on:** 02, 03, 06, 08 · **Status:** not-started · **Estimate:** 7
+**Depends on:** 02, 03, 06, 08, 23 · **Status:** not-started · **Estimate:** 7
 
 ## Context
 - Imbuements are a recurring gold cost with a hard item constraint: each item has a fixed number of
@@ -28,7 +28,7 @@
 - **Front-end** — imbuement panel: per equipped item, slots used/available, accepted categories,
   recommended imbuement + tier, and cost per hunt-hour.
 - **Dependencies** — none beyond docs 02, 03, 06.
-- **Seeders** — the imbuement effect table (doc 02 blocker).
+- **Seeders** — the imbuement effect table, now owned by doc 23 and a hard dependency of this item.
 
 ### Technical References:
 - 18 imbuement categories observed in `items.json`: `mana leech` 465 · `life leech` 448 ·

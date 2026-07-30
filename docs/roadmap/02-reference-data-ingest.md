@@ -51,7 +51,10 @@
 ## Blockers:
 - **Spells are not extracted.** `wiki/07-magias.md` is prose; rotation analysis (doc 07) needs
   `spell` rows keyed by the exact `words` string that `fx.cd` emits (`exori dir san`).
+  **Now owned by [doc 22](22-seed-spells.md)** — split out so doc 07 has a dependency rather than a
+  footnote.
 - **Imbuements are not extracted.** `wiki/03-imbuements.md` is prose; the imbuement planner (doc 09)
   needs `(imbuement, tier) → effect` rows joinable to `item.imb.cats`.
+  **Now owned by [doc 23](23-seed-imbuements.md)**, for the same reason.
 - Decide whether extraction stays in Python or is ported to TypeScript; the bundle is JS, which
   favours TS, but the Python works today.

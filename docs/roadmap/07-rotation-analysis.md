@@ -1,6 +1,6 @@
 # 07 — Rotation analysis
 
-**Depends on:** 02, 04, 06 · **Status:** not-started · **Estimate:** 8
+**Depends on:** 02, 04, 06, 22 · **Status:** not-started · **Estimate:** 8
 
 ## Context
 - The Helper casts spells from a configured rotation, and until now nothing measured whether that
@@ -46,7 +46,8 @@
 - Rune casts (`adori mas flam`) consume charges and gold; cost per cast belongs in this analysis.
 
 ## Blockers:
-- Doc 02 — the `spell` table does not exist yet; `wiki/07-magias.md` must be extracted with the
-  exact `words` strings.
+- ~~Doc 02 — the `spell` table does not exist yet.~~ Now owned by
+  [doc 22](22-seed-spells.md), which is a hard dependency rather than a note: `wiki/07-magias.md` must
+  be extracted with the exact `words` strings before any of this item can be built.
 - Damage attribution from cast to hit is inference, not a wire fact; the attribution window needs
   validating against a capture where only one spell was active.
