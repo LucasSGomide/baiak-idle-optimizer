@@ -1,17 +1,11 @@
-PY ?= python3
 PNPM ?= pnpm
-CAPTURE := tools/socket-capture
 API := $(PNPM) --filter api
 WEB := $(PNPM) --filter web
 
-# Overridable on the command line: make socket-capture duration=30m
-duration ?= 15m
-label    ?=
-
 .DEFAULT_GOAL := help
-.PHONY: help socket-capture \
+.PHONY: help \
 	setup dev env-files db-up db-down db-reset db-generate db-migrate db-seed-reference db-psql \
-	character-snapshot capture-load capture-report \
+	character-snapshot \
 	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check api-openapi \
 	web-dev web-build web-lint web-lint-fix web-typecheck web-codegen codegen codegen-check \
 	check check-fast test test-unit test-integration test-coverage \
@@ -20,13 +14,10 @@ label    ?=
 help:  ## show this help
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sort | awk -F':.*##' '{printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 	@echo ''
-	@echo '  variables: duration=15m label=<what-changed> name=<migration-name> id=<captureId>'
-
-socket-capture:  ## record a fixed window (default 15m) into tools/socket-capture/captures/
-	@# Recording and reporting are separate steps now that the report is the app's: `capture-load`
-	@# streams the file into Postgres and `capture-report` renders it into measurements/.
-	$(PY) $(CAPTURE)/sink.py --duration $(duration)
-	@echo 'recorded. next: make capture-load file=<the .ndjson filename above>, then make capture-report id=<id>'
+	@echo '  variables: name=<migration-name>'
+	@echo ''
+	@echo '  recording a capture is not a make target: install tools/socket-capture and press'
+	@echo '  Record on the game page, with `make dev` running.'
 
 setup:  ## install workspace deps and create each package's .env from the example
 	$(PNPM) install
@@ -74,17 +65,6 @@ db-seed-reference:  ## load the committed reference data (idempotent — re-run 
 
 character-snapshot:  ## capture every character from the game API into immutable snapshots
 	$(API) character:snapshot
-
-capture-load:  ## file=<name.ndjson> — stream a socket capture into the capture and wave tables
-	@# A bare filename resolves against CAPTURE_SOURCE_ROOT (tools/socket-capture/captures by
-	@# default) inside the CLI, so no `abspath` here — that would pin it to the repo root and turn
-	@# every bare name into a file that does not exist. An absolute path still works.
-	@test -n "$(file)" || { echo 'usage: make capture-load file=<name.ndjson>'; exit 2; }
-	$(API) capture:load $(file)
-
-capture-report:  ## id=<captureId> label=<what-changed> — write a markdown report into measurements/
-	@test -n "$(id)" || { echo 'usage: make capture-report id=<captureId> [label=<what-changed>]'; exit 2; }
-	$(API) capture:report $(id) $(label)
 
 db-psql:  ## open a psql shell on the local Postgres
 	docker compose exec postgres psql -U tibia -d tibia_idle
