@@ -4,7 +4,8 @@ Two things live in this repo:
 
 1. **Game knowledge base** (present today) — `wiki/`, `builds/`, `characters/`, `measurements/`,
    `party.md`, `roadmap.md`, plus the `tibia-idle-build`, `baiak-wiki-scrape` and
-   `character-snapshot` skills. Markdown and scripts only, no application code.
+   `character-snapshot` skills. Markdown only, plus the capture userscript in
+   `tools/socket-capture/` and its Node self-test — no application code.
 2. **The application** (being built) — a NestJS API and a React front-end in a pnpm monorepo.
    Not scaffolded yet; the standards below are binding from the first file.
 

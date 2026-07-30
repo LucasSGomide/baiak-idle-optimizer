@@ -4,11 +4,11 @@ The human-readable record of what was actually measured, and when. One markdown 
 capture, named `{date}-{hunt}[-{label}].md` from the capture itself rather than from the day it was
 rendered.
 
-Written by `make capture-report id=<captureId> [label=<what-changed>]`, which renders a capture the
-loader already ingested. **Files here are appended to, never rewritten:** a name collision (same
-hunt, same day) is an error, and the fix is a `label=` saying what was different about the run —
-not an overwrite. That is the whole value of the folder; a record you can silently replace is not a
-record.
+Rendered from a capture the loader already ingested. The command that wrote them went with the
+Python sink (roadmap 19); the renderer is still here, and roadmap 20 puts it behind a screen.
+**Files here are appended to, never rewritten:** a name collision (same hunt, same day) is an error,
+and the fix is a label saying what was different about the run — not an overwrite. That is the whole
+value of the folder; a record you can silently replace is not a record.
 
 The same numbers are on screen at `/captures/:id` in the app, and two captures can be compared at
 `/captures/compare`. This folder exists for the ones worth keeping in git next to the build docs

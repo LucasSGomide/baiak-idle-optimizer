@@ -55,10 +55,8 @@ python3 .claude/skills/tibia-idle-build/scripts/buildcode.py encode --voc P --le
 python3 .claude/skills/tibia-idle-build/scripts/buildcode.py decode BT1-P173-...
 python3 .claude/skills/tibia-idle-build/scripts/buildcode.py selftest
 
-# capture combat off the game socket (install the userscript first — see tools/socket-capture/README.md)
-make socket-capture duration=30m                     # window -> tools/socket-capture/captures/*.ndjson
-make capture-load file=tools/socket-capture/captures/<file>.ndjson
-make capture-report id=<captureId> label=post-respec  # -> measurements/<date>-<hunt>-<label>.md
+# capture combat off the game socket: `make dev`, then press Record on the game page
+# (install the userscript first — see tools/socket-capture/README.md)
 ```
 
 `BAIAK_TOKEN` is a session credential — keep it in the environment, never in a file here.
