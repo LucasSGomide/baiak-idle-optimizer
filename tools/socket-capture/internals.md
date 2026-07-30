@@ -147,7 +147,9 @@ them.
 
 ## Storage format
 
-`sink.py` writes one JSON object per line (NDJSON) to `captures/<session>.ndjson`:
+A recording window is one JSON object per line (NDJSON), built up under
+`packages/api/temp/captures/<window-uuid>.ndjson` and content-addressed by its sha256 when the
+window closes:
 
 ```json
 {"kind":"msg","type":"combatlog","socket":1,"seq":42,"t":1769...,"payload":[ … ]}
@@ -155,7 +157,7 @@ them.
 {"kind":"protocol","socket":1,"code":10,"bytes":57,"seq":1,"t":1769...}
 ```
 
-`capture:load` reads `kind:"msg"` with `type:"combatlog"` (damage) and `type:"fx"` (rotation, attack
+`LoadCaptureUseCase` reads `kind:"msg"` with `type:"combatlog"` (damage) and `type:"fx"` (rotation, attack
 speed, sustain, yield); everything else is counted so you can see what else the socket carries (loot,
 forge results, boss state).
 
@@ -165,9 +167,11 @@ Constants at the top of the userscript:
 
 | Key | Default | Notes |
 |---|---|---|
-| `sink` | `http://127.0.0.1:8787/ingest` | Must match `sink.py --port` |
+| `api` | `http://127.0.0.1:3000` | Where the tibia-idle API is listening |
+| `pollMs` | 1000 ms | How often the widget asks the API what the window is doing |
+| `defaultMinutes` | 10 | The window length the panel offers, matching the API's own default |
 | `flushMs` / `flushAt` | 2000 ms / 200 events | How eagerly batches are posted |
-| `maxBuffer` | 50000 | Events held in the page while the sink is unreachable |
+| `maxBuffer` | 50000 | Events held in the page while the API is unreachable |
 | `ringSize` | 5000 | Kept for `__baiakCapture.tail()` |
 | `skipTypes` | `['chat']` | Whole message types to drop. `chat` is global player chatter — `geral`/`help`/`market` only, no combat data |
 | `fxDrop` | `['effect','projectile','hit','death']` | `fx` subtypes to drop — see the `fx` section above. Denylist on purpose |

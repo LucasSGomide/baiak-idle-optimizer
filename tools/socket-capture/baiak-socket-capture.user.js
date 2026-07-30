@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Baiak Idle — Colyseus socket capture (read-only)
+// @name         Baiak Idle — Colyseus socket recorder (read-only)
 // @namespace    tibia-idle
-// @version      1.3.0
-// @description  Tees every frame received on wss://<host>/rt into a local sink. Observe-only: it never sends a frame, never calls room.send, never touches the tRPC API.
+// @version      2.1.2
+// @description  Adds a Record button to the game page and tees every frame received on wss://<host>/rt into the local tibia-idle API while it runs. Observe-only: it never sends a frame to the game, never calls room.send, never touches the tRPC API.
 // @author       tibia-idle repo
 // @match        https://baiakidle.com/*
 // @match        http://baiakidle.com/*
@@ -15,7 +15,21 @@
 /*
  * WHY document-start: colyseus.js grabs `globalThis.WebSocket` when its transport module first
  * evaluates, and the Room instance is module-scoped — unreachable from the page afterwards. The
- * only way in is to already own the WebSocket constructor before the bundle runs.
+ * only way in is to already own the WebSocket constructor before the bundle runs. The recorder
+ * widget mounts from its own DOM-ready hook precisely so that it cannot delay this.
+ *
+ * WHAT IT SENDS, AND WHERE: frames go to the local tibia-idle API on 127.0.0.1, and only while a
+ * recording window is open there. **No frame is ever sent to the game.** The WebSocket wrapper
+ * only listens; `room.send` is never called, and the widget's buttons talk to 127.0.0.1 alone.
+ *
+ * THE API OWNS THE WINDOW, NOT THIS SCRIPT. Record and Stop are requests; the countdown is polled,
+ * not counted locally. A window can end without the page knowing — its deadline passed, or the API
+ * restarted — and a poll answering `recording: false` is what stops frames being posted.
+ *
+ * A poll that *fails* is not that answer. Backgrounding the tab is enough to kill an in-flight
+ * fetch, and if a failure ended the window every alt-tab would end a hunt and throw away what was
+ * buffered. Unreachable means unknown: the recording continues, frames keep accumulating, and the
+ * panel says so. Only a successful poll closes the gate.
  *
  * WIRE FORMAT (verified against game bundle index-Bso2MvjM.js, 2026-07-24):
  *   byte 0 = colyseus Protocol:
@@ -48,7 +62,14 @@
   'use strict';
 
   const CONFIG = {
-    sink: 'http://127.0.0.1:8787/ingest',
+    // The local tibia-idle API. It owns the recording window, the storage and the loader; there is
+    // no second process and no file to load by hand afterwards.
+    api: 'http://127.0.0.1:3000',
+    recordingPath: '/captures/recording',
+    framesPath: '/captures/recording/frames',
+    pollMs: 1000,                  // how often the widget asks the API what the window is doing
+    flushTimeoutMs: 30000,         // after this a flush is assumed lost and a new one may start
+    defaultMinutes: 10,            // matches the API's own default window
     // Observed live: wss://baiakidle.com/rt2-9/QWKbr3s5o/TmYIR3JQA?sessionId=…
     // The path is NOT the static /rt the bundle builds — matchmaking hands back a sharded
     // `publicAddress` (/rt2-9, /rt3-6, …), and colyseus `buildEndpoint` then appends
@@ -190,21 +211,41 @@
     byFx: {},            // every fx subtype seen, counted before fxDrop is applied — an unfamiliar
     fxDropped: 0,        // key here is the game adding one, and worth reading before it's dropped
     lastError: null,
+    lastClose: null,     // what the API reported the last closed window turned into
+    // The two clocks a stalled recording is diagnosed with: if frames are still arriving but
+    // nothing is going out, the browser is throttling us; if neither moves, the game went quiet.
+    lastFrameAt: null,
+    lastPostAt: null,
+    // One entry per trip away from the page and back — see the `away` note below.
+    awayGaps: [],
   };
 
-  let pending = [];       // awaiting POST to the sink
-  const ring = [];        // in-page tail, for manual drain
+  /** Read straight after coming back: "3s ago" on both means nothing stalled. */
+  function ago(at) {
+    return at === null ? null : Math.round((Date.now() - at) / 1000) + 's ago';
+  }
+
+  let pending = [];       // awaiting POST to the API — only ever filled while recording
+  const ring = [];        // in-page tail, for manual drain. Never leaves the page.
   let seq = 0;
+
+  // What the API last said. `online === null` means we have not managed to ask yet.
+  const window_ = { online: null, recording: false, uuid: null, secondsLeft: null, error: null };
 
   function record(evt) {
     evt.seq = seq++;
     evt.t = Date.now();
     stats.stored++;
+    stats.lastFrameAt = evt.t;
 
-    pending.push(evt);
-    if (pending.length > CONFIG.maxBuffer) {
-      stats.dropped += pending.length - CONFIG.maxBuffer;
-      pending = pending.slice(-CONFIG.maxBuffer);
+    // The gate. Nothing reaches the network before Record is pressed, and nothing after the window
+    // closes — so the capture's start really is the moment the button was pressed.
+    if (window_.recording) {
+      pending.push(evt);
+      if (pending.length > CONFIG.maxBuffer) {
+        stats.dropped += pending.length - CONFIG.maxBuffer;
+        pending = pending.slice(-CONFIG.maxBuffer);
+      }
     }
 
     ring.push(evt);
@@ -213,53 +254,88 @@
     if (pending.length >= CONFIG.flushAt) flush();
   }
 
-  // ------------------------------------------------------------------- sink --
+  // -------------------------------------------------------------------- api --
   let flushing = false;
+  let flushStartedAt = 0;
 
-  function post(body, onOk, onFail) {
-    const json = JSON.stringify(body);
+  /**
+   * One request to the local API. `onOk` receives the parsed body, or undefined for a 204.
+   *
+   * GM_xmlhttpRequest is preferred because it is not subject to the page's CORS at all. The fetch
+   * fallback covers @grant none: Chrome treats http://127.0.0.1 as a secure origin, and the API
+   * answers the private-network preflight, so that path works too.
+   */
+  function request(method, path, body, onOk, onFail) {
+    const url = CONFIG.api + path;
+    const json = body === undefined ? undefined : JSON.stringify(body);
+    const parse = (text) => {
+      try {
+        return text ? JSON.parse(text) : undefined;
+      } catch (e) {
+        return undefined;
+      }
+    };
+
     if (typeof GM_xmlhttpRequest === 'function') {
       GM_xmlhttpRequest({
-        method: 'POST',
-        url: CONFIG.sink,
-        headers: { 'Content-Type': 'application/json' },
+        method,
+        url,
+        headers: json === undefined ? {} : { 'Content-Type': 'application/json' },
         data: json,
-        onload: (r) => (r.status >= 200 && r.status < 300 ? onOk() : onFail('HTTP ' + r.status)),
+        onload: (r) =>
+          r.status >= 200 && r.status < 300
+            ? onOk(parse(r.responseText))
+            : onFail('HTTP ' + r.status),
         onerror: () => onFail('network error'),
         ontimeout: () => onFail('timeout'),
         timeout: 15000,
       });
       return;
     }
-    // Fallback when the script is installed with @grant none. Chrome treats http://127.0.0.1 as a
-    // secure origin, and sink.py answers the private-network preflight, so this path works too.
-    fetch(CONFIG.sink, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+
+    fetch(url, {
+      method,
+      headers: json === undefined ? {} : { 'Content-Type': 'application/json' },
       body: json,
       mode: 'cors',
-      keepalive: json.length < 60000,
+      keepalive: json !== undefined && json.length < 60000,
     })
-      .then((r) => (r.ok ? onOk() : onFail('HTTP ' + r.status)))
+      .then((r) => (r.ok ? Promise.resolve(r.json()).then(onOk, () => onOk(undefined))
+                         : onFail('HTTP ' + r.status)))
       .catch((e) => onFail(String(e)));
   }
 
   function flush() {
+    // A `fetch` has no timeout of its own, and a backgrounded tab can leave one hanging with
+    // neither callback ever running. Without this the `flushing` latch would stay closed for the
+    // rest of the session and nothing would post again.
+    if (flushing && Date.now() - flushStartedAt > CONFIG.flushTimeoutMs) flushing = false;
+
     if (flushing || pending.length === 0) return;
+    // The window closing is what stops frames being posted — including a batch already queued.
+    if (!window_.recording) {
+      pending = [];
+      return;
+    }
     flushing = true;
+    flushStartedAt = Date.now();
     const batch = pending;
     pending = [];
-    post(
-      { session: sessionId, events: batch },
+    request(
+      'POST',
+      CONFIG.framesPath,
+      { frames: batch },
       () => {
         stats.posted += batch.length;
+        stats.lastPostAt = Date.now();
         flushing = false;
       },
       (err) => {
         stats.postFailures++;
         stats.lastError = err;
-        // Re-queue at the front so nothing is lost while the sink is down.
-        pending = batch.concat(pending);
+        // Re-queue at the front so nothing is lost while the API is briefly down — unless the
+        // window has since closed, in which case there is nowhere for it to go.
+        pending = window_.recording ? batch.concat(pending) : [];
         if (pending.length > CONFIG.maxBuffer) {
           stats.dropped += pending.length - CONFIG.maxBuffer;
           pending = pending.slice(-CONFIG.maxBuffer);
@@ -269,8 +345,177 @@
     );
   }
 
+  /** Adopts what the API says the window is doing. The page never decides this for itself. */
+  function applyStatus(status) {
+    const wasRecording = window_.recording;
+    window_.online = true;
+    window_.error = null;
+    window_.recording = status ? status.recording === true : false;
+    window_.uuid = status && status.uuid ? status.uuid : null;
+    window_.secondsLeft = status && typeof status.secondsLeft === 'number' ? status.secondsLeft : null;
+
+    // Closed on the server — a deadline reached, or somebody else stopped it. Whatever is buffered
+    // belongs to a capture that has already been stored and parsed, so there is nowhere to put it.
+    // Said out loud rather than dropped quietly: a large number here is the deadline expiring while
+    // the tab was asleep, which is the one way this design loses frames.
+    if (wasRecording && !window_.recording) {
+      if (pending.length > 0) {
+        console.warn(
+          '[baiak capture] the window closed with ' + pending.length +
+            ' frames still buffered — that capture is already stored, so they are dropped'
+        );
+      }
+      pending = [];
+    }
+
+    render();
+  }
+
+  /**
+   * A request we could not complete. **This does not stop a recording**, and does not throw away a
+   * frame.
+   *
+   * The API owns the window; failing to reach it means we do not know what the window is doing, not
+   * that it closed. Backgrounding the tab is enough to kill an in-flight fetch, and treating that
+   * as a close would end a hunt every time you alt-tabbed. Only a *successful* poll saying
+   * `recording: false` closes the gate.
+   */
+  function markOffline(err) {
+    window_.online = false;
+    window_.error = String(err);
+    render();
+  }
+
+  function poll() {
+    request('GET', CONFIG.recordingPath, undefined, applyStatus, markOffline);
+  }
+
+  // ------------------------------------------------------------------ away --
+  /*
+   * "Leaving the page" is two different events and only one of them is `visibilitychange`.
+   *
+   * Switching to another Chrome tab hides this one, and that fires. Switching to another
+   * *application* does not — the tab stays `visible` and only the window loses focus. On Linux
+   * especially: Chrome does no window-occlusion detection there, so a fully covered window still
+   * reports itself visible. Watching visibility alone misses the most common way somebody walks
+   * away from a hunt.
+   *
+   * Both matter, because both can break a recording, in two ways with one symptom — the file stops
+   * growing:
+   *
+   *   1. Chrome throttles a backgrounded tab's timers to about once a minute, and can freeze the
+   *      tab outright. Frames are still *arriving* (a WebSocket message handler is not throttled)
+   *      but nothing is being *sent*.
+   *   2. The game itself stops sending. Nothing in this script can help with that.
+   *
+   * Case 1 is survivable: every frame carries its own `t`, so a late batch still lands with the
+   * right timestamps. So this pushes everything out the moment you leave, before the browser can
+   * freeze anything, and records what happened across the gap — which is what tells the two cases
+   * apart afterwards, from `__baiakCapture.stats.awayGaps`.
+   */
+  function isAway() {
+    if (typeof document === 'undefined') return false;
+    if (document.hidden === true) return true;
+
+    return typeof document.hasFocus === 'function' && !document.hasFocus();
+  }
+
+  let awayMark = null;
+
+  /** Both events fire for one trip away, so the transition is what acts, not the event. */
+  function onAwayChange() {
+    if (isAway()) {
+      if (awayMark !== null) return;
+      awayMark = {
+        at: Date.now(),
+        stored: stats.stored,
+        posted: stats.posted,
+        hidden: typeof document !== 'undefined' && document.hidden === true,
+      };
+      flush();
+      return;
+    }
+
+    if (awayMark === null) return;
+
+    const mark = awayMark;
+    awayMark = null;
+
+    const gap = {
+      awaySeconds: Math.round((Date.now() - mark.at) / 1000),
+      framesWhileAway: stats.stored - mark.stored,
+      postedWhileAway: stats.posted - mark.posted,
+      // What was still waiting the instant we got back. This, not `postedWhileAway`, is the number
+      // that says whether anything was actually stuck — a batch posted on the way out has not
+      // incremented `posted` yet at this point, so `postedWhileAway` reads low even when nothing
+      // went wrong.
+      bufferedOnReturn: pending.length,
+      // What is still waiting a few seconds after getting back, filled in below. Not a delta
+      // against `bufferedOnReturn` — frames keep arriving in the meantime, so a difference between
+      // the two measures nothing. A small number here means delivery is keeping up, full stop.
+      stillBuffered: null,
+      hidden: mark.hidden,
+    };
+
+    stats.awayGaps.push(gap);
+    if (stats.awayGaps.length > 20) stats.awayGaps.shift();
+
+    // The countdown is stale and a poll that failed on the way out is still failed. Re-ask now
+    // rather than waiting for the next throttled tick.
+    poll();
+    flush();
+
+    // The catch-up is asynchronous, so the verdict is not knowable yet. Read it once it has landed
+    // and say the whole thing in one line — a stalled hunt should be diagnosable from the console
+    // without knowing which property to go and look at.
+    setTimeout(() => {
+      gap.stillBuffered = pending.length;
+
+      if (gap.awaySeconds < 5) return;
+
+      console.log(
+        '[baiak capture] back after ' + gap.awaySeconds + 's · ' + gap.framesWhileAway +
+          ' frames arrived while away · ' + gap.bufferedOnReturn + ' waiting on return, ' +
+          gap.stillBuffered + ' waiting now',
+      );
+    }, 4000);
+  }
+
+  function startRecording(minutes) {
+    const durationSeconds = Math.round((Number(minutes) || CONFIG.defaultMinutes) * 60);
+    // Whatever was seen before the button was pressed belongs to the hunt nobody asked to measure.
+    pending = [];
+    request('POST', CONFIG.recordingPath, { durationSeconds }, applyStatus, markOffline);
+  }
+
+  function stopRecording() {
+    // Post what is buffered before asking the API to close, so the last seconds are in the file.
+    flush();
+    request(
+      'DELETE',
+      CONFIG.recordingPath,
+      undefined,
+      (result) => {
+        stats.lastClose = result || null;
+        applyStatus(null);
+        console.log('[baiak capture] window closed', result);
+      },
+      markOffline
+    );
+  }
+
   setInterval(flush, CONFIG.flushMs);
   root.addEventListener('beforeunload', flush);
+
+  // Registered here rather than in the widget: leaving has to flush whether or not anything has
+  // been rendered yet. All three are needed — `visibilitychange` for another tab, `blur`/`focus`
+  // for another window or application, which on Linux is the only signal there is.
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', onAwayChange);
+  }
+  root.addEventListener('blur', onAwayChange);
+  root.addEventListener('focus', onAwayChange);
+  root.addEventListener('pagehide', flush);
 
   // ------------------------------------------------------------------- hook --
   const NativeWebSocket = root.WebSocket;
@@ -371,12 +616,141 @@
     console.error('[capture] could not install WebSocket hook', e);
   }
 
+  // ----------------------------------------------------------------- widget --
+  // A floating panel on the game page. The control belongs where you are while hunting.
+  const ui = { root: null, status: null, countdown: null, record: null, stop: null, minutes: null };
+
+  const PANEL_CSS =
+    'position:fixed;left:12px;bottom:12px;z-index:2147483647;' +
+    'font:12px/1.4 system-ui,sans-serif;color:#e8e8e8;background:rgba(20,20,24,.92);' +
+    'border:1px solid #3a3a44;border-radius:8px;padding:10px 12px;min-width:210px;' +
+    'box-shadow:0 4px 16px rgba(0,0,0,.4)';
+  const BUTTON_CSS =
+    'font:inherit;padding:4px 10px;border-radius:5px;border:1px solid #4a4a58;' +
+    'background:#2a2a34;color:inherit;cursor:pointer';
+  // Wide enough for three digits plus the number spinners Chrome draws inside the field — at the
+  // old 44px a two-digit window length was already clipped.
+  const MINUTES_CSS =
+    'width:64px;text-align:center;font:inherit;padding:4px 6px;border-radius:5px;' +
+    'border:1px solid #4a4a58;background:#2a2a34;color:inherit;cursor:text';
+
+  function el(tag, css, text) {
+    const node = document.createElement(tag);
+    if (css) node.style.cssText = css;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function mountWidget() {
+    if (ui.root || typeof document === 'undefined' || !document.body) return;
+
+    const panel = el('div', PANEL_CSS);
+    const title = el('div', 'font-weight:600;margin-bottom:6px', 'Baiak capture');
+    const controls = el('div', 'display:flex;gap:6px;align-items:center;margin-bottom:6px');
+
+    ui.minutes = el('input', MINUTES_CSS);
+    ui.minutes.type = 'number';
+    ui.minutes.min = '1';
+    ui.minutes.max = '120';
+    ui.minutes.value = String(CONFIG.defaultMinutes);
+    ui.minutes.title = 'Window length in minutes';
+
+    ui.record = el('button', BUTTON_CSS, 'Record');
+    ui.record.addEventListener('click', () => startRecording(ui.minutes.value));
+
+    ui.stop = el('button', BUTTON_CSS, 'Stop');
+    ui.stop.addEventListener('click', () => stopRecording());
+
+    ui.countdown = el('div', 'font-variant-numeric:tabular-nums;font-size:16px');
+    ui.status = el('div', 'opacity:.7');
+
+    controls.appendChild(ui.minutes);
+    controls.appendChild(ui.record);
+    controls.appendChild(ui.stop);
+    panel.appendChild(title);
+    panel.appendChild(controls);
+    panel.appendChild(ui.countdown);
+    panel.appendChild(ui.status);
+    document.body.appendChild(panel);
+    ui.root = panel;
+
+    render();
+    setInterval(poll, CONFIG.pollMs);
+    poll();
+  }
+
+  function clock(seconds) {
+    const total = Math.max(0, Math.floor(seconds));
+    return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+  }
+
+  /**
+   * Renders what the API said, never what this script guesses.
+   *
+   * Being unable to reach the API is shown, but it is **not** a recording state. A window that is
+   * open stays open and keeps buffering while the panel says so — an alt-tab is enough to fail one
+   * poll, and it must not read as a hunt ending.
+   */
+  function render() {
+    if (!ui.root) return;
+
+    const offline = window_.online === false;
+
+    if (window_.recording) {
+      ui.countdown.textContent = window_.secondsLeft === null ? '—' : clock(window_.secondsLeft);
+      ui.status.textContent = offline
+        ? 'recording · API unreachable, holding ' + pending.length
+        : 'recording · ' + stats.posted + ' frames sent';
+      ui.record.disabled = true;
+      ui.stop.disabled = false;
+      return;
+    }
+
+    ui.countdown.textContent = '—';
+    ui.status.textContent = offline
+      ? 'API offline · ' + CONFIG.api
+      : window_.online === null
+        ? 'connecting…'
+        : 'idle';
+    ui.record.disabled = offline;
+    ui.stop.disabled = true;
+  }
+
+  // The one thing in this file that cannot move later is the WebSocket swap above; mounting waits
+  // for the DOM, which is why it is hooked here rather than done inline.
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mountWidget);
+    } else {
+      mountWidget();
+    }
+  }
+
   // --------------------------------------------------------------- page API --
   // Read-only surface for draining/inspecting from DevTools or javascript_tool.
   const api = {
     get stats() {
-      return JSON.parse(JSON.stringify({ ...stats, pending: pending.length, ring: ring.length }));
+      return JSON.parse(
+        JSON.stringify({
+          ...stats,
+          pending: pending.length,
+          ring: ring.length,
+          // The raw timestamps stay above; these are the readable form, which is what anybody
+          // diagnosing a stall actually wants to compare.
+          lastFrame: ago(stats.lastFrameAt),
+          lastPost: ago(stats.lastPostAt),
+          away: isAway(),
+        }),
+      );
     },
+    get window() {
+      return JSON.parse(JSON.stringify(window_));
+    },
+    // The same three calls the buttons make, for driving the recorder without the widget.
+    startRecording,
+    stopRecording,
+    poll,
+    mountWidget,
     tail(n = 20, type) {
       const src = type ? ring.filter((e) => e.type === type) : ring;
       return JSON.parse(JSON.stringify(src.slice(-n)));
@@ -398,5 +772,5 @@
     window.__baiakCapture = api;
   }
 
-  console.log('[baiak capture] installed · session', sessionId, '· sink', CONFIG.sink);
+  console.log('[baiak capture] installed · session', sessionId, '· api', CONFIG.api);
 })();

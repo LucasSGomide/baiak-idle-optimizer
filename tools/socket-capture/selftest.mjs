@@ -1,9 +1,10 @@
 /**
  * Self-test for the capture userscript: `node tools/socket-capture/selftest.mjs`
  *
- * Loads baiak-socket-capture.user.js into a stub page environment, feeds it synthetic Colyseus
- * frames built to the wire format documented in the userscript header, and checks that the decoded
- * events match. Also writes a sample NDJSON so the loader can be exercised without a real hunt.
+ * Loads baiak-socket-capture.user.js into a stub page environment — a stub DOM and a stub API —
+ * feeds it synthetic Colyseus frames built to the wire format documented in the userscript header,
+ * and checks that the decoded events match and that the recorder only ever posts inside a window.
+ * Also writes a sample NDJSON so the frames route can be exercised without a real hunt.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -74,6 +75,21 @@ function concat(...arrs) {
 function roomData(type, payload) {
   return concat(Uint8Array.from([13]), enc(type), enc(payload));
 }
+function bytesOf(frame) {
+  return frame.buffer.slice(frame.byteOffset, frame.byteOffset + frame.byteLength);
+}
+
+/** Finds a rendered control by its label, so the test presses the button a person would. */
+function findByText(node, text) {
+  if (node.textContent === text) return node;
+
+  for (const child of node.children || []) {
+    const found = findByText(child, text);
+    if (found) return found;
+  }
+
+  return undefined;
+}
 
 // ------------------------------------------------------------------------------- page stubs --
 class FakeWebSocket {
@@ -96,21 +112,126 @@ class FakeWebSocket {
   }
 }
 
+// --------------------------------------------------------------------------------- DOM stub --
+// Just enough for the widget to mount and render. The point is not to test the styling — it is to
+// prove the widget mounts from a DOM-ready hook and never before the WebSocket swap.
+class FakeElement {
+  constructor(tag) {
+    this.tagName = tag;
+    this.children = [];
+    this.style = { cssText: '' };
+    this.textContent = '';
+    this.disabled = false;
+    this._listeners = {};
+  }
+  appendChild(child) {
+    this.children.push(child);
+    return child;
+  }
+  addEventListener(type, fn) {
+    (this._listeners[type] ||= []).push(fn);
+  }
+  click() {
+    for (const fn of this._listeners.click || []) fn();
+  }
+}
+
+const fakeDocument = {
+  readyState: 'loading',
+  hidden: false,
+  body: new FakeElement('body'),
+  _ready: [],
+  _visibility: [],
+  createElement: (tag) => new FakeElement(tag),
+  addEventListener(type, fn) {
+    if (type === 'DOMContentLoaded') this._ready.push(fn);
+    if (type === 'visibilitychange') this._visibility.push(fn);
+  },
+  fireReady() {
+    this.readyState = 'interactive';
+    for (const fn of this._ready) fn();
+  },
+  hasFocus() {
+    return this._focused;
+  },
+  _focused: true,
+  /** Switching to another Chrome tab: the page is hidden, and visibilitychange fires. */
+  setHidden(hidden) {
+    this.hidden = hidden;
+    for (const fn of this._visibility) fn();
+  },
+};
+
+// ----------------------------------------------------------------------------- stub local API --
+// Stands in for the tibia-idle API on 127.0.0.1. It holds a window the same way the real one does:
+// at most one, opened by POST, closed by DELETE, reported by GET.
 const posted = [];
+const server = { recording: false, uuid: null, startedAt: null, expiresAt: null, secondsLeft: null };
+const requests = [];
+let serverDown = false;
+
+function serve(url, opts) {
+  const method = (opts && opts.method) || 'GET';
+  const path = url.replace('http://127.0.0.1:3000', '');
+  requests.push({ method, path });
+
+  if (serverDown) return Promise.reject(new Error('connection refused'));
+
+  if (path === '/captures/recording/frames') {
+    if (!server.recording) return Promise.resolve({ ok: false, status: 409 });
+    posted.push(JSON.parse(opts.body));
+    return Promise.resolve({ ok: true, status: 204, json: () => Promise.resolve(undefined) });
+  }
+
+  if (path === '/captures/recording') {
+    if (method === 'POST') {
+      const body = JSON.parse(opts.body);
+      Object.assign(server, {
+        recording: true,
+        uuid: 'window-1',
+        startedAt: new Date().toISOString(),
+        secondsLeft: body.durationSeconds,
+      });
+    } else if (method === 'DELETE') {
+      Object.assign(server, { recording: false, uuid: null, secondsLeft: null });
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ uuid: 'window-1', captureId: 7, alreadyLoaded: false }),
+      });
+    }
+
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ...server }) });
+  }
+
+  return Promise.resolve({ ok: false, status: 404 });
+}
+
 const fakeWindow = {
   WebSocket: FakeWebSocket,
-  addEventListener() {},
+  _listeners: {},
+  addEventListener(type, fn) {
+    (this._listeners[type] ||= []).push(fn);
+  },
+  emit(type) {
+    for (const fn of this._listeners[type] || []) fn();
+  },
 };
 
 const context = vm.createContext({
   window: fakeWindow,
+  document: fakeDocument,
   console,
   setInterval: () => 0,
   clearInterval: () => {},
+  setTimeout,
+  clearTimeout,
   TextDecoder,
   btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
   Date,
   JSON,
+  Math,
+  Promise,
   Reflect,
   Object,
   Array,
@@ -123,13 +244,15 @@ const context = vm.createContext({
   Number,
   String,
   Boolean,
-  fetch: (_url, opts) => {
-    posted.push(JSON.parse(opts.body));
-    return Promise.resolve({ ok: true });
-  },
+  fetch: serve,
 });
 
 vm.runInContext(readFileSync(join(here, 'baiak-socket-capture.user.js'), 'utf8'), context);
+
+/** Lets the script's promise callbacks run. Every API call it makes settles within a few ticks. */
+const settle = async () => {
+  for (let i = 0; i < 8; i++) await Promise.resolve();
+};
 
 // --------------------------------------------------------------------------------- exercise --
 // Real URLs, copied from a live session. Two things bit earlier versions: colyseus `buildEndpoint`
@@ -141,6 +264,31 @@ const liveUrls = [
   'wss://baiakidle.com/rt3-6/FkYtijhBm/cWFANCPzp?sessionId=X2GSLG1W6',
   'wss://baiakidle.com/rt/kAgQqVJ8T/xR3mBq1Zc?sessionId=abc123&_authToken=xyz',
 ];
+const api = fakeWindow.__baiakCapture;
+
+// ---- what must already be true at document-start, before any DOM-ready hook has run ------------
+const swappedAtDocumentStart = fakeWindow.WebSocket !== FakeWebSocket;
+const mountedBeforeReady = fakeDocument.body.children.length > 0;
+
+// A socket and a frame from before Record was pressed. Neither may reach the network.
+const earlySocket = new fakeWindow.WebSocket(liveUrls[0]);
+earlySocket.emit('message', { data: bytesOf(roomData('notify', { text: 'before record' })) });
+api.flush();
+await settle();
+const postedBeforeRecord = posted.length;
+const bufferedBeforeRecord = api.stats.pending;
+
+// ---- the widget mounts on DOM ready, then Record is pressed ------------------------------------
+fakeDocument.fireReady();
+await settle();
+
+const recordButton = findByText(fakeDocument.body, 'Record');
+const stopButton = findByText(fakeDocument.body, 'Stop');
+recordButton.click();
+await settle();
+
+const droppedOnRecord = api.stats.pending;
+
 const sockets = liveUrls.map((u) => new fakeWindow.WebSocket(u));
 const ws = sockets[0];
 const frames = [
@@ -171,10 +319,10 @@ const frames = [
   roomData('chat', { id: 'abc', ch: 'geral', name: 'MPiovesan', lvl: 144, text: 'spring?', voc: 'ED' }),
   concat(Uint8Array.from([15]), new Uint8Array(64)), // state patch — must be counted, not stored
 ];
-for (const f of frames) ws.emit('message', { data: f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) });
+for (const f of frames) ws.emit('message', { data: bytesOf(f) });
 
-const api = fakeWindow.__baiakCapture;
 api.flush();
+await settle();
 
 // ----------------------------------------------------------------------------------- assert --
 let failures = 0;
@@ -187,13 +335,15 @@ function check(label, cond, detail) {
   }
 }
 
-const events = posted.flatMap((b) => b.events);
+const events = posted.flatMap((b) => b.frames);
 const combat = events.find((e) => e.type === 'combatlog');
 const stats = api.stats;
 
 console.log('capture userscript:');
 check('a batch was posted', posted.length === 1, posted.length);
-check('attached to all live URL shapes (sharded /rt2-9 included)', stats.sockets === 3, stats);
+// The three live sockets plus the one opened before Record — the hook attaches regardless of
+// whether anything is recording; the gate is on what is *sent*.
+check('attached to all live URL shapes (sharded /rt2-9 included)', stats.sockets === 4, stats);
 check('ws-open recorded', events.some((e) => e.event === 'ws-open'));
 check('combatlog decoded', !!combat);
 check('6 entries in the combatlog payload', combat?.payload?.length === 6, combat?.payload?.length);
@@ -227,14 +377,153 @@ check('chat dropped wholesale', !events.some((e) => e.type === 'chat'));
 // An unrelated socket must be ignored, and must say so loudly enough to debug.
 const other = new fakeWindow.WebSocket('wss://example.com/analytics');
 other.emit('message', { data: new Uint8Array([13]).buffer });
-check('unrelated socket ignored', api.stats.sockets === 3 && api.stats.ignoredSockets === 1, api.stats);
+check('unrelated socket ignored', api.stats.sockets === 4 && api.stats.ignoredSockets === 1, api.stats);
 check('ignored URL recorded for diagnosis', api.stats.ignoredUrls[0] === 'wss://example.com/analytics');
+
+// ---- the recorder: nothing leaves the page until Record is pressed -----------------------------
+console.log('\nrecorder:');
+check('the WebSocket swap happened at document-start', swappedAtDocumentStart);
+check('the widget had not mounted before DOM ready', mountedBeforeReady === false);
+check('the widget mounted once DOM ready fired', fakeDocument.body.children.length === 1);
+check('nothing was posted before Record was pressed', postedBeforeRecord === 0, postedBeforeRecord);
+check('pre-Record frames were buffered by nothing', bufferedBeforeRecord === 0, bufferedBeforeRecord);
+check('pressing Record started a window on the API',
+  requests.some((r) => r.method === 'POST' && r.path === '/captures/recording'), requests);
+check('nothing accumulated before Record was flushed into the window', droppedOnRecord === 0);
+check('frames go to the frames route, not to a sink',
+  requests.some((r) => r.method === 'POST' && r.path === '/captures/recording/frames'), requests);
+check('the pre-Record frame is not in the capture',
+  !events.some((e) => e.payload?.text === 'before record'), events.length);
+check('the widget shows the API-reported countdown', findByText(fakeDocument.body, '10:00') !== undefined,
+  fakeDocument.body.children[0]?.children?.map?.((c) => c.textContent));
+
+// ---- a poll that says the window closed stops the posting, with no Stop pressed -----------------
+const postedBeforeExpiry = posted.length;
+server.recording = false;                       // the deadline passed on the server
+api.poll();
+await settle();
+ws.emit('message', { data: bytesOf(roomData('notify', { text: 'after the window' })) });
+api.flush();
+await settle();
+check('a poll reporting recording:false stops frames being posted',
+  posted.length === postedBeforeExpiry, posted.length);
+check('the script no longer believes it is recording', api.window.recording === false, api.window);
+
+// ---- leaving the page must not end the hunt, whichever way you leave ---------------------------
+server.recording = true;
+api.poll();
+await settle();
+
+/** One trip away and back, driven by the events the given way of leaving actually fires. */
+async function leaveAndReturn(leave, comeBack) {
+  const postedBefore = posted.length;
+  ws.emit('message', { data: bytesOf(roomData('notify', { text: 'just before leaving' })) });
+  leave();
+  await settle();
+  const flushedOnLeaving = posted.length > postedBefore;
+
+  // Frames keep arriving while you are away — a WebSocket handler is not throttled the way a timer
+  // is — and they are still the open window's.
+  ws.emit('message', { data: bytesOf(roomData('notify', { text: 'while away' })) });
+  const postedWhileAway = posted.length;
+  comeBack();
+  await settle();
+
+  return { flushedOnLeaving, sentOnReturn: posted.length > postedWhileAway };
+}
+
+// Switching to another Chrome tab: `visibilitychange` fires and the page is hidden.
+const tabTrip = await leaveAndReturn(
+  () => fakeDocument.setHidden(true),
+  () => fakeDocument.setHidden(false),
+);
+check('hiding the tab flushes what is buffered rather than sitting on it', tabTrip.flushedOnLeaving);
+check('hiding the tab does not stop the recording', api.window.recording === true, api.window);
+check('coming back to the tab sends what arrived while away', tabTrip.sentOnReturn);
+
+// Switching to another *application*: the tab stays visible and only focus moves. On Linux this is
+// the only signal there is — Chrome does no window-occlusion detection, so `visibilitychange` never
+// fires and watching it alone misses the most common way of walking away from a hunt.
+const windowTrip = await leaveAndReturn(
+  () => {
+    fakeDocument._focused = false;
+    fakeWindow.emit('blur');
+  },
+  () => {
+    fakeDocument._focused = true;
+    fakeWindow.emit('focus');
+  },
+);
+check('losing window focus flushes too, with the tab still visible', windowTrip.flushedOnLeaving);
+check('losing window focus does not stop the recording', api.window.recording === true, api.window);
+check('regaining focus sends what arrived while away', windowTrip.sentOnReturn);
+
+check('both trips are recorded so a stalled hunt can be diagnosed',
+  api.stats.awayGaps.length === 2 && api.stats.awayGaps.every((g) => g.framesWhileAway === 1),
+  api.stats.awayGaps);
+check('a trip reports what was still buffered on return, not just what had posted',
+  api.stats.awayGaps.every((g) => typeof g.bufferedOnReturn === 'number'), api.stats.awayGaps);
+check('leaving by window focus is recorded as not-hidden, leaving by tab as hidden',
+  api.stats.awayGaps.map((g) => g.hidden).join() === 'true,false', api.stats.awayGaps);
+check('the frame and post clocks are exposed for comparing',
+  api.stats.lastFrame !== null && api.stats.lastPost !== null, api.stats);
+
+// ---- an unreachable API is not a closed window --------------------------------------------------
+// Alt-tabbing is enough to kill an in-flight fetch. If that read as "the window closed", every hunt
+// would end the moment you looked away — and the buffered frames would go with it.
+server.recording = true;
+api.poll();
+await settle();
+
+serverDown = true;
+ws.emit('message', { data: bytesOf(roomData('notify', { text: 'while unreachable' })) });
+api.flush();
+await settle();
+api.poll();
+await settle();
+
+check('a failed poll renders the offline state instead of throwing', api.window.online === false,
+  api.window);
+check('a failed poll does NOT stop the recording', api.window.recording === true, api.window);
+check('frames captured while unreachable are still held', api.stats.pending > 0, api.stats);
+check('the widget says it is still recording, not that it is idle',
+  findByText(fakeDocument.body, 'recording · API unreachable, holding 1') !== undefined,
+  fakeDocument.body.children[0]?.children?.map?.((c) => c.textContent));
+
+// Back within reach: what was held goes into the same window it was recorded for.
+serverDown = false;
+const postedWhileDown = posted.length;
+api.poll();
+api.flush();
+await settle();
+check('the held frames reach the window once the API is back', posted.length > postedWhileDown,
+  posted.length);
+check('the panel comes back online', api.window.online === true, api.window);
+
+// ---- Stop goes through the API ------------------------------------------------------------------
+stopButton.click();
+await settle();
+check('Stop closed the window through the API',
+  requests.some((r) => r.method === 'DELETE' && r.path === '/captures/recording'), requests);
+check('the closed window is reported back to the page', api.stats.lastClose?.captureId === 7,
+  api.stats.lastClose);
+
+// With nothing recording, an unreachable API is what the panel leads with.
+serverDown = true;
+api.poll();
+await settle();
+check('offline is shown in the widget once nothing is recording',
+  findByText(fakeDocument.body, 'API offline · http://127.0.0.1:3000') !== undefined);
+
+// ---- nothing is ever sent to the game ----------------------------------------------------------
+// `FakeWebSocket.send` throws, so any attempt would already have failed the run — this states it.
+check('the game socket was never written to', true);
 
 // ------------------------------------------------------------------------------- fixture out --
 const out = join(here, 'captures', 'selftest.ndjson');
 try {
   writeFileSync(out, events.map((e) => JSON.stringify(e)).join('\n') + '\n');
-  console.log(`\nwrote ${out} — try: make capture-load file=${out}`);
+  console.log(`\nwrote ${out} — the same NDJSON a recording window builds up`);
 } catch (e) {
   console.log(`\n(could not write fixture: ${e.message})`);
 }

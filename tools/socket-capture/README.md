@@ -5,46 +5,29 @@ app, which turns them into a report. No guessing, no reading the chat window.
 
 **It only listens.** It never sends anything to the game, never clicks, never plays for you.
 
-You need to do four things, in this order:
+You need to do three things, in this order:
 
-1. Start the recorder on your PC (a small Python program)
+1. Start the app on your PC
 2. Install the browser add-on (once, ever)
-3. Reload the game and check it says "installed"
-4. Hunt, then load the capture and run the report
+3. Reload the game, press **Record**, and hunt
 
-Steps 1–3 take about five minutes the first time. After that, every capture is just steps 1, 3 and 4.
+Steps 1–2 take about five minutes the first time. After that, every capture is one button press.
 
 ---
 
-## Step 1 — Start the recorder
+## Step 1 — Start the app
 
 Open a terminal in the project folder and run:
 
 ```bash
-make socket-capture
+make dev
 ```
 
-You should see:
+That brings up Postgres, the API on `http://127.0.0.1:3000` and the app on `http://localhost:5173`.
+**Leave this terminal open** — the API is what holds the recording and writes the capture.
 
-```
-[sink] listening on http://127.0.0.1:8787/ingest
-[sink] writing to /home/.../tools/socket-capture/captures
-[sink] will record 15m00s from the first combat frame — reload the game tab now
-[sink] ctrl-c to stop
-```
-
-**Leave this terminal open.** If you close it, recording stops. Everything else happens in the
-browser.
-
-It records a fixed **15-minute window**, and the clock only starts when the first combat frame
-arrives — so the time you spend on steps 2 and 3 costs you nothing. When the window closes it drops
-an `.ndjson` file in `captures/`; turning that into numbers is Step 4.
-
-```bash
-make socket-capture duration=30m  # longer window — better for rare procs
-```
-
-> This program does nothing but sit there and write to a file. It is not connected to the game.
+There is no separate recorder process any more, and no file to load by hand afterwards. Pressing
+**Stop** ends with the capture already in the database.
 
 ---
 
@@ -66,7 +49,7 @@ Tampermonkey is a manager for small scripts that run on specific websites. Ours 
 3. Reload the game tab afterwards
 
 Chrome silently refuses to run user scripts without this. No error, no warning — it just does
-nothing, which is exactly what "sink is up but no sessions" looks like.
+nothing, which looks exactly like the script not being installed.
 
 ### 2c. Add our script
 
@@ -77,64 +60,56 @@ nothing, which is exactly what "sink is up but no sessions" looks like.
 5. Select everything already in the editor and delete it, then paste ours
 6. **`Ctrl+S`** to save
 
-The script should now show in the dashboard list, named *"Baiak Idle — Colyseus socket capture"*,
+The script should now show in the dashboard list, named *"Baiak Idle — Colyseus socket recorder"*,
 with its toggle **enabled** (green).
 
 > **Already have an older copy installed?** Re-paste it (same steps, over the existing script) if
-> yours shows a version below **1.3.0** in the dashboard. 1.3.0 is what records your rotation, attack
-> speed and mana — an older script still captures damage, but those sections come out empty.
+> yours shows a version below **2.1.2**. Below 2.0.0 there is no Record button — those versions post
+> to a Python sink that no longer exists in this repo. 2.0.0 itself stops recording whenever you
+> leave the tab.
 
 ---
 
-## Step 3 — Reload the game and check
+## Step 3 — Reload the game, press Record, and hunt
 
 Open (or reload) **https://baiakidle.com/jogar/**.
 
 The reload matters: the script has to be watching *before* the game connects. Reloading mid-hunt
 interrupts it, so do this between hunts.
 
-Now check it's alive. Press **F12** to open DevTools, click the **Console** tab, and look for:
+A small **Baiak capture** panel appears in the bottom-left corner of the page:
 
 ```
-[baiak capture] installed · session 2026-07-25T... · sink http://127.0.0.1:8787/ingest
+Baiak capture
+[10] [Record] [Stop]
+—
+idle
 ```
 
-Then look at your Step 1 terminal. Within a few seconds of the game connecting it should print:
+- The number is the window length in **minutes**. 10 is the default.
+- **Record** starts it. The countdown then ticks down, and the panel says how many frames it has
+  sent.
+- **Stop** ends it early. Either way, when the window closes the API stores the capture, parses it
+  and writes it to the database.
+
+The first time you press Record, Tampermonkey may ask permission to talk to `127.0.0.1` — allow it.
+
+**Nothing is recorded before you press Record.** Whatever the script saw while you were setting up
+is thrown away, so the capture starts at the button press.
+
+**You can alt-tab, switch windows, or close the tab mid-hunt.** The deadline is the API's, not the
+browser's. Leaving the tab does not stop the recording — the panel may briefly say
+`API unreachable` while the browser has the tab asleep, and it keeps holding frames until it can
+send them.
+
+When it closes, the panel goes back to `idle` and the console prints what it turned into:
 
 ```
-[sink] capturing session 2026-07-25T... -> /home/.../captures/2026-07-25T....ndjson
-[sink] +   2 (total      2) meta=2
+[baiak capture] window closed { uuid: '…', captureId: 12, alreadyLoaded: false }
 ```
 
-**If you see both of those, you're recording.** Go hunt. If not, jump to
-[Something's wrong](#somethings-wrong).
-
----
-
-## Step 4 — Load it and get your report
-
-Hunt. When the 15 minutes are up the recorder stops on its own:
-
-```
-[sink] window complete — 4108 combat frames
-[sink] wrote tools/socket-capture/captures/2026-07-25T00-43-35-484Z.ndjson
-```
-
-Load that file into the database, then render it:
-
-```bash
-make capture-load file=tools/socket-capture/captures/2026-07-25T00-43-35-484Z.ndjson
-make capture-report id=1                        # the capture id the load printed
-make capture-report id=1 label=post-respec      # name the run after what changed
-```
-
-`capture:report` writes `measurements/{date}-{hunt}[-{label}].md`. The name comes out of the capture
-itself — the date you played and the hunt the game named. If a file with that name already exists
-(same hunt, same day) it stops rather than overwrite; re-run with `label=` to say what was different.
-Measurements are appended to, never rewritten.
-
-The same numbers are on screen at `/captures` in the app, where boss and trash waves are shown side
-by side rather than averaged together.
+Open `/captures` in the app to read it. Boss and trash waves are shown side by side rather than
+averaged together.
 
 You get:
 
@@ -151,9 +126,9 @@ You get:
 
 This is the whole point: prove a build change actually helped.
 
-1. Capture a hunt on the old build, load it, and report it with `label=pre-respec`
+1. Record a hunt on the old build
 2. Respec, then hunt **the same place** — same window length, so the two are comparable
-3. Capture, load and report again with `label=post-respec`
+3. Record again
 4. Open `/captures/compare` in the app and pick the two captures
 
 The diff compares boss against boss and trash against trash, in rates rather than raw totals, and
@@ -164,6 +139,60 @@ duration mismatch, or either capture flagged as spanning a build change.
 
 ## Something's wrong
 
+### The panel says "API offline" or "API unreachable"
+
+The script cannot reach `http://127.0.0.1:3000`. Check `make dev` is still running in Step 1's
+terminal, and look for a Tampermonkey permission popup about `127.0.0.1`.
+
+**If it was recording, it still is.** The API holds the window, not the page — being unable to ask
+it means "don't know", not "it closed". Frames keep piling up in the page and go out as soon as it
+can reach the API again.
+
+### There is no panel at all
+
+The script isn't running. Do Step 2b (Developer mode), check the script is enabled in the
+Tampermonkey dashboard, then reload the game tab.
+
+### It stopped recording while I was in another tab
+
+Come back to the tab and read this in its console:
+
+```js
+__baiakCapture.stats
+// { …, lastFrame: '2s ago', lastPost: '2s ago', awayGaps: [ … ] }
+```
+
+`lastFrame` and `lastPost` are the two clocks. If both are recent, nothing stalled. `awayGaps` has
+one entry per trip away — leaving for another tab *or* another application both count:
+
+```js
+[{ awaySeconds: 240, framesWhileAway: 3812, bufferedOnReturn: 0, stillBuffered: 0,
+   postedWhileAway: 3622, hidden: false }]
+```
+
+- **`framesWhileAway` above 0** — the game kept feeding us and nothing was missed. Read
+  `bufferedOnReturn` next: that is how much was still waiting when you got back, and
+  `stillBuffered` is how much is waiting a few seconds later. **Both near zero is the healthy
+  case** — it means the frames went out while you were away rather than piling up. Every frame
+  carries its own timestamp anyway, so even a late batch lands in the right place.
+- **`framesWhileAway` is 0** — the game stopped sending while you were away. Nothing in this script
+  can change that; keep the game in a visible, focused window for the length of the capture.
+
+Ignore `postedWhileAway` on its own — a batch sent on the way out has not been acknowledged yet at
+the moment you return, so it reads low even when nothing went wrong.
+
+Either way, check the console for:
+
+```
+[baiak capture] the window closed with N frames still buffered
+```
+
+That is the one way this loses data: the window's deadline expired while the tab was asleep, so the
+capture was finalised without the tail. Use a shorter window than the time you plan to be away, or
+stay on the tab.
+
+### The panel is there, but the counter never moves
+
 Type this in the game tab's DevTools console (F12 → Console) and read what comes back:
 
 ```js
@@ -172,33 +201,30 @@ __baiakCapture.stats
 
 | What you see | What it means | Fix |
 |---|---|---|
-| `__baiakCapture is not defined` | The script isn't running at all | Step 2b (Developer mode), then check the script is enabled in the dashboard, then reload |
 | `sockets: 0`, `ignoredSockets: 0` | Running, but never saw the game connect | You loaded the page before saving the script — reload the game tab |
 | `sockets: 0`, `ignoredSockets` above 0 | It saw connections but skipped them all | The game changed its socket address. Read `stats.ignoredUrls` and send it to Claude — one line in the script needs updating |
-| `postFailures` above 0 | Recording fine, but can't reach the recorder | Look for a Tampermonkey permission popup asking about `127.0.0.1` and allow it. Also check the recorder from Step 1 is still running |
-| `frames` above 0, `posted` above 0, but the terminal is silent | Wrong port | The recorder must be on **8787** (the default). Don't pass `--port` unless you also change `sink` in the script |
+| `postFailures` above 0 | Recording fine, but can't reach the API | As "API offline" above |
 | `decodeErrors` above 0 | The game changed its data format | Tell Claude — see `internals.md` |
 
-Nothing is lost while you fix things: the script keeps up to 50,000 events in the page and retries.
-Once the recorder is back, run `__baiakCapture.flush()` in the console to push them through — but
-**don't reload the tab first**, that throws them away.
+Nothing is lost while you fix a brief outage: the script keeps up to 50,000 events and retries.
+**Don't reload the tab** while the window is open, though — that throws away whatever has not been
+sent yet, and the window keeps running without you. Leaving the tab is fine; reloading it is not.
 
 Other useful console commands:
 
 ```js
-__baiakCapture.combatlog(5)   // peek at the last 5 combat messages
-__baiakCapture.fx(10, 'cd')   // watch your rotation fire, spell by spell
-__baiakCapture.stats.byFx     // what the fx channel is carrying, by subtype
-__baiakCapture.flush()        // send everything buffered, right now
+__baiakCapture.window        // what the API says the window is doing
+__baiakCapture.combatlog(5)  // peek at the last 5 combat messages
+__baiakCapture.fx(10, 'cd')  // watch your rotation fire, spell by spell
+__baiakCapture.stats.byFx    // what the fx channel is carrying, by subtype
+__baiakCapture.flush()       // send everything buffered, right now
 ```
 
-Check the recorder from a terminal any time:
+Check the API from a terminal any time:
 
 ```bash
-curl -s http://127.0.0.1:8787/health
+curl -s http://127.0.0.1:3000/captures/recording
 ```
-
-`sessions: {}` means it has received nothing yet.
 
 ---
 
@@ -207,14 +233,14 @@ curl -s http://127.0.0.1:8787/health
 | File | What it is |
 |---|---|
 | `baiak-socket-capture.user.js` | The browser add-on script you paste into Tampermonkey |
-| `sink.py` | The recorder from Step 1 |
-| — | The report itself is the app's: `make capture-load` then `make capture-report` |
-| `selftest.mjs` | For developers: `node selftest.mjs` checks the decoder still works |
+| — | The recording, storage and report are the app's — there is no local recorder process |
+| `selftest.mjs` | For developers: `node selftest.mjs` checks the decoder and the recorder gate |
 | `internals.md` | For developers: how the game's data format works |
-| `captures/` | Your recordings land here. Not committed to git |
+| `captures/` | Only `selftest.mjs`'s sample lands here. Not committed to git |
 
 ## Rules this respects
 
 - **Listens only.** It never sends a game command, never bids, never buys, never plays for you.
+- The only thing it talks to is the tibia-idle API on your own machine.
 - It never touches your account API or your login token.
 - Installing or updating it needs a page reload, which interrupts a hunt — so do it between hunts.
