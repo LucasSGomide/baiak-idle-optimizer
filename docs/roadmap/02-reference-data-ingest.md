@@ -29,8 +29,8 @@
   `talent-nodes.seeder.ts`, `server-config.seeder.ts`.
 - **Dependencies** — none beyond doc 01.
 - **Front-end** — none.
-- **Back-end** — the 32 rarity attributes and vocation HP/mana-per-level move out of
-  `fetch_characters.py` into seeded tables (`rarity_attribute`, `vocation`).
+- **Back-end** — the 32 rarity attributes and vocation HP/mana-per-level move out of the Python
+  reference script into seeded tables (`rarity_attribute`, `vocation`).
 - **Back-end** — spells and imbuements are *not* in the bundle extraction yet; see blockers.
 
 ### Technical References:
@@ -44,8 +44,8 @@
 - `wiki/03-imbuements.md` — imbuement tiers and values, still prose-only.
 - `wiki/07-magias.md` — spells, still prose-only.
 - `wiki/01-tiers-raridade.md` — tier names and the forge success formula.
-- Rarity attributes: 32 entries, `(name, per_level, is_pct)`, currently the `ATTRS` dict in
-  `.claude/skills/character-snapshot/scripts/fetch_characters.py`.
+- Rarity attributes: 32 entries, `(name, perLevel, isPct)`, seeded from
+  `packages/api/src/config/database/seeders/reference/server-config.seeder.ts`.
 - `items.json` loot coverage is now 1,235/1,235 — the catalog gap is closed.
 
 ## Blockers:

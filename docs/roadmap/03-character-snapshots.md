@@ -30,8 +30,9 @@
 - **Seeders** — none; snapshots are captured, not seeded.
 
 ### Technical References:
-- `.claude/skills/character-snapshot/scripts/fetch_characters.py` — the working reference
-  implementation, including the tRPC batch envelope unwrap and the 401 handling.
+- `packages/api/src/entry-point/cli/snapshot-characters.cli.ts` — what shipped, including the tRPC
+  batch envelope unwrap and the 401 handling. It replaced a Python reference implementation that has
+  since been deleted.
 - `wiki/09-api-trpc.md` — API surface; `characters.list` returns tree ranks, equipment with
   tiers/attributes/imbuements, skills, Helper config, rotation, prey, bestiary.
 - Imbuements come back as `{id, tier, ms}` — **milliseconds of hunt time remaining**, decaying only

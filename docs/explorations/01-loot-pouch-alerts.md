@@ -30,8 +30,8 @@ is sent to the game.
 - **On/off switch** — required, per-alert, in a local config file. Not a compile-time constant.
 - **Where it runs** — extends `tools/socket-capture/`, which already owns the local sink process and
   an observe-only Tampermonkey userscript. Nothing new is scaffolded.
-- **Token** — `$BAIAK_TOKEN` from the environment, same contract as
-  `.claude/skills/character-snapshot/scripts/fetch_characters.py`. Never written to a repo file.
+- **Token** — `$BAIAK_TOKEN` from the environment, same contract as `make character-snapshot`. Never
+  written to a repo file.
 
 ### Technical References
 - `state.shared` on `characters.list`: `autoSellFull`, `autoSellPct`, `autoSellCdUntil`,

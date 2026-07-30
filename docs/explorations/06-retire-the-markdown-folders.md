@@ -57,7 +57,8 @@
   replacement CLI still has to write there.
 - **`builds/` cannot go before roadmap 08 and 10**, both `not-started`. It is the only record of
   what is applied in-game, and `tibia-idle-build/SKILL.md:115` would be writing into a deleted
-  folder — the same break `characters/` just caused in `character-snapshot/SKILL.md:8`.
+  folder — the same break `characters/` caused in the `character-snapshot` skill, which was deleted
+  rather than repointed.
 - **`measurements/` cannot go before roadmap 20**, `not-started`. `README.md` calls it "the source of
   truth for any measured number", and `docs/roadmap/20-capture-refresh-button.md` already needs
   re-planning after 19.
@@ -71,9 +72,9 @@
 ## Findings
 - `data/` is a build input, not documentation: five files under `packages/api/src` read it.
 - `measurements/` has exactly two code ties — `MEASUREMENTS_ROOT` and the markdown util.
-- Python inventory is six files: four in `scripts/`, two inside skills
-  (`character-snapshot/scripts/fetch_characters.py`, `tibia-idle-build/scripts/buildcode.py`).
-  Only the four in `scripts/` are in scope.
+- Python inventory is five files: four in `scripts/`, one inside a skill
+  (`tibia-idle-build/scripts/buildcode.py`). Only the four in `scripts/` are in scope — the
+  `character-snapshot` skill was deleted once the API took over snapshotting.
 - `tools/socket-capture/` holds three things, and only one is a script: an installed userscript, a
   Node self-test, and `internals.md`, which is cited from the wiki and the postman collection.
 - The four `data/*.json` files each carry `_note: extracted by scripts/extract_catalog.py`, so the

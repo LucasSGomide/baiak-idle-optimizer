@@ -259,7 +259,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "description": "**✅ RESOLVED (2026-07-24) — this returns everything.** Talent tree ranks (`state.tree`), full equipment per slot with rarity `tier`, rolled `attrs` (id+level) and `imbues` (id, tier, remaining hunt-time `ms`), skills, skillTries, Helper config, rotation, prey, bestiary kill counts and account-wide shared inventory.\n\nAutomated in `.claude/skills/character-snapshot/scripts/fetch_characters.py` — prefer that over calling this by hand.\n\n**Two known gaps:** `helper.healSpell` is `\"\"` when the UI is set to *automatic* (not 'no heal'), and an absent `imbues` array can mean either empty slots *or* no slots at all. Do not infer misconfiguration from missing fields.",
+            "description": "**✅ RESOLVED (2026-07-24) — this returns everything.** Talent tree ranks (`state.tree`), full equipment per slot with rarity `tier`, rolled `attrs` (id+level) and `imbues` (id, tier, remaining hunt-time `ms`), skills, skillTries, Helper config, rotation, prey, bestiary kill counts and account-wide shared inventory.\n\nAutomated by `make character-snapshot` — prefer that over calling this by hand.\n\n**Two known gaps:** `helper.healSpell` is `\"\"` when the UI is set to *automatic* (not 'no heal'), and an absent `imbues` array can mean either empty slots *or* no slots at all. Do not infer misconfiguration from missing fields.",
             "url": {
               "raw": "{{baseUrl}}/api/trpc/characters.list?batch=1&input={}",
               "host": [

@@ -47,7 +47,7 @@ python3 scripts/rank_hunts.py --level 154 --compare    # ice vs earth side by si
 
 # refresh character data from the API (token from DevTools > Local Storage > baiak-idle-token)
 export BAIAK_TOKEN='...'
-python3 .claude/skills/character-snapshot/scripts/fetch_characters.py
+make character-snapshot                   # -> an immutable snapshot per character, in Postgres
 
 # validate a talent allocation and generate its import code
 python3 .claude/skills/tibia-idle-build/scripts/buildcode.py encode --voc P --level 173 --ranks '{...}'

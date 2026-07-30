@@ -22,8 +22,9 @@ const VOCATION_GAINS = [
 ] as const;
 
 /**
- * The `ATTRS` dict from `.claude/skills/character-snapshot/scripts/fetch_characters.py`:
- * game id → (name, value per attribute level, whether that value is a percentage).
+ * Game id → (name, value per attribute level, whether that value is a percentage). Hand-carried from
+ * the Python reference script that first mapped them, which has since been deleted — this is now the
+ * only place the 32 entries live.
  */
 const RARITY_ATTRIBUTES = [
   { gameId: 1, name: 'Weapon Attack', perLevel: 1.0, isPct: true },

@@ -70,7 +70,7 @@ is extractable from the bundle instead — see [`wiki/10`](./10-hunts-e-monstros
 ## ⭐ `characters.list` — the complete character dump
 
 Verified 2026-07-24. No input; returns an array of characters. **This replaces UI scraping entirely**
-— automated in `.claude/skills/character-snapshot/scripts/fetch_characters.py`.
+— automated by `make character-snapshot`, which stores an immutable snapshot per character.
 
 | Path | Contents |
 |---|---|
