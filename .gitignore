@@ -1,3 +1,6 @@
+# Still needed: scripts/ holds four Python extractors, and exploration 06 is what retires them.
+__pycache__/
+*.pyc
 .env
 node_modules/
 dist/
