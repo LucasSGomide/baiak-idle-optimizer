@@ -163,6 +163,116 @@
         ]
       }
     },
+    "/captures/recording": {
+      "get": {
+        "description": "Polled by the recorder widget. The window can close on the server without the page knowing — a deadline reached, or the API restarted — so this, not the page clock, is what says whether to keep posting frames.",
+        "operationId": "CaptureRecordingController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingStatusResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether a recording window is open, and how long it has left",
+        "tags": [
+          "captures"
+        ]
+      },
+      "post": {
+        "description": "Mints a uuid, opens its temp file and arms a server-side deadline, so a tab closed mid-hunt still finalises. Defaults to ten minutes.",
+        "operationId": "CaptureRecordingController_start",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRecordingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingStatusResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A recording window is already open"
+          }
+        },
+        "summary": "Start a recording window",
+        "tags": [
+          "captures"
+        ]
+      },
+      "delete": {
+        "description": "The same close the deadline performs: the frames are stored under their sha256, parsed whole, and the temp file is deleted.",
+        "operationId": "CaptureRecordingController_stop",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingClosedResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No recording window is open"
+          }
+        },
+        "summary": "Stop the open window early and load what it recorded",
+        "tags": [
+          "captures"
+        ]
+      }
+    },
+    "/captures/recording/frames": {
+      "post": {
+        "description": "Raw NDJSON only. Nothing is parsed until the window closes.",
+        "operationId": "CaptureRecordingController_frames",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordingFramesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The batch was appended"
+          },
+          "409": {
+            "description": "No recording window is open"
+          }
+        },
+        "summary": "Append a batch of frames to the open window",
+        "tags": [
+          "captures"
+        ]
+      }
+    },
     "/target-contexts/targets": {
       "get": {
         "description": "The picker renders from this alone — a new hunt or a new objective must appear without a front-end change.",
@@ -1153,6 +1263,127 @@
           "heterogeneousAt",
           "critRateIsDisputed",
           "segments"
+        ]
+      },
+      "RecordingStatusResponseDto": {
+        "type": "object",
+        "properties": {
+          "recording": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether a window is open right now"
+          },
+          "uuid": {
+            "type": "string",
+            "nullable": true,
+            "example": "0f3c1d9e-6a2b-4c8f-9d10-7e5b4a2c1f66",
+            "description": "The open window, or null. A temp filename only — it is never persisted."
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": "2026-07-29T12:00:00.000Z",
+            "description": "When Record was pressed, which is where the capture starts"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": "2026-07-29T12:10:00.000Z",
+            "description": "When the server will close the window on its own"
+          },
+          "secondsLeft": {
+            "type": "number",
+            "nullable": true,
+            "example": 583,
+            "description": "Seconds until the deadline, floored at zero. Null when nothing is recording."
+          }
+        },
+        "required": [
+          "recording",
+          "uuid",
+          "startedAt",
+          "expiresAt",
+          "secondsLeft"
+        ]
+      },
+      "StartRecordingDto": {
+        "type": "object",
+        "properties": {
+          "durationSeconds": {
+            "type": "number",
+            "example": 600,
+            "minimum": 10,
+            "maximum": 7200,
+            "description": "How long the window runs before the server closes it. Defaults to 600 seconds."
+          }
+        }
+      },
+      "RecordingClosedResponseDto": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "example": "0f3c1d9e-6a2b-4c8f-9d10-7e5b4a2c1f66",
+            "description": "The window that closed"
+          },
+          "captureId": {
+            "type": "number",
+            "nullable": true,
+            "example": 12,
+            "description": "The capture written, or null when these bytes were already stored"
+          },
+          "waveCount": {
+            "type": "number",
+            "example": 20,
+            "description": "Waves the capture announced"
+          },
+          "combatEventCount": {
+            "type": "number",
+            "example": 4213,
+            "description": "Combat events attributed to a wave and a character"
+          },
+          "skippedLines": {
+            "type": "number",
+            "example": 1,
+            "description": "Lines that were not usable JSON. A truncated tail is normal, a large count is not."
+          },
+          "droppedEvents": {
+            "type": "number",
+            "example": 0,
+            "description": "Entries that resolved to no wave or no character. Counted, never silently dropped."
+          },
+          "alreadyLoaded": {
+            "type": "boolean",
+            "example": false,
+            "description": "True when these exact bytes were already loaded and nothing was written"
+          }
+        },
+        "required": [
+          "uuid",
+          "captureId",
+          "waveCount",
+          "combatEventCount",
+          "skippedLines",
+          "droppedEvents",
+          "alreadyLoaded"
+        ]
+      },
+      "RecordingFramesDto": {
+        "type": "object",
+        "properties": {
+          "frames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Decoded frames, one JSON object each, in the order they arrived."
+          }
+        },
+        "required": [
+          "frames"
         ]
       },
       "TargetOptionResponseDto": {

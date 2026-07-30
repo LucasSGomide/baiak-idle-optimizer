@@ -13,6 +13,11 @@ export interface StoredCaptureType {
  * Both halves are behind one interface on purpose: a 37 MB file must never be held in memory, so
  * the only supported read is a line stream, and moving to S3 later is a new class plus a provider
  * swap with no call-site change (roadmap 04 blocker, resolved).
+ *
+ * Two address spaces, deliberately separate. A **stored** capture is content-addressed by its
+ * sha256 and kept forever. A **temp** file is a recording window still being written to, addressed
+ * by the uuid that window was minted with. The uuid is a filename and nothing else — it is never
+ * persisted, and a temp file is deleted the moment its bytes are safely content-addressed.
  */
 export interface CapturePort {
   /**
@@ -23,4 +28,26 @@ export interface CapturePort {
 
   /** Streams a stored capture back one line at a time. */
   readLines(sha256: string): AsyncIterable<string>;
+
+  /**
+   * Appends NDJSON lines to a recording window's temp file, creating it if this is the first
+   * batch. Nothing is parsed — the bytes are taken as given until the window closes.
+   */
+  appendTemp(uuid: string, lines: string[]): Promise<void>;
+
+  /** Deletes a window's temp file. A uuid with no file is not an error. */
+  deleteTemp(uuid: string): Promise<void>;
+
+  /**
+   * Where a window's temp file lives, so the loader can hand it to `store()` without ever being
+   * told a path from outside.
+   */
+  tempPathFor(uuid: string): string;
+
+  /**
+   * Deletes every temp file, and returns how many there were. Called on boot: a window whose
+   * in-memory state died with the process is unfinishable, so its file is disregarded rather than
+   * recovered.
+   */
+  sweepTemp(): Promise<number>;
 }

@@ -8,5 +8,7 @@ coverage/
 playwright-report/
 test-results/
 .codegen-check/
-# Raw NDJSON captures, content-addressed by `capture:load` — 30-40 MB each.
+# Raw NDJSON captures, content-addressed once a recording window closes — 30-40 MB each.
 .captures/
+# Recording windows still being written to, addressed by uuid. Emptied on every API boot.
+packages/api/temp/

@@ -3,7 +3,10 @@ import { Test } from '@nestjs/testing';
 
 import type { CapturePort } from '../../application/port/capture.port';
 import { CAPTURE_PORT } from '../../application/port/capture.port';
+import type { RecordingWindowPort } from '../../application/port/recording-window.port';
+import { RECORDING_WINDOW_PORT } from '../../application/port/recording-window.port';
 import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.adapter';
+import { InMemoryRecordingWindowAdapter } from '../../infrastructure/adapter/recording-window.memory.adapter';
 import { IntegrationTestSetup } from '../database/integration-test.setup';
 import { CaptureModule } from './capture.module';
 import { DatabaseModule } from './database.module';
@@ -20,6 +23,7 @@ async function makeSut() {
           () => ({
             DATABASE_URL: harness.connectionUri,
             CAPTURE_STORAGE_ROOT: '/any-capture-root',
+            CAPTURE_TEMP_ROOT: '/any-capture-temp-root',
           }),
         ],
       }),
@@ -40,6 +44,19 @@ describe('CaptureModule', () => {
     const sut = module.get<CapturePort>(CAPTURE_PORT);
 
     expect(sut).toBeInstanceOf(LocalCaptureAdapter);
+
+    await module.close();
+  });
+
+  it('should resolve the recording window token to the in-memory adapter', async () => {
+    const { module } = await makeSut();
+
+    const sut = module.get<RecordingWindowPort>(RECORDING_WINDOW_PORT);
+
+    expect(sut).toBeInstanceOf(InMemoryRecordingWindowAdapter);
+    // Nothing is recording until something opens a window — importantly, not even after a boot
+    // sweep, which discards files rather than adopting them.
+    expect(sut.current()).toBeUndefined();
 
     await module.close();
   });

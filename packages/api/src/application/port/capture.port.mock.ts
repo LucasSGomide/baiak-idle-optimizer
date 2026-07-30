@@ -14,6 +14,10 @@ export function mockCapturePortFactory() {
       path: '/any-capture-root/aaaa.ndjson',
     }),
     readLines: jest.fn().mockReturnValue(mockCaptureLines([])),
+    appendTemp: jest.fn().mockResolvedValue(undefined),
+    deleteTemp: jest.fn().mockResolvedValue(undefined),
+    tempPathFor: jest.fn((uuid: string) => `/any-capture-temp/${uuid}.ndjson`),
+    sweepTemp: jest.fn().mockResolvedValue(0),
   };
 
   return { mockCapturePort };

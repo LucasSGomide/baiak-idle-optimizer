@@ -42,17 +42,18 @@ export class EnvironmentConfig {
   CAPTURE_STORAGE_ROOT: string = resolve(__dirname, '../../../../.captures');
 
   /**
-   * Where raw NDJSON captures are read *from* — what `tools/socket-capture/sink.py` writes into.
-   * `capture:load` resolves a bare filename against this, so the CLI takes `2026-07-25.ndjson`
-   * rather than a full path. Distinct from `CAPTURE_STORAGE_ROOT`, which is where the loader *puts*
-   * a capture once it has hashed it, under a name no operator ever types.
+   * Where a recording window's NDJSON is built up, one posted batch at a time, under the uuid the
+   * window was minted with. Distinct from `CAPTURE_STORAGE_ROOT` on purpose: nothing here is
+   * addressed by content yet, and everything here is disposable — the folder is emptied on boot,
+   * and each file is deleted as soon as its bytes are content-addressed. Inside the package rather
+   * than beside the kept captures, so a stray temp file can never be mistaken for one.
    */
   @IsString()
   @IsNotEmpty()
-  CAPTURE_SOURCE_ROOT: string = resolve(__dirname, '../../../../tools/socket-capture/captures');
+  CAPTURE_TEMP_ROOT: string = resolve(__dirname, '../../temp/captures');
 
   /**
-   * Where `capture:report` writes its markdown. `measurements/` is the human-readable record of
+   * Where a capture report's markdown is written. `measurements/` is the human-readable record of
    * every run and is committed — this feature *generates* that folder rather than replacing it,
    * which is why it defaults inside the repo where `CAPTURE_STORAGE_ROOT` deliberately does not.
    */

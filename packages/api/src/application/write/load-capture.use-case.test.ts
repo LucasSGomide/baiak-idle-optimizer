@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, HttpException, InternalServerErrorException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
 import { Capture } from '../../domain/aggregate/capture.aggregate';
@@ -30,6 +30,9 @@ import {
   MOCK_FX_PAYLOADS,
 } from './capture-frame.mock';
 import { LoadCaptureUseCase } from './load-capture.use-case';
+
+/** A window uuid is a temp filename and nothing more — it never reaches a row. */
+const MOCK_WINDOW_UUID = '0f3c1d9e-6a2b-4c8f-9d10-7e5b4a2c1f66';
 
 type MakeSutPropsType = {
   lines?: string[];
@@ -106,7 +109,7 @@ async function makeSut(props?: MakeSutPropsType) {
     mockCapturePort,
     mockCaptureRepository,
     mockCharacterDao,
-    mockSourcePath: '/any-inbox/2026-07-25T00-43-35-484Z.ndjson',
+    mockWindowUuid: MOCK_WINDOW_UUID,
   };
 }
 
@@ -151,17 +154,21 @@ describe('LoadCaptureUseCase', () => {
 
   describe('execute', () => {
     it('should store the file and persist a capture with one wave per announcement', async () => {
-      const { sut, mockCapturePort, mockCaptureRepository, mockSourcePath } = await makeSut();
+      const { sut, mockCapturePort, mockCaptureRepository, mockWindowUuid } = await makeSut();
       mockCaptureRepository.save.mockResolvedValue({
         ...mockSaveCaptureResult,
         captureId: 7,
         waveCount: 2,
       });
 
-      const result = await sut.execute(mockSourcePath);
+      const result = await sut.execute(mockWindowUuid);
 
       expect(mockCapturePort.store).toHaveBeenCalledTimes(1);
-      expect(mockCapturePort.store).toHaveBeenCalledWith(mockSourcePath);
+      // Addressed by uuid; the path came from the port, never from the caller.
+      expect(mockCapturePort.tempPathFor).toHaveBeenCalledWith(mockWindowUuid);
+      expect(mockCapturePort.store).toHaveBeenCalledWith(
+        `/any-capture-temp/${mockWindowUuid}.ndjson`,
+      );
       expect(mockCaptureRepository.save).toHaveBeenCalledTimes(1);
       expect(savedCapture(mockCaptureRepository).waves).toHaveLength(2);
       expect(result).toEqual({
@@ -180,17 +187,17 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should record the hunt game key from the joined frame', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut();
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut();
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       expect(savedCapture(mockCaptureRepository).huntGameKey).toBe('glooth-cave');
     });
 
     it('should bound the capture by the first and last frame timestamps', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut();
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut();
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       const capture = savedCapture(mockCaptureRepository);
       expect(capture.startedAt).toEqual(new Date(MOCK_CAPTURE_START_MS));
@@ -198,10 +205,10 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should skip re-loading a file already in the database', async () => {
-      const { sut, mockCapturePort, mockCaptureRepository, mockSourcePath } = await makeSut();
+      const { sut, mockCapturePort, mockCaptureRepository, mockWindowUuid } = await makeSut();
       mockCaptureRepository.findBySha256.mockResolvedValue(alreadyLoadedCapture());
 
-      const result = await sut.execute(mockSourcePath);
+      const result = await sut.execute(mockWindowUuid);
 
       expect(result).toEqual({
         captureId: undefined,
@@ -219,10 +226,12 @@ describe('LoadCaptureUseCase', () => {
       expect(mockCaptureRepository.save).not.toHaveBeenCalled();
       // Short-circuits before spending a pass over 37 MB.
       expect(mockCapturePort.readLines).not.toHaveBeenCalled();
+      // …and still clears the temp file, rather than leaving it for the boot sweep.
+      expect(mockCapturePort.deleteTemp).toHaveBeenCalledWith(mockWindowUuid);
     });
 
     it('should parse a v1.2.0 capture and date it by the dropped fx subtypes', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockJoinedFrame(),
           mockLogWaveFrame({ w: 1 }),
@@ -231,31 +240,31 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       expect(savedCapture(mockCaptureRepository).userscriptVersion).toBe('1.2.0');
     });
 
     it('should date a capture without the dropped fx subtypes as v1.3.0', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut();
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut();
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       expect(savedCapture(mockCaptureRepository).userscriptVersion).toBe('1.3.0');
     });
 
     it('should leave the version unknown when the capture carries no fx at all', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [mockJoinedFrame(), mockLogWaveFrame({ w: 1 })],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       expect(savedCapture(mockCaptureRepository).userscriptVersion).toBeUndefined();
     });
 
     it('should count a truncated trailing line as skipped rather than failing the load', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockJoinedFrame(),
           mockLogWaveFrame({ w: 1 }),
@@ -263,24 +272,24 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      const result = await sut.execute(mockSourcePath);
+      const result = await sut.execute(mockWindowUuid);
 
       expect(result.skippedLines).toBe(1);
       expect(mockCaptureRepository.save).toHaveBeenCalledTimes(1);
     });
 
     it('should load a capture that announced no waves rather than failing', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [mockJoinedFrame(), mockLogTextFrame()],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       expect(savedCapture(mockCaptureRepository).waves).toEqual([]);
     });
 
     it('should keep the acting vocation on each entry for the repository to resolve', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
           mockCombatlogFrame(
@@ -290,7 +299,7 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       // The aggregate carries the vocation; mapping it onto a character row is persistence.
       expect(savedEvents(mockCaptureRepository).map((each) => each.event.vocation)).toEqual([
@@ -300,7 +309,7 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should attribute each entry to the wave live at its timestamp', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
           mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS + 1_000),
@@ -309,14 +318,14 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       const capture = savedCapture(mockCaptureRepository);
       expect(capture.combatEvents.map((each) => waveIndexOf(capture, each.wave))).toEqual([0, 1]);
     });
 
     it('should drop an entry preceding the first wave announcement rather than attaching it to wave 1', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS - 5_000),
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
@@ -324,14 +333,14 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      const result = await sut.execute(mockSourcePath);
+      const result = await sut.execute(mockWindowUuid);
 
       expect(savedEvents(mockCaptureRepository)).toHaveLength(1);
       expect(result.droppedEvents).toBe(1);
     });
 
     it('should skip an entry whose vocation has no character instead of throwing', async () => {
-      const { sut, mockCaptureRepository, mockCharacterDao, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockCharacterDao, mockWindowUuid } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
           mockCombatlogFrame(
@@ -345,7 +354,7 @@ describe('LoadCaptureUseCase', () => {
         { characterId: 7, name: 'Finório', vocation: Vocation.PALADIN },
       ]);
 
-      const result = await sut.execute(mockSourcePath);
+      const result = await sut.execute(mockWindowUuid);
 
       expect(savedEvents(mockCaptureRepository)).toHaveLength(1);
       expect(result.droppedEvents).toBe(1);
@@ -353,7 +362,7 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should keep a heal naming somebody outside the party and leave its target unresolved', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
           mockCombatlogFrame(
@@ -363,7 +372,7 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      const result = await sut.execute(mockSourcePath);
+      const result = await sut.execute(mockWindowUuid);
 
       // The heal still happened and still counts for its healer — only `healing_received` loses a
       // beneficiary, so this is not a dropped event.
@@ -375,7 +384,7 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should report the persisted combat event count', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
           mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS + 1_000),
@@ -386,13 +395,13 @@ describe('LoadCaptureUseCase', () => {
         combatEventCount: 1,
       });
 
-      await expect(sut.execute(mockSourcePath)).resolves.toEqual(
+      await expect(sut.execute(mockWindowUuid)).resolves.toEqual(
         expect.objectContaining({ combatEventCount: 1, droppedEvents: 0 }),
       );
     });
 
     it('should derive the roster from the cast vote and persist it with its evidence', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
           mockFxFrame(MOCK_FX_PAYLOADS.cast, MOCK_CAPTURE_START_MS + 1_000),
@@ -400,7 +409,7 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       // slot 0 cast and the paladin acted at the same instant, so the vote names the vocation.
       expect(savedCapture(mockCaptureRepository).roster?.members).toEqual([
@@ -415,7 +424,7 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should attribute fx events to their wave and keep their member index', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
           mockFxFrame(MOCK_FX_PAYLOADS.cast, MOCK_CAPTURE_START_MS + 1_000),
@@ -426,7 +435,7 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       const capture = savedCapture(mockCaptureRepository);
       expect(capture.casts).toHaveLength(1);
@@ -437,7 +446,7 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should record a levelup with the level from its co-timed log frame', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
           mockFxFrame(MOCK_FX_PAYLOADS.levelup, MOCK_CAPTURE_START_MS + 1_000),
@@ -445,7 +454,7 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       const capture = savedCapture(mockCaptureRepository);
       expect(capture.levelups).toHaveLength(1);
@@ -457,7 +466,7 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should read the level from a log frame a millisecond off the levelup frame', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
           mockFxFrame(MOCK_FX_PAYLOADS.levelup, MOCK_CAPTURE_START_MS + 1_000),
@@ -467,13 +476,13 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       expect(savedCapture(mockCaptureRepository).levelups[0]?.event.level).toBe(161);
     });
 
     it('should leave an unresolved member null on its fx rows rather than dropping them', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
           // A cast with nothing co-timed — no signal can name this member.
@@ -481,7 +490,7 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       const capture = savedCapture(mockCaptureRepository);
       // The cast still happened and still belongs to its wave; nobody owns it.
@@ -490,7 +499,7 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should store an unknown spell group as absent rather than failing the load', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
           mockFxFrame(
@@ -500,7 +509,7 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       const capture = savedCapture(mockCaptureRepository);
       expect(capture.casts[0]?.event.group).toBeUndefined();
@@ -519,20 +528,61 @@ describe('LoadCaptureUseCase', () => {
       expect(own).not.toContain('resolveMembers');
     });
 
-    it('should reject a file with no readable frames', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({ lines: ['', '   '] });
+    it('should reject a file with no readable frames and leave no temp file behind', async () => {
+      const { sut, mockCapturePort, mockCaptureRepository, mockWindowUuid } = await makeSut({
+        lines: ['', '   '],
+      });
 
-      await expect(sut.execute(mockSourcePath)).rejects.toThrow(BadRequestException);
+      await expect(sut.execute(mockWindowUuid)).rejects.toThrow(BadRequestException);
 
       expect(mockCaptureRepository.save).not.toHaveBeenCalled();
+      // The content-addressed copy already exists, so there is nothing a retry could read.
+      expect(mockCapturePort.deleteTemp).toHaveBeenCalledWith(mockWindowUuid);
+    });
+
+    it('should delete the temp file once the store succeeds, keeping only the addressed copy', async () => {
+      const { sut, mockCapturePort, mockWindowUuid } = await makeSut();
+
+      await sut.execute(mockWindowUuid);
+
+      expect(mockCapturePort.deleteTemp).toHaveBeenCalledTimes(1);
+      expect(mockCapturePort.deleteTemp).toHaveBeenCalledWith(mockWindowUuid);
+      expect(mockCapturePort.store.mock.invocationCallOrder[0]).toBeLessThan(
+        mockCapturePort.deleteTemp.mock.invocationCallOrder[0] as number,
+      );
+    });
+
+    it('should surface a uuid with no temp file as an HTTP exception and write nothing', async () => {
+      const { sut, mockCapturePort, mockCaptureRepository, mockWindowUuid } = await makeSut();
+      // What the adapter throws for a source that is not there — no bespoke error type exists.
+      mockCapturePort.store.mockRejectedValue(
+        new InternalServerErrorException('Failed to store capture file'),
+      );
+
+      await expect(sut.execute(mockWindowUuid)).rejects.toThrow(HttpException);
+
+      expect(mockCaptureRepository.save).not.toHaveBeenCalled();
+      // Nothing was stored, so nothing is deleted — the failure is not mistaken for a close.
+      expect(mockCapturePort.deleteTemp).not.toHaveBeenCalled();
+    });
+
+    it('should take a uuid rather than a path, resolving every path through the port', async () => {
+      const { sut, mockCapturePort, mockWindowUuid } = await makeSut();
+
+      await sut.execute(mockWindowUuid);
+
+      const [storedPath] = mockCapturePort.store.mock.calls[0] ?? [];
+      // The only thing `execute` was told is the uuid; the path it stored came back from the port.
+      expect(mockCapturePort.tempPathFor).toHaveBeenCalledWith(mockWindowUuid);
+      expect(storedPath).toBe(mockCapturePort.tempPathFor.mock.results[0]?.value);
     });
   });
 
   describe('snapshot linking', () => {
     it('should link the snapshots bracketing the capture window', async () => {
-      const { sut, mockCaptureRepository, mockCharacterDao, mockSourcePath } = await makeSut();
+      const { sut, mockCaptureRepository, mockCharacterDao, mockWindowUuid } = await makeSut();
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       expect(mockCharacterDao.listSnapshotBrackets).toHaveBeenCalledTimes(1);
       // The verdict rides on the aggregate, so it commits with everything else.
@@ -543,9 +593,9 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should report a capture homogeneous when the build hash held still', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut();
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut();
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       expect(savedCapture(mockCaptureRepository).snapshotLinks).toEqual(
         expect.objectContaining({
@@ -557,11 +607,11 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should flag a build change when the bracketing hashes differ', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         brackets: [bracket({ beforeHash: 'a'.repeat(64), afterHash: 'b'.repeat(64) })],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       expect(savedCapture(mockCaptureRepository).snapshotLinks).toEqual(
         expect.objectContaining({
@@ -574,7 +624,7 @@ describe('LoadCaptureUseCase', () => {
 
     it('should flag a levelup with its own instant, ahead of any build comparison', async () => {
       const levelupAtMs = MOCK_CAPTURE_START_MS + 2_000;
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         brackets: [bracket({ beforeHash: 'a'.repeat(64), afterHash: 'b'.repeat(64) })],
         lines: [
           ...v1_3_0Lines(),
@@ -583,7 +633,7 @@ describe('LoadCaptureUseCase', () => {
         ],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       // The earliest levelup is when the state stopped being uniform, and it outranks the hashes.
       expect(savedCapture(mockCaptureRepository).snapshotLinks).toEqual(
@@ -596,14 +646,14 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should flag heterogeneity when any one of several characters changed build', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         brackets: [
           bracket({ characterId: 7 }),
           bracket({ characterId: 9, beforeHash: 'c'.repeat(64), afterHash: 'd'.repeat(64) }),
         ],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       const links = savedCapture(mockCaptureRepository).snapshotLinks;
 
@@ -612,11 +662,11 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should link a null start when no snapshot precedes the capture', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         brackets: [bracket({ omitBefore: true })],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       const links = savedCapture(mockCaptureRepository).snapshotLinks;
 
@@ -627,11 +677,11 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should link both sides null when the character has never been snapshotted', async () => {
-      const { sut, mockCaptureRepository, mockSourcePath } = await makeSut({
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
         brackets: [bracket({ omitBefore: true, omitAfter: true })],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       const links = savedCapture(mockCaptureRepository).snapshotLinks;
 
@@ -640,11 +690,11 @@ describe('LoadCaptureUseCase', () => {
     });
 
     it('should treat a capture that never closed as a zero-length window', async () => {
-      const { sut, mockCharacterDao, mockSourcePath } = await makeSut({
+      const { sut, mockCharacterDao, mockWindowUuid } = await makeSut({
         lines: [mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS })],
       });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       const startedAt = new Date(MOCK_CAPTURE_START_MS);
 

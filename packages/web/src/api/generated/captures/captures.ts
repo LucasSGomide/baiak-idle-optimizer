@@ -4,15 +4,18 @@
  * tibia-idle API
  * OpenAPI spec version: 0.0.0
  */
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query';
@@ -22,6 +25,10 @@ import type {
   CaptureDiffResponseDto,
   CaptureReportResponseDto,
   CaptureResponseDto,
+  RecordingClosedResponseDto,
+  RecordingFramesDto,
+  RecordingStatusResponseDto,
+  StartRecordingDto,
 } from '.././model';
 
 import { apiFetch } from '../../client';
@@ -397,3 +404,355 @@ export function useCaptureControllerReport<
 
   return query;
 }
+
+/**
+ * Polled by the recorder widget. The window can close on the server without the page knowing — a deadline reached, or the API restarted — so this, not the page clock, is what says whether to keep posting frames.
+ * @summary Whether a recording window is open, and how long it has left
+ */
+export const captureRecordingControllerStatus = (signal?: AbortSignal) => {
+  return apiFetch<RecordingStatusResponseDto>({
+    url: `/captures/recording`,
+    method: 'GET',
+    ...(signal ? { signal } : {}),
+  });
+};
+
+export const getCaptureRecordingControllerStatusQueryKey = () => {
+  return [`/captures/recording`] as const;
+};
+
+export const getCaptureRecordingControllerStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof captureRecordingControllerStatus>>,
+  TError = unknown,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof captureRecordingControllerStatus>>, TError, TData>
+  >;
+}) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getCaptureRecordingControllerStatusQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof captureRecordingControllerStatus>>> = ({
+    signal,
+  }) => captureRecordingControllerStatus(signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof captureRecordingControllerStatus>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type CaptureRecordingControllerStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof captureRecordingControllerStatus>>
+>;
+export type CaptureRecordingControllerStatusQueryError = unknown;
+
+export function useCaptureRecordingControllerStatus<
+  TData = Awaited<ReturnType<typeof captureRecordingControllerStatus>>,
+  TError = unknown,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureRecordingControllerStatus>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof captureRecordingControllerStatus>>,
+          TError,
+          Awaited<ReturnType<typeof captureRecordingControllerStatus>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useCaptureRecordingControllerStatus<
+  TData = Awaited<ReturnType<typeof captureRecordingControllerStatus>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureRecordingControllerStatus>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof captureRecordingControllerStatus>>,
+          TError,
+          Awaited<ReturnType<typeof captureRecordingControllerStatus>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useCaptureRecordingControllerStatus<
+  TData = Awaited<ReturnType<typeof captureRecordingControllerStatus>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureRecordingControllerStatus>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Whether a recording window is open, and how long it has left
+ */
+
+export function useCaptureRecordingControllerStatus<
+  TData = Awaited<ReturnType<typeof captureRecordingControllerStatus>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureRecordingControllerStatus>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getCaptureRecordingControllerStatusQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  query.queryKey = queryOptions.queryKey;
+
+  return query;
+}
+
+/**
+ * Mints a uuid, opens its temp file and arms a server-side deadline, so a tab closed mid-hunt still finalises. Defaults to ten minutes.
+ * @summary Start a recording window
+ */
+export const captureRecordingControllerStart = (
+  startRecordingDto: StartRecordingDto,
+  signal?: AbortSignal,
+) => {
+  return apiFetch<RecordingStatusResponseDto>({
+    url: `/captures/recording`,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    data: startRecordingDto,
+    ...(signal ? { signal } : {}),
+  });
+};
+
+export const getCaptureRecordingControllerStartMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof captureRecordingControllerStart>>,
+    TError,
+    { data: StartRecordingDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof captureRecordingControllerStart>>,
+  TError,
+  { data: StartRecordingDto },
+  TContext
+> => {
+  const mutationKey = ['captureRecordingControllerStart'];
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof captureRecordingControllerStart>>,
+    { data: StartRecordingDto }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return captureRecordingControllerStart(data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CaptureRecordingControllerStartMutationResult = NonNullable<
+  Awaited<ReturnType<typeof captureRecordingControllerStart>>
+>;
+export type CaptureRecordingControllerStartMutationBody = StartRecordingDto;
+export type CaptureRecordingControllerStartMutationError = void;
+
+/**
+ * @summary Start a recording window
+ */
+export const useCaptureRecordingControllerStart = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof captureRecordingControllerStart>>,
+      TError,
+      { data: StartRecordingDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof captureRecordingControllerStart>>,
+  TError,
+  { data: StartRecordingDto },
+  TContext
+> => {
+  const mutationOptions = getCaptureRecordingControllerStartMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
+/**
+ * The same close the deadline performs: the frames are stored under their sha256, parsed whole, and the temp file is deleted.
+ * @summary Stop the open window early and load what it recorded
+ */
+export const captureRecordingControllerStop = () => {
+  return apiFetch<RecordingClosedResponseDto>({ url: `/captures/recording`, method: 'DELETE' });
+};
+
+export const getCaptureRecordingControllerStopMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof captureRecordingControllerStop>>,
+    TError,
+    void,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof captureRecordingControllerStop>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ['captureRecordingControllerStop'];
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof captureRecordingControllerStop>>,
+    void
+  > = () => {
+    return captureRecordingControllerStop();
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CaptureRecordingControllerStopMutationResult = NonNullable<
+  Awaited<ReturnType<typeof captureRecordingControllerStop>>
+>;
+
+export type CaptureRecordingControllerStopMutationError = void;
+
+/**
+ * @summary Stop the open window early and load what it recorded
+ */
+export const useCaptureRecordingControllerStop = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof captureRecordingControllerStop>>,
+      TError,
+      void,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof captureRecordingControllerStop>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationOptions = getCaptureRecordingControllerStopMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
+/**
+ * Raw NDJSON only. Nothing is parsed until the window closes.
+ * @summary Append a batch of frames to the open window
+ */
+export const captureRecordingControllerFrames = (
+  recordingFramesDto: RecordingFramesDto,
+  signal?: AbortSignal,
+) => {
+  return apiFetch<void>({
+    url: `/captures/recording/frames`,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    data: recordingFramesDto,
+    ...(signal ? { signal } : {}),
+  });
+};
+
+export const getCaptureRecordingControllerFramesMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof captureRecordingControllerFrames>>,
+    TError,
+    { data: RecordingFramesDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof captureRecordingControllerFrames>>,
+  TError,
+  { data: RecordingFramesDto },
+  TContext
+> => {
+  const mutationKey = ['captureRecordingControllerFrames'];
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof captureRecordingControllerFrames>>,
+    { data: RecordingFramesDto }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return captureRecordingControllerFrames(data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CaptureRecordingControllerFramesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof captureRecordingControllerFrames>>
+>;
+export type CaptureRecordingControllerFramesMutationBody = RecordingFramesDto;
+export type CaptureRecordingControllerFramesMutationError = void;
+
+/**
+ * @summary Append a batch of frames to the open window
+ */
+export const useCaptureRecordingControllerFrames = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof captureRecordingControllerFrames>>,
+      TError,
+      { data: RecordingFramesDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof captureRecordingControllerFrames>>,
+  TError,
+  { data: RecordingFramesDto },
+  TContext
+> => {
+  const mutationOptions = getCaptureRecordingControllerFramesMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};

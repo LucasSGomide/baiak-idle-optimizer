@@ -4,6 +4,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { IntegrationTestSetup } from '../../../config/database/integration-test.setup';
 import { seedGameSnapshotFactory } from '../../../config/database/schemas/game-snapshot.schema.integration.mock';
@@ -40,6 +41,7 @@ async function makeSut() {
             // CaptureModule also wires the loader's storage; the read path never touches it, but
             // the provider is still constructed when the module compiles.
             CAPTURE_STORAGE_ROOT: tmpdir(),
+            CAPTURE_TEMP_ROOT: join(tmpdir(), 'capture-controller-temp'),
           }),
         ],
       }),

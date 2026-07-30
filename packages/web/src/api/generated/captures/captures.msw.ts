@@ -20,6 +20,8 @@ import type {
   CaptureDiffResponseDto,
   CaptureReportResponseDto,
   CaptureResponseDto,
+  RecordingClosedResponseDto,
+  RecordingStatusResponseDto,
 } from '.././model';
 
 export const getCaptureControllerListResponseMock = (): CaptureResponseDto[] =>
@@ -233,6 +235,62 @@ export const getCaptureControllerReportResponseMock = (
   ...overrideResponse,
 });
 
+export const getCaptureRecordingControllerStatusResponseMock = (
+  overrideResponse: Partial<RecordingStatusResponseDto> = {},
+): RecordingStatusResponseDto => ({
+  recording: faker.datatype.boolean(),
+  uuid: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 1, max: 20 } }), null]),
+  startedAt: faker.helpers.arrayElement([
+    `${faker.date.past().toISOString().split('.')[0]}Z`,
+    null,
+  ]),
+  expiresAt: faker.helpers.arrayElement([
+    `${faker.date.past().toISOString().split('.')[0]}Z`,
+    null,
+  ]),
+  secondsLeft: faker.helpers.arrayElement([
+    faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+    null,
+  ]),
+  ...overrideResponse,
+});
+
+export const getCaptureRecordingControllerStartResponseMock = (
+  overrideResponse: Partial<RecordingStatusResponseDto> = {},
+): RecordingStatusResponseDto => ({
+  recording: faker.datatype.boolean(),
+  uuid: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 1, max: 20 } }), null]),
+  startedAt: faker.helpers.arrayElement([
+    `${faker.date.past().toISOString().split('.')[0]}Z`,
+    null,
+  ]),
+  expiresAt: faker.helpers.arrayElement([
+    `${faker.date.past().toISOString().split('.')[0]}Z`,
+    null,
+  ]),
+  secondsLeft: faker.helpers.arrayElement([
+    faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+    null,
+  ]),
+  ...overrideResponse,
+});
+
+export const getCaptureRecordingControllerStopResponseMock = (
+  overrideResponse: Partial<RecordingClosedResponseDto> = {},
+): RecordingClosedResponseDto => ({
+  uuid: faker.string.alpha({ length: { min: 1, max: 20 } }),
+  captureId: faker.helpers.arrayElement([
+    faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+    null,
+  ]),
+  waveCount: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  combatEventCount: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  skippedLines: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  droppedEvents: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  alreadyLoaded: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
 export const getCaptureControllerListMockHandler = (
   overrideResponse?:
     | CaptureResponseDto[]
@@ -310,8 +368,107 @@ export const getCaptureControllerReportMockHandler = (
     options,
   );
 };
+
+export const getCaptureRecordingControllerStatusMockHandler = (
+  overrideResponse?:
+    | RecordingStatusResponseDto
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<RecordingStatusResponseDto> | RecordingStatusResponseDto),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    '*/captures/recording',
+    async (info) => {
+      return new HttpResponse(
+        JSON.stringify(
+          overrideResponse !== undefined
+            ? typeof overrideResponse === 'function'
+              ? await overrideResponse(info)
+              : overrideResponse
+            : getCaptureRecordingControllerStatusResponseMock(),
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+    options,
+  );
+};
+
+export const getCaptureRecordingControllerStartMockHandler = (
+  overrideResponse?:
+    | RecordingStatusResponseDto
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<RecordingStatusResponseDto> | RecordingStatusResponseDto),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    '*/captures/recording',
+    async (info) => {
+      return new HttpResponse(
+        JSON.stringify(
+          overrideResponse !== undefined
+            ? typeof overrideResponse === 'function'
+              ? await overrideResponse(info)
+              : overrideResponse
+            : getCaptureRecordingControllerStartResponseMock(),
+        ),
+        { status: 201, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+    options,
+  );
+};
+
+export const getCaptureRecordingControllerStopMockHandler = (
+  overrideResponse?:
+    | RecordingClosedResponseDto
+    | ((
+        info: Parameters<Parameters<typeof http.delete>[1]>[0],
+      ) => Promise<RecordingClosedResponseDto> | RecordingClosedResponseDto),
+  options?: RequestHandlerOptions,
+) => {
+  return http.delete(
+    '*/captures/recording',
+    async (info) => {
+      return new HttpResponse(
+        JSON.stringify(
+          overrideResponse !== undefined
+            ? typeof overrideResponse === 'function'
+              ? await overrideResponse(info)
+              : overrideResponse
+            : getCaptureRecordingControllerStopResponseMock(),
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+    options,
+  );
+};
+
+export const getCaptureRecordingControllerFramesMockHandler = (
+  overrideResponse?:
+    void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    '*/captures/recording/frames',
+    async (info) => {
+      if (typeof overrideResponse === 'function') {
+        await overrideResponse(info);
+      }
+      return new HttpResponse(null, { status: 204 });
+    },
+    options,
+  );
+};
 export const getCapturesMock = () => [
   getCaptureControllerListMockHandler(),
   getCaptureControllerDiffMockHandler(),
   getCaptureControllerReportMockHandler(),
+  getCaptureRecordingControllerStatusMockHandler(),
+  getCaptureRecordingControllerStartMockHandler(),
+  getCaptureRecordingControllerStopMockHandler(),
+  getCaptureRecordingControllerFramesMockHandler(),
 ];

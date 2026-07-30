@@ -19,7 +19,7 @@ import {
   type CharacterBracketReadModel,
   type CharacterDao,
 } from '../dao/character.dao';
-import { CAPTURE_PORT, type CapturePort } from '../port/capture.port';
+import { CAPTURE_PORT, type CapturePort, type StoredCaptureType } from '../port/capture.port';
 import {
   CaptureFrameMapper,
   toCombatEvent,
@@ -75,7 +75,10 @@ interface CaptureReadingsType {
 }
 
 /**
- * `capture:load` — streams an NDJSON capture into `capture`, `wave` and `combat_event`.
+ * Streams a closed recording window's NDJSON into `capture`, `wave` and `combat_event`.
+ *
+ * Its source is always the temp folder, addressed by the window's uuid — there is no arbitrary
+ * path to pass, and every path it touches is resolved through `CapturePort`.
  *
  * The file is stored first so its sha256 is known before anything is parsed: the hash is the
  * capture's natural key, so a re-load short-circuits before spending a pass over 37 MB.
@@ -94,8 +97,25 @@ export class LoadCaptureUseCase {
     @Inject(CHARACTER_DAO) private readonly characters: CharacterDao,
   ) {}
 
-  async execute(sourcePath: string): Promise<LoadCaptureResultType> {
-    const stored = await this.storage.store(sourcePath);
+  /**
+   * `windowUuid` is a temp filename and nothing else: it names the file to load, is never
+   * persisted, and the capture's identity stays its sha256.
+   *
+   * The temp file is deleted in a `finally`, so a window that fails to parse still leaves nothing
+   * behind — `store()` has already made the content-addressed copy, which is the only kept one, so
+   * there is nothing left for a retry to read anyway.
+   */
+  async execute(windowUuid: string): Promise<LoadCaptureResultType> {
+    const stored = await this.storage.store(this.storage.tempPathFor(windowUuid));
+
+    try {
+      return await this.loadStored(stored);
+    } finally {
+      await this.storage.deleteTemp(windowUuid);
+    }
+  }
+
+  private async loadStored(stored: StoredCaptureType): Promise<LoadCaptureResultType> {
     const existing = await this.repository.findBySha256(stored.sha256);
 
     if (existing !== undefined) {

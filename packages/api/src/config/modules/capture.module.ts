@@ -4,26 +4,40 @@ import { CAPTURE_REPORT_DAO } from '../../application/dao/capture-report.dao';
 import { CAPTURE_DAO } from '../../application/dao/capture.dao';
 import { CHARACTER_DAO } from '../../application/dao/character.dao';
 import { CAPTURE_PORT } from '../../application/port/capture.port';
+import { RECORDING_WINDOW_PORT } from '../../application/port/recording-window.port';
 import { DiffCapturesUseCase } from '../../application/read/diff-captures.use-case';
 import { GetCaptureReportUseCase } from '../../application/read/get-capture-report.use-case';
+import { GetRecordingStatusUseCase } from '../../application/read/get-recording-status.use-case';
 import { ListCapturesUseCase } from '../../application/read/list-captures.use-case';
+import { AppendRecordingFramesUseCase } from '../../application/write/append-recording-frames.use-case';
 import { LoadCaptureUseCase } from '../../application/write/load-capture.use-case';
+import { StartRecordingUseCase } from '../../application/write/start-recording.use-case';
+import { StopRecordingUseCase } from '../../application/write/stop-recording.use-case';
 import { CAPTURE_REPOSITORY } from '../../domain/repository/capture.repository';
+import { CaptureRecordingController } from '../../entry-point/http/controller/capture-recording.controller';
 import { CaptureController } from '../../entry-point/http/controller/capture.controller';
 import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.adapter';
+import { InMemoryRecordingWindowAdapter } from '../../infrastructure/adapter/recording-window.memory.adapter';
 import { DrizzleCaptureReportDao } from '../../infrastructure/dao/capture-report.drizzle.dao';
 import { DrizzleCaptureDao } from '../../infrastructure/dao/capture.drizzle.dao';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
 import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
 
 @Module({
-  controllers: [CaptureController],
+  controllers: [CaptureController, CaptureRecordingController],
   providers: [
     LoadCaptureUseCase,
     ListCapturesUseCase,
     GetCaptureReportUseCase,
     DiffCapturesUseCase,
+    StartRecordingUseCase,
+    StopRecordingUseCase,
+    AppendRecordingFramesUseCase,
+    GetRecordingStatusUseCase,
     { provide: CAPTURE_PORT, useClass: LocalCaptureAdapter },
+    // A singleton by definition: it *is* the one open window, and its boot hook is what discards
+    // the temp files a crash left behind.
+    { provide: RECORDING_WINDOW_PORT, useClass: InMemoryRecordingWindowAdapter },
     { provide: CAPTURE_DAO, useClass: DrizzleCaptureDao },
     { provide: CAPTURE_REPORT_DAO, useClass: DrizzleCaptureReportDao },
     { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },

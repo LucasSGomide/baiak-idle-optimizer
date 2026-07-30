@@ -1,4 +1,5 @@
 import type { CallHandler, ExecutionContext } from '@nestjs/common';
+import type { Reflector } from '@nestjs/core';
 import { EMPTY, lastValueFrom, of, throwError } from 'rxjs';
 
 import type { AppDatabase } from '../../../config/modules/database.module';
@@ -8,7 +9,7 @@ import { TransactionInterceptor } from './transaction.interceptor';
  * A transaction that records how it ended. Drizzle commits when the callback resolves and rolls
  * back when it rejects, so "did the callback throw" is exactly the commit/rollback decision.
  */
-function makeSut() {
+function makeSut(props?: { skipTransaction?: boolean }) {
   const outcome = { committed: false, rolledBack: false };
 
   const mockDatabase = {
@@ -25,9 +26,21 @@ function makeSut() {
     }),
   } as unknown as AppDatabase;
 
-  const mockContext = {} as ExecutionContext;
+  const mockContext = {
+    getHandler: () => () => undefined,
+    getClass: () => TransactionInterceptor,
+  } as unknown as ExecutionContext;
 
-  return { sut: new TransactionInterceptor(mockDatabase), mockContext, mockDatabase, outcome };
+  const mockReflector = {
+    getAllAndOverride: jest.fn().mockReturnValue(props?.skipTransaction),
+  } as unknown as Reflector;
+
+  return {
+    sut: new TransactionInterceptor(mockDatabase, mockReflector),
+    mockContext,
+    mockDatabase,
+    outcome,
+  };
 }
 
 describe('TransactionInterceptor', () => {
@@ -70,6 +83,17 @@ describe('TransactionInterceptor', () => {
       await lastValueFrom(sut.intercept(mockContext, next));
 
       expect(mockDatabase.transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('should open no transaction for a route marked @SkipTransaction', async () => {
+      const { sut, mockContext, mockDatabase } = makeSut({ skipTransaction: true });
+      const next: CallHandler = { handle: () => of('any-result') };
+
+      // The frame-append route writes bytes to a file and touches no database; paying for a
+      // transaction every couple of seconds for a whole hunt buys nothing.
+      await expect(lastValueFrom(sut.intercept(mockContext, next))).resolves.toBe('any-result');
+
+      expect(mockDatabase.transaction).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,4 +1,4 @@
-import { mkdtemp } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -60,6 +60,9 @@ const PARTY = [
 async function makeSut() {
   const harness = await IntegrationTestSetup.getInstance();
   const workspace = await mkdtemp(join(tmpdir(), 'report-parity-'));
+  const tempRoot = join(workspace, 'temp');
+
+  await mkdir(tempRoot, { recursive: true });
 
   const module = await Test.createTestingModule({
     providers: [
@@ -74,6 +77,7 @@ async function makeSut() {
         provide: ConfigService,
         useValue: new ConfigService<EnvironmentConfig, true>({
           CAPTURE_STORAGE_ROOT: join(workspace, 'stored'),
+          CAPTURE_TEMP_ROOT: tempRoot,
         } as unknown as Record<string, unknown>),
       },
     ],
@@ -84,6 +88,7 @@ async function makeSut() {
     report: module.get(GetCaptureReportUseCase),
     harness,
     db: harness.db,
+    tempRoot,
   };
 }
 
@@ -97,13 +102,19 @@ async function seedParty(db: Awaited<ReturnType<typeof makeSut>>['db']) {
   }
 }
 
-/** Loads one committed capture end to end and returns its `all`-segment report. */
+/** Loads one recorded capture end to end and returns its `all`-segment report. */
 async function loadAndReport(sourceFile: string) {
-  const { load, report, db } = await makeSut();
+  const { load, report, db, tempRoot } = await makeSut();
   await seedGameSnapshotFactory(db);
   await seedParty(db);
 
-  const result = await load.execute(join(CAPTURES_ROOT, sourceFile));
+  // Copied into a throwaway temp root first: the loader is uuid-addressed and deletes the window
+  // file once it has content-addressed the bytes. These two captures are real hunts that are not
+  // in git — loading them in place would consume them.
+  const windowUuid = sourceFile.replace('.ndjson', '');
+  await copyFile(join(CAPTURES_ROOT, sourceFile), join(tempRoot, sourceFile));
+
+  const result = await load.execute(windowUuid);
 
   if (result.captureId === undefined) {
     throw new Error('Expected a fresh load to have written a capture');

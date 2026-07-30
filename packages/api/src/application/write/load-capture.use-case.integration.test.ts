@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -73,12 +73,22 @@ function fixtureLines(combatEntries?: Record<string, unknown>[]): string[] {
   return lines;
 }
 
+/** The window every test loads. Each `makeSut` gets its own temp root, so the name may be fixed. */
+const MOCK_WINDOW_UUID = '0f3c1d9e-6a2b-4c8f-9d10-7e5b4a2c1f66';
+
 async function makeSut(props?: { combatEntries?: Record<string, unknown>[] }) {
   const harness = await IntegrationTestSetup.getInstance();
   const workspace = await mkdtemp(join(tmpdir(), 'capture-load-'));
-  const mockSourcePath = join(workspace, 'capture.ndjson');
+  const mockStorageRoot = join(workspace, 'stored');
+  const mockTempRoot = join(workspace, 'temp');
 
-  await writeFile(mockSourcePath, `${fixtureLines(props?.combatEntries).join('\n')}\n`, 'utf8');
+  await mkdir(mockTempRoot, { recursive: true });
+  // Written where a recording window would have built it up, so the loader's only input is a uuid.
+  await writeFile(
+    join(mockTempRoot, `${MOCK_WINDOW_UUID}.ndjson`),
+    `${fixtureLines(props?.combatEntries).join('\n')}\n`,
+    'utf8',
+  );
 
   const module = await Test.createTestingModule({
     providers: [
@@ -90,7 +100,8 @@ async function makeSut(props?: { combatEntries?: Record<string, unknown>[] }) {
       {
         provide: ConfigService,
         useValue: new ConfigService<EnvironmentConfig, true>({
-          CAPTURE_STORAGE_ROOT: join(workspace, 'stored'),
+          CAPTURE_STORAGE_ROOT: mockStorageRoot,
+          CAPTURE_TEMP_ROOT: mockTempRoot,
         } as unknown as Record<string, unknown>),
       },
     ],
@@ -100,7 +111,9 @@ async function makeSut(props?: { combatEntries?: Record<string, unknown>[] }) {
     sut: module.get(LoadCaptureUseCase),
     harness,
     db: harness.db,
-    mockSourcePath,
+    mockStorageRoot,
+    mockTempRoot,
+    mockWindowUuid: MOCK_WINDOW_UUID,
   };
 }
 
@@ -153,10 +166,10 @@ describe('LoadCaptureUseCase (integration)', () => {
 
   describe('execute', () => {
     it('should write one capture row and one wave row per announcement', async () => {
-      const { sut, db, mockSourcePath } = await makeSut();
+      const { sut, db, mockWindowUuid } = await makeSut();
       await seedGameSnapshotFactory(db);
 
-      const result = await sut.execute(mockSourcePath);
+      const result = await sut.execute(mockWindowUuid);
 
       expect(result.alreadyLoaded).toBe(false);
       expect(result.waveCount).toBe(CYCLES * WAVES_PER_CYCLE);
@@ -168,10 +181,10 @@ describe('LoadCaptureUseCase (integration)', () => {
     });
 
     it('should bound each wave by the next announcement and leave the last one open', async () => {
-      const { sut, db, mockSourcePath } = await makeSut();
+      const { sut, db, mockWindowUuid } = await makeSut();
       await seedGameSnapshotFactory(db);
 
-      const captureId = loadedId(await sut.execute(mockSourcePath));
+      const captureId = loadedId(await sut.execute(mockWindowUuid));
 
       const rows = await db
         .select()
@@ -185,10 +198,10 @@ describe('LoadCaptureUseCase (integration)', () => {
     });
 
     it('should number the cycles so a repeated wave number does not collide', async () => {
-      const { sut, db, mockSourcePath } = await makeSut();
+      const { sut, db, mockWindowUuid } = await makeSut();
       await seedGameSnapshotFactory(db);
 
-      const captureId = loadedId(await sut.execute(mockSourcePath));
+      const captureId = loadedId(await sut.execute(mockWindowUuid));
 
       const rows = await db.select().from(wave).where(eq(wave.captureId, captureId));
 
@@ -198,13 +211,36 @@ describe('LoadCaptureUseCase (integration)', () => {
       expect(rows.filter((row) => row.isBoss)).toHaveLength(CYCLES);
     });
 
-    it('should leave exactly one capture row when the same file is loaded twice', async () => {
-      const { sut, db, mockSourcePath } = await makeSut();
+    it('should keep only the content-addressed copy once the load succeeds', async () => {
+      const { sut, db, mockStorageRoot, mockTempRoot, mockWindowUuid } = await makeSut();
       await seedGameSnapshotFactory(db);
 
-      await sut.execute(mockSourcePath);
-      const second = await sut.execute(mockSourcePath);
+      const captureId = loadedId(await sut.execute(mockWindowUuid));
 
+      const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
+      // The window's file is gone; the file named by its own sha256 is what remains.
+      await expect(readdir(mockTempRoot)).resolves.toEqual([]);
+      await expect(readdir(mockStorageRoot)).resolves.toEqual([`${row.fileSha256}.ndjson`]);
+    });
+
+    it('should leave exactly one capture row when the same bytes are loaded twice', async () => {
+      const { sut, db, mockTempRoot, mockWindowUuid } = await makeSut();
+      await seedGameSnapshotFactory(db);
+
+      await sut.execute(mockWindowUuid);
+      // A second window recording the same bytes — the first window's file is already gone, and
+      // the uuid is only a filename, so re-recording is the only way to reach this path.
+      const secondUuid = 'a2c1f66e-4c8f-9d10-6a2b-0f3c1d9e7e5b';
+      await writeFile(
+        join(mockTempRoot, `${secondUuid}.ndjson`),
+        `${fixtureLines().join('\n')}\n`,
+        'utf8',
+      );
+
+      const second = await sut.execute(secondUuid);
+
+      // Deleted on the already-loaded path too, rather than left for the boot sweep.
+      await expect(readdir(mockTempRoot)).resolves.toEqual([]);
       expect(second).toEqual({
         // The re-load short-circuits on the aggregate, which carries no surrogate id.
         captureId: undefined,
@@ -224,11 +260,11 @@ describe('LoadCaptureUseCase (integration)', () => {
     });
 
     it('should persist every combat entry on the wave that was live at its timestamp', async () => {
-      const { sut, db, mockSourcePath } = await makeSut();
+      const { sut, db, mockWindowUuid } = await makeSut();
       await seedGameSnapshotFactory(db);
       await seedParty(db);
 
-      const result = await sut.execute(mockSourcePath);
+      const result = await sut.execute(mockWindowUuid);
 
       // Two entries per wave, every one of them resolvable to the seeded paladin.
       expect(result.combatEventCount).toBe(CYCLES * WAVES_PER_CYCLE * 2);
@@ -241,10 +277,10 @@ describe('LoadCaptureUseCase (integration)', () => {
     });
 
     it('should drop combat entries rather than fail when no character matches their vocation', async () => {
-      const { sut, db, mockSourcePath } = await makeSut();
+      const { sut, db, mockWindowUuid } = await makeSut();
       await seedGameSnapshotFactory(db);
 
-      const result = await sut.execute(mockSourcePath);
+      const result = await sut.execute(mockWindowUuid);
 
       expect(result.combatEventCount).toBe(0);
       expect(result.droppedEvents).toBe(CYCLES * WAVES_PER_CYCLE * 2);
@@ -254,7 +290,7 @@ describe('LoadCaptureUseCase (integration)', () => {
     });
 
     it('should link the snapshots bracketing the capture and read as homogeneous', async () => {
-      const { sut, db, mockSourcePath } = await makeSut();
+      const { sut, db, mockWindowUuid } = await makeSut();
       const { seedSnapshotId } = await seedGameSnapshotFactory(db);
       const characterId = await seedParty(db);
       const before = await seedSnapshot(db, {
@@ -270,7 +306,7 @@ describe('LoadCaptureUseCase (integration)', () => {
         buildHash: 'a'.repeat(64),
       });
 
-      const captureId = loadedId(await sut.execute(mockSourcePath));
+      const captureId = loadedId(await sut.execute(mockWindowUuid));
 
       const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
       expect(row.startSnapshotId).toBe(before);
@@ -280,7 +316,7 @@ describe('LoadCaptureUseCase (integration)', () => {
     });
 
     it('should stay one row and flag a build change when the bracketing hashes differ', async () => {
-      const { sut, db, mockSourcePath } = await makeSut();
+      const { sut, db, mockWindowUuid } = await makeSut();
       const { seedSnapshotId } = await seedGameSnapshotFactory(db);
       const characterId = await seedParty(db);
       await seedSnapshot(db, {
@@ -296,7 +332,7 @@ describe('LoadCaptureUseCase (integration)', () => {
         buildHash: 'b'.repeat(64),
       });
 
-      const captureId = loadedId(await sut.execute(mockSourcePath));
+      const captureId = loadedId(await sut.execute(mockWindowUuid));
 
       const rows = await db.select().from(capture);
       // Flag, do not split — one capture row, carrying the reason.
@@ -311,7 +347,7 @@ describe('LoadCaptureUseCase (integration)', () => {
     });
 
     it('should load with a null start snapshot when none precedes the capture', async () => {
-      const { sut, db, mockSourcePath } = await makeSut();
+      const { sut, db, mockWindowUuid } = await makeSut();
       const { seedSnapshotId } = await seedGameSnapshotFactory(db);
       const characterId = await seedParty(db);
       await seedSnapshot(db, {
@@ -321,7 +357,7 @@ describe('LoadCaptureUseCase (integration)', () => {
         buildHash: 'a'.repeat(64),
       });
 
-      const captureId = loadedId(await sut.execute(mockSourcePath));
+      const captureId = loadedId(await sut.execute(mockWindowUuid));
 
       const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
       expect(row.startSnapshotId).toBeNull();
@@ -330,12 +366,12 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should resolve a heal target onto the healed party member', async () => {
       const druidHeal = { ...MOCK_COMBATLOG_ENTRIES.healOther, target: 'Finório' };
-      const { sut, db, mockSourcePath } = await makeSut({ combatEntries: [druidHeal] });
+      const { sut, db, mockWindowUuid } = await makeSut({ combatEntries: [druidHeal] });
       await seedGameSnapshotFactory(db);
       const paladinId = await seedParty(db);
       const druidId = await seedPartyMember(db, { name: 'Nihilus', vocation: Vocation.DRUID });
 
-      await sut.execute(mockSourcePath);
+      await sut.execute(mockWindowUuid);
 
       const rows = await db.select().from(combatEvent);
       expect(rows).toHaveLength(CYCLES * WAVES_PER_CYCLE);
@@ -347,12 +383,12 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should leave the heal target null when the healed name is in no party', async () => {
       const strangerHeal = { ...MOCK_COMBATLOG_ENTRIES.healOther, target: 'Someone Else' };
-      const { sut, db, mockSourcePath } = await makeSut({ combatEntries: [strangerHeal] });
+      const { sut, db, mockWindowUuid } = await makeSut({ combatEntries: [strangerHeal] });
       await seedGameSnapshotFactory(db);
       await seedParty(db);
       await seedPartyMember(db, { name: 'Nihilus', vocation: Vocation.DRUID });
 
-      const result = await sut.execute(mockSourcePath);
+      const result = await sut.execute(mockWindowUuid);
 
       const rows = await db.select().from(combatEvent);
       // Counted, never guessed: the heal still happened and is still the healer's, so it is not a
@@ -363,11 +399,11 @@ describe('LoadCaptureUseCase (integration)', () => {
     });
 
     it('should materialize wave_stat in the same load, matching the events it wrote', async () => {
-      const { sut, db, mockSourcePath } = await makeSut();
+      const { sut, db, mockWindowUuid } = await makeSut();
       await seedGameSnapshotFactory(db);
       const paladinId = await seedParty(db);
 
-      const captureId = loadedId(await sut.execute(mockSourcePath));
+      const captureId = loadedId(await sut.execute(mockWindowUuid));
 
       const waveIds = (
         await db.select({ id: wave.id }).from(wave).where(eq(wave.captureId, captureId))
@@ -386,10 +422,10 @@ describe('LoadCaptureUseCase (integration)', () => {
     });
 
     it('should record the stored file path and the hunt key from the joined frame', async () => {
-      const { sut, db, mockSourcePath } = await makeSut();
+      const { sut, db, mockWindowUuid } = await makeSut();
       await seedGameSnapshotFactory(db);
 
-      const captureId = loadedId(await sut.execute(mockSourcePath));
+      const captureId = loadedId(await sut.execute(mockWindowUuid));
 
       const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
       expect(row.fileSha256).toMatch(/^[0-9a-f]{64}$/);
