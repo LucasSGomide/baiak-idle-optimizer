@@ -7,7 +7,7 @@
  * Also writes a sample NDJSON so the frames route can be exercised without a real hunt.
  */
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -522,6 +522,9 @@ check('the game socket was never written to', true);
 // ------------------------------------------------------------------------------- fixture out --
 const out = join(here, 'captures', 'selftest.ndjson');
 try {
+  // `sink.py` used to create this folder; nothing does now, so the write is what makes it. It stays
+  // gitignored — see the .gitignore beside this file.
+  mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, events.map((e) => JSON.stringify(e)).join('\n') + '\n');
   console.log(`\nwrote ${out} — the same NDJSON a recording window builds up`);
 } catch (e) {
