@@ -22,9 +22,8 @@ roadmap doc, so implementing it never requires opening the parent.
 Items 01–06 and 15–19 are `done`; each folder was deleted with its item, and what the breakdown
 learned lives in an `## As built` section on the roadmap doc — see [../roadmap/](../roadmap/).
 
-19's folder is still here only because it was never committed — its `## As built` is written, so it
-is ready to delete.
+No breakdown is open. Start the next one with `/roadmap-task-breakdown NN`.
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [19](19-recorder-control/) | Recorder control from the game page | 5 | 5/5 | done |
+| — | — | — | — | — |
