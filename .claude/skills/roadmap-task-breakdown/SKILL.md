@@ -66,7 +66,7 @@ Caps, enforced:
 | Tasks per roadmap item | 2–8 |
 | Acceptance criteria per task | 3–10 |
 | Technical details bullets per task | 8 |
-| Context | 300 chars |
+| Context | 2000 chars |
 
 Over the criteria cap means the slice is really two tasks — split it. Under it means it should
 merge into a sibling. An item too small to justify two tasks still gets a folder with one task
@@ -89,7 +89,7 @@ Folder name is the roadmap doc's own filename without `.md`: `docs/tasks/01-data
 **Roadmap:** [NN](../../roadmap/NN-roadmap-slug.md) · **Scope:** back-end · **Depends on:** 01, 02
 
 ## Context
-- Why this slice exists. ≤300 chars.
+- Why this slice exists. ≤2000 chars.
 
 ## Technical details
 - **Database** — …

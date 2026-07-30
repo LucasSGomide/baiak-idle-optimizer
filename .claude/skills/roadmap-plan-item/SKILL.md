@@ -71,7 +71,7 @@ Caps, enforced:
 
 | Section | Cap |
 |---|---|
-| Context | 500 chars total |
+| Context | 2000 chars total |
 | Technical Details | 10 bullets |
 | Technical References | 15 bullets |
 | Blockers | no cap — but every bullet must cite a concrete repo reference (file, table, field, doc number) that justifies it |
