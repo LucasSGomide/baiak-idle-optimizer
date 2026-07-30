@@ -22,8 +22,6 @@ roadmap doc, so implementing it never requires opening the parent.
 Items 01–06, 15–19 and 21 are `done`; each folder was deleted with its item, and what the breakdown
 learned lives in an `## As built` section on the roadmap doc — see [../roadmap/](../roadmap/).
 
-No breakdown is open. Start the next one with `/roadmap-task-breakdown NN`.
-
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| [10](10-talent-planner/) | Talent planner | 7 | 0/7 | not-started |
