@@ -55,6 +55,7 @@ before `/roadmap-task-breakdown`.
 | [23](23-seed-imbuements.md) | Seed imbuements | 5 | — | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [21](21-hunt-name-on-every-capture.md) | Hunt name on every capture | 3 | 19 | done |
+| [30](30-docs-and-ci-revamp.md) | Documentation and CI revamp | 3 | — | not-started |
 | [18](18-character-sync-button.md) | Character sync button | 2 | 03, 16 | done |
 
 ## Blocked
