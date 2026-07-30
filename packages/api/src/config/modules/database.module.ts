@@ -65,7 +65,15 @@ export function resolveHandle(db: AppDatabase): AppDatabase | TransactionType {
       provide: DATABASE_POOL,
       inject: [ConfigService],
       useFactory: (config: ConfigService<EnvironmentConfig, true>): Pool =>
-        new Pool({ connectionString: config.get('DATABASE_URL', { infer: true }) }),
+        new Pool({
+          connectionString: config.get('DATABASE_URL', { infer: true }),
+          // Never reap idle clients. pg's default closes one after 10s idle, and a checkout that
+          // races that removal is handed a client already ending — "Client was closed and is not
+          // queryable", from a query that did nothing wrong. It only shows up after a quiet spell,
+          // which is exactly the shape of the recording deadline: a window that expires ten
+          // minutes after the last request finalises on a pool nothing has touched since.
+          idleTimeoutMillis: 0,
+        }),
     },
     {
       provide: DATABASE,
