@@ -133,5 +133,6 @@ measure of whether a build change worked.
   for it again; it isn't there.
 
 ### Snapshot it
-Write findings to `characters/<char>-<level>.md` with a date. Build files should cite the snapshot
-rather than restating numbers, so a stale build is obvious when the snapshot moves.
+Character state is not written to markdown any more — `make character-snapshot` stores an immutable
+snapshot per character in the database, and the app reads it from there. Build files should cite the
+snapshot rather than restating numbers, so a stale build is obvious when the snapshot moves.

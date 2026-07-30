@@ -17,7 +17,6 @@ apart on purpose, because the knowledge base is meant to serve any player.
 | `tools/socket-capture/` | Read-only capture of the game's Colyseus socket → measured combat numbers | Generic |
 | `party.md` | **This party**: roster, measured damage profile, hunt choice, open decisions | Specific |
 | `builds/` | Per-character builds — allocation, import code, attribute tier list, imbuement priorities | Specific |
-| `characters/` | **Generated** live character state. Do not hand-edit | Specific |
 | `measurements/` | Capture reports. **The source of truth for any measured number** | Specific |
 | `roadmap.md` | Planned tooling, ordered by value-per-effort | — |
 | `.claude/skills/` | Skills: build creation, wiki scraping, character snapshots | — |

@@ -7,8 +7,8 @@
 > honestly from what was known at the time, and the failure was in the premises, not the arithmetic.
 >
 > **Still the tree applied in-game** as of 2026-07-25 (165 of Finório's **183** points, **18 unspent**),
-> so it is also the "before" side of the pending respec comparison. Live state:
-> [`characters/finorio-paladin.md`](../characters/finorio-paladin.md).
+> so it is also the "before" side of the pending respec comparison. Live state: the paladin's
+> snapshots in the app.
 >
 > **The measured verdict (2026-07-25):** this tree puts ~93 of its 165 points into `atkPct`,
 > `attackSpeedPct` and `dmg_physical`, and **zero** into holy — while the combat log shows holy is

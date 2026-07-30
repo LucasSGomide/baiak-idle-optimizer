@@ -2,7 +2,7 @@
 
 Two things live in this repo:
 
-1. **Game knowledge base** (present today) — `wiki/`, `builds/`, `characters/`, `measurements/`,
+1. **Game knowledge base** (present today) — `wiki/`, `builds/`, `measurements/`,
    `party.md`, `roadmap.md`, plus the `tibia-idle-build`, `baiak-wiki-scrape` and
    `character-snapshot` skills. Markdown only, plus the capture userscript in
    `tools/socket-capture/` and its Node self-test — no application code.

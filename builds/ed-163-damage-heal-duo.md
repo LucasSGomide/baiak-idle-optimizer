@@ -1,6 +1,6 @@
 # Elder Druid — Level 147 — Balanced Damage + Heal (Duo)
 
-> **⚠️ STALE — Finéco is now level 163.** Live state: [characters/fineco-druid.md](../characters/fineco-druid.md).
+> **⚠️ STALE — Finéco is now level 163.** Live state: the druid's snapshots in the app.
 > The allocation below is still exactly what's applied in-game, but four things need action:
 > 1. **16 unspent talent points** (147/163) — 10% of a whole tree sitting idle, and enough to reach `Wild Chain I` or `Healing Link` outright.
 > 2. **The rod cannot be imbued at all.** `springsprout rod` is tier 0 with **no imbuement slots** (confirmed in-game), so `Epiphany` — the single highest-value Druid imbuement, since magic level scales every spell *and* heal — is unavailable until a rod with slots is farmed. **This makes "farm a rod with imbuement slots" a top-priority gear target**, ahead of chasing rarity tiers on the same slot. Magic skill is now 87.

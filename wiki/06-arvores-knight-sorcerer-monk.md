@@ -214,8 +214,8 @@ Build code prefix: `BT1-M200-` · full tree **4425** points
 
 ## Notes for my Druid + Paladin party
 
-These three trees are not for characters I run today ([`characters/`](../characters/) holds a Druid and
-a Paladin). What they change is the **party plan** — the party currently has no tank, and this is the
+These three trees are not for characters I run today (the party is a Druid and a Paladin — see
+[`party.md`](../party.md)). What they change is the **party plan** — the party currently has no tank, and this is the
 first data that says what a third character would actually contribute.
 
 ### The Monk is a party-wide economy node, and that is the headline

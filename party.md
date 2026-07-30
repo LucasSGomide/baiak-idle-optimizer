@@ -8,8 +8,8 @@ game knowledge and should stay that way; anything that names Finório or Finéco
 
 | Character | Vocation | Level | Live state | Build |
 |---|---|---:|---|---|
-| **Finório** | Royal Paladin | **183** | [`characters/finorio-paladin.md`](./characters/finorio-paladin.md) | still on `rp-165`, **18 points unspent** · proposed: [`rp-183`](./builds/rp-183-divine-hybrid-spear-shield.md) |
-| **Finéco** | Elder Druid | **163** | [`characters/fineco-druid.md`](./characters/fineco-druid.md) | still on [`ed-147`](./builds/ed-147-damage-heal-duo.md), **16 points unspent** |
+| **Finório** | Royal Paladin | **183** | the paladin's snapshots in the app | still on `rp-165`, **18 points unspent** · proposed: [`rp-183`](./builds/rp-183-divine-hybrid-spear-shield.md) |
+| **Finéco** | Elder Druid | **163** | the druid's snapshots in the app | still on [`ed-147`](./builds/ed-147-damage-heal-duo.md), **16 points unspent** |
 
 Snapshot 2026-07-24 23:51. The limiting level for hunt gating is **163** — but no hunt unlocks
 between 154 and 163, so the 23-hunt reachable set and every ranking below are unchanged.

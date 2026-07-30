@@ -13,7 +13,7 @@ BT1-P183-02000713001100060041300000040040000004011
 - **Context:** Duo with the Elder Druid healer. Replaces [rp-165-glass-cannon-dps](./rp-165-glass-cannon-dps.md)
 - **Loadout:** **spear** (atk 25) + **shield** — *not* bow/crossbow (atk 0)
 - **Skills at 183:** distance **87** · shielding **81** · HP **1,930** · mana **2,809**
-- **Live state:** [characters/finorio-paladin.md](../characters/finorio-paladin.md) (auto-generated from the API)
+- **Live state:** the paladin's snapshots in the app (fetched from the game API)
 - **Baseline to beat:** measured **RP 743 dps vs ED 1,430 dps** — the Paladin is **34.2%** of party damage ([full report](../measurements/2026-07-25-glooth-baseline.md))
 
 **Status: not yet applied.** The live tree is still the 165-point `rp-165` glass cannon with **18 unspent points**.
