@@ -10,6 +10,7 @@ headers, sorted by estimate desc; add items with `/roadmap-plan-item`.
 
 | # | Idea | Est | Depends on | Verdict |
 |---|---|---|---|---|
+| [06](06-retire-the-markdown-folders.md) | Retire the markdown knowledge-base folders into the app | 8 | R08, R10, R20 | viable, not yet spiked |
 | [02](02-keeper-item-rules.md) | Alert when an item with wanted rolled attributes lands in the pouch | 6 | R14 | viable, verified |
 | [05](05-deployed-capture-ingestion.md) | Capture ingestion when the API is not on your machine | 5 | R18 | viable, not yet spiked |
 | [01](01-loot-pouch-alerts.md) | Sound alert when the Loot Pouch nears full / before auto-sell fires | 5 | 02 | viable, verified |
