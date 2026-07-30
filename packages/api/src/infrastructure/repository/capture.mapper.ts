@@ -206,14 +206,15 @@ export interface WaveRowType {
 
 export function toCapture(
   row: CaptureRowType,
-  huntGameKey: string | null | undefined,
+  huntRow: { gameKey: string; name: string } | null | undefined,
   waves: WaveRowType[],
 ): Capture {
   return Capture.create({
     fileSha256: row.fileSha256,
     filePath: row.filePath,
     userscriptVersion: row.userscriptVersion ?? undefined,
-    huntGameKey: huntGameKey ?? undefined,
+    huntGameKey: huntRow?.gameKey,
+    huntName: huntRow?.name,
     startedAt: row.startedAt,
     endedAt: row.endedAt ?? undefined,
     waves: waves.map((each) =>

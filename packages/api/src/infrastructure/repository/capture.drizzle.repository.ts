@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   HttpException,
   Inject,
   Injectable,
@@ -6,7 +7,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 
 import {
   attackTick,
@@ -108,7 +109,7 @@ export class DrizzleCaptureRepository implements CaptureRepository {
         .where(eq(wave.captureId, row.capture.id))
         .orderBy(asc(wave.startedAt), asc(wave.id));
 
-      return toCapture(row.capture, row.hunt?.gameKey, waveRows);
+      return toCapture(row.capture, row.hunt, waveRows);
     } catch (error) {
       throw this.rethrow(error, 'Failed to look up capture by sha256', { sha256 });
     }
@@ -123,7 +124,7 @@ export class DrizzleCaptureRepository implements CaptureRepository {
     try {
       return await withTransaction(this.db, async (tx) => {
         const gameSnapshotId = await this.latestGameSnapshotId(tx);
-        const huntId = await this.resolveHuntId(tx, source.huntGameKey);
+        const huntId = await this.resolveHuntId(tx, source.huntGameKey, source.huntName);
         const links = source.snapshotLinks;
 
         const rows = await tx
@@ -568,28 +569,46 @@ export class DrizzleCaptureRepository implements CaptureRepository {
   }
 
   /**
-   * An unknown hunt key is data drift, not a load failure: the capture is still worth every event
-   * in it, so the FK stays null and the gap is logged with enough context to seed the hunt later.
+   * The `hunt` row the capture belongs to, by game key first and by display name second — the game
+   * key comes from the `joined` frame, the name from the wave announcements, and a window opened
+   * mid-session only has the latter.
+   *
+   * A hunt that resolves to nothing is now a rejected load, not a null FK: a silent null is what let
+   * a whole release of hunt-less captures ship (roadmap 21).
    */
   private async resolveHuntId(
     tx: TransactionType,
     gameKey: string | undefined,
-  ): Promise<number | null> {
-    if (gameKey === undefined) return null;
+    name: string | undefined,
+  ): Promise<number> {
+    if (gameKey !== undefined) {
+      const byKey = await this.huntIdWhere(tx, eq(hunt.gameKey, gameKey));
 
-    const rows = await tx
-      .select({ id: hunt.id })
-      .from(hunt)
-      .where(eq(hunt.gameKey, gameKey))
-      .limit(1);
-    const [row] = rows;
+      if (byKey !== undefined) return byKey;
 
-    if (row === undefined) {
       this.logger.warn('Capture names a hunt with no reference row', { gameKey });
-      return null;
     }
 
-    return row.id;
+    if (name !== undefined) {
+      // Two rows can share a name — `hunt.name` is not uniquely constrained — and picking one of
+      // them would attribute the capture to a coin flip.
+      const byName = await this.huntIdWhere(tx, eq(hunt.name, name));
+
+      if (byName !== undefined) return byName;
+
+      this.logger.warn('Capture names a hunt whose name matches no single reference row', { name });
+    }
+
+    throw new BadRequestException(
+      `Capture resolves no hunt from game key ${gameKey ?? 'none'} or name ${name ?? 'none'}`,
+    );
+  }
+
+  /** The one `hunt` id matching a condition, or undefined for no match *and* for an ambiguous one. */
+  private async huntIdWhere(tx: TransactionType, where: SQL): Promise<number | undefined> {
+    const rows = await tx.select({ id: hunt.id }).from(hunt).where(where).limit(2);
+
+    return rows.length === 1 ? rows[0]?.id : undefined;
   }
 
   private rethrow(error: unknown, message: string, context: Record<string, unknown>): Error {

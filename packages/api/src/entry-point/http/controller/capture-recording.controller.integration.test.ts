@@ -19,6 +19,7 @@ import {
 import { IntegrationTestSetup } from '../../../config/database/integration-test.setup';
 import { capture, wave } from '../../../config/database/schemas/capture.schema';
 import { seedGameSnapshotFactory } from '../../../config/database/schemas/game-snapshot.schema.integration.mock';
+import { seedHuntFactory } from '../../../config/database/schemas/hunt.schema.integration.mock';
 import { CaptureModule } from '../../../config/modules/capture.module';
 import { DatabaseModule } from '../../../config/modules/database.module';
 import type { RecordingClosedResponseDto } from '../dto/recording-closed-response.dto';
@@ -70,6 +71,17 @@ async function makeSut() {
   await app.getHttpAdapter().getInstance().ready();
 
   return { app, harness, db: harness.db, mockTempRoot };
+}
+
+/**
+ * The reference rows a load needs: a `game_snapshot` for provenance, and the `hunt` the posted
+ * frames name — a capture that resolves no hunt is refused rather than stored (roadmap 21).
+ */
+async function seedWorld(db: Awaited<ReturnType<typeof makeSut>>['db']) {
+  const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+  await seedHuntFactory(db, seedSnapshotId);
+
+  return seedSnapshotId;
 }
 
 /** Records a whole capture the way the widget does: start, post frames, stop. */
@@ -211,7 +223,7 @@ describe('CaptureRecordingController', () => {
   describe('DELETE /captures/recording', () => {
     it('should write a capture from the posted bytes and leave no temp file', async () => {
       const { app, db, mockTempRoot } = await makeSut();
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
 
       const stopped = await record(app);
 
@@ -237,7 +249,7 @@ describe('CaptureRecordingController', () => {
 
     it('should report the second recording of identical bytes as already loaded', async () => {
       const { app, db } = await makeSut();
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
 
       await record(app);
       const stopped = await record(app);
@@ -264,7 +276,7 @@ describe('CaptureRecordingController', () => {
   describe('the deadline', () => {
     it('should finalise a window that expires, with no stop call', async () => {
       const { app, db, mockTempRoot } = await makeSut();
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
 
       await app.inject({
         method: 'POST',

@@ -62,6 +62,7 @@ function makeSut(props?: MakeSutPropsType) {
     filePath: '/any-capture-root/aaaa.ndjson',
     userscriptVersion: '1.3.0',
     huntGameKey: 'glooth-cave',
+    huntName: 'Glooth Bandit',
     startedAt: START,
     endedAt: new Date('2026-01-01T02:03:00.000Z'),
     waves: mockWaves,

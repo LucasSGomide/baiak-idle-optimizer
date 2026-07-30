@@ -37,6 +37,12 @@ export interface CapturePropsType {
   userscriptVersion: string | undefined;
   /** Joins onto `hunt.game_key` (`glooth-cave`), from the `joined` frame. */
   huntGameKey: string | undefined;
+  /**
+   * Joins onto `hunt.name` (`Glooth Bandit`), from the wave announcement `log` frames — the fallback
+   * for a window opened after the room was joined, which never sees a `joined` frame. Weaker than
+   * the game key: `hunt.name` is not uniquely constrained, so resolving it can find nothing.
+   */
+  huntName: string | undefined;
   startedAt: Date;
   endedAt: Date | undefined;
   waves: Wave[];
@@ -208,6 +214,10 @@ export class Capture {
 
   get huntGameKey(): string | undefined {
     return this.props.huntGameKey;
+  }
+
+  get huntName(): string | undefined {
+    return this.props.huntName;
   }
 
   get startedAt(): Date {

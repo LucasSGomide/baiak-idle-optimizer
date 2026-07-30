@@ -120,6 +120,7 @@ function alreadyLoadedCapture(): Capture {
     filePath: '/any-capture-root/aaaa.ndjson',
     userscriptVersion: '1.3.0',
     huntGameKey: 'glooth-cave',
+    huntName: 'Glooth Bandit',
     startedAt: new Date(MOCK_CAPTURE_START_MS),
     endedAt: new Date(MOCK_CAPTURE_START_MS + 14_000),
     waves: [],
@@ -192,6 +193,75 @@ describe('LoadCaptureUseCase', () => {
       await sut.execute(mockWindowUuid);
 
       expect(savedCapture(mockCaptureRepository).huntGameKey).toBe('glooth-cave');
+    });
+
+    /**
+     * Roadmap 19 gated buffering on Record, so a window opened after the room was joined never sees a
+     * `joined` frame. The wave announcements name the hunt every ten seconds, which is the only thing
+     * left to read it from.
+     */
+    it('should resolve the hunt name from a wave announcement when no joined frame arrived', async () => {
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
+        lines: [mockLogWaveFrame({ w: 4, hunt: 'Orclops', at: MOCK_CAPTURE_START_MS })],
+      });
+
+      await sut.execute(mockWindowUuid);
+
+      const capture = savedCapture(mockCaptureRepository);
+      expect(capture.huntName).toBe('Orclops');
+      expect(capture.huntGameKey).toBeUndefined();
+    });
+
+    it('should prefer the joined frame game key over the announced hunt name', async () => {
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut();
+
+      await sut.execute(mockWindowUuid);
+
+      const capture = savedCapture(mockCaptureRepository);
+      expect(capture.huntGameKey).toBe('glooth-cave');
+      // Carried too, so the repository can fall back on it if the key has no reference row.
+      expect(capture.huntName).toBe('Glooth Bandit');
+    });
+
+    it('should reject a capture whose wave announcements name two different hunts', async () => {
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
+        lines: [
+          mockLogWaveFrame({ w: 9, hunt: 'Orclops', at: MOCK_CAPTURE_START_MS }),
+          mockLogWaveFrame({ w: 10, hunt: 'Wyrm', at: MOCK_CAPTURE_START_MS + 9_000 }),
+        ],
+      });
+
+      await expect(sut.execute(mockWindowUuid)).rejects.toThrow(BadRequestException);
+
+      expect(mockCaptureRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('should still announce a wave whose frame carries no hunt name', async () => {
+      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
+        lines: [
+          mockJoinedFrame(),
+          mockLogWaveFrame({ w: 1, hunt: '', at: MOCK_CAPTURE_START_MS }),
+          mockLogWaveFrame({ w: 2, hunt: '', at: MOCK_CAPTURE_START_MS + 9_000 }),
+        ],
+      });
+
+      await sut.execute(mockWindowUuid);
+
+      const capture = savedCapture(mockCaptureRepository);
+      expect(capture.waves).toHaveLength(2);
+      expect(capture.huntName).toBeUndefined();
+    });
+
+    /** A null `capture.hunt_id` is what let roadmap 19's regression ship unnoticed. */
+    it('should reject a capture that resolves no hunt from either source', async () => {
+      const { sut, mockCapturePort, mockCaptureRepository, mockWindowUuid } = await makeSut({
+        lines: [mockLogTextFrame(), ...mockSharedFxFrames(MOCK_CAPTURE_START_MS + 1_000)],
+      });
+
+      await expect(sut.execute(mockWindowUuid)).rejects.toThrow(BadRequestException);
+
+      expect(mockCaptureRepository.save).not.toHaveBeenCalled();
+      expect(mockCapturePort.deleteTemp).toHaveBeenCalledWith(mockWindowUuid);
     });
 
     it('should bound the capture by the first and last frame timestamps', async () => {

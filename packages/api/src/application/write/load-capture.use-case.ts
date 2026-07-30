@@ -171,6 +171,7 @@ export class LoadCaptureUseCase {
     let firstAt: number | undefined;
     let lastAt: number | undefined;
     let huntGameKey: string | undefined;
+    let huntName: string | undefined;
 
     for await (const line of this.storage.readLines(sha256)) {
       const reading = mapper.read(line);
@@ -186,6 +187,7 @@ export class LoadCaptureUseCase {
           isBoss: reading.wave.isBoss,
           at: new Date(reading.atMs),
         });
+        huntName = this.sameHunt(huntName, reading.wave.hunt);
       }
 
       huntGameKey ??= reading.joined?.huntId;
@@ -235,12 +237,21 @@ export class LoadCaptureUseCase {
       });
     }
 
+    // A null hunt is what let roadmap 19's regression ship silently. Both sources missing means the
+    // recording cannot be attributed to a hunt at all, so it is refused rather than half-loaded.
+    if (huntGameKey === undefined && huntName === undefined) {
+      throw new BadRequestException(
+        'Capture names no hunt: it carries neither a joined frame nor a wave announcement',
+      );
+    }
+
     return {
       capture: Capture.create({
         fileSha256: sha256,
         filePath: path,
         userscriptVersion: mapper.userscriptVersion,
         huntGameKey,
+        huntName,
         startedAt: new Date(firstAt),
         endedAt: lastAt === undefined ? undefined : new Date(lastAt),
         waves: Capture.segment(announcements),
@@ -253,6 +264,25 @@ export class LoadCaptureUseCase {
       levelupLogs,
       skippedLines: mapper.skippedLines,
     };
+  }
+
+  /**
+   * The hunt name a wave announcement carries, checked against the one already read.
+   *
+   * `hunt` is empty for a wave frame that omitted the param, which names nothing and is ignored. Two
+   * announcements naming different hunts mean the window straddles a hunt change: its waves and
+   * events have no single correct hunt, and mis-attributing them is worse than losing the recording.
+   */
+  private sameHunt(current: string | undefined, announced: string): string | undefined {
+    if (announced === '') return current;
+
+    if (current !== undefined && current !== announced) {
+      throw new BadRequestException(
+        `Capture spans two hunts: wave announcements name both "${current}" and "${announced}"`,
+      );
+    }
+
+    return announced;
   }
 
   /**

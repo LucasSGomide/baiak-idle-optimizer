@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { asc, eq, inArray } from 'drizzle-orm';
@@ -9,6 +10,11 @@ import { asc, eq, inArray } from 'drizzle-orm';
 import { capture, combatEvent, wave, waveStat } from '../../config/database/schemas/capture.schema';
 import { character, characterSnapshot } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
+import { hunt } from '../../config/database/schemas/hunt.schema';
+import {
+  MOCK_HUNT,
+  seedHuntFactory,
+} from '../../config/database/schemas/hunt.schema.integration.mock';
 import { firstRow, IntegrationTestSetup } from '../../config/database/integration-test.setup';
 import type { LoadCaptureResultType } from './load-capture.use-case';
 import type { EnvironmentConfig } from '../../config/environment.config';
@@ -158,6 +164,18 @@ async function seedSnapshot(
   return row.id;
 }
 
+/**
+ * The reference rows a load needs: a `game_snapshot` for provenance, and the `hunt` the fixture's
+ * `joined` frame names — a capture that resolves no hunt is refused rather than stored with a null
+ * one (roadmap 21).
+ */
+async function seedWorld(db: Awaited<ReturnType<typeof makeSut>>['db']) {
+  const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+  await seedHuntFactory(db, seedSnapshotId);
+
+  return seedSnapshotId;
+}
+
 describe('LoadCaptureUseCase (integration)', () => {
   afterEach(async () => {
     const { harness } = await makeSut();
@@ -167,7 +185,7 @@ describe('LoadCaptureUseCase (integration)', () => {
   describe('execute', () => {
     it('should write one capture row and one wave row per announcement', async () => {
       const { sut, db, mockWindowUuid } = await makeSut();
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
 
       const result = await sut.execute(mockWindowUuid);
 
@@ -182,7 +200,7 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should bound each wave by the next announcement and leave the last one open', async () => {
       const { sut, db, mockWindowUuid } = await makeSut();
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
 
       const captureId = loadedId(await sut.execute(mockWindowUuid));
 
@@ -199,7 +217,7 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should number the cycles so a repeated wave number does not collide', async () => {
       const { sut, db, mockWindowUuid } = await makeSut();
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
 
       const captureId = loadedId(await sut.execute(mockWindowUuid));
 
@@ -213,7 +231,7 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should keep only the content-addressed copy once the load succeeds', async () => {
       const { sut, db, mockStorageRoot, mockTempRoot, mockWindowUuid } = await makeSut();
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
 
       const captureId = loadedId(await sut.execute(mockWindowUuid));
 
@@ -225,7 +243,7 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should leave exactly one capture row when the same bytes are loaded twice', async () => {
       const { sut, db, mockTempRoot, mockWindowUuid } = await makeSut();
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
 
       await sut.execute(mockWindowUuid);
       // A second window recording the same bytes — the first window's file is already gone, and
@@ -261,7 +279,7 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should persist every combat entry on the wave that was live at its timestamp', async () => {
       const { sut, db, mockWindowUuid } = await makeSut();
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
       await seedParty(db);
 
       const result = await sut.execute(mockWindowUuid);
@@ -278,7 +296,7 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should drop combat entries rather than fail when no character matches their vocation', async () => {
       const { sut, db, mockWindowUuid } = await makeSut();
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
 
       const result = await sut.execute(mockWindowUuid);
 
@@ -291,7 +309,7 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should link the snapshots bracketing the capture and read as homogeneous', async () => {
       const { sut, db, mockWindowUuid } = await makeSut();
-      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      const seedSnapshotId = await seedWorld(db);
       const characterId = await seedParty(db);
       const before = await seedSnapshot(db, {
         characterId,
@@ -317,7 +335,7 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should stay one row and flag a build change when the bracketing hashes differ', async () => {
       const { sut, db, mockWindowUuid } = await makeSut();
-      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      const seedSnapshotId = await seedWorld(db);
       const characterId = await seedParty(db);
       await seedSnapshot(db, {
         characterId,
@@ -348,7 +366,7 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should load with a null start snapshot when none precedes the capture', async () => {
       const { sut, db, mockWindowUuid } = await makeSut();
-      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      const seedSnapshotId = await seedWorld(db);
       const characterId = await seedParty(db);
       await seedSnapshot(db, {
         characterId,
@@ -367,7 +385,7 @@ describe('LoadCaptureUseCase (integration)', () => {
     it('should resolve a heal target onto the healed party member', async () => {
       const druidHeal = { ...MOCK_COMBATLOG_ENTRIES.healOther, target: 'Finório' };
       const { sut, db, mockWindowUuid } = await makeSut({ combatEntries: [druidHeal] });
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
       const paladinId = await seedParty(db);
       const druidId = await seedPartyMember(db, { name: 'Nihilus', vocation: Vocation.DRUID });
 
@@ -384,7 +402,7 @@ describe('LoadCaptureUseCase (integration)', () => {
     it('should leave the heal target null when the healed name is in no party', async () => {
       const strangerHeal = { ...MOCK_COMBATLOG_ENTRIES.healOther, target: 'Someone Else' };
       const { sut, db, mockWindowUuid } = await makeSut({ combatEntries: [strangerHeal] });
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
       await seedParty(db);
       await seedPartyMember(db, { name: 'Nihilus', vocation: Vocation.DRUID });
 
@@ -400,7 +418,7 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should materialize wave_stat in the same load, matching the events it wrote', async () => {
       const { sut, db, mockWindowUuid } = await makeSut();
-      await seedGameSnapshotFactory(db);
+      await seedWorld(db);
       const paladinId = await seedParty(db);
 
       const captureId = loadedId(await sut.execute(mockWindowUuid));
@@ -423,15 +441,54 @@ describe('LoadCaptureUseCase (integration)', () => {
 
     it('should record the stored file path and the hunt key from the joined frame', async () => {
       const { sut, db, mockWindowUuid } = await makeSut();
-      await seedGameSnapshotFactory(db);
+      const seedSnapshotId = await seedWorld(db);
 
       const captureId = loadedId(await sut.execute(mockWindowUuid));
 
       const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
       expect(row.fileSha256).toMatch(/^[0-9a-f]{64}$/);
       expect(row.filePath).toContain(`${row.fileSha256}.ndjson`);
-      // `glooth-cave` has no seeded hunt row here, so the FK stays null without failing the load.
-      expect(row.huntId).toBeNull();
+      expect(row.huntId).not.toBeNull();
+      expect(seedSnapshotId).toBeDefined();
+    });
+
+    /**
+     * Roadmap 19 gated buffering on Record, so a window opened after the room was joined carries no
+     * `joined` frame. The wave announcements are the only thing left naming the hunt.
+     */
+    it('should resolve the hunt from the wave announcements when the capture has no joined frame', async () => {
+      const { sut, db, mockTempRoot, mockWindowUuid } = await makeSut();
+      await seedWorld(db);
+      await writeFile(
+        join(mockTempRoot, `${mockWindowUuid}.ndjson`),
+        [
+          mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
+          mockLogWaveFrame({ w: 2, at: MOCK_CAPTURE_START_MS + 10_000 }),
+        ].join('\n'),
+        'utf8',
+      );
+      const huntRow = firstRow(
+        await db.select({ id: hunt.id }).from(hunt).where(eq(hunt.gameKey, MOCK_HUNT.gameKey)),
+      );
+
+      const captureId = loadedId(await sut.execute(mockWindowUuid));
+
+      const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
+      expect(row.huntId).toBe(huntRow.id);
+    });
+
+    it('should refuse a capture that names no hunt rather than storing a null one', async () => {
+      const { sut, db, mockTempRoot, mockWindowUuid } = await makeSut();
+      await seedWorld(db);
+      await writeFile(
+        join(mockTempRoot, `${mockWindowUuid}.ndjson`),
+        mockLogTextFrame({ at: MOCK_CAPTURE_START_MS }),
+        'utf8',
+      );
+
+      await expect(sut.execute(mockWindowUuid)).rejects.toThrow(BadRequestException);
+
+      expect(await db.select().from(capture)).toHaveLength(0);
     });
   });
 });

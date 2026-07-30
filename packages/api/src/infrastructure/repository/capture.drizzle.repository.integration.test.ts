@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { asc, eq, inArray } from 'drizzle-orm';
 
 import {
@@ -12,6 +13,10 @@ import {
 import { character } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { hunt } from '../../config/database/schemas/hunt.schema';
+import {
+  MOCK_HUNT,
+  seedHuntFactory,
+} from '../../config/database/schemas/hunt.schema.integration.mock';
 import { monster } from '../../config/database/schemas/monster.schema';
 import { firstRow, IntegrationTestSetup } from '../../config/database/integration-test.setup';
 import {
@@ -124,7 +129,8 @@ async function makeSut(props?: MakeSutPropsType) {
       fileSha256: 'a'.repeat(64),
       filePath: '/any-capture-root/aaaa.ndjson',
       userscriptVersion: '1.3.0',
-      huntGameKey: undefined,
+      huntGameKey: MOCK_HUNT.gameKey,
+      huntName: undefined,
       startedAt: START,
       endedAt: new Date('2026-01-01T02:03:00.000Z'),
       waves: mockWaves,
@@ -148,9 +154,15 @@ async function makeSut(props?: MakeSutPropsType) {
   return { sut, harness, db: harness.db, buildCapture, mockCapture: buildCapture() };
 }
 
-/** `capture.game_snapshot_id` is NOT NULL, so a reference bundle must exist before any load. */
+/**
+ * `capture.game_snapshot_id` is NOT NULL, so a reference bundle must exist before any load. The
+ * default hunt comes with it: `save` refuses a capture that resolves no hunt, so the world every
+ * test starts from has to contain the one `buildCapture` names.
+ */
 async function seedGameSnapshot(db: Awaited<ReturnType<typeof makeSut>>['db']) {
   const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+  await seedHuntFactory(db, seedSnapshotId);
+
   return seedSnapshotId;
 }
 
@@ -259,34 +271,76 @@ describe('DrizzleCaptureRepository', () => {
 
     it('should resolve the hunt game key onto its reference row', async () => {
       const { sut, db, buildCapture } = await makeSut();
-      const snapshotId = await seedGameSnapshot(db);
+      await seedGameSnapshot(db);
       const huntRow = firstRow(
-        await db
-          .insert(hunt)
-          .values({
-            gameKey: 'glooth-cave',
-            name: 'Glooth Bandit',
-            minLevel: 150,
-            firstSeenSnapshotId: snapshotId,
-            lastSeenSnapshotId: snapshotId,
-          })
-          .returning({ id: hunt.id }),
+        await db.select({ id: hunt.id }).from(hunt).where(eq(hunt.gameKey, MOCK_HUNT.gameKey)),
       );
 
-      const { captureId } = await sut.save(buildCapture({ huntGameKey: 'glooth-cave' }));
+      const { captureId } = await sut.save(buildCapture({ huntGameKey: MOCK_HUNT.gameKey }));
 
       const captureRow = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
       expect(captureRow.huntId).toBe(huntRow.id);
     });
 
-    it('should leave the hunt null when the key has no reference row, rather than failing the load', async () => {
+    /**
+     * A window opened after the room was joined has no `joined` frame, so the only hunt it carries is
+     * the display name its wave announcements printed.
+     */
+    it('should resolve the hunt display name onto its reference row when there is no game key', async () => {
+      const { sut, db, buildCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      const huntRow = firstRow(
+        await db.select({ id: hunt.id }).from(hunt).where(eq(hunt.gameKey, MOCK_HUNT.gameKey)),
+      );
+
+      const { captureId } = await sut.save(
+        buildCapture({ huntGameKey: undefined, huntName: MOCK_HUNT.name }),
+      );
+
+      const captureRow = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
+      expect(captureRow.huntId).toBe(huntRow.id);
+    });
+
+    it('should fall back to the display name when the game key has no reference row', async () => {
+      const { sut, db, buildCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      const huntRow = firstRow(
+        await db.select({ id: hunt.id }).from(hunt).where(eq(hunt.gameKey, MOCK_HUNT.gameKey)),
+      );
+
+      const { captureId } = await sut.save(
+        buildCapture({ huntGameKey: 'not-a-seeded-hunt', huntName: MOCK_HUNT.name }),
+      );
+
+      const captureRow = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
+      expect(captureRow.huntId).toBe(huntRow.id);
+    });
+
+    it('should reject a capture whose hunt resolves to no reference row rather than storing a null one', async () => {
       const { sut, db, buildCapture } = await makeSut();
       await seedGameSnapshot(db);
 
-      const { captureId } = await sut.save(buildCapture({ huntGameKey: 'not-a-seeded-hunt' }));
+      await expect(
+        sut.save(buildCapture({ huntGameKey: 'not-a-seeded-hunt', huntName: 'Not A Seeded Hunt' })),
+      ).rejects.toThrow(BadRequestException);
 
-      const captureRow = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
-      expect(captureRow.huntId).toBeNull();
+      await expect(db.select().from(capture)).resolves.toHaveLength(0);
+    });
+
+    /**
+     * `hunt.name` is not uniquely constrained — only `game_key` is. Two rows sharing a name means the
+     * capture would be attributed to whichever one the planner returned first.
+     */
+    it('should reject a capture whose hunt name matches two reference rows rather than picking one', async () => {
+      const { sut, db, buildCapture } = await makeSut();
+      const snapshotId = await seedGameSnapshot(db);
+      await seedHuntFactory(db, snapshotId, { gameKey: 'glooth-cave-two', name: MOCK_HUNT.name });
+
+      await expect(
+        sut.save(buildCapture({ huntGameKey: undefined, huntName: MOCK_HUNT.name })),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(db.select().from(capture)).resolves.toHaveLength(0);
     });
 
     it('should leave no capture row behind when the wave insert fails mid-transaction', async () => {
@@ -776,21 +830,16 @@ describe('DrizzleCaptureRepository', () => {
       ]);
     });
 
-    it('should carry the hunt game key back rather than the surrogate id it was stored under', async () => {
+    it('should carry the hunt game key and name back rather than the surrogate id it was stored under', async () => {
       const { sut, db, buildCapture } = await makeSut();
-      const snapshotId = await seedGameSnapshot(db);
-      await db.insert(hunt).values({
-        gameKey: 'glooth-cave',
-        name: 'Glooth Bandit',
-        minLevel: 150,
-        firstSeenSnapshotId: snapshotId,
-        lastSeenSnapshotId: snapshotId,
-      });
-      await sut.save(buildCapture({ huntGameKey: 'glooth-cave' }));
+      await seedGameSnapshot(db);
+      await sut.save(buildCapture({ huntGameKey: MOCK_HUNT.gameKey }));
 
-      await expect(sut.findBySha256('a'.repeat(64))).resolves.toEqual(
-        expect.objectContaining({ huntGameKey: 'glooth-cave' }),
-      );
+      const found = await sut.findBySha256('a'.repeat(64));
+
+      expect(found?.huntGameKey).toBe(MOCK_HUNT.gameKey);
+      // Rebuilt from the joined row, so the name comes back even for a capture stored by key alone.
+      expect(found?.huntName).toBe(MOCK_HUNT.name);
     });
 
     it('should return undefined for a file that has never been loaded', async () => {

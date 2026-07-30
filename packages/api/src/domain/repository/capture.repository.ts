@@ -32,10 +32,12 @@ export interface CaptureRepository {
    * Persists the whole aggregate in **one transaction** — capture, waves, combat events, roster,
    * snapshot links and the four `fx` tables commit together or not at all.
    *
-   * Resolving what the aggregate carries onto rows is this layer's job: `huntGameKey` onto a `hunt`
-   * row, each event's vocation and each resolved member onto a `character` row, and `foeName` onto
-   * a `monster` row. A name with no reference row keeps its text and leaves the FK null — data
-   * drift is not a load failure.
+   * Resolving what the aggregate carries onto rows is this layer's job: `huntGameKey` or `huntName`
+   * onto a `hunt` row, each event's vocation and each resolved member onto a `character` row, and
+   * `foeName` onto a `monster` row. A character or monster name with no reference row keeps its text
+   * and leaves the FK null — data drift is not a load failure. **The hunt is the exception**: it
+   * resolves or the save is rejected, because a null hunt makes the whole capture unattributable
+   * (roadmap 21).
    *
    * **It also materializes `wave_stat` and `capture_stat`, inside the same transaction.** The
    * rollups are not separate calls on purpose: a capture whose events committed without its stats
