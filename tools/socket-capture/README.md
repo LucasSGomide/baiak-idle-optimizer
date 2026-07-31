@@ -9,7 +9,7 @@ You need to do three things, in this order:
 
 1. Start the app on your PC
 2. Install the browser add-on (once, ever)
-3. Reload the game, press **Record**, and hunt
+3. Reload the game, press **▶**, and hunt
 
 Steps 1–2 take about five minutes the first time. After that, every capture is one button press.
 
@@ -27,7 +27,7 @@ That brings up Postgres, the API on `http://127.0.0.1:3000` and the app on `http
 **Leave this terminal open** — the API is what holds the recording and writes the capture.
 
 There is no separate recorder process any more, and no file to load by hand afterwards. Pressing
-**Stop** ends with the capture already in the database.
+**■** ends with the capture already in the database.
 
 ---
 
@@ -51,30 +51,82 @@ Tampermonkey is a manager for small scripts that run on specific websites. Ours 
 Chrome silently refuses to run user scripts without this. No error, no warning — it just does
 nothing, which looks exactly like the script not being installed.
 
-### 2c. Add our script
+### 2c. Add our script — pick **one** of two installs
 
-1. Open the file `tools/socket-capture/baiak-socket-capture.user.js` in any text editor
-2. Select **all** of it and copy (`Ctrl+A`, `Ctrl+C`)
-3. Click the Tampermonkey icon in Chrome → **Dashboard**
-4. Click the **`+`** tab (Create a new script)
-5. Select everything already in the editor and delete it, then paste ours
-6. **`Ctrl+S`** to save
+There are two ways to install it, for two different machines. **Only one may be enabled at a time.**
+Both match `https://baiakidle.com/*`, so two enabled copies both run: two panels, two recorders, two
+posts per frame. If you set up the second, switch the first off in the dashboard.
 
-The script should now show in the dashboard list, named *"Baiak Idle — Colyseus socket recorder"*,
-with its toggle **enabled** (green).
+#### Track `main` — for hunting
 
-> **Already have an older copy installed?** Re-paste it (same steps, over the existing script) if
-> yours shows a version below **2.2.0**. There is no auto-update — the script carries no
-> `@updateURL`, so Tampermonkey keeps whatever you last pasted until you paste over it.
+Install once and never think about it again. Updates arrive on their own.
+
+1. Open the raw file:
+   [`baiak-socket-capture.user.js`](https://raw.githubusercontent.com/LucasSGomide/baiak-idle-optimizer/main/tools/socket-capture/baiak-socket-capture.user.js)
+2. Tampermonkey recognises it and offers an install page → **Install**
+3. Reload the game tab
+
+That's it. The script carries `@updateURL`/`@downloadURL` pointing at that same raw file, so
+Tampermonkey re-checks it periodically and pulls anything newer. Updates land on the next page
+reload, never mid-hunt.
+
+#### Local file — for editing the script
+
+Point Tampermonkey at your working copy so a one-line change is live on reload, with nothing pasted
+into the dashboard.
+
+1. `chrome://extensions` → Tampermonkey → **Details** → turn on **Allow access to file URLs**
+2. Tampermonkey → **Dashboard** → **`+`** tab
+3. Replace everything in the editor with a header-only stub — no body, just this, with the path
+   changed to your checkout:
+
+   ```js
+   // ==UserScript==
+   // @name         Baiak Idle — capture (LOCAL)
+   // @namespace    tibia-idle
+   // @version      0.0.0
+   // @match        https://baiakidle.com/*
+   // @match        http://baiakidle.com/*
+   // @run-at       document-start
+   // @grant        GM_xmlhttpRequest
+   // @connect      127.0.0.1
+   // @connect      localhost
+   // @require      file:///home/you/dev/tibia-idle/tools/socket-capture/baiak-socket-capture.user.js
+   // ==/UserScript==
+   ```
+
+4. **`Ctrl+S`** to save, then reload the game tab
+
+The body is read from disk on every page load, so editing the file *is* deploying it. The `@require`
+path is absolute and different on every machine, which is why it lives here and never in the
+committed header.
+
+This has to be a **separate** script from the tracking one: Chrome refuses *Allow access to file
+URLs* for scripts installed **from a URL**, so a `@require file://` added to the auto-updating copy
+would silently do nothing.
+
+<details>
+<summary>Why not TamperDAV or the Tampermonkey Editors extension?</summary>
+
+Both work and both cost more than they save here. **TamperDAV** is a WebDAV daemon you have to keep
+running just to sync one file. The **Tampermonkey Editors** extension moves editing to vscode.dev,
+which is a step sideways when the file is already open in the repo. `@require file://` needs no
+process and no second editor.
+</details>
+
+> **Already have an older copy installed?** Check the version in the Tampermonkey dashboard. If it
+> is below **2.3.0**, the tracking install above replaces it — install from the raw URL and delete
+> the old pasted script.
 >
-> Below 2.2.0 there is no name field: runs record fine, but they arrive unnamed and have to be
-> labelled afterwards on the captures screen. Below 2.0.0 there is no Record button at all — those
-> versions post to a Python sink that no longer exists in this repo. 2.0.0 itself stops recording
-> whenever you leave the tab.
+> Below 2.3.0 there is no `@updateURL`: those copies never update themselves, whatever you do, and
+> the panel is the wider two-row layout with separate Record and Stop buttons. Below 2.2.0 there is
+> no name field: runs record fine, but they arrive unnamed and have to be labelled afterwards on the
+> captures screen. Below 2.0.0 there is no Record button at all — those versions post to a Python
+> sink that no longer exists in this repo. 2.0.0 itself stops recording whenever you leave the tab.
 
 ---
 
-## Step 3 — Reload the game, press Record, and hunt
+## Step 3 — Reload the game, press ▶, and hunt
 
 Open (or reload) **https://baiakidle.com/jogar/**.
 
@@ -85,24 +137,28 @@ A small **Baiak capture** panel appears in the bottom-left corner of the page:
 
 ```
 Baiak capture
-[10] [name (optional)] [Record] [Stop]
-—
+[10]    —    [▶]
+[name (optional)]
 idle
 ```
 
 - The number is the window length in **minutes**. 10 is the default.
+- The middle is the countdown — `—` when nothing is running.
 - The **name** is what this run is for — "tactics on", "respec A". Optional, and editable later on
   the captures screen, but naming it here is worth the two seconds: two runs of the same hunt ten
   minutes apart are otherwise indistinguishable in any listing.
-- **Record** starts it. The countdown then ticks down, and the panel says how many frames it has
-  sent.
-- **Stop** ends it early. Either way, when the window closes the API stores the capture, parses it
-  and writes it to the database.
+- **▶ starts it.** The countdown then ticks down, the button becomes **■**, and the panel says how
+  many frames it has sent.
+- **■ ends it early.** Either way, when the window closes the API stores the capture, parses it and
+  writes it to the database.
 
-The first time you press Record, Tampermonkey may ask permission to talk to `127.0.0.1` — allow it.
+The button shows what the *API* says the window is doing, not what you last clicked — so if it still
+reads ■, a window really is open somewhere.
 
-**Nothing is recorded before you press Record.** Whatever the script saw while you were setting up
-is thrown away, so the capture starts at the button press.
+The first time you press ▶, Tampermonkey may ask permission to talk to `127.0.0.1` — allow it.
+
+**Nothing is recorded before you press ▶.** Whatever the script saw while you were setting up is
+thrown away, so the capture starts at the button press.
 
 **You can alt-tab, switch windows, or close the tab mid-hunt.** The deadline is the API's, not the
 browser's. Leaving the tab does not stop the recording — the panel may briefly say
@@ -239,11 +295,29 @@ curl -s http://127.0.0.1:3000/captures/recording
 
 | File | What it is |
 |---|---|
-| `baiak-socket-capture.user.js` | The browser add-on script you paste into Tampermonkey |
+| `baiak-socket-capture.user.js` | The browser add-on script — installed from the raw URL, or read from disk via `@require` |
 | — | The recording, storage and report are the app's — there is no local recorder process |
 | `selftest.mjs` | For developers: `node selftest.mjs` checks the decoder and the recorder gate |
+| `version-guard.sh` | For developers: the pre-commit hook that refuses a change with a stale `@version` |
 | `internals.md` | For developers: how the game's data format works |
 | `captures/` | Only `selftest.mjs`'s sample lands here. Not committed to git |
+
+## What stands between a push and your browser
+
+The tracking install follows `main` directly. There is no release step and no review step: a merged
+change reaches every hunting machine on its next page reload. Two things keep that honest, and both
+are in the local gate —
+
+- `node tools/socket-capture/selftest.mjs` runs in `make check-fast`. It loads this exact file,
+  feeds it real frame shapes and asserts the recorder posts nothing outside a window.
+- `version-guard.sh` runs as a lefthook pre-commit job and refuses a commit that changes the script
+  without raising `@version`. Without it, a change ships to nobody and fails silently — which is
+  precisely what happened when the name field went out at 2.1.2.
+
+An auto-updated script can still be *ahead of your API*: fields it sends that the API does not know
+are stripped by `ValidationPipe({ whitelist: true })` without an error, so the symptom is a missing
+value rather than a failure. If something the panel offers does not show up in a capture, pull the
+repo and restart `make dev`.
 
 ## Rules this respects
 
@@ -251,3 +325,4 @@ curl -s http://127.0.0.1:3000/captures/recording
 - The only thing it talks to is the tibia-idle API on your own machine.
 - It never touches your account API or your login token.
 - Installing or updating it needs a page reload, which interrupts a hunt — so do it between hunts.
+  Auto-update never swaps the script out from under a running capture.
