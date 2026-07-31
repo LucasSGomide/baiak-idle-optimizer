@@ -9,7 +9,7 @@ import { SwaggerModule } from '@nestjs/swagger';
 
 import type { EnvironmentConfig } from '../../config/environment.config';
 import { AppModule } from '../../config/modules/app.module';
-import { allowedOrigins, privateNetworkHeaders } from './cors.util';
+import { corsOptions, privateNetworkHeaders } from './cors.util';
 import { GlobalExceptionFilter } from './filters/global-exception.filter';
 import { createOpenApiDocument } from './openapi.config';
 
@@ -34,7 +34,10 @@ async function bootstrap(): Promise<void> {
       done();
     });
 
-  app.enableCors({ origin: allowedOrigins(config.get('WEB_ORIGIN', { infer: true })) });
+  // Whole options object from `cors.util`, methods included — see `ALLOWED_METHODS`. Passing only
+  // the origins leaves `@fastify/cors` on its GET/HEAD/POST default, and every PATCH and DELETE
+  // dies at its preflight.
+  app.enableCors(corsOptions(config.get('WEB_ORIGIN', { infer: true })));
 
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalFilters(new GlobalExceptionFilter());

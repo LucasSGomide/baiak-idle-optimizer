@@ -1,8 +1,57 @@
-import { allowedOrigins, GAME_ORIGIN, privateNetworkHeaders } from './cors.util';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import {
+  ALLOWED_METHODS,
+  allowedOrigins,
+  corsOptions,
+  GAME_ORIGIN,
+  privateNetworkHeaders,
+} from './cors.util';
 
 const MOCK_WEB_ORIGIN = 'http://localhost:5173';
 
+/** Every verb the committed spec exposes, which is every verb a browser will preflight. */
+function methodsInOpenApi(): string[] {
+  const spec = JSON.parse(
+    readFileSync(join(__dirname, '../../../openapi.json'), 'utf8'),
+  ) as unknown as { paths: Record<string, Record<string, unknown>> };
+
+  return [...new Set(Object.values(spec.paths).flatMap((path) => Object.keys(path)))].map(
+    (method) => method.toUpperCase(),
+  );
+}
+
 describe('cors', () => {
+  /**
+   * The regression this exists for: `enableCors` under Fastify defaults to `GET,HEAD,POST`, so
+   * adding the capture rename (`PATCH`) and delete (`DELETE`) routes made both fail at the
+   * preflight with an opaque "Failed to fetch" — no controller reached, nothing logged. Checking
+   * the list against the spec means the next route with an unusual verb fails here instead.
+   */
+  describe('ALLOWED_METHODS', () => {
+    it('should cover every method the committed OpenAPI spec exposes', () => {
+      const exposed = methodsInOpenApi();
+
+      expect(exposed.length).toBeGreaterThan(0);
+      expect(exposed.filter((method) => !ALLOWED_METHODS.includes(method))).toEqual([]);
+    });
+
+    it('should allow the preflighted verbs the browser refuses by default', () => {
+      expect(ALLOWED_METHODS).toEqual(expect.arrayContaining(['PATCH', 'DELETE', 'PUT']));
+    });
+  });
+
+  describe('corsOptions', () => {
+    /** `main.ts` passes this object whole, so the methods cannot be dropped by forgetting them. */
+    it('should carry the methods alongside the origins', () => {
+      const sut = corsOptions(MOCK_WEB_ORIGIN);
+
+      expect(sut.origin).toEqual(allowedOrigins(MOCK_WEB_ORIGIN));
+      expect(sut.methods).toEqual(ALLOWED_METHODS);
+    });
+  });
+
   describe('allowedOrigins', () => {
     it('should allow the app and the game page, so the recorder can reach the API', () => {
       const sut = allowedOrigins(MOCK_WEB_ORIGIN);

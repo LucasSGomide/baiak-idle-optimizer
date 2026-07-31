@@ -93,3 +93,31 @@ A nullable property whose type is another DTO already works, because `type: Some
 **Second trap, same change:** Orval **appends** to `src/api/generated/model/index.ts` and never
 prunes it. Removing or renaming a schema leaves a stale `export * from './gone'` that breaks the
 build. Delete the orphaned model files *and* `index.ts`, then re-run `make codegen`.
+
+## 8. `enableCors` under Fastify allows only GET, HEAD and POST
+
+**Symptom:** a new `PATCH` or `DELETE` route fails in the browser with "Failed to fetch". Nothing
+reaches a controller, nothing appears in the API's log, and `curl` against the same route works
+perfectly — because `curl` sends no preflight.
+
+**Rule:** Nest's documented CORS default covers every verb, but under Fastify `app.enableCors()`
+delegates to `@fastify/cors`, whose own default is `GET,HEAD,POST`. Passing only `origin` leaves
+that default in place, so the browser refuses the preflight before the request is ever sent.
+
+Pass the whole options object from `cors.util.ts`, never just the origins:
+
+```ts
+app.enableCors(corsOptions(config.get('WEB_ORIGIN', { infer: true })));
+```
+
+`ALLOWED_METHODS` is checked against every method in the committed `openapi.json`, so a route added
+with a verb nobody thought about fails `cors.util.test.ts` instead of failing in a browser.
+
+**Diagnosing it:** the preflight tells you directly —
+
+```
+curl -i -X OPTIONS http://127.0.0.1:3000/<route> \
+  -H 'Origin: http://localhost:5173' -H 'Access-Control-Request-Method: PATCH'
+```
+
+If `access-control-allow-methods` comes back missing the verb, this is the bug.

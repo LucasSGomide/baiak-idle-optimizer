@@ -12,6 +12,27 @@ export function allowedOrigins(webOrigin: string): string[] {
 }
 
 /**
+ * The methods a browser may preflight.
+ *
+ * **This has to be stated.** Nest's own CORS default covers every verb, but under Fastify
+ * `enableCors` delegates to `@fastify/cors`, whose default is `GET,HEAD,POST` — so a `PATCH` or
+ * `DELETE` from the app is refused at the preflight and the browser reports the opaque
+ * "Failed to fetch", with nothing reaching a controller and nothing in the API's log.
+ *
+ * `cors.util.test.ts` checks this list against every method in `openapi.json`, so a route added
+ * with a verb nobody thought about fails a test instead of failing in a browser.
+ */
+export const ALLOWED_METHODS = ['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE'];
+
+/**
+ * Everything `enableCors` is given, in one place so `main.ts` cannot pass the origins and forget
+ * the methods — which is exactly how `PATCH` and `DELETE` came to be refused.
+ */
+export function corsOptions(webOrigin: string): { origin: string[]; methods: string[] } {
+  return { origin: allowedOrigins(webOrigin), methods: ALLOWED_METHODS };
+}
+
+/**
  * The header a Private Network Access preflight needs, or nothing.
  *
  * Chrome treats `https://baiakidle.com` → `http://127.0.0.1` as a public page reaching into a

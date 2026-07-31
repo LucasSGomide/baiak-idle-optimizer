@@ -25,7 +25,7 @@ packages/
 | [docs/architecture-api.md](docs/architecture-api.md) | any file under `packages/api` |
 | [docs/architecture-web.md](docs/architecture-web.md) | any file under `packages/web` |
 | [docs/naming.md](docs/naming.md) | naming any new file, in either package |
-| [docs/gotchas.md](docs/gotchas.md) | build/deploy config, enums, codegen, DI, env vars |
+| [docs/gotchas.md](docs/gotchas.md) | build/deploy config, enums, codegen, DI, env vars, CORS |
 
 Skills: `/api-feature` scaffolds a back-end slice, `/api-test` writes back-end unit/integration
 tests, `/web-feature` scaffolds a front-end feature,
