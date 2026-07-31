@@ -1,0 +1,64 @@
+# 36 — Userscript auto-update and a local edit loop
+
+**Depends on:** 19 · **Status:** not-started · **Estimate:** 2
+
+## Context
+- The recorder is installed by copy-paste. `tools/socket-capture/README.md:55-68` is six manual
+  steps, and Tampermonkey keeps whatever was last pasted forever — the script carries no
+  `@updateURL`, so nothing ever tells the operator they are behind.
+- It bites in practice. `feat(socket-capture): name a run from the recorder panel` (410ccff)
+  shipped the name field and left `@version` at 2.1.2; the bump came later in e1f7bf6, after a
+  session was spent recording runs against a stale copy. A stale script fails *silently* — the
+  panel simply lacks the control, and the capture lands unnamed.
+- The repo is **public** (`github.com/LucasSGomide/baiak-idle-optimizer`), so
+  `@updateURL`/`@downloadURL` can point at the raw file on `main` with no token and no release
+  step. That is the whole fix for the consumer side.
+- Editing is the other half, and the reason FAQ Q402 matters: pasting into the dashboard to test a
+  one-line change is the loop today. `@require file://<working copy>` removes it — Tampermonkey
+  holds only the header and the body is read from disk on every page load.
+- `@require file://` costs nothing here because there is already exactly one source of truth:
+  `selftest.mjs:262` reads the same `.user.js` the browser would. No build, no bundle, no second
+  copy to keep in step.
+- **The gate does not cover the userscript at all.** `node tools/socket-capture/selftest.mjs` is in
+  no Make target, no CI workflow and no lefthook stage — `Makefile:149-152`. Auto-update makes that
+  a real hazard rather than a theoretical one: a push to `main` reaches the browser on its own.
+
+## Technical Details:
+- **Userscript** — add `@updateURL` and `@downloadURL` pointing at
+  `https://raw.githubusercontent.com/LucasSGomide/baiak-idle-optimizer/main/tools/socket-capture/baiak-socket-capture.user.js`.
+  Both are needed: `@updateURL` is what is polled, `@downloadURL` is what is fetched.
+- **Userscript** — auto-update only fires on a **higher** `@version`. The tag is the contract, not
+  a decoration.
+- **Tooling** — a version-bump guard: fail when the staged `.user.js` differs from `HEAD` and its
+  `@version` does not. Cheap as a lefthook pre-commit stage beside the existing `oxlint`/`prettier`
+  ones in `lefthook.yml`; the miss it prevents is 410ccff.
+- **Tooling** — add `node tools/socket-capture/selftest.mjs` to `check-fast`. It needs no Docker,
+  no database and no network, and it already asserts the recorder only posts inside a window.
+- **Docs** — rewrite `README.md` step 2 as two installs, and say which is which: **track `main`**
+  (install once from the raw URL, updates arrive on their own) for the hunting machine, and
+  **local** (`@require file://` + *Allow access to file URLs*) for editing. One enabled at a time —
+  two copies of the same `@match` both run.
+- **Docs** — record why the other Q402 routes were not taken: TamperDAV is a WebDAV daemon to keep
+  running for one file, and the Tampermonkey Editors extension moves editing to vscode.dev when the
+  file is already open in the repo.
+- **Docs** — the `@require` path is absolute and per-machine, so it is a README instruction, never
+  a committed header line.
+
+### Technical References:
+- `tools/socket-capture/baiak-socket-capture.user.js:1-13` — the metadata block the new tags join.
+- `tools/socket-capture/README.md:55-68` — the paste steps and the "already have an older copy" note.
+- `tools/socket-capture/selftest.mjs:262` — the same file the browser loads, run in a VM.
+- `Makefile:149-152` — `check-fast` and `check`, neither of which touches the userscript.
+- `lefthook.yml` — where the version-bump guard goes.
+- Commits 410ccff and e1f7bf6 — the behaviour change and the version bump that should have been one.
+
+## Blockers:
+- Auto-update tracks `main`, so a push reaches the browser mid-hunt with no review step. The
+  selftest in `check-fast` is what makes that safe; if the guard slips, so does the recorder. A
+  tag-tracking alternative needs a release step nobody has today — decide before wiring the URL.
+- A script auto-updated ahead of the local API sends fields that API does not know.
+  `ValidationPipe({ whitelist: true })` in `main.ts` strips them silently, so the failure is a
+  missing value rather than an error — the same silent shape this item exists to remove.
+- `@require file://` needs *Allow access to file URLs* enabled on the extension, and Chrome refuses
+  it for scripts installed **from a URL**. The local copy therefore has to be a separate,
+  hand-created entry — it cannot be the auto-updating one with a `@require` added.
