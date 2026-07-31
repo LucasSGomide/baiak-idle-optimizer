@@ -7,8 +7,9 @@ renumbered**. Ordering lives in this table only.
 
 - Table is regenerated from the docs' metadata header (`Depends on` / `Status` / `Estimate`) on
   every add. Edit the doc, not the table.
-- Sort: **Ready** (every dependency `done`) first, then **Blocked**, each by estimate desc,
-  ties by number asc. **Parked** last.
+- Sections: **Ready** (every dependency `done`, not yet finished) first, then **Blocked**, each by
+  estimate desc, ties by number asc. Then **Parked**. **Done** last — a shipped log, sorted by
+  number asc, and the only place `done` items appear.
 - `Depends on` is roadmap numbers only. `—` means nothing blocks it.
 - Status: `not-started` · `in-progress` · `parked` · `done`. Blocked is derived, never stored.
 - Add items with `/roadmap-plan-item`.
@@ -18,6 +19,13 @@ one section on top of it, in the order talents → resistances → rotation → 
 consumes [10](10-talent-planner.md)'s deterministic core, which is now `done`.
 [22](22-seed-spells.md) and [23](23-seed-imbuements.md) are independent of all of it and unblock
 07 and 09 as well as their own AI sections.
+
+[34](34-capture-recording-hygiene.md) is `done` — see
+[docs/tasks/34-capture-recording-hygiene/](../tasks/34-capture-recording-hygiene/). That unblocks
+[32](32-controlled-respec-ab-runs.md), whose A/B runs are now recordable: a run carries a snapshot
+at both ends and a label saying which arm it is.
+[35](35-party-wipes-and-death-history.md) came out of that breakdown and needs a grilling first —
+starting with reading the game's own wipe history, which nothing here has looked at yet.
 
 Still queued: [20](20-capture-refresh-button.md) capture refresh button, which needs re-planning
 first — it was written against `CAPTURE_SOURCE_ROOT` and a folder of unloaded `.ndjson` files, and 19
@@ -31,33 +39,24 @@ before `/roadmap-task-breakdown`.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [15](15-capture-pipeline-decomposition.md) | Capture pipeline decomposition | 11 | — | done |
-| [01](01-database-foundation.md) | Database foundation | 10 | — | done |
-| [04](04-capture-ingestion.md) | Capture ingestion | 10 | 01, 02, 03 | done |
-| [02](02-reference-data-ingest.md) | Reference data ingest | 9 | 01 | done |
-| [03](03-character-snapshots.md) | Character snapshots and stat flattening | 9 | 01, 02 | done |
-| [05](05-combat-analytics.md) | Combat analytics | 9 | 03, 04 | done |
 | [24](24-ai-build-suggestion-foundation.md) | AI build suggestion: foundation | 9 | 03, 05, 06, 16 | not-started |
 | [08](08-gear-planner.md) | Gear planner | 8 | 02, 03, 06 | not-started |
-| [10](10-talent-planner.md) | Talent planner | 8 | 02, 03, 06 | done |
-| [16](16-front-end-foundation.md) | Front-end foundation: UI primitives and feature folders | 8 | — | done |
-| [19](19-recorder-control.md) | Recorder control from the game page | 8 | 04 | done |
-| [06](06-target-context.md) | Target context contract | 7 | 02 | done |
 | [11](11-hunt-selector.md) | Hunt selector | 7 | 02, 03, 06 | not-started |
-| [17](17-architecture-guardrails-alignment.md) | Architecture guardrails alignment | 7 | — | done |
+| [32](32-controlled-respec-ab-runs.md) | Controlled respec A/B runs | 7 | 04, 05, 34 | not-started |
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [22](22-seed-spells.md) | Seed spells | 5 | — | not-started |
 | [23](23-seed-imbuements.md) | Seed imbuements | 5 | — | not-started |
+| [35](35-party-wipes-and-death-history.md) | Party wipes and death history | 4 | 04 | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
-| [21](21-hunt-name-on-every-capture.md) | Hunt name on every capture | 3 | 19 | done |
 | [30](30-docs-and-ci-revamp.md) | Documentation and CI revamp | 3 | — | not-started |
-| [18](18-character-sync-button.md) | Character sync button | 2 | 03, 16 | done |
+| [31](31-remove-resist-conflict-audit-table.md) | Remove the resist-conflict audit table | 2 | — | not-started |
 
 ## Blocked
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
+| [33](33-talent-planner-revamp.md) | Talent planner revamp: node graph, worth-it filters, import | 9 | 10, 32 | not-started |
 | [07](07-rotation-analysis.md) | Rotation analysis | 8 | 02, 04, 06, 22 | not-started |
 | [09](09-imbuement-planner.md) | Imbuement planner | 7 | 02, 03, 06, 08, 23 | not-started |
 | [25](25-ai-build-suggestion-talents.md) | AI build suggestion: talents | 6 | 10, 24 | not-started |
@@ -71,3 +70,22 @@ before `/roadmap-task-breakdown`.
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
 | [13](13-pvp-arena.md) | PVP / arena support | 3 | 04, 06 | parked |
+
+## Done
+
+| # | Item | Est | Depends on | Status |
+|---|---|---|---|---|
+| [01](01-database-foundation.md) | Database foundation | 10 | — | done |
+| [02](02-reference-data-ingest.md) | Reference data ingest | 9 | 01 | done |
+| [03](03-character-snapshots.md) | Character snapshots and stat flattening | 9 | 01, 02 | done |
+| [04](04-capture-ingestion.md) | Capture ingestion | 10 | 01, 02, 03 | done |
+| [05](05-combat-analytics.md) | Combat analytics | 9 | 03, 04 | done |
+| [06](06-target-context.md) | Target context contract | 7 | 02 | done |
+| [10](10-talent-planner.md) | Talent planner | 8 | 02, 03, 06 | done |
+| [15](15-capture-pipeline-decomposition.md) | Capture pipeline decomposition | 11 | — | done |
+| [16](16-front-end-foundation.md) | Front-end foundation: UI primitives and feature folders | 8 | — | done |
+| [17](17-architecture-guardrails-alignment.md) | Architecture guardrails alignment | 7 | — | done |
+| [18](18-character-sync-button.md) | Character sync button | 2 | 03, 16 | done |
+| [19](19-recorder-control.md) | Recorder control from the game page | 8 | 04 | done |
+| [21](21-hunt-name-on-every-capture.md) | Hunt name on every capture | 3 | 19 | done |
+| [34](34-capture-recording-hygiene.md) | Capture recording hygiene: snapshots, naming, deletion | 5 | 19 | done |

@@ -2,14 +2,13 @@
 
 Tasks for [roadmap 32](../../roadmap/32-controlled-respec-ab-runs.md).
 
-**Read this before starting any of them.** The in-game runs this item consumes cannot be recorded
-usefully until [roadmap 34](../../roadmap/34-capture-recording-hygiene.md) ships — a capture
-currently links whatever character snapshot is newest, so a respec between two runs is recorded
-nowhere. The first attempt (captures 5 and 6, Draken, 2026-07-31) produced a structurally perfect
-pair with no label. Tasks 01, 02 and 04 are all implementable now against existing data; task 03 is
-the one that needs real pairs.
+[Roadmap 34](../../roadmap/34-capture-recording-hygiene.md) has shipped, so runs are now recordable:
+a capture carries a name and links a snapshot at each boundary. The first attempt (captures 5 and 6,
+Draken, 2026-07-31) produced a structurally perfect pair with no label; captures 7 and 8
+(`Dark Torturer - Tactics On` / `Off`, 2026-07-31) are the first labelled pair. Tasks 01, 02 and 04
+are implementable against existing data; task 03 is the one that needs real pairs.
 
-Runs still to do, once 34 lands: `atkPct` vs `dmg_holy`, `critChance` vs `atkPct`,
+Runs still to do: `atkPct` vs `dmg_holy`, `critChance` vs `atkPct`,
 `attackSpeedPct` vs `atkPct`, `special_tactics` 3 vs 0, and Double Shot I on vs off.
 `special_gift_of_life` needs no run — task 04 derives it from captures already recorded.
 
