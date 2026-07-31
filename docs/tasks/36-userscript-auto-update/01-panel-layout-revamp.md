@@ -40,18 +40,18 @@
   the exact miss this roadmap item exists to stop.
 
 ## Acceptance criteria
-- [ ] `(unit)` `selftest.mjs` clicks one toggle to start and the same toggle to stop, and both the
+- [x] `(unit)` `selftest.mjs` clicks one toggle to start and the same toggle to stop, and both the
       `POST /captures/recording` and the `DELETE /captures/recording` assertions still pass
-- [ ] `(unit)` the toggle reads `▶` while idle and `■` after a poll reports `recording: true`
-- [ ] `(unit)` a poll reporting `recording: false` returns the toggle to `▶` with no click
-- [ ] `(unit)` a failed poll during a window leaves the toggle showing `■` and the status line
+- [x] `(unit)` the toggle reads `▶` while idle and `■` after a poll reports `recording: true`
+- [x] `(unit)` a poll reporting `recording: false` returns the toggle to `▶` with no click
+- [x] `(unit)` a failed poll during a window leaves the toggle showing `■` and the status line
       still reading `recording · API unreachable, holding N`
-- [ ] `(unit)` the toggle is disabled when the API is offline and nothing is recording
-- [ ] `(unit)` the countdown node still renders the API-reported `10:00` and renders `—` when idle
-- [ ] `(unit)` the panel's style carries `min-width:210px` and the controls row carries no
+- [x] `(unit)` the toggle is disabled when the API is offline and nothing is recording
+- [x] `(unit)` the countdown node still renders the API-reported `10:00` and renders `—` when idle
+- [x] `(unit)` the panel's style carries `min-width:210px` and the controls row carries no
       `flex-wrap`
-- [ ] `(unit)` the name input is mounted after the controls row, not inside it
-- [ ] `(unit)` starting with the name field populated still posts that `name`, and starting with it
+- [x] `(unit)` the name input is mounted after the controls row, not inside it
+- [x] `(unit)` starting with the name field populated still posts that `name`, and starting with it
       blank still posts a start without one
 
 ## References

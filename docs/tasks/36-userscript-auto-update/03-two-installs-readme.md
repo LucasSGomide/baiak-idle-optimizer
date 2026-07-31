@@ -39,8 +39,8 @@
       on the game page and the recorder posting to the local API
 - [ ] `(manual)` following the "local" path, an edit saved to the working copy is live after a page
       reload with nothing pasted into the dashboard
-- [ ] `(manual)` the README states that only one of the two installs may be enabled, and why
-- [ ] `(manual)` the README no longer claims the script has no `@updateURL`, and lists 2.3.0 in the
+- [x] `(manual)` the README states that only one of the two installs may be enabled, and why
+- [x] `(manual)` the README no longer claims the script has no `@updateURL`, and lists 2.3.0 in the
       version history
 
 ## References

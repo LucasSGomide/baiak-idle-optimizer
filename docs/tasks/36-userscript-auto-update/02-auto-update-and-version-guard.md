@@ -37,16 +37,16 @@
   belongs in the README (task 03).
 
 ## Acceptance criteria
-- [ ] `(unit)` `selftest.mjs` asserts the metadata block carries both `@updateURL` and
+- [x] `(unit)` `selftest.mjs` asserts the metadata block carries both `@updateURL` and
       `@downloadURL` and that both resolve to the raw `main` URL of this file
-- [ ] `(unit)` `selftest.mjs` asserts `@version` parses as three numeric segments
-- [ ] `(integration)` the lefthook guard fails a commit that stages a changed `.user.js` with an
+- [x] `(unit)` `selftest.mjs` asserts `@version` parses as three numeric segments
+- [x] `(integration)` the lefthook guard fails a commit that stages a changed `.user.js` with an
       unchanged `@version`
-- [ ] `(integration)` the guard passes a commit that stages a changed `.user.js` with a raised
+- [x] `(integration)` the guard passes a commit that stages a changed `.user.js` with a raised
       `@version`
-- [ ] `(integration)` the guard passes a commit that stages no `.user.js` at all
-- [ ] `(integration)` the guard passes a commit that adds a `.user.js` not present in `HEAD`
-- [ ] `(integration)` `make check-fast` exits non-zero when `selftest.mjs` exits non-zero
+- [x] `(integration)` the guard passes a commit that stages no `.user.js` at all
+- [x] `(integration)` the guard passes a commit that adds a `.user.js` not present in `HEAD`
+- [x] `(integration)` `make check-fast` exits non-zero when `selftest.mjs` exits non-zero
 
 ## References
 - `tools/socket-capture/baiak-socket-capture.user.js:1-13` — the metadata block the new tags join.

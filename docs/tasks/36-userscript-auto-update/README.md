@@ -10,6 +10,9 @@ last.
 
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
-| [01](01-panel-layout-revamp.md) | Panel layout revamp and a single record/stop toggle | tooling | — | 0/9 | not-started |
-| [02](02-auto-update-and-version-guard.md) | Auto-update tags, the version-bump guard, and the self-test in the gate | tooling | — | 0/7 | not-started |
-| [03](03-two-installs-readme.md) | README: two installs, one enabled at a time | tooling | 02 | 0/4 | not-started |
+| [01](01-panel-layout-revamp.md) | Panel layout revamp and a single record/stop toggle | tooling | — | 9/9 | done |
+| [02](02-auto-update-and-version-guard.md) | Auto-update tags, the version-bump guard, and the self-test in the gate | tooling | — | 7/7 | done |
+| [03](03-two-installs-readme.md) | README: two installs, one enabled at a time | tooling | 02 | 2/4 | in-progress |
+
+03's two open criteria are the browser-side installs — a clean Chrome profile on the raw URL, and an
+edit to the working copy going live through `@require file://`. Neither is checkable from here.
