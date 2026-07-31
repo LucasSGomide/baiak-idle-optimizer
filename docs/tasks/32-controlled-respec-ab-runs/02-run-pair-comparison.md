@@ -17,9 +17,15 @@
 - **Back-end** — a read over two capture ids producing: a comparability verdict, the node that
   differs, and the per-element damage-rate delta from task 01's segment rates.
 - **Back-end** — comparability requires all of: same hunt, same character set (`capture_member`),
-  same level at both start snapshots, same game snapshot, and talent allocations differing in
-  **exactly one** node. Each failure is reported as its own named reason — one verdict listing every
-  problem, not the first one found.
+  level within tolerance at both start snapshots, same game snapshot, and talent allocations
+  differing in **exactly one** node. Each failure is reported as its own named reason — one verdict
+  listing every problem, not the first one found.
+- **Back-end** — level is a *tolerance*, not an equality. The party gained three levels in three
+  hours on 2026-07-31, so equality would reject sound pairs recorded twenty minutes apart. The
+  tolerance is agreed before this is written, and the reason names the observed gap either way.
+- **Back-end** — never order or bracket snapshots by `captured_at`: it is overwritten on dedupe
+  (`character-snapshot.drizzle.repository.ts:158`) and can drift later than the captures that name
+  the snapshot as their start. `created_at` is the stable instant.
 - **Back-end** — a pair whose two captures link the *same* `start_snapshot_id` is not comparable.
   That is the observed failure and it must be its own named reason, not folded into "no node
   differs".
@@ -56,8 +62,11 @@
   prices the difference; reuse the domain value object, do not import the use case (gotcha #4).
 - `docs/roadmap/03-character-snapshots.md` — snapshots dedupe on `build_hash`, which is why two runs
   with no build change legitimately share a snapshot id and why that must be a named reason.
-- Observed 2026-07-31: captures 5 and 6, both `start_snapshot_id = 4`, both `p_tactics = 3` on
-  record — the exact case criterion 4 covers.
+- Observed 2026-07-31: captures 5 and 6, both `start_snapshot_id = 4`; captures 7–10, all four
+  `start_snapshot_id = 10` despite labels asserting a `p_tactics` difference — the exact case
+  criterion 4 covers, and it has now happened twice.
+- Observed 2026-07-31: captures 11 and 12 are the comparable pair to develop against — snapshots 17
+  and 18, `p_tactics` 3 vs 0, hunt 45, roster {1,2,3}, paladin level 268 on both sides.
 - `docs/architecture-api.md`, Read path.
 
 ## Implement with
