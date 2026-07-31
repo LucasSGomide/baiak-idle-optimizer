@@ -6,6 +6,7 @@ import type { Capture } from '../types/capture.type';
 import {
   formatCaptureDuration,
   formatCaptureInstant,
+  formatCaptureName,
   formatHuntName,
   formatPartyLevelRange,
   heterogeneityReasonLabel,
@@ -18,15 +19,23 @@ interface CaptureRowProps {
    * test renders it without mounting a route tree, and the hunt name falls back to plain text.
    */
   children?: ReactNode;
+  /**
+   * The rename control, passed in for the same reason as the link: it drives a mutation, and a
+   * component may not reach the generated client. Omitted, the cell is the name as plain text.
+   */
+  nameCell?: ReactNode;
+  /** The delete control, on the same terms. */
+  actions?: ReactNode;
 }
 
 /** One capture in the list: what it covers, and whether it can be trusted against another. */
-export function CaptureRow({ capture, children }: CaptureRowProps) {
+export function CaptureRow({ capture, children, nameCell, actions }: CaptureRowProps) {
   const huntName = formatHuntName(capture);
   const partyLevels = formatPartyLevelRange(capture.partyLevelRange);
 
   return (
     <TableRow aria-label={`${huntName} capture`}>
+      <TableCell className="font-medium">{nameCell ?? formatCaptureName(capture)}</TableCell>
       <TableCell className="font-medium">{children ?? huntName}</TableCell>
       <TableCell className="text-muted-foreground">
         {formatCaptureInstant(capture.startedAt)}
@@ -42,6 +51,7 @@ export function CaptureRow({ capture, children }: CaptureRowProps) {
       <TableCell>
         {capture.isHeterogeneous ? <HeterogeneityWarning capture={capture} /> : <ConsistentBadge />}
       </TableCell>
+      <TableCell>{actions}</TableCell>
     </TableRow>
   );
 }

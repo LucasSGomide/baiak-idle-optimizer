@@ -88,6 +88,7 @@ export function aSegment(
 export function aCaptureReport(overrides: Partial<CaptureReport> = {}): CaptureReport {
   return {
     id: 1,
+    name: null,
     huntName: 'Troll Cave',
     startedAt: '2026-01-01T12:00:00.000Z',
     endedAt: '2026-01-01T13:58:00.000Z',

@@ -15,6 +15,7 @@ import type { Capture } from '../types/capture.type';
 export function aCapture(overrides: Partial<Capture> = {}): Capture {
   return {
     id: 1,
+    name: null,
     huntName: 'Troll Cave',
     startedAt: '2026-01-01T12:00:00.000Z',
     endedAt: '2026-01-01T13:58:00.000Z',
@@ -59,6 +60,20 @@ export function captureReportByIdHandler(reports: CaptureReport[]) {
       ? HttpResponse.json({ message: 'No capture with that id' }, { status: 404 })
       : HttpResponse.json(report);
   });
+}
+
+/** `PATCH /captures/:id/name` refusing. Orval only generates the 204, so a failure is hand-written. */
+export function captureRenameErrorHandler() {
+  return http.patch('*/captures/:id/name', () =>
+    HttpResponse.json({ message: 'boom' }, { status: 500 }),
+  );
+}
+
+/** `DELETE /captures/:id` refusing, on the same terms. */
+export function captureDeleteErrorHandler() {
+  return http.delete('*/captures/:id', () =>
+    HttpResponse.json({ message: 'boom' }, { status: 500 }),
+  );
 }
 
 /**

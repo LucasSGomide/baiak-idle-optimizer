@@ -21,11 +21,35 @@ describe('CaptureRow', () => {
 
     const row = screen.getByRole('row', { name: /Troll Cave capture/ });
 
-    expect(within(row).getByRole('cell', { name: 'Troll Cave' })).toBeInTheDocument();
+    // Two cells: the name column falls back to the hunt when the run was never labelled, and the
+    // hunt column always shows the hunt.
+    expect(within(row).getAllByRole('cell', { name: 'Troll Cave' })).toHaveLength(2);
     // 12:00 → 13:58 is 1h 58m; nothing in the payload states the duration.
     expect(within(row).getByText('1h 58m')).toBeInTheDocument();
     expect(within(row).getByText('party lvl 118–120')).toBeInTheDocument();
     expect(within(row).getByText('2026-01-01 12:00 UTC')).toBeInTheDocument();
+  });
+
+  it('names the run by its label, keeping the hunt in its own column', () => {
+    renderRow(<CaptureRow capture={aCapture({ name: 'respec A — full magic' })} />);
+
+    const row = screen.getByRole('row', { name: /Troll Cave capture/ });
+    const cells = within(row).getAllByRole('cell');
+    expect(cells[0]).toHaveTextContent('respec A — full magic');
+    expect(cells[1]).toHaveTextContent('Troll Cave');
+  });
+
+  it('renders the rename and delete controls the page passes in', () => {
+    renderRow(
+      <CaptureRow
+        capture={aCapture()}
+        nameCell={<span>rename control</span>}
+        actions={<button type="button">Delete</button>}
+      />,
+    );
+
+    expect(screen.getByText('rename control')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
   });
 
   it('reads the party level range as a badge rather than as bare text', () => {
@@ -56,7 +80,7 @@ describe('CaptureRow', () => {
   it('names a hunt the reference data does not know', () => {
     renderRow(<CaptureRow capture={aCapture({ huntName: null })} />);
 
-    expect(screen.getByRole('cell', { name: 'Unknown hunt' })).toBeInTheDocument();
+    expect(screen.getAllByRole('cell', { name: 'Unknown hunt' })).toHaveLength(2);
   });
 
   it('renders the link the page passes in place of the plain hunt name', () => {

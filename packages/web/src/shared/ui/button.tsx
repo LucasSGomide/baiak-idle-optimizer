@@ -15,6 +15,9 @@ const buttonVariants = cva(
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-primary/90',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        // Shadcn's own destructive variant, added when the captures screen grew an irreversible
+        // action. A confirm button that deletes ~34k rows should not look like a Save.
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
         outline: 'border-input hover:bg-accent hover:text-accent-foreground border bg-transparent',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
       },

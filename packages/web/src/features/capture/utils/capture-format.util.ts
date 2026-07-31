@@ -20,6 +20,14 @@ export function formatHuntName(capture: Pick<Capture, 'huntName'>): string {
 }
 
 /**
+ * What the row calls a capture: the operator's label, falling back to the hunt so no row renders
+ * blank. A capture with neither is still identifiable by its start and duration.
+ */
+export function formatCaptureName(capture: Pick<Capture, 'name' | 'huntName'>): string {
+  return capture.name ?? formatHuntName(capture);
+}
+
+/**
  * UTC to the minute, like the snapshot panel. A capture timestamp is read against the game's clock
  * and against other captures, never as local wall time.
  */
