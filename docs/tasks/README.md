@@ -24,4 +24,4 @@ learned lives in an `## As built` section on the roadmap doc — see [../roadmap
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [10](10-talent-planner/) | Talent planner | 7 | 0/7 | not-started |
+| [10](10-talent-planner/) | Talent planner | 7 | 5/7 | in-progress |

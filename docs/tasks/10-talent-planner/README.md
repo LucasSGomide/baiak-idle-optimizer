@@ -21,10 +21,10 @@ work to need.
 
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
-| [01](01-talent-tree-domain.md) | Talent tree domain: cost model and prerequisites | back-end | — | 0/10 | not-started |
-| [02](02-buildcode-parity.md) | Build code encoder and parity gate | back-end | 01 | 0/6 | not-started |
-| [03](03-allocation-stat-vector.md) | Allocation stat vector | back-end | 01 | 0/7 | not-started |
-| [04](04-tree-and-evaluation-endpoints.md) | Tree catalog and allocation evaluation endpoints | back-end | 01, 02, 03 | 0/8 | not-started |
-| [05](05-marginal-ladder.md) | Marginal ladder against a target context | back-end | 03, 04 | 0/7 | not-started |
+| [01](01-talent-tree-domain.md) | Talent tree domain: cost model and prerequisites | back-end | — | 10/10 | done |
+| [02](02-buildcode-parity.md) | Build code encoder and parity gate | back-end | 01 | 6/6 | done |
+| [03](03-allocation-stat-vector.md) | Allocation stat vector | back-end | 01 | 7/7 | done |
+| [04](04-tree-and-evaluation-endpoints.md) | Tree catalog and allocation evaluation endpoints | back-end | 01, 02, 03 | 8/8 | done |
+| [05](05-marginal-ladder.md) | Marginal ladder against a target context | back-end | 03, 04 | 9/9 | done |
 | [06](06-respec-projection.md) | Respec projection | back-end | 05 | 0/6 | not-started |
 | [07](07-tree-planner-screen.md) | Tree planner screen | front-end | 04, 05 | 0/7 | not-started |
