@@ -158,7 +158,9 @@ task.
 4. Rebuild `docs/tasks/README.md`.
 5. For each roadmap item whose tasks are **all** done, set its doc's `**Status:**` to `done`.
    An item with at least one ticked box and not all done is `in-progress`.
-6. Rebuild `docs/roadmap/README.md` — this is what moves newly-unblocked items into **Ready**.
+6. Rebuild `docs/roadmap/README.md` — this is what moves newly-unblocked items into **Ready**, and
+   an item that just flipped to `done` out of **Ready** and into the **Done** section (sorted by
+   number asc). `done` items never stay in **Ready**.
 
 Sync never edits a task file. It only reads checkboxes and writes tables and roadmap statuses.
 

@@ -117,8 +117,9 @@ No `Depends on`, no Status. Ditched items have no queue position.
 Rebuild the whole table from the docs' metadata headers — one `grep` over the headers, never
 hand-patched. The prose above each table is hand-written; leave it alone.
 
-- `docs/roadmap/README.md` — three sections: **Ready** (every dependency `done`), **Blocked**,
-  **Parked**. Each sorted by estimate desc, ties by number asc.
+- `docs/roadmap/README.md` — four sections: **Ready** (every dependency `done`, itself not `done`),
+  **Blocked**, **Parked**, then **Done**. Ready and Blocked sort by estimate desc, ties by number
+  asc; **Done** sorts by number asc. A `done` item appears only under **Done** — never in Ready.
 - `docs/explorations/README.md` — one table sorted by estimate desc.
 - `docs/ditched/README.md` — `# | Idea | Ditched | Why not` (one line), newest first.
 
