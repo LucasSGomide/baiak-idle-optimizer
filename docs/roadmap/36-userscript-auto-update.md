@@ -1,6 +1,10 @@
 # 36 — Userscript auto-update and a local edit loop
 
-**Depends on:** 19 · **Status:** in-progress · **Estimate:** 3
+**Depends on:** 19 · **Status:** done · **Estimate:** 3
+
+> Broken down into three tasks on 2026-07-31 and shipped the same day; the folder is retired and
+> what it learned is in `## As built`. Both browser-side installs were verified by hand before it
+> closed.
 
 ## Context
 - The recorder is installed by copy-paste. `tools/socket-capture/README.md:55-68` is six manual
@@ -66,6 +70,23 @@
 - `Makefile:149-152` — `check-fast` and `check`, neither of which touches the userscript.
 - `lefthook.yml` — where the version-bump guard goes.
 - Commits 410ccff and e1f7bf6 — the behaviour change and the version bump that should have been one.
+
+## As built
+- **The guard has to refuse a *lowered* version too, not just an unchanged one.** The plan said
+  "fail when the file differs and `@version` does not", but Tampermonkey only fetches a *higher*
+  tag — moving it down is the same silent failure. `version-guard.sh` compares with `sort -V`.
+- **The guard reads the staged blob (`git show :file`), not the working tree.** What is being
+  committed is what gets pushed and served, so a fix left unstaged must not satisfy it.
+- **It refuses only, deliberately — no `stage_fixed`.** Which version to move to is a judgement
+  (a patch fix or a new control), and guessing it would ship a wrong contract silently, which is the
+  failure the guard exists to prevent.
+- **The self-test now keys on `aria-label`, not on button text.** It found the controls by the
+  literal strings `Record` and `Stop`; a bare-glyph toggle left nothing to match, and keying on `▶`
+  would have been testing the decoration. `FakeElement` grew a `setAttribute` and an `attributes`
+  map for it — the accessible name the roadmap asked for is what the test presses.
+- **Both installs were verified by hand:** a clean Chrome profile on the raw URL ends with the panel
+  live and posting, and on the editing machine an edit to the working copy is live after a reload
+  with nothing pasted into the dashboard.
 
 ## Blockers:
 - Auto-update tracks `main`, so a push reaches the browser mid-hunt with no review step. **Decided

@@ -50,7 +50,6 @@ before `/roadmap-task-breakdown`.
 | [35](35-party-wipes-and-death-history.md) | Party wipes and death history | 4 | 04 | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [30](30-docs-and-ci-revamp.md) | Documentation and CI revamp | 3 | — | not-started |
-| [36](36-userscript-auto-update.md) | Userscript auto-update and a local edit loop | 3 | 19 | in-progress |
 | [31](31-remove-resist-conflict-audit-table.md) | Remove the resist-conflict audit table | 2 | — | not-started |
 
 ## Blocked
@@ -90,3 +89,4 @@ before `/roadmap-task-breakdown`.
 | [19](19-recorder-control.md) | Recorder control from the game page | 8 | 04 | done |
 | [21](21-hunt-name-on-every-capture.md) | Hunt name on every capture | 3 | 19 | done |
 | [34](34-capture-recording-hygiene.md) | Capture recording hygiene: snapshots, naming, deletion | 5 | 19 | done |
+| [36](36-userscript-auto-update.md) | Userscript auto-update and a local edit loop | 3 | 19 | done |

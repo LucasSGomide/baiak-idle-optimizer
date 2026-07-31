@@ -19,10 +19,10 @@ roadmap doc, so implementing it never requires opening the parent.
   read as open work. Anything the breakdown learned that the plan did not already say goes into an
   `## As built` section on the roadmap doc before the folder goes.
 
-Items 01–06, 10, 15–19, 21 and 34 are `done`; each folder was deleted with its item, and what the breakdown
-learned lives in an `## As built` section on the roadmap doc — see [../roadmap/](../roadmap/).
+Items 01–06, 10, 15–19, 21, 34 and 36 are `done`; each folder was deleted with its item, and what
+the breakdown learned lives in an `## As built` section on the roadmap doc — see
+[../roadmap/](../roadmap/).
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
 | [32](32-controlled-respec-ab-runs/) | Controlled respec A/B runs | 4 | 0/4 | not-started |
-| [36](36-userscript-auto-update/) | Userscript auto-update and a local edit loop | 3 | 2/3 | in-progress |
