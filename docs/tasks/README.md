@@ -25,3 +25,4 @@ learned lives in an `## As built` section on the roadmap doc — see [../roadmap
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
 | [32](32-controlled-respec-ab-runs/) | Controlled respec A/B runs | 4 | 0/4 | not-started |
+| [36](36-userscript-auto-update/) | Userscript auto-update and a local edit loop | 3 | 0/3 | not-started |

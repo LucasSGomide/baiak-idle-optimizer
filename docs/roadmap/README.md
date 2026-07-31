@@ -50,8 +50,8 @@ before `/roadmap-task-breakdown`.
 | [35](35-party-wipes-and-death-history.md) | Party wipes and death history | 4 | 04 | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [30](30-docs-and-ci-revamp.md) | Documentation and CI revamp | 3 | — | not-started |
+| [36](36-userscript-auto-update.md) | Userscript auto-update and a local edit loop | 3 | 19 | in-progress |
 | [31](31-remove-resist-conflict-audit-table.md) | Remove the resist-conflict audit table | 2 | — | not-started |
-| [36](36-userscript-auto-update.md) | Userscript auto-update and a local edit loop | 2 | 19 | not-started |
 
 ## Blocked
 

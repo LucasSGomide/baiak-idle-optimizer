@@ -1,6 +1,6 @@
 # 36 — Userscript auto-update and a local edit loop
 
-**Depends on:** 19 · **Status:** not-started · **Estimate:** 2
+**Depends on:** 19 · **Status:** in-progress · **Estimate:** 3
 
 ## Context
 - The recorder is installed by copy-paste. `tools/socket-capture/README.md:55-68` is six manual
@@ -19,11 +19,26 @@
 - `@require file://` costs nothing here because there is already exactly one source of truth:
   `selftest.mjs:262` reads the same `.user.js` the browser would. No build, no bundle, no second
   copy to keep in step.
+- The same commit left a second mark: the name field widened the panel past the size it had at
+  2.1.2. The controls row had to be given `flex-wrap` to keep the Record button from being clipped,
+  and the panel grew with it. The pre-name width was the right one, so the layout is fixed here
+  rather than deferred — it is the same file and the same version bump.
 - **The gate does not cover the userscript at all.** `node tools/socket-capture/selftest.mjs` is in
   no Make target, no CI workflow and no lefthook stage — `Makefile:149-152`. Auto-update makes that
   a real hazard rather than a theoretical one: a push to `main` reaches the browser on its own.
 
 ## Technical Details:
+- **Userscript** — one toggle button replaces the `Record` / `Stop` pair: `▶` when idle, `■` while
+  recording, face driven from the API-reported state inside `render()` and never flipped
+  optimistically on click. Only one of the two was ever enabled anyway.
+- **Userscript** — layout is `[minutes] [countdown] [toggle]` on one row, the name input full-width
+  below it, the API status line last where it is today. `flex-wrap` goes, and the panel's
+  `min-width` returns to 210px.
+- **Userscript** — the toggle carries a `title` and `aria-label` saying *Start recording* /
+  *Stop recording*. A bare glyph is not a name, and it is what the self-test keys on instead of the
+  button text.
+- **Tooling** — `selftest.mjs` finds the buttons by the literal text `Record` and `Stop`, so the
+  toggle moves the self-test with it. What is asserted about the *posts* stays untouched.
 - **Userscript** — add `@updateURL` and `@downloadURL` pointing at
   `https://raw.githubusercontent.com/LucasSGomide/baiak-idle-optimizer/main/tools/socket-capture/baiak-socket-capture.user.js`.
   Both are needed: `@updateURL` is what is polled, `@downloadURL` is what is fetched.
