@@ -24,6 +24,13 @@ pre-commit:
       run: pnpm exec prettier --write {staged_files}
       stage_fixed: true
 
+    # Refuses only — no `stage_fixed`. Which version to move to is a judgement (a fix or a new
+    # control), and guessing it would ship a wrong contract silently, which is the very failure
+    # this guards against.
+    - name: userscript version bump
+      glob: '*.user.js'
+      run: tools/socket-capture/version-guard.sh {staged_files}
+
     # Not scoped to staged files on purpose: a type error usually surfaces in a file you did not touch.
     - name: typecheck api
       glob: 'packages/api/**/*.ts'

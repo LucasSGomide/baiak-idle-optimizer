@@ -8,6 +8,7 @@ WEB := $(PNPM) --filter web
 	character-snapshot \
 	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check api-openapi \
 	web-dev web-build web-lint web-lint-fix web-typecheck web-codegen codegen codegen-check \
+	capture-selftest \
 	check check-fast test test-unit test-integration test-coverage \
 	test-web-unit test-web-integration
 
@@ -143,8 +144,13 @@ test-web-unit:  ## run the front-end unit/component tests
 test-web-integration:  ## run the front-end integration tests (real hooks + MSW, jsdom)
 	$(WEB) test:integration
 
+capture-selftest:  ## run the capture userscript's self-test (no Docker, no database, no network)
+	@# In the gate because the userscript auto-updates from `main`: a push reaches the browser with
+	@# no review step, so this is the only thing standing between the two.
+	node tools/socket-capture/selftest.mjs
+
 test: test-unit test-integration test-web-unit test-web-integration  ## run every test suite
 
-check-fast: api-format-check api-lint api-typecheck web-lint web-typecheck test-unit test-web-unit test-web-integration  ## every gate that does not need Docker
+check-fast: api-format-check api-lint api-typecheck web-lint web-typecheck test-unit test-web-unit test-web-integration capture-selftest  ## every gate that does not need Docker
 
 check: check-fast api-build web-build codegen-check test-integration  ## the full gate — what CI runs
