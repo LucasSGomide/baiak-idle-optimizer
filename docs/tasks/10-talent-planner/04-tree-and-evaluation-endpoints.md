@@ -27,17 +27,17 @@
 - **Seeders** — none.
 
 ## Acceptance criteria
-- [ ] `(integration)` the tree catalog returns all five vocations' nodes with `cost`, `max`, `kind`,
+- [x] `(integration)` the tree catalog returns all five vocations' nodes with `cost`, `max`, `kind`,
       `req` and per-rank effects
-- [ ] `(integration)` evaluating a legal allocation returns total cost, unspent points, the stat
+- [x] `(integration)` evaluating a legal allocation returns total cost, unspent points, the stat
       vector and the build code
-- [ ] `(integration)` evaluating an illegal allocation returns 400 listing every violation, one
+- [x] `(integration)` evaluating an illegal allocation returns 400 listing every violation, one
       entry per offending node, each naming the broken rule
-- [ ] `(integration)` an unknown node id is rejected by id rather than ignored
-- [ ] `(integration)` a rank above a node's `max` is rejected, never clamped
-- [ ] `(unit)` the response is built by an entry-point mapper, not a static DTO factory
-- [ ] `(integration)` `Vocation` is exposed with the shared `enumName` `'Vocation'` (gotcha #2)
-- [ ] `(unit)` the evaluation use case imports no other use case — the tree catalog is reached
+- [x] `(integration)` an unknown node id is rejected by id rather than ignored
+- [x] `(integration)` a rank above a node's `max` is rejected, never clamped
+- [x] `(unit)` the response is built by an entry-point mapper, not a static DTO factory
+- [x] `(integration)` `Vocation` is exposed with the shared `enumName` `'Vocation'` (gotcha #2)
+- [x] `(unit)` the evaluation use case imports no other use case — the tree catalog is reached
       through its DAO, not through the catalog use case (gotcha #4)
 
 ## References

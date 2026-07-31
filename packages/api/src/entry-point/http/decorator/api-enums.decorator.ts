@@ -10,6 +10,8 @@ import { HeterogeneityReason } from '../../../domain/value-object/heterogeneity-
 import { ImbuementTier } from '../../../domain/value-object/imbuement-tier.enum';
 import { PlannerObjective } from '../../../domain/value-object/planner-objective.enum';
 import { StatSource } from '../../../domain/value-object/stat-source.enum';
+import { TalentNodeKind } from '../../../domain/value-object/talent-node-kind.enum';
+import { TalentViolationRule } from '../../../domain/value-object/talent-violation-rule.enum';
 import { TargetContextKind } from '../../../domain/value-object/target-context-kind.enum';
 import { TargetVariant } from '../../../domain/value-object/target-variant.enum';
 import { Tier } from '../../../domain/value-object/tier.enum';
@@ -93,6 +95,16 @@ export const ApiTargetVariantArrayProperty = () =>
     IsEnum(TargetVariant, { each: true }),
   );
 
+export const ApiPlannerObjectiveProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: PlannerObjective,
+      enumName: 'PlannerObjective',
+      description: 'What the ranking optimises for',
+    }),
+    IsEnum(PlannerObjective),
+  );
+
 /**
  * On the contract before anything consumes it, deliberately: a planner added later must not have
  * to change the shape to say what it is optimising for.
@@ -101,6 +113,29 @@ export const ApiPlannerObjectiveArrayProperty = () =>
   applyDecorators(
     ApiProperty({ enum: PlannerObjective, enumName: 'PlannerObjective', isArray: true }),
     IsEnum(PlannerObjective, { each: true }),
+  );
+
+export const ApiTalentNodeKindProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: TalentNodeKind,
+      enumName: 'TalentNodeKind',
+      description:
+        'A small is multi-rank and its cost accumulates per rank; a notable is single-rank and flat',
+    }),
+    IsEnum(TalentNodeKind),
+  );
+
+export const ApiTalentViolationRuleProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: TalentViolationRule,
+      enumName: 'TalentViolationRule',
+      description:
+        'Which rule the allocation broke. A caller repairs from this, so the set is closed and ' +
+        'never widened into free prose',
+    }),
+    IsEnum(TalentViolationRule),
   );
 
 /** Nullable: a capture whose state held still carries no reason at all. */

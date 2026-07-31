@@ -7,6 +7,7 @@ import { ENV_FILE_PATH, validateEnvironment } from '../environment.config';
 import { CaptureModule } from './capture.module';
 import { CharacterModule } from './character.module';
 import { DatabaseModule } from './database.module';
+import { TalentModule } from './talent.module';
 import { TargetContextModule } from './target-context.module';
 
 @Module({
@@ -21,6 +22,7 @@ import { TargetContextModule } from './target-context.module';
     CharacterModule,
     CaptureModule,
     TargetContextModule,
+    TalentModule,
   ],
   // Global rather than per controller: a route that forgets it would silently autocommit.
   providers: [{ provide: APP_INTERCEPTOR, useClass: TransactionInterceptor }],

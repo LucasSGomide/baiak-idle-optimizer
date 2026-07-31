@@ -1,0 +1,126 @@
+import { Body, Controller, Get, Inject, Param, ParseEnumPipe, Post } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBody,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
+
+import { BuildMarginalLadderUseCase } from '../../../application/read/build-marginal-ladder.use-case';
+import { EvaluateTalentAllocationUseCase } from '../../../application/read/evaluate-talent-allocation.use-case';
+import { GetTalentTreeUseCase } from '../../../application/read/get-talent-tree.use-case';
+import { Vocation } from '../../../domain/value-object/vocation.enum';
+import { EvaluateTalentAllocationDto } from '../dto/evaluate-talent-allocation.dto';
+import {
+  MarginalLadderRequestDto,
+  MarginalLadderResponseDto,
+} from '../dto/marginal-ladder-response.dto';
+import {
+  TalentEvaluationErrorResponseDto,
+  TalentEvaluationResponseDto,
+} from '../dto/talent-evaluation-response.dto';
+import { TalentTreeResponseDto } from '../dto/talent-tree-response.dto';
+import {
+  toMarginalLadderResponse,
+  toTalentEvaluationResponse,
+  toTalentRanks,
+  toTalentTreeResponse,
+} from '../mapper/talent.mapper';
+
+/**
+ * The talent planner's two reads. Evaluation is deliberately public rather than private to the tree
+ * screen: an externally-proposed allocation has to come back *legal or not, and why*, in a form the
+ * caller can repair from.
+ */
+@ApiTags('talents')
+@Controller('talents')
+export class TalentController {
+  // The explicit @Inject keeps the class a value import — `import type` would erase the
+  // constructor metadata Nest resolves the dependency from.
+  constructor(
+    @Inject(GetTalentTreeUseCase) private readonly getTalentTreeUseCase: GetTalentTreeUseCase,
+    @Inject(EvaluateTalentAllocationUseCase)
+    private readonly evaluateTalentAllocationUseCase: EvaluateTalentAllocationUseCase,
+    @Inject(BuildMarginalLadderUseCase)
+    private readonly buildMarginalLadderUseCase: BuildMarginalLadderUseCase,
+  ) {}
+
+  @Get('trees/:vocation')
+  @ApiOperation({
+    summary: 'A vocation’s talent tree, with per-rank effects and what a full unlock costs',
+    description:
+      'Enough to render and price a tree without the client holding game data of its own. ' +
+      '`requires` is ANY-of: one ranked entry unlocks the node.',
+  })
+  @ApiParam({ name: 'vocation', enum: Vocation, enumName: 'Vocation' })
+  @ApiOkResponse({ type: TalentTreeResponseDto })
+  @ApiBadRequestResponse({ description: 'The vocation is not one the game declares' })
+  @ApiNotFoundResponse({ description: 'No tree is seeded for that vocation' })
+  async tree(
+    @Param('vocation', new ParseEnumPipe(Vocation)) vocation: Vocation,
+  ): Promise<TalentTreeResponseDto> {
+    return toTalentTreeResponse(await this.getTalentTreeUseCase.execute(vocation));
+  }
+
+  @Post('trees/:vocation/evaluation')
+  @ApiOperation({
+    summary: 'Cost, legality, stat vector and import code for a proposed allocation',
+    description:
+      'An illegal allocation is a 400 listing every violation, one entry per offending node, each ' +
+      'naming the rule it broke — an unknown node is rejected by id and an over-max rank is ' +
+      'rejected rather than clamped.',
+  })
+  @ApiParam({ name: 'vocation', enum: Vocation, enumName: 'Vocation' })
+  // A value use of the DTO, not only a type annotation: `import type` here would erase the
+  // constructor metadata ValidationPipe reads, and validation would silently stop (gotcha #1).
+  @ApiBody({ type: EvaluateTalentAllocationDto })
+  @ApiOkResponse({ type: TalentEvaluationResponseDto })
+  @ApiBadRequestResponse({ type: TalentEvaluationErrorResponseDto })
+  @ApiNotFoundResponse({ description: 'No tree is seeded for that vocation' })
+  async evaluate(
+    @Param('vocation', new ParseEnumPipe(Vocation)) vocation: Vocation,
+    @Body() body: EvaluateTalentAllocationDto,
+  ): Promise<TalentEvaluationResponseDto> {
+    return toTalentEvaluationResponse(
+      await this.evaluateTalentAllocationUseCase.execute({
+        vocation,
+        level: body.level,
+        ranks: toTalentRanks(body.ranks),
+      }),
+    );
+  }
+
+  @Post('trees/:vocation/ladder')
+  @ApiOperation({
+    summary: 'Every legal next talent point, ranked by what it buys per point spent',
+    description:
+      'Ranks by the weighted stat delta a point buys against the chosen hunt. Element damage is ' +
+      'weighted by the target’s resistance, which is measured and exact; the base damage roll is ' +
+      'not modelled, so `scorePerPoint` is a relative ranking and never a dps figure. Everything ' +
+      'the ranking leans on that is unverified is named in `unverifiedFields`.',
+  })
+  @ApiParam({ name: 'vocation', enum: Vocation, enumName: 'Vocation' })
+  @ApiBody({ type: MarginalLadderRequestDto })
+  @ApiOkResponse({ type: MarginalLadderResponseDto })
+  @ApiBadRequestResponse({ description: 'The vocation, level, objective or ranks are malformed' })
+  @ApiNotFoundResponse({
+    description: 'No tree is seeded for that vocation, no such hunt, or the allocation is illegal',
+  })
+  async ladder(
+    @Param('vocation', new ParseEnumPipe(Vocation)) vocation: Vocation,
+    @Body() body: MarginalLadderRequestDto,
+  ): Promise<MarginalLadderResponseDto> {
+    return toMarginalLadderResponse(
+      await this.buildMarginalLadderUseCase.execute({
+        vocation,
+        level: body.level,
+        ranks: toTalentRanks(body.ranks),
+        objective: body.objective,
+        huntId: body.huntId,
+      }),
+    );
+  }
+}
