@@ -5,6 +5,7 @@ import { CaptureReportPage } from '@/features/capture/pages/capture-report.page'
 import { CapturesPage } from '@/features/capture/pages/captures.page';
 import { CharactersPage } from '@/features/character/pages/characters.page';
 import { HomePage } from '@/features/home/pages/home.page';
+import { TalentPlannerPage } from '@/features/planner/pages/talent-planner.page';
 import { TargetContextPage } from '@/features/planner/pages/target-context.page';
 import { RootLayout } from './root-layout.component';
 
@@ -60,6 +61,13 @@ const targetContextRoute = createRoute({
   component: TargetContextPage,
 });
 
+/** The tree planner itself, on the picker's feature folder rather than a sibling of it. */
+const talentPlannerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/planner/talents',
+  component: TalentPlannerPage,
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   charactersRoute,
@@ -67,6 +75,7 @@ const routeTree = rootRoute.addChildren([
   captureCompareRoute,
   captureReportRoute,
   targetContextRoute,
+  talentPlannerRoute,
 ]);
 
 export function createAppRouter() {

@@ -1,0 +1,126 @@
+import { HttpResponse, http } from 'msw';
+
+import type {
+  MarginalLadder,
+  MarginalLadderEntry,
+  TalentEvaluation,
+  TalentEvaluationError,
+  TalentNode,
+  TalentTree,
+} from '../types/talent-planner.type';
+
+/**
+ * Builders for the talent-planner shapes, typed as the generated contract so an API change breaks
+ * the fixtures at compile time rather than leaving tests green against a stale shape.
+ */
+export function aTalentNode(overrides: Partial<TalentNode> = {}): TalentNode {
+  return {
+    gameKey: 'p_might',
+    name: 'Might',
+    tier: 0,
+    col: 1,
+    kind: 'small',
+    cost: 1,
+    maxRank: 10,
+    requires: [],
+    effects: [{ effectKey: 'atkPct', value: 1.5, isPerRank: true }],
+    ...overrides,
+  };
+}
+
+export function aTalentTree(overrides: Partial<TalentTree> = {}): TalentTree {
+  return {
+    vocation: 'paladin',
+    fullCost: 185,
+    nodes: [
+      aTalentNode(),
+      aTalentNode({
+        gameKey: 'p_zealot',
+        name: 'Zealot',
+        tier: 2,
+        col: 1,
+        kind: 'notable',
+        cost: 40,
+        maxRank: 1,
+        requires: ['p_divine_grace', 'p_crusader'],
+        effects: [{ effectKey: 'critChance', value: 5, isPerRank: false }],
+      }),
+    ],
+    ...overrides,
+  };
+}
+
+export function aTalentEvaluation(overrides: Partial<TalentEvaluation> = {}): TalentEvaluation {
+  return {
+    vocation: 'paladin',
+    level: 100,
+    budget: 100,
+    spent: 6,
+    unspent: 94,
+    stats: [{ statKey: 'atkPct', value: 4.5, source: 'talent' }],
+    buildCode: 'BT1-P100-0003',
+    ...overrides,
+  };
+}
+
+export function aLadderEntry(overrides: Partial<MarginalLadderEntry> = {}): MarginalLadderEntry {
+  return {
+    nodeGameKey: 'p_might',
+    nodeName: 'Might',
+    nextRank: 4,
+    pointCost: 4,
+    statDelta: [{ statKey: 'atkPct', value: 1.5, source: 'talent' }],
+    scorePerPoint: 0.375,
+    ...overrides,
+  };
+}
+
+export function aMarginalLadder(overrides: Partial<MarginalLadder> = {}): MarginalLadder {
+  return {
+    objective: 'dps',
+    targetKey: 'troll-cave',
+    targetName: 'Troll Cave',
+    spent: 6,
+    budgetRemaining: 94,
+    entries: [aLadderEntry()],
+    unverifiedFields: ['atkPct', 'damageModel'],
+    isUncertain: true,
+    ...overrides,
+  };
+}
+
+/** The 400 the evaluator answers an illegal allocation with — one entry per offending node. */
+export function anEvaluationError(
+  overrides: Partial<TalentEvaluationError> = {},
+): TalentEvaluationError {
+  return {
+    statusCode: 400,
+    message: 'The allocation is not legal for a level 100 paladin',
+    violations: [
+      {
+        rule: 'missing_prerequisite',
+        nodeGameKey: 'p_zealot',
+        prerequisiteOptions: ['p_divine_grace', 'p_crusader'],
+        message: 'Zealot (p_zealot) requires at least 1 rank in Divine Grace (p_divine_grace)',
+      },
+    ],
+    ...overrides,
+  };
+}
+
+const BASE = '*/talents/trees';
+
+export const talentTreeHandler = (tree: TalentTree) =>
+  http.get(`${BASE}/:vocation`, () => HttpResponse.json(tree));
+
+export const talentTreeErrorHandler = () =>
+  http.get(`${BASE}/:vocation`, () => new HttpResponse(null, { status: 404 }));
+
+export const evaluationHandler = (evaluation: TalentEvaluation) =>
+  http.post(`${BASE}/:vocation/evaluation`, () => HttpResponse.json(evaluation));
+
+export const evaluationErrorHandler = (error: TalentEvaluationError) =>
+  http.post(`${BASE}/:vocation/evaluation`, () => HttpResponse.json(error, { status: 400 }));
+
+export const ladderHandler = (ladder: MarginalLadder) =>
+  http.post(`${BASE}/:vocation/ladder`, () => HttpResponse.json(ladder));
