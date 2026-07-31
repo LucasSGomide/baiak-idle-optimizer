@@ -10,6 +10,11 @@ import type { CaptureResponseDtoPartyLevelRange } from './captureResponseDtoPart
 export interface CaptureResponseDto {
   id: number;
   /**
+   * The operator's label for the run. Null when it was never named
+   * @nullable
+   */
+  name: string | null;
+  /**
    * Null when the capture names a hunt the reference data does not know
    * @nullable
    */

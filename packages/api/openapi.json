@@ -163,6 +163,72 @@
         ]
       }
     },
+    "/captures/{id}/name": {
+      "patch": {
+        "description": "The other half of naming at record time: a run is often only explicable once its numbers are in. A blank or null name clears the label.",
+        "operationId": "CaptureController_rename",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameCaptureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The capture was renamed"
+          },
+          "404": {
+            "description": "No capture carries that id"
+          }
+        },
+        "summary": "Relabel a capture",
+        "tags": [
+          "captures"
+        ]
+      }
+    },
+    "/captures/{id}": {
+      "delete": {
+        "description": "Irreversible, and cascades to the capture's waves, combat events, fx rows, roster and rollups. The character snapshots it referenced are left in place — a snapshot records a build, not a run. Deleting frees the file sha256, so the same NDJSON can be loaded again.",
+        "operationId": "CaptureController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The capture and its children are gone"
+          },
+          "404": {
+            "description": "No capture carries that id"
+          }
+        },
+        "summary": "Delete a capture and everything recorded under it",
+        "tags": [
+          "captures"
+        ]
+      }
+    },
     "/captures/recording": {
       "get": {
         "description": "Polled by the recorder widget. The window can close on the server without the page knowing — a deadline reached, or the API restarted — so this, not the page clock, is what says whether to keep posting frames.",
@@ -186,7 +252,7 @@
         ]
       },
       "post": {
-        "description": "Mints a uuid, opens its temp file and arms a server-side deadline, so a tab closed mid-hunt still finalises. Defaults to ten minutes.",
+        "description": "Mints a uuid, opens its temp file and arms a server-side deadline, so a tab closed mid-hunt still finalises. Defaults to ten minutes. The party is snapshotted first, so the run has a recorded build on its start side; a failed snapshot rejects the start.",
         "operationId": "CaptureRecordingController_start",
         "parameters": [],
         "requestBody": {
@@ -959,6 +1025,12 @@
             "type": "number",
             "example": 1
           },
+          "name": {
+            "type": "string",
+            "example": "respec A — full magic",
+            "nullable": true,
+            "description": "The operator's label for the run. Null when it was never named"
+          },
           "huntName": {
             "type": "string",
             "example": "Troll Cave",
@@ -1011,6 +1083,7 @@
         },
         "required": [
           "id",
+          "name",
           "huntName",
           "startedAt",
           "endedAt",
@@ -1403,6 +1476,12 @@
             "type": "number",
             "example": 1
           },
+          "name": {
+            "type": "string",
+            "example": "respec A — full magic",
+            "nullable": true,
+            "description": "The operator's label for the run. Null when it was never named"
+          },
           "huntName": {
             "type": "string",
             "example": "Glooth Bandit",
@@ -1451,6 +1530,7 @@
         },
         "required": [
           "id",
+          "name",
           "huntName",
           "startedAt",
           "endedAt",
@@ -1459,6 +1539,21 @@
           "heterogeneousAt",
           "critRateIsDisputed",
           "segments"
+        ]
+      },
+      "RenameCaptureDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "respec B — shielding",
+            "nullable": true,
+            "maxLength": 120,
+            "description": "The new label. Null or blank clears it."
+          }
+        },
+        "required": [
+          "name"
         ]
       },
       "RecordingStatusResponseDto": {
@@ -1513,6 +1608,12 @@
             "minimum": 10,
             "maximum": 7200,
             "description": "How long the window runs before the server closes it. Defaults to 600 seconds."
+          },
+          "name": {
+            "type": "string",
+            "example": "respec A — full magic",
+            "maxLength": 120,
+            "description": "The operator's label for this run, set at the moment they know what it is for. A label, never an identity — two captures may share one, and it can be edited afterwards."
           }
         }
       },

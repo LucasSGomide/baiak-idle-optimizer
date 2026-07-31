@@ -9,6 +9,11 @@ import type { ReportSegmentResponseDto } from './reportSegmentResponseDto';
 
 export interface CaptureReportResponseDto {
   id: number;
+  /**
+   * The operator's label for the run. Null when it was never named
+   * @nullable
+   */
+  name: string | null;
   /** @nullable */
   huntName: string | null;
   startedAt: string;

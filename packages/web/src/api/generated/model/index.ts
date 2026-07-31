@@ -36,6 +36,7 @@ export * from './recordingClosedResponseDto';
 export * from './recordingFramesDto';
 export * from './recordingFramesDtoFramesItem';
 export * from './recordingStatusResponseDto';
+export * from './renameCaptureDto';
 export * from './reportCharacterResponseDto';
 export * from './reportElementResponseDto';
 export * from './reportSegmentResponseDto';

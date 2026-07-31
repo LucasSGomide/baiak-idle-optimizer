@@ -28,6 +28,7 @@ import type {
   RecordingClosedResponseDto,
   RecordingFramesDto,
   RecordingStatusResponseDto,
+  RenameCaptureDto,
   StartRecordingDto,
 } from '.././model';
 
@@ -406,6 +407,155 @@ export function useCaptureControllerReport<
 }
 
 /**
+ * The other half of naming at record time: a run is often only explicable once its numbers are in. A blank or null name clears the label.
+ * @summary Relabel a capture
+ */
+export const captureControllerRename = (id: number, renameCaptureDto: RenameCaptureDto) => {
+  return apiFetch<void>({
+    url: `/captures/${id}/name`,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    data: renameCaptureDto,
+  });
+};
+
+export const getCaptureControllerRenameMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof captureControllerRename>>,
+    TError,
+    { id: number; data: RenameCaptureDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof captureControllerRename>>,
+  TError,
+  { id: number; data: RenameCaptureDto },
+  TContext
+> => {
+  const mutationKey = ['captureControllerRename'];
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof captureControllerRename>>,
+    { id: number; data: RenameCaptureDto }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return captureControllerRename(id, data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CaptureControllerRenameMutationResult = NonNullable<
+  Awaited<ReturnType<typeof captureControllerRename>>
+>;
+export type CaptureControllerRenameMutationBody = RenameCaptureDto;
+export type CaptureControllerRenameMutationError = void;
+
+/**
+ * @summary Relabel a capture
+ */
+export const useCaptureControllerRename = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof captureControllerRename>>,
+      TError,
+      { id: number; data: RenameCaptureDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof captureControllerRename>>,
+  TError,
+  { id: number; data: RenameCaptureDto },
+  TContext
+> => {
+  const mutationOptions = getCaptureControllerRenameMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
+/**
+ * Irreversible, and cascades to the capture's waves, combat events, fx rows, roster and rollups. The character snapshots it referenced are left in place — a snapshot records a build, not a run. Deleting frees the file sha256, so the same NDJSON can be loaded again.
+ * @summary Delete a capture and everything recorded under it
+ */
+export const captureControllerRemove = (id: number) => {
+  return apiFetch<void>({ url: `/captures/${id}`, method: 'DELETE' });
+};
+
+export const getCaptureControllerRemoveMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof captureControllerRemove>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof captureControllerRemove>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ['captureControllerRemove'];
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof captureControllerRemove>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return captureControllerRemove(id);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CaptureControllerRemoveMutationResult = NonNullable<
+  Awaited<ReturnType<typeof captureControllerRemove>>
+>;
+
+export type CaptureControllerRemoveMutationError = void;
+
+/**
+ * @summary Delete a capture and everything recorded under it
+ */
+export const useCaptureControllerRemove = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof captureControllerRemove>>,
+      TError,
+      { id: number },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof captureControllerRemove>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationOptions = getCaptureControllerRemoveMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
+/**
  * Polled by the recorder widget. The window can close on the server without the page knowing — a deadline reached, or the API restarted — so this, not the page clock, is what says whether to keep posting frames.
  * @summary Whether a recording window is open, and how long it has left
  */
@@ -525,7 +675,7 @@ export function useCaptureRecordingControllerStatus<
 }
 
 /**
- * Mints a uuid, opens its temp file and arms a server-side deadline, so a tab closed mid-hunt still finalises. Defaults to ten minutes.
+ * Mints a uuid, opens its temp file and arms a server-side deadline, so a tab closed mid-hunt still finalises. Defaults to ten minutes. The party is snapshotted first, so the run has a recorded build on its start side; a failed snapshot rejects the start.
  * @summary Start a recording window
  */
 export const captureRecordingControllerStart = (

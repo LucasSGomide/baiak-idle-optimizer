@@ -27,6 +27,7 @@ import type {
 export const getCaptureControllerListResponseMock = (): CaptureResponseDto[] =>
   Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+    name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 1, max: 20 } }), null]),
     huntName: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 1, max: 20 } }),
       null,
@@ -165,6 +166,7 @@ export const getCaptureControllerReportResponseMock = (
   overrideResponse: Partial<CaptureReportResponseDto> = {},
 ): CaptureReportResponseDto => ({
   id: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 1, max: 20 } }), null]),
   huntName: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 1, max: 20 } }), null]),
   startedAt: `${faker.date.past().toISOString().split('.')[0]}Z`,
   endedAt: faker.helpers.arrayElement([`${faker.date.past().toISOString().split('.')[0]}Z`, null]),
@@ -369,6 +371,40 @@ export const getCaptureControllerReportMockHandler = (
   );
 };
 
+export const getCaptureControllerRenameMockHandler = (
+  overrideResponse?:
+    void | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<void> | void),
+  options?: RequestHandlerOptions,
+) => {
+  return http.patch(
+    '*/captures/:id/name',
+    async (info) => {
+      if (typeof overrideResponse === 'function') {
+        await overrideResponse(info);
+      }
+      return new HttpResponse(null, { status: 204 });
+    },
+    options,
+  );
+};
+
+export const getCaptureControllerRemoveMockHandler = (
+  overrideResponse?:
+    void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+  options?: RequestHandlerOptions,
+) => {
+  return http.delete(
+    '*/captures/:id',
+    async (info) => {
+      if (typeof overrideResponse === 'function') {
+        await overrideResponse(info);
+      }
+      return new HttpResponse(null, { status: 204 });
+    },
+    options,
+  );
+};
+
 export const getCaptureRecordingControllerStatusMockHandler = (
   overrideResponse?:
     | RecordingStatusResponseDto
@@ -467,6 +503,8 @@ export const getCapturesMock = () => [
   getCaptureControllerListMockHandler(),
   getCaptureControllerDiffMockHandler(),
   getCaptureControllerReportMockHandler(),
+  getCaptureControllerRenameMockHandler(),
+  getCaptureControllerRemoveMockHandler(),
   getCaptureRecordingControllerStatusMockHandler(),
   getCaptureRecordingControllerStartMockHandler(),
   getCaptureRecordingControllerStopMockHandler(),

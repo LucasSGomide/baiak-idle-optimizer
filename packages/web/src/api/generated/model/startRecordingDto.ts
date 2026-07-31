@@ -12,4 +12,9 @@ export interface StartRecordingDto {
    * @maximum 7200
    */
   durationSeconds?: number;
+  /**
+   * The operator's label for this run, set at the moment they know what it is for. A label, never an identity — two captures may share one, and it can be edited afterwards.
+   * @maxLength 120
+   */
+  name?: string;
 }
