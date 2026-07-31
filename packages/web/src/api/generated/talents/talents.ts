@@ -24,6 +24,8 @@ import type {
   EvaluateTalentAllocationDto,
   MarginalLadderRequestDto,
   MarginalLadderResponseDto,
+  ProjectRespecDto,
+  RespecProjectionResponseDto,
   TalentEvaluationErrorResponseDto,
   TalentEvaluationResponseDto,
   TalentTreeResponseDto,
@@ -321,6 +323,91 @@ export const useTalentControllerLadder = <TError = void, TContext = unknown>(
   TContext
 > => {
   const mutationOptions = getTalentControllerLadderMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
+/**
+ * The point accounting and the per-stat delta are exact. What those stats do to damage is not modelled, so affected terms are named in `unverifiedFields` rather than turned into a damage gain. A proposed allocation that is illegal for the level is rejected, not projected.
+ * @summary What tearing down one allocation and buying another would change
+ */
+export const talentControllerRespec = (
+  vocation: Vocation,
+  projectRespecDto: ProjectRespecDto,
+  signal?: AbortSignal,
+) => {
+  return apiFetch<RespecProjectionResponseDto>({
+    url: `/talents/trees/${vocation}/respec`,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    data: projectRespecDto,
+    ...(signal ? { signal } : {}),
+  });
+};
+
+export const getTalentControllerRespecMutationOptions = <
+  TError = TalentEvaluationErrorResponseDto | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof talentControllerRespec>>,
+    TError,
+    { vocation: Vocation; data: ProjectRespecDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof talentControllerRespec>>,
+  TError,
+  { vocation: Vocation; data: ProjectRespecDto },
+  TContext
+> => {
+  const mutationKey = ['talentControllerRespec'];
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof talentControllerRespec>>,
+    { vocation: Vocation; data: ProjectRespecDto }
+  > = (props) => {
+    const { vocation, data } = props ?? {};
+
+    return talentControllerRespec(vocation, data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type TalentControllerRespecMutationResult = NonNullable<
+  Awaited<ReturnType<typeof talentControllerRespec>>
+>;
+export type TalentControllerRespecMutationBody = ProjectRespecDto;
+export type TalentControllerRespecMutationError = TalentEvaluationErrorResponseDto | void;
+
+/**
+ * @summary What tearing down one allocation and buying another would change
+ */
+export const useTalentControllerRespec = <
+  TError = TalentEvaluationErrorResponseDto | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof talentControllerRespec>>,
+      TError,
+      { vocation: Vocation; data: ProjectRespecDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof talentControllerRespec>>,
+  TError,
+  { vocation: Vocation; data: ProjectRespecDto },
+  TContext
+> => {
+  const mutationOptions = getTalentControllerRespecMutationOptions(options);
 
   return useMutation(mutationOptions, queryClient);
 };

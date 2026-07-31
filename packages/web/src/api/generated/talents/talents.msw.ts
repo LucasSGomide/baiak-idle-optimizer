@@ -12,6 +12,7 @@ import type { RequestHandlerOptions } from 'msw';
 import { PlannerObjective, StatSource, TalentNodeKind, Vocation } from '.././model';
 import type {
   MarginalLadderResponseDto,
+  RespecProjectionResponseDto,
   TalentEvaluationResponseDto,
   TalentTreeResponseDto,
 } from '.././model';
@@ -85,6 +86,28 @@ export const getTalentControllerLadderResponseMock = (
         faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
         null,
       ]),
+    }),
+  ),
+  unverifiedFields: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => faker.string.alpha({ length: { min: 1, max: 20 } })),
+  isUncertain: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getTalentControllerRespecResponseMock = (
+  overrideResponse: Partial<RespecProjectionResponseDto> = {},
+): RespecProjectionResponseDto => ({
+  pointsFreed: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  proposedCost: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  budget: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  unspentAfter: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  statDelta: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      statKey: faker.string.alpha({ length: { min: 1, max: 20 } }),
+      value: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      source: faker.helpers.arrayElement(Object.values(StatSource)),
     }),
   ),
   unverifiedFields: Array.from(
@@ -172,8 +195,35 @@ export const getTalentControllerLadderMockHandler = (
     options,
   );
 };
+
+export const getTalentControllerRespecMockHandler = (
+  overrideResponse?:
+    | RespecProjectionResponseDto
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<RespecProjectionResponseDto> | RespecProjectionResponseDto),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    '*/talents/trees/:vocation/respec',
+    async (info) => {
+      return new HttpResponse(
+        JSON.stringify(
+          overrideResponse !== undefined
+            ? typeof overrideResponse === 'function'
+              ? await overrideResponse(info)
+              : overrideResponse
+            : getTalentControllerRespecResponseMock(),
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+    options,
+  );
+};
 export const getTalentsMock = () => [
   getTalentControllerTreeMockHandler(),
   getTalentControllerEvaluateMockHandler(),
   getTalentControllerLadderMockHandler(),
+  getTalentControllerRespecMockHandler(),
 ];

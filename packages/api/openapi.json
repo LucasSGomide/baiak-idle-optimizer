@@ -554,6 +554,61 @@
           "talents"
         ]
       }
+    },
+    "/talents/trees/{vocation}/respec": {
+      "post": {
+        "description": "The point accounting and the per-stat delta are exact. What those stats do to damage is not modelled, so affected terms are named in `unverifiedFields` rather than turned into a damage gain. A proposed allocation that is illegal for the level is rejected, not projected.",
+        "operationId": "TalentController_respec",
+        "parameters": [
+          {
+            "name": "vocation",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Vocation"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRespecDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespecProjectionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TalentEvaluationErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No tree is seeded for that vocation"
+          }
+        },
+        "summary": "What tearing down one allocation and buying another would change",
+        "tags": [
+          "talents"
+        ]
+      }
     }
   },
   "info": {
@@ -2220,6 +2275,93 @@
           "spent",
           "budgetRemaining",
           "entries",
+          "unverifiedFields",
+          "isUncertain"
+        ]
+      },
+      "ProjectRespecDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "number",
+            "example": 147,
+            "description": "The character level — one talent point per level"
+          },
+          "currentRanks": {
+            "description": "The allocation held today",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalentRankDto"
+            }
+          },
+          "proposedRanks": {
+            "description": "The allocation being considered",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalentRankDto"
+            }
+          }
+        },
+        "required": [
+          "level",
+          "currentRanks",
+          "proposedRanks"
+        ]
+      },
+      "RespecProjectionResponseDto": {
+        "type": "object",
+        "properties": {
+          "pointsFreed": {
+            "type": "number",
+            "example": 147,
+            "description": "Points the current build hands back when torn down"
+          },
+          "proposedCost": {
+            "type": "number",
+            "example": 152,
+            "description": "What the proposed build costs"
+          },
+          "budget": {
+            "type": "number",
+            "example": 160,
+            "description": "One point per level"
+          },
+          "unspentAfter": {
+            "type": "number",
+            "example": 8,
+            "description": "Points still unplaced once the proposal is paid for"
+          },
+          "statDelta": {
+            "description": "`proposed − current`, per stat. A stat only one build holds appears with the other counted as zero — a stat you are losing is exactly what a respec has to show you. Negative values are real losses and are never clamped",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotStatResponseDto"
+            }
+          },
+          "unverifiedFields": {
+            "example": [
+              "atkPct",
+              "damageModel",
+              "dmg_ice"
+            ],
+            "description": "The point accounting and the stat delta are exact. What these terms *do to damage* is not modelled, so any delta touching them is named here rather than presented as a damage gain",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isUncertain": {
+            "type": "boolean",
+            "example": true,
+            "description": "True whenever `unverifiedFields` is non-empty"
+          }
+        },
+        "required": [
+          "pointsFreed",
+          "proposedCost",
+          "budget",
+          "unspentAfter",
+          "statDelta",
           "unverifiedFields",
           "isUncertain"
         ]
