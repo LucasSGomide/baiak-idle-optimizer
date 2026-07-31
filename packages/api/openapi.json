@@ -413,6 +413,147 @@
           "target-contexts"
         ]
       }
+    },
+    "/talents/trees/{vocation}": {
+      "get": {
+        "description": "Enough to render and price a tree without the client holding game data of its own. `requires` is ANY-of: one ranked entry unlocks the node.",
+        "operationId": "TalentController_tree",
+        "parameters": [
+          {
+            "name": "vocation",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Vocation"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TalentTreeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The vocation is not one the game declares"
+          },
+          "404": {
+            "description": "No tree is seeded for that vocation"
+          }
+        },
+        "summary": "A vocation’s talent tree, with per-rank effects and what a full unlock costs",
+        "tags": [
+          "talents"
+        ]
+      }
+    },
+    "/talents/trees/{vocation}/evaluation": {
+      "post": {
+        "description": "An illegal allocation is a 400 listing every violation, one entry per offending node, each naming the rule it broke — an unknown node is rejected by id and an over-max rank is rejected rather than clamped.",
+        "operationId": "TalentController_evaluate",
+        "parameters": [
+          {
+            "name": "vocation",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Vocation"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateTalentAllocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TalentEvaluationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TalentEvaluationErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No tree is seeded for that vocation"
+          }
+        },
+        "summary": "Cost, legality, stat vector and import code for a proposed allocation",
+        "tags": [
+          "talents"
+        ]
+      }
+    },
+    "/talents/trees/{vocation}/ladder": {
+      "post": {
+        "description": "Ranks by the weighted stat delta a point buys against the chosen hunt. Element damage is weighted by the target’s resistance, which is measured and exact; the base damage roll is not modelled, so `scorePerPoint` is a relative ranking and never a dps figure. Everything the ranking leans on that is unverified is named in `unverifiedFields`.",
+        "operationId": "TalentController_ladder",
+        "parameters": [
+          {
+            "name": "vocation",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Vocation"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarginalLadderRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarginalLadderResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The vocation, level, objective or ranks are malformed"
+          },
+          "404": {
+            "description": "No tree is seeded for that vocation, no such hunt, or the allocation is illegal"
+          }
+        },
+        "summary": "Every legal next talent point, ranked by what it buys per point spent",
+        "tags": [
+          "talents"
+        ]
+      }
     }
   },
   "info": {
@@ -1645,6 +1786,442 @@
           "unverifiedFields",
           "snapshotId",
           "hash"
+        ]
+      },
+      "TalentNodeKind": {
+        "type": "string",
+        "enum": [
+          "small",
+          "notable"
+        ],
+        "description": "A small is multi-rank and its cost accumulates per rank; a notable is single-rank and flat"
+      },
+      "TalentNodeEffectResponseDto": {
+        "type": "object",
+        "properties": {
+          "effectKey": {
+            "type": "string",
+            "example": "atkPct",
+            "description": "`absorb_all` and `dmg_all` are shorthand for all seven elements and are expanded when a stat vector is derived — they are reported here as the game states them"
+          },
+          "value": {
+            "type": "number",
+            "example": 1.5
+          },
+          "isPerRank": {
+            "type": "boolean",
+            "example": true,
+            "description": "True: contributes `value × rank` (smalls). False: contributes once (notables)"
+          }
+        },
+        "required": [
+          "effectKey",
+          "value",
+          "isPerRank"
+        ]
+      },
+      "TalentNodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "gameKey": {
+            "type": "string",
+            "example": "p_might"
+          },
+          "name": {
+            "type": "string",
+            "example": "Might"
+          },
+          "tier": {
+            "type": "number",
+            "example": 0,
+            "description": "Row in the tree grid — presentation only"
+          },
+          "col": {
+            "type": "number",
+            "example": 1,
+            "description": "Column in the tree grid — presentation only"
+          },
+          "kind": {
+            "description": "A small is multi-rank and its cost accumulates per rank; a notable is single-rank and flat",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TalentNodeKind"
+              }
+            ]
+          },
+          "cost": {
+            "type": "number",
+            "example": 1,
+            "description": "Per-rank price for a small, flat price for a notable"
+          },
+          "maxRank": {
+            "type": "number",
+            "example": 10
+          },
+          "requires": {
+            "example": [
+              "p_divine_grace",
+              "p_crusader"
+            ],
+            "description": "ANY-of, not all-of: one ranked entry unlocks the node. The wiki claims all-of and is wrong",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalentNodeEffectResponseDto"
+            }
+          }
+        },
+        "required": [
+          "gameKey",
+          "name",
+          "tier",
+          "col",
+          "kind",
+          "cost",
+          "maxRank",
+          "requires",
+          "effects"
+        ]
+      },
+      "TalentTreeResponseDto": {
+        "type": "object",
+        "properties": {
+          "vocation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Vocation"
+              }
+            ]
+          },
+          "fullCost": {
+            "type": "number",
+            "example": 4745,
+            "description": "Every node at its max rank — what a full unlock costs"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalentNodeResponseDto"
+            }
+          }
+        },
+        "required": [
+          "vocation",
+          "fullCost",
+          "nodes"
+        ]
+      },
+      "TalentRankDto": {
+        "type": "object",
+        "properties": {
+          "nodeGameKey": {
+            "type": "string",
+            "example": "p_might"
+          },
+          "rank": {
+            "type": "number",
+            "example": 3,
+            "description": "Held rank. 0 is legal and means the same as leaving the node out"
+          }
+        },
+        "required": [
+          "nodeGameKey",
+          "rank"
+        ]
+      },
+      "EvaluateTalentAllocationDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "number",
+            "example": 147,
+            "description": "The character level. One talent point per level is the whole budget"
+          },
+          "ranks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalentRankDto"
+            }
+          }
+        },
+        "required": [
+          "level",
+          "ranks"
+        ]
+      },
+      "TalentEvaluationResponseDto": {
+        "type": "object",
+        "properties": {
+          "vocation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Vocation"
+              }
+            ]
+          },
+          "level": {
+            "type": "number",
+            "example": 147
+          },
+          "budget": {
+            "type": "number",
+            "example": 147,
+            "description": "One point per level"
+          },
+          "spent": {
+            "type": "number",
+            "example": 140
+          },
+          "unspent": {
+            "type": "number",
+            "example": 7,
+            "description": "Points still to place"
+          },
+          "stats": {
+            "description": "The same stat vector shape a character snapshot flattens to, so a planned build sits next to a measured run with no translation. Dense: a stat this build earns none of is present at zero",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotStatResponseDto"
+            }
+          },
+          "buildCode": {
+            "type": "string",
+            "example": "BT1-D147-0300103000100100004022004800003000003",
+            "description": "Paste into the simulator’s “Carregar de um codigo” box"
+          }
+        },
+        "required": [
+          "vocation",
+          "level",
+          "budget",
+          "spent",
+          "unspent",
+          "stats",
+          "buildCode"
+        ]
+      },
+      "TalentViolationRule": {
+        "type": "string",
+        "enum": [
+          "unknown_node",
+          "rank_exceeds_max",
+          "missing_prerequisite",
+          "over_budget"
+        ],
+        "description": "Which rule the allocation broke. A caller repairs from this, so the set is closed and never widened into free prose"
+      },
+      "TalentViolationResponseDto": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "description": "Which rule the allocation broke. A caller repairs from this, so the set is closed and never widened into free prose",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TalentViolationRule"
+              }
+            ]
+          },
+          "nodeGameKey": {
+            "type": "string",
+            "nullable": true,
+            "example": "p_zealot",
+            "description": "The offending node, or null for a rule about the allocation as a whole"
+          },
+          "prerequisiteOptions": {
+            "example": [
+              "p_divine_grace",
+              "p_crusader"
+            ],
+            "description": "For `missing_prerequisite`, every node that would satisfy it — any one is enough. Empty for every other rule",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "message": {
+            "type": "string",
+            "example": "Zealot (p_zealot) requires at least 1 rank in Divine Grace (p_divine_grace)"
+          }
+        },
+        "required": [
+          "rule",
+          "nodeGameKey",
+          "prerequisiteOptions",
+          "message"
+        ]
+      },
+      "TalentEvaluationErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "message": {
+            "type": "string",
+            "example": "The allocation is not legal for a level 147 druid"
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalentViolationResponseDto"
+            }
+          }
+        },
+        "required": [
+          "statusCode",
+          "message",
+          "violations"
+        ]
+      },
+      "MarginalLadderRequestDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "number",
+            "example": 147,
+            "description": "The character level — one talent point per level"
+          },
+          "huntId": {
+            "type": "number",
+            "example": 12,
+            "description": "The hunt the ranking is against"
+          },
+          "objective": {
+            "description": "What the ranking optimises for",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlannerObjective"
+              }
+            ]
+          },
+          "ranks": {
+            "description": "The allocation currently held",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalentRankDto"
+            }
+          }
+        },
+        "required": [
+          "level",
+          "huntId",
+          "objective",
+          "ranks"
+        ]
+      },
+      "MarginalLadderEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "nodeGameKey": {
+            "type": "string",
+            "example": "p_might"
+          },
+          "nodeName": {
+            "type": "string",
+            "example": "Might"
+          },
+          "nextRank": {
+            "type": "number",
+            "example": 4,
+            "description": "The rank this one point would buy"
+          },
+          "pointCost": {
+            "type": "number",
+            "example": 4,
+            "description": "What this specific rank costs — `costAtRank(r+1) − costAtRank(r)`, not the node’s flat price. A small’s ranks get progressively more expensive"
+          },
+          "statDelta": {
+            "description": "What the point adds, in the same stat vector shape a snapshot flattens to",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotStatResponseDto"
+            }
+          },
+          "scorePerPoint": {
+            "type": "number",
+            "nullable": true,
+            "example": 0.375,
+            "description": "The objective’s weighted stat delta per point spent. **A relative ranking, not a damage figure** — the base damage roll is not modelled, see `unverifiedFields`. Null when nothing the objective values is bought; the point is still legal and is listed last"
+          }
+        },
+        "required": [
+          "nodeGameKey",
+          "nodeName",
+          "nextRank",
+          "pointCost",
+          "statDelta",
+          "scorePerPoint"
+        ]
+      },
+      "MarginalLadderResponseDto": {
+        "type": "object",
+        "properties": {
+          "objective": {
+            "description": "What the ranking optimises for",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlannerObjective"
+              }
+            ]
+          },
+          "targetKey": {
+            "type": "string",
+            "example": "troll-cave"
+          },
+          "targetName": {
+            "type": "string",
+            "example": "Troll Cave"
+          },
+          "spent": {
+            "type": "number",
+            "example": 140,
+            "description": "Points already committed by the held allocation"
+          },
+          "budgetRemaining": {
+            "type": "number",
+            "example": 7,
+            "description": "Points still available — what capped the ladder"
+          },
+          "entries": {
+            "description": "Every legal next point, best per point first. A node whose prerequisite is unmet, one at max rank, and one costing more than the remaining budget are absent rather than ranked low",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarginalLadderEntryResponseDto"
+            }
+          },
+          "unverifiedFields": {
+            "example": [
+              "atkPct",
+              "critChance",
+              "damageModel"
+            ],
+            "description": "Terms the ranking leans on that are not verified against measured data. `damageModel` is always present: resistance weighting is proven, the base damage roll is not modelled at all",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isUncertain": {
+            "type": "boolean",
+            "example": true,
+            "description": "True whenever `unverifiedFields` is non-empty — never present a score as dps"
+          }
+        },
+        "required": [
+          "objective",
+          "targetKey",
+          "targetName",
+          "spent",
+          "budgetRemaining",
+          "entries",
+          "unverifiedFields",
+          "isUncertain"
         ]
       }
     }
