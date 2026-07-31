@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Baiak Idle — Colyseus socket recorder (read-only)
 // @namespace    tibia-idle
-// @version      2.1.2
+// @version      2.2.0
 // @description  Adds a Record button to the game page and tees every frame received on wss://<host>/rt into the local tibia-idle API while it runs. Observe-only: it never sends a frame to the game, never calls room.send, never touches the tRPC API.
 // @author       tibia-idle repo
 // @match        https://baiakidle.com/*

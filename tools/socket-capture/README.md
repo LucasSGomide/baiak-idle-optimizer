@@ -64,9 +64,13 @@ The script should now show in the dashboard list, named *"Baiak Idle — Colyseu
 with its toggle **enabled** (green).
 
 > **Already have an older copy installed?** Re-paste it (same steps, over the existing script) if
-> yours shows a version below **2.1.2**. Below 2.0.0 there is no Record button — those versions post
-> to a Python sink that no longer exists in this repo. 2.0.0 itself stops recording whenever you
-> leave the tab.
+> yours shows a version below **2.2.0**. There is no auto-update — the script carries no
+> `@updateURL`, so Tampermonkey keeps whatever you last pasted until you paste over it.
+>
+> Below 2.2.0 there is no name field: runs record fine, but they arrive unnamed and have to be
+> labelled afterwards on the captures screen. Below 2.0.0 there is no Record button at all — those
+> versions post to a Python sink that no longer exists in this repo. 2.0.0 itself stops recording
+> whenever you leave the tab.
 
 ---
 
@@ -81,12 +85,15 @@ A small **Baiak capture** panel appears in the bottom-left corner of the page:
 
 ```
 Baiak capture
-[10] [Record] [Stop]
+[10] [name (optional)] [Record] [Stop]
 —
 idle
 ```
 
 - The number is the window length in **minutes**. 10 is the default.
+- The **name** is what this run is for — "tactics on", "respec A". Optional, and editable later on
+  the captures screen, but naming it here is worth the two seconds: two runs of the same hunt ten
+  minutes apart are otherwise indistinguishable in any listing.
 - **Record** starts it. The countdown then ticks down, and the panel says how many frames it has
   sent.
 - **Stop** ends it early. Either way, when the window closes the API stores the capture, parses it
