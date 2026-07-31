@@ -22,8 +22,13 @@ import { DrizzleCaptureReportDao } from '../../infrastructure/dao/capture-report
 import { DrizzleCaptureDao } from '../../infrastructure/dao/capture.drizzle.dao';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
 import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
+import { CharacterModule } from './character.module';
 
 @Module({
+  // For `SnapshotCharactersUseCase` alone: a recording snapshots the party at both of its
+  // boundaries, and the composition of the two lives at the entry point and in the window adapter,
+  // never inside a use case (gotcha #4).
+  imports: [CharacterModule],
   controllers: [CaptureController, CaptureRecordingController],
   providers: [
     LoadCaptureUseCase,

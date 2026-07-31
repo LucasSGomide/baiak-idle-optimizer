@@ -11,6 +11,7 @@ import {
 
 import { GetRecordingStatusUseCase } from '../../../application/read/get-recording-status.use-case';
 import { AppendRecordingFramesUseCase } from '../../../application/write/append-recording-frames.use-case';
+import { SnapshotCharactersUseCase } from '../../../application/write/snapshot-characters.use-case';
 import { StartRecordingUseCase } from '../../../application/write/start-recording.use-case';
 import { StopRecordingUseCase } from '../../../application/write/stop-recording.use-case';
 import { SkipTransaction } from '../decorator/skip-transaction.decorator';
@@ -40,6 +41,8 @@ export class CaptureRecordingController {
     private readonly appendRecordingFramesUseCase: AppendRecordingFramesUseCase,
     @Inject(GetRecordingStatusUseCase)
     private readonly getRecordingStatusUseCase: GetRecordingStatusUseCase,
+    @Inject(SnapshotCharactersUseCase)
+    private readonly snapshotCharactersUseCase: SnapshotCharactersUseCase,
   ) {}
 
   @Get()
@@ -61,14 +64,26 @@ export class CaptureRecordingController {
     summary: 'Start a recording window',
     description:
       'Mints a uuid, opens its temp file and arms a server-side deadline, so a tab closed ' +
-      'mid-hunt still finalises. Defaults to ten minutes.',
+      'mid-hunt still finalises. Defaults to ten minutes. The party is snapshotted first, so the ' +
+      'run has a recorded build on its start side; a failed snapshot rejects the start.',
   })
   // `@ApiBody` also keeps the DTO a value import — `import type` would erase the constructor
   // metadata `ValidationPipe` reads the body's shape from, and the route would stop validating.
   @ApiBody({ type: StartRecordingDto })
   @ApiCreatedResponse({ type: RecordingStatusResponseDto })
   @ApiConflictResponse({ description: 'A recording window is already open' })
-  start(@Body() body: StartRecordingDto): RecordingStatusResponseDto {
+  /**
+   * The two use cases are composed here rather than inside either of them (gotcha #4), and the
+   * order is the whole point: awaiting the snapshot before the window opens is what puts its
+   * `captured_at` on the earlier side of every frame the window will hold, which is how
+   * `LoadCaptureUseCase` time-brackets it as the run's start.
+   *
+   * A failing snapshot rejects the start. Recording an unlabelled run is the failure this exists to
+   * prevent, so the operator retries instead of getting a window with nothing on its start side.
+   */
+  async start(@Body() body: StartRecordingDto): Promise<RecordingStatusResponseDto> {
+    await this.snapshotCharactersUseCase.execute();
+
     return toRecordingStatusResponse(
       this.startRecordingUseCase.execute(body.durationSeconds, body.name),
     );

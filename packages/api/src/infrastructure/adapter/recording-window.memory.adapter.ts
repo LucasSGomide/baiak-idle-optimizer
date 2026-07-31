@@ -10,6 +10,7 @@ import type {
   RecordingWindowType,
 } from '../../application/port/recording-window.port';
 import { LoadCaptureUseCase } from '../../application/write/load-capture.use-case';
+import { SnapshotCharactersUseCase } from '../../application/write/snapshot-characters.use-case';
 import type { AppDatabase } from '../../config/modules/database.module';
 import { DATABASE, withTransaction } from '../../config/modules/database.module';
 
@@ -38,6 +39,8 @@ export class InMemoryRecordingWindowAdapter
   constructor(
     @Inject(CAPTURE_PORT) private readonly storage: CapturePort,
     @Inject(LoadCaptureUseCase) private readonly loadCaptureUseCase: LoadCaptureUseCase,
+    @Inject(SnapshotCharactersUseCase)
+    private readonly snapshotCharactersUseCase: SnapshotCharactersUseCase,
     @Inject(DATABASE) private readonly db: AppDatabase,
   ) {}
 
@@ -91,10 +94,11 @@ export class InMemoryRecordingWindowAdapter
 
     // No request behind a timer expiry, and the stop route's interceptor has already opened one —
     // `withTransaction` joins an ambient transaction rather than nesting, so both paths are safe.
-    const result = await withTransaction(
-      this.db,
-      async () => await this.loadCaptureUseCase.execute(window.uuid, window.name),
-    );
+    const result = await withTransaction(this.db, async () => {
+      await this.snapshotOnClose();
+
+      return await this.loadCaptureUseCase.execute(window.uuid, window.name);
+    });
 
     this.logger.log('Recording window closed', {
       uuid: window.uuid,
@@ -111,6 +115,26 @@ export class InMemoryRecordingWindowAdapter
       droppedEvents: result.droppedEvents,
       alreadyLoaded: result.alreadyLoaded,
     };
+  }
+
+  /**
+   * The party's build as the run ended, taken here rather than in the stop route because the
+   * expiry timer closes windows with nobody behind them and a deadline-closed run has to snapshot
+   * too — `close()` is the one path both take.
+   *
+   * It runs before the load and inside the same transaction, so the row is already visible when
+   * `LoadCaptureUseCase` time-brackets the window, and its `captured_at` is later than the last
+   * frame's, which is what makes it resolve as the end side.
+   *
+   * A failure is logged and swallowed, unlike at start: the frames are already on disk, and losing
+   * a whole hunt to one failed `characters.list` read is worse than a missing end link.
+   */
+  private async snapshotOnClose(): Promise<void> {
+    try {
+      await this.snapshotCharactersUseCase.execute();
+    } catch (error) {
+      this.logger.error('Failed to snapshot the party as the recording closed', { error });
+    }
   }
 
   /**

@@ -22,5 +22,9 @@ import { DrizzleCharacterSnapshotRepository } from '../../infrastructure/reposit
     { provide: STAT_REFERENCE_DAO, useClass: DrizzleStatReferenceDao },
     { provide: CHARACTER_DAO, useClass: DrizzleCharacterDao },
   ],
+  // Recording boundaries snapshot the party (roadmap 34), so `CaptureModule` composes this use
+  // case at its start route and inside its window adapter. Exported rather than re-provided: a
+  // second instance would be a second `BaiakGameHttpAdapter` and a second reference-DAO graph.
+  exports: [SnapshotCharactersUseCase],
 })
 export class CharacterModule {}
