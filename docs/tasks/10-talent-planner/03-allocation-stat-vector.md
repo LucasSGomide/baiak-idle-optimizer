@@ -24,15 +24,15 @@
 - **Seeders** — none.
 
 ## Acceptance criteria
-- [ ] `(unit)` a small node's `per_rank` effect is multiplied by its rank; a notable's applies once
+- [x] `(unit)` a small node's `per_rank` effect is multiplied by its rank; a notable's applies once
       regardless of rank
-- [ ] `(unit)` `absorb_all` expands to all seven `Element` members at the same value
-- [ ] `(unit)` `dmg_all` expands to all seven `Element` members at the same value
-- [ ] `(unit)` two nodes contributing the same stat sum into one entry rather than overwriting
-- [ ] `(unit)` the emitted vector uses the character snapshot's stat vector shape (doc 03), asserted
+- [x] `(unit)` `absorb_all` expands to all seven `Element` members at the same value
+- [x] `(unit)` `dmg_all` expands to all seven `Element` members at the same value
+- [x] `(unit)` two nodes contributing the same stat sum into one entry rather than overwriting
+- [x] `(unit)` the emitted vector uses the character snapshot's stat vector shape (doc 03), asserted
       against a snapshot fixture
-- [ ] `(unit)` an empty allocation emits a zero-valued vector, not an empty object
-- [ ] `(unit)` the domain imports no Drizzle schema (gotcha #3)
+- [x] `(unit)` an empty allocation emits a zero-valued vector, not an empty object
+- [x] `(unit)` the domain imports no Drizzle schema (gotcha #3)
 
 ## References
 - `.claude/skills/tibia-idle-build/scripts/buildcode.py` — `totals()` is the reference summation.

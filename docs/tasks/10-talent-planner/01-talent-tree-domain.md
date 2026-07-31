@@ -29,18 +29,18 @@
 - **Seeders** — none.
 
 ## Acceptance criteria
-- [ ] `(unit)` a small node at rank `r` costs `cost × r × (r+1) / 2`, and rank 0 costs 0
-- [ ] `(unit)` a notable costs its flat `cost` at rank 1 and 0 at rank 0
-- [ ] `(unit)` full-tree cost matches the simulator exactly: Knight 4,745 · Sorcerer 4,315 · Monk 4,425
-- [ ] `(unit)` a node with a non-empty `req` is legal when at least one req node holds ≥1 rank
-- [ ] `(unit)` a node with a non-empty `req` and no ranked req node is rejected, the violation naming
+- [x] `(unit)` a small node at rank `r` costs `cost × r × (r+1) / 2`, and rank 0 costs 0
+- [x] `(unit)` a notable costs its flat `cost` at rank 1 and 0 at rank 0
+- [x] `(unit)` full-tree cost matches the simulator exactly: Knight 4,745 · Sorcerer 4,315 · Monk 4,425
+- [x] `(unit)` a node with a non-empty `req` is legal when at least one req node holds ≥1 rank
+- [x] `(unit)` a node with a non-empty `req` and no ranked req node is rejected, the violation naming
       the node and every acceptable prerequisite
-- [ ] `(unit)` a rank above the node's `max` is rejected with the node named
-- [ ] `(unit)` an allocation costing more than the level budget is rejected reporting spent and available
-- [ ] `(unit)` an allocation costing less than the budget is legal and reports the unspent points
-- [ ] `(integration)` the talent tree DAO returns all five vocations' nodes with `cost`, `max`,
+- [x] `(unit)` a rank above the node's `max` is rejected with the node named
+- [x] `(unit)` an allocation costing more than the level budget is rejected reporting spent and available
+- [x] `(unit)` an allocation costing less than the budget is legal and reports the unspent points
+- [x] `(integration)` the talent tree DAO returns all five vocations' nodes with `cost`, `max`,
       `kind` and `req`
-- [ ] `(unit)` the domain imports no Drizzle schema (gotcha #3)
+- [x] `(unit)` the domain imports no Drizzle schema (gotcha #3)
 
 ## References
 - `.claude/skills/tibia-idle-build/scripts/buildcode.py` — `rank_cost`, `node_cost` and `validate`

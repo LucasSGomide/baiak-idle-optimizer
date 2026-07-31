@@ -23,3 +23,42 @@ export function vocationFromGameValue(value: string): Vocation {
 
   return vocation as Vocation;
 }
+
+/**
+ * The single-letter form the game uses for a vocation: the build code's `VOC` field, and the key
+ * `nodes.json` files its five trees under. Declared once here so the code format and the reference
+ * ingest cannot disagree about which letter is which vocation.
+ */
+const VOCATION_BY_CODE_LETTER: Readonly<Record<string, Vocation>> = {
+  K: Vocation.KNIGHT,
+  P: Vocation.PALADIN,
+  S: Vocation.SORCERER,
+  D: Vocation.DRUID,
+  M: Vocation.MONK,
+};
+
+export const VOCATION_CODE_LETTERS = Object.keys(VOCATION_BY_CODE_LETTER);
+
+export function vocationFromCodeLetter(letter: string): Vocation {
+  const vocation = VOCATION_BY_CODE_LETTER[letter];
+
+  if (vocation === undefined) {
+    throw new BadRequestException(
+      `"${letter}" is not a vocation letter (expected one of ${VOCATION_CODE_LETTERS.join(' ')})`,
+    );
+  }
+
+  return vocation;
+}
+
+export function codeLetterForVocation(vocation: Vocation): string {
+  const letter = VOCATION_CODE_LETTERS.find(
+    (candidate) => VOCATION_BY_CODE_LETTER[candidate] === vocation,
+  );
+
+  if (letter === undefined) {
+    throw new BadRequestException(`Vocation "${vocation}" has no build code letter`);
+  }
+
+  return letter;
+}

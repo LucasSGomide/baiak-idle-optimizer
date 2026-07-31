@@ -1,3 +1,4 @@
+import { vocationFromCodeLetter } from '../../../../domain/value-object/vocation.enum';
 import type { VOCATION_VALUES } from '../../schemas/enums.schema';
 import type { SourceTalentNode } from '../reference-source.type';
 
@@ -5,28 +6,15 @@ import type { SourceTalentNode } from '../reference-source.type';
  * Turns a parsed `nodes.json` entry into the plain values the seeder inserts. Pure, imports no
  * table schema (gotcha #3).
  *
- * The vocation-letter mapping lives here and only here — `nodes.json` keys its trees `K P S D M`,
- * and the schema deliberately knows nothing about that encoding.
+ * `nodes.json` keys its trees `K P S D M`, and the schema deliberately knows nothing about that
+ * encoding. The letter map itself lives in `domain/value-object/vocation.enum.ts` because the build
+ * code uses the same letters — one map, so ingest and the code format cannot disagree.
  */
 
 export type NodeVocation = (typeof VOCATION_VALUES)[number];
 
-const VOCATION_BY_LETTER: Record<string, NodeVocation> = {
-  K: 'knight',
-  P: 'paladin',
-  S: 'sorcerer',
-  D: 'druid',
-  M: 'monk',
-};
-
 export function vocationForLetter(letter: string): NodeVocation {
-  const vocation = VOCATION_BY_LETTER[letter];
-
-  if (vocation === undefined) {
-    throw new Error(`"${letter}" is not a vocation letter (expected one of K P S D M)`);
-  }
-
-  return vocation;
+  return vocationFromCodeLetter(letter) as NodeVocation;
 }
 
 export interface TalentNodeEffectValues {
