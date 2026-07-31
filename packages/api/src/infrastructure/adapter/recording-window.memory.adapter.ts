@@ -54,7 +54,7 @@ export class InMemoryRecordingWindowAdapter
     this.disarm();
   }
 
-  open(durationSeconds: number): RecordingWindowType {
+  open(durationSeconds: number, name?: string): RecordingWindowType {
     if (this.window !== undefined) {
       throw new ConflictException('A recording window is already open');
     }
@@ -64,6 +64,9 @@ export class InMemoryRecordingWindowAdapter
       uuid: randomUUID(),
       startedAt,
       expiresAt: new Date(startedAt.getTime() + durationSeconds * 1_000),
+      // An operator who left the field blank means "no name", which is null on the row — never an
+      // empty string, which would read as a name nobody can see.
+      name: name === undefined || name.trim() === '' ? undefined : name.trim(),
     };
 
     this.window = window;
@@ -90,7 +93,7 @@ export class InMemoryRecordingWindowAdapter
     // `withTransaction` joins an ambient transaction rather than nesting, so both paths are safe.
     const result = await withTransaction(
       this.db,
-      async () => await this.loadCaptureUseCase.execute(window.uuid),
+      async () => await this.loadCaptureUseCase.execute(window.uuid, window.name),
     );
 
     this.logger.log('Recording window closed', {

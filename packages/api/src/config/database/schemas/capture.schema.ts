@@ -34,6 +34,12 @@ export const capture = pgTable(
   {
     id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
     fileSha256: text('file_sha256').notNull(),
+    /**
+     * The operator's label for this run — "respec A", "before imbuement". A **label, never an
+     * identity**: nothing groups, dedupes or joins on it, two captures may carry the same one, and
+     * the natural key stays `file_sha256`. Hence no unique constraint and no index.
+     */
+    name: text('name'),
     filePath: text('file_path').notNull(),
     userscriptVersion: text('userscript_version'),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),

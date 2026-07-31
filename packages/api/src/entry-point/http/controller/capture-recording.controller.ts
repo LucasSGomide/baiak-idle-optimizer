@@ -69,7 +69,9 @@ export class CaptureRecordingController {
   @ApiCreatedResponse({ type: RecordingStatusResponseDto })
   @ApiConflictResponse({ description: 'A recording window is already open' })
   start(@Body() body: StartRecordingDto): RecordingStatusResponseDto {
-    return toRecordingStatusResponse(this.startRecordingUseCase.execute(body.durationSeconds));
+    return toRecordingStatusResponse(
+      this.startRecordingUseCase.execute(body.durationSeconds, body.name),
+    );
   }
 
   @Delete()

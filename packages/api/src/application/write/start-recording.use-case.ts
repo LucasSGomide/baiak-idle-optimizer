@@ -18,7 +18,7 @@ export class StartRecordingUseCase {
   // constructor metadata Nest resolves the dependency from.
   constructor(@Inject(RECORDING_WINDOW_PORT) private readonly windows: RecordingWindowPort) {}
 
-  execute(durationSeconds?: number): RecordingWindowType {
-    return this.windows.open(durationSeconds ?? DEFAULT_RECORDING_SECONDS);
+  execute(durationSeconds?: number, name?: string): RecordingWindowType {
+    return this.windows.open(durationSeconds ?? DEFAULT_RECORDING_SECONDS, name);
   }
 }

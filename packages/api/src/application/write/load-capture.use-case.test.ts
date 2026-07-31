@@ -117,6 +117,7 @@ async function makeSut(props?: MakeSutPropsType) {
 function alreadyLoadedCapture(): Capture {
   return Capture.create({
     fileSha256: 'a'.repeat(64),
+    name: undefined,
     filePath: '/any-capture-root/aaaa.ndjson',
     userscriptVersion: '1.3.0',
     huntGameKey: 'glooth-cave',

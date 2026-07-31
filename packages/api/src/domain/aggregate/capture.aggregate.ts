@@ -27,6 +27,11 @@ export interface WaveAnnouncementType {
 export interface CapturePropsType {
   /** The file's sha256 — its natural key. Re-loading the same file is a no-op, not a duplicate. */
   fileSha256: string;
+  /**
+   * The operator's label for the run. A label, never an identity: nothing groups, dedupes or joins
+   * on it, and two captures may carry the same one.
+   */
+  name: string | undefined;
   /** Where the raw NDJSON now lives, so anything the loader dropped stays re-derivable. */
   filePath: string;
   /**
@@ -198,6 +203,10 @@ export class Capture {
         throw new BadRequestException('Capture waves must not overlap');
       }
     }
+  }
+
+  get name(): string | undefined {
+    return this.props.name;
   }
 
   get fileSha256(): string {

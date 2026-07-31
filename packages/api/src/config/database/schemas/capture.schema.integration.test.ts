@@ -82,6 +82,38 @@ describe('capture, wave and event schema', () => {
   });
 
   describe('capture', () => {
+    /**
+     * The name is a **label, never an identity**: it is nullable, nothing backfills it, and no
+     * unique constraint stops two runs from carrying the same one. The natural key stays the
+     * sha256.
+     */
+    it('should default the name to null and let two captures share one', async () => {
+      const { sut, mockCapture } = await makeSut();
+      const { captureId, gameSnapshotId } = await seedCapture(sut);
+
+      // The row `seedCapture` wrote never mentioned a name — the column reads null, as every row
+      // predating the migration does.
+      expect(
+        firstRow(await sut.select().from(capture).where(eq(capture.id, captureId))).name,
+      ).toBeNull();
+
+      await sut.insert(capture).values({
+        ...mockCapture,
+        fileSha256: 'd'.repeat(64),
+        name: 'respec A',
+        gameSnapshotId,
+      });
+      await sut.insert(capture).values({
+        ...mockCapture,
+        fileSha256: 'e'.repeat(64),
+        name: 'respec A',
+        gameSnapshotId,
+      });
+
+      const named = (await sut.select().from(capture)).filter((row) => row.name === 'respec A');
+      expect(named).toHaveLength(2);
+    });
+
     it('should reject a second capture with the same file sha256', async () => {
       const { sut, mockCapture } = await makeSut();
       const { gameSnapshotId } = await seedCapture(sut);

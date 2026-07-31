@@ -10,6 +10,11 @@ export interface RecordingWindowType {
   startedAt: Date;
   /** When the server-side timer will close this window on its own. */
   expiresAt: Date;
+  /**
+   * The operator's label for the run, given at record time. Rides on the in-memory slot rather
+   * than being stored anywhere: it only has to survive until `close()` hands it to the loader.
+   */
+  name: string | undefined;
 }
 
 /**
@@ -41,7 +46,7 @@ export interface RecordingCloseType {
  */
 export interface RecordingWindowPort {
   /** Mints a uuid and arms the deadline. Throws when a window is already open. */
-  open(durationSeconds: number): RecordingWindowType;
+  open(durationSeconds: number, name?: string): RecordingWindowType;
 
   /** The open window, or `undefined` when nothing is recording. */
   current(): RecordingWindowType | undefined;

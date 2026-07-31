@@ -19,6 +19,7 @@ import type { Element } from '../../domain/value-object/element.enum';
  */
 export interface CaptureRowValuesType {
   fileSha256: string;
+  name: string | null;
   filePath: string;
   userscriptVersion: string | null;
   startedAt: Date;
@@ -37,6 +38,7 @@ export interface WaveRowValuesType {
 export function toCaptureValues(capture: Capture): CaptureRowValuesType {
   return {
     fileSha256: capture.fileSha256,
+    name: capture.name ?? null,
     filePath: capture.filePath,
     userscriptVersion: capture.userscriptVersion ?? null,
     startedAt: capture.startedAt,
@@ -190,6 +192,7 @@ export function toLevelupEventValues(
  */
 export interface CaptureRowType {
   fileSha256: string;
+  name: string | null;
   filePath: string;
   userscriptVersion: string | null;
   startedAt: Date;
@@ -211,6 +214,7 @@ export function toCapture(
 ): Capture {
   return Capture.create({
     fileSha256: row.fileSha256,
+    name: row.name ?? undefined,
     filePath: row.filePath,
     userscriptVersion: row.userscriptVersion ?? undefined,
     huntGameKey: huntRow?.gameKey,

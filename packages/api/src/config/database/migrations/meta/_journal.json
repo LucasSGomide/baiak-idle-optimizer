@@ -92,6 +92,13 @@
       "when": 1785200837636,
       "tag": "0012_capture_stat_rollup",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1785514246145,
+      "tag": "0013_capture_name",
+      "breakpoints": true
     }
   ]
 }

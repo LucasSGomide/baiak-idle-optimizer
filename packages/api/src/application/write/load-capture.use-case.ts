@@ -105,17 +105,20 @@ export class LoadCaptureUseCase {
    * behind — `store()` has already made the content-addressed copy, which is the only kept one, so
    * there is nothing left for a retry to read anyway.
    */
-  async execute(windowUuid: string): Promise<LoadCaptureResultType> {
+  async execute(windowUuid: string, name?: string): Promise<LoadCaptureResultType> {
     const stored = await this.storage.store(this.storage.tempPathFor(windowUuid));
 
     try {
-      return await this.loadStored(stored);
+      return await this.loadStored(stored, name);
     } finally {
       await this.storage.deleteTemp(windowUuid);
     }
   }
 
-  private async loadStored(stored: StoredCaptureType): Promise<LoadCaptureResultType> {
+  private async loadStored(
+    stored: StoredCaptureType,
+    name?: string,
+  ): Promise<LoadCaptureResultType> {
     const existing = await this.repository.findBySha256(stored.sha256);
 
     if (existing !== undefined) {
@@ -128,7 +131,7 @@ export class LoadCaptureUseCase {
       return { ...EMPTY_RESULT, captureId: undefined, alreadyLoaded: true };
     }
 
-    const readings = await this.read(stored.sha256, stored.path);
+    const readings = await this.read(stored.sha256, stored.path, name);
     const party = await this.characters.listPartyMembers();
     const { capture } = readings;
 
@@ -153,7 +156,7 @@ export class LoadCaptureUseCase {
   }
 
   /** One pass over the file, turning lines into readings and announcements into waves. */
-  private async read(sha256: string, path: string): Promise<CaptureReadingsType> {
+  private async read(sha256: string, path: string, name?: string): Promise<CaptureReadingsType> {
     const mapper = new CaptureFrameMapper();
     const announcements: WaveAnnouncementType[] = [];
     const entries: CombatlogEntryType[] = [];
@@ -248,6 +251,7 @@ export class LoadCaptureUseCase {
     return {
       capture: Capture.create({
         fileSha256: sha256,
+        name,
         filePath: path,
         userscriptVersion: mapper.userscriptVersion,
         huntGameKey,
