@@ -15,6 +15,9 @@ export function RootLayout() {
           <Link to="/captures" className="text-neutral-400 hover:text-neutral-100">
             Captures
           </Link>
+          <Link to="/planner/talents" className="text-neutral-400 hover:text-neutral-100">
+            Talents
+          </Link>
           <Link to="/planner/target" className="text-neutral-400 hover:text-neutral-100">
             Target context
           </Link>
