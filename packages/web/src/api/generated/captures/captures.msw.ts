@@ -22,6 +22,7 @@ import type {
   CaptureResponseDto,
   RecordingClosedResponseDto,
   RecordingStatusResponseDto,
+  SegmentDamageRateResponseDto,
 } from '.././model';
 
 export const getCaptureControllerListResponseMock = (): CaptureResponseDto[] =>
@@ -237,6 +238,40 @@ export const getCaptureControllerReportResponseMock = (
   ...overrideResponse,
 });
 
+export const getCaptureControllerDamageRateResponseMock = (
+  overrideResponse: Partial<SegmentDamageRateResponseDto> = {},
+): SegmentDamageRateResponseDto => ({
+  captureId: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  startedAt: `${faker.date.past().toISOString().split('.')[0]}Z`,
+  segmentEndsAt: `${faker.date.past().toISOString().split('.')[0]}Z`,
+  segmentDurationMs: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  discardedShare: faker.helpers.arrayElement([
+    faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+    null,
+  ]),
+  characters: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      characterId: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      name: faker.string.alpha({ length: { min: 1, max: 20 } }),
+      vocation: faker.helpers.arrayElement(Object.values(Vocation)),
+      damage: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      hits: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      unmeasuredHits: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      damagePerSecond: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      elements: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          element: faker.helpers.arrayElement(Object.values(Element)),
+          damage: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          hits: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          unmeasuredHits: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          damagePerSecond: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+        }),
+      ),
+    }),
+  ),
+  ...overrideResponse,
+});
+
 export const getCaptureRecordingControllerStatusResponseMock = (
   overrideResponse: Partial<RecordingStatusResponseDto> = {},
 ): RecordingStatusResponseDto => ({
@@ -363,6 +398,32 @@ export const getCaptureControllerReportMockHandler = (
               ? await overrideResponse(info)
               : overrideResponse
             : getCaptureControllerReportResponseMock(),
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+    options,
+  );
+};
+
+export const getCaptureControllerDamageRateMockHandler = (
+  overrideResponse?:
+    | SegmentDamageRateResponseDto
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<SegmentDamageRateResponseDto> | SegmentDamageRateResponseDto),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    '*/captures/:id/damage-rate',
+    async (info) => {
+      return new HttpResponse(
+        JSON.stringify(
+          overrideResponse !== undefined
+            ? typeof overrideResponse === 'function'
+              ? await overrideResponse(info)
+              : overrideResponse
+            : getCaptureControllerDamageRateResponseMock(),
         ),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       );
@@ -503,6 +564,7 @@ export const getCapturesMock = () => [
   getCaptureControllerListMockHandler(),
   getCaptureControllerDiffMockHandler(),
   getCaptureControllerReportMockHandler(),
+  getCaptureControllerDamageRateMockHandler(),
   getCaptureControllerRenameMockHandler(),
   getCaptureControllerRemoveMockHandler(),
   getCaptureRecordingControllerStatusMockHandler(),

@@ -31,18 +31,18 @@
   a zero rate.
 
 ## Acceptance criteria
-- [ ] `(integration)` a capture with `heterogeneous_at` set excludes every event at or after that
+- [x] `(integration)` a capture with `heterogeneous_at` set excludes every event at or after that
       instant from the aggregate
-- [ ] `(integration)` a capture with `heterogeneous_at` null aggregates every wave in the capture
-- [ ] `(integration)` the reported segment duration for a heterogeneous capture is
+- [x] `(integration)` a capture with `heterogeneous_at` null aggregates every wave in the capture
+- [x] `(integration)` the reported segment duration for a heterogeneous capture is
       `heterogeneous_at − started_at`, not `ended_at − started_at`
-- [ ] `(unit)` damage per second is the summed `amount` divided by the segment duration, per element
+- [x] `(unit)` damage per second is the summed `amount` divided by the segment duration, per element
       per character
-- [ ] `(unit)` a `dealt` event with a null `amount` is excluded from the sum rather than counted as
+- [x] `(unit)` a `dealt` event with a null `amount` is excluded from the sum rather than counted as
       zero
-- [ ] `(unit)` `taken`, `potion`, `healSelf` and `healOther` events never contribute to the rate
-- [ ] `(unit)` the result reports the discarded share of the capture's wall-clock duration
-- [ ] `(integration)` a capture whose homogeneous segment contains no `dealt` event raises rather
+- [x] `(unit)` `taken`, `potion`, `healSelf` and `healOther` events never contribute to the rate
+- [x] `(unit)` the result reports the discarded share of the capture's wall-clock duration
+- [x] `(integration)` a capture whose homogeneous segment contains no `dealt` event raises rather
       than returning zero
 
 ## References

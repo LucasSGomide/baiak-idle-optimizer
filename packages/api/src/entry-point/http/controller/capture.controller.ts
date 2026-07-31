@@ -20,10 +20,12 @@ import {
   ApiOperation,
   ApiQuery,
   ApiTags,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 
 import { DiffCapturesUseCase } from '../../../application/read/diff-captures.use-case';
 import { GetCaptureReportUseCase } from '../../../application/read/get-capture-report.use-case';
+import { GetSegmentDamageRateUseCase } from '../../../application/read/get-segment-damage-rate.use-case';
 import { ListCapturesUseCase } from '../../../application/read/list-captures.use-case';
 import { DeleteCaptureUseCase } from '../../../application/write/delete-capture.use-case';
 import { RenameCaptureUseCase } from '../../../application/write/rename-capture.use-case';
@@ -31,6 +33,7 @@ import { CaptureDiffResponseDto } from '../dto/capture-diff-response.dto';
 import { CaptureReportResponseDto } from '../dto/capture-report-response.dto';
 import { CaptureResponseDto } from '../dto/capture-response.dto';
 import { RenameCaptureDto } from '../dto/rename-capture.dto';
+import { SegmentDamageRateResponseDto } from '../dto/segment-damage-rate-response.dto';
 import { toCaptureDiffResponse } from '../mapper/capture-diff.mapper';
 
 /**
@@ -47,6 +50,8 @@ export class CaptureController {
     @Inject(GetCaptureReportUseCase)
     private readonly getCaptureReportUseCase: GetCaptureReportUseCase,
     @Inject(DiffCapturesUseCase) private readonly diffCapturesUseCase: DiffCapturesUseCase,
+    @Inject(GetSegmentDamageRateUseCase)
+    private readonly getSegmentDamageRateUseCase: GetSegmentDamageRateUseCase,
     @Inject(RenameCaptureUseCase) private readonly renameCaptureUseCase: RenameCaptureUseCase,
     @Inject(DeleteCaptureUseCase) private readonly deleteCaptureUseCase: DeleteCaptureUseCase,
   ) {}
@@ -92,6 +97,24 @@ export class CaptureController {
   @ApiNotFoundResponse({ description: 'No capture carries that id' })
   async report(@Param('id', ParseIntPipe) id: number): Promise<CaptureReportResponseDto> {
     return CaptureReportResponseDto.from(await this.getCaptureReportUseCase.execute(id));
+  }
+
+  @Get(':id/damage-rate')
+  @ApiOperation({
+    summary: "Damage per second per element, over the capture's homogeneous segment only",
+    description:
+      'The figure every A/B comparison divides. A capture stops being one experiment the moment ' +
+      'the character changes, so this windows to the stretch before that and reports both the ' +
+      "segment's duration and the share of the run discarded to get it — a rate over 2.8 of 10 " +
+      'minutes is a real measurement and a weak one, and only those fields say which.',
+  })
+  @ApiOkResponse({ type: SegmentDamageRateResponseDto })
+  @ApiNotFoundResponse({ description: 'No capture carries that id' })
+  @ApiUnprocessableEntityResponse({
+    description: 'The homogeneous segment has no duration, or recorded no damage',
+  })
+  async damageRate(@Param('id', ParseIntPipe) id: number): Promise<SegmentDamageRateResponseDto> {
+    return SegmentDamageRateResponseDto.from(await this.getSegmentDamageRateUseCase.execute(id));
   }
 
   @Patch(':id/name')

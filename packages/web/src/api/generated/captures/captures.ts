@@ -29,6 +29,7 @@ import type {
   RecordingFramesDto,
   RecordingStatusResponseDto,
   RenameCaptureDto,
+  SegmentDamageRateResponseDto,
   StartRecordingDto,
 } from '.././model';
 
@@ -396,6 +397,132 @@ export function useCaptureControllerReport<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getCaptureControllerReportQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  query.queryKey = queryOptions.queryKey;
+
+  return query;
+}
+
+/**
+ * The figure every A/B comparison divides. A capture stops being one experiment the moment the character changes, so this windows to the stretch before that and reports both the segment's duration and the share of the run discarded to get it — a rate over 2.8 of 10 minutes is a real measurement and a weak one, and only those fields say which.
+ * @summary Damage per second per element, over the capture's homogeneous segment only
+ */
+export const captureControllerDamageRate = (id: number, signal?: AbortSignal) => {
+  return apiFetch<SegmentDamageRateResponseDto>({
+    url: `/captures/${id}/damage-rate`,
+    method: 'GET',
+    ...(signal ? { signal } : {}),
+  });
+};
+
+export const getCaptureControllerDamageRateQueryKey = (id?: number) => {
+  return [`/captures/${id}/damage-rate`] as const;
+};
+
+export const getCaptureControllerDamageRateQueryOptions = <
+  TData = Awaited<ReturnType<typeof captureControllerDamageRate>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerDamageRate>>, TError, TData>
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getCaptureControllerDamageRateQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof captureControllerDamageRate>>> = ({
+    signal,
+  }) => captureControllerDamageRate(id, signal);
+
+  return { queryKey, queryFn, enabled: !!id, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof captureControllerDamageRate>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type CaptureControllerDamageRateQueryResult = NonNullable<
+  Awaited<ReturnType<typeof captureControllerDamageRate>>
+>;
+export type CaptureControllerDamageRateQueryError = void;
+
+export function useCaptureControllerDamageRate<
+  TData = Awaited<ReturnType<typeof captureControllerDamageRate>>,
+  TError = void,
+>(
+  id: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerDamageRate>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof captureControllerDamageRate>>,
+          TError,
+          Awaited<ReturnType<typeof captureControllerDamageRate>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useCaptureControllerDamageRate<
+  TData = Awaited<ReturnType<typeof captureControllerDamageRate>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerDamageRate>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof captureControllerDamageRate>>,
+          TError,
+          Awaited<ReturnType<typeof captureControllerDamageRate>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useCaptureControllerDamageRate<
+  TData = Awaited<ReturnType<typeof captureControllerDamageRate>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerDamageRate>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Damage per second per element, over the capture's homogeneous segment only
+ */
+
+export function useCaptureControllerDamageRate<
+  TData = Awaited<ReturnType<typeof captureControllerDamageRate>>,
+  TError = void,
+>(
+  id: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerDamageRate>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getCaptureControllerDamageRateQueryOptions(id, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

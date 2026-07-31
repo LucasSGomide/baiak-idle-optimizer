@@ -163,6 +163,44 @@
         ]
       }
     },
+    "/captures/{id}/damage-rate": {
+      "get": {
+        "description": "The figure every A/B comparison divides. A capture stops being one experiment the moment the character changes, so this windows to the stretch before that and reports both the segment's duration and the share of the run discarded to get it — a rate over 2.8 of 10 minutes is a real measurement and a weak one, and only those fields say which.",
+        "operationId": "CaptureController_damageRate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentDamageRateResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No capture carries that id"
+          },
+          "422": {
+            "description": "The homogeneous segment has no duration, or recorded no damage"
+          }
+        },
+        "summary": "Damage per second per element, over the capture's homogeneous segment only",
+        "tags": [
+          "captures"
+        ]
+      }
+    },
     "/captures/{id}/name": {
       "patch": {
         "description": "The other half of naming at record time: a run is often only explicable once its numbers are in. A blank or null name clears the label.",
@@ -1562,6 +1600,139 @@
           "heterogeneousAt",
           "critRateIsDisputed",
           "segments"
+        ]
+      },
+      "SegmentElementRateResponseDto": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Element"
+              }
+            ]
+          },
+          "damage": {
+            "type": "number",
+            "example": 366000
+          },
+          "hits": {
+            "type": "number",
+            "example": 774,
+            "description": "Events that carried an amount"
+          },
+          "unmeasuredHits": {
+            "type": "number",
+            "example": 0,
+            "description": "Events with no amount at all — excluded from damage, never counted as zero"
+          },
+          "damagePerSecond": {
+            "type": "number",
+            "example": 1310.2
+          }
+        },
+        "required": [
+          "element",
+          "damage",
+          "hits",
+          "unmeasuredHits",
+          "damagePerSecond"
+        ]
+      },
+      "SegmentCharacterRateResponseDto": {
+        "type": "object",
+        "properties": {
+          "characterId": {
+            "type": "number",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Finório"
+          },
+          "vocation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Vocation"
+              }
+            ]
+          },
+          "damage": {
+            "type": "number",
+            "example": 426000
+          },
+          "hits": {
+            "type": "number",
+            "example": 974
+          },
+          "unmeasuredHits": {
+            "type": "number",
+            "example": 0
+          },
+          "damagePerSecond": {
+            "type": "number",
+            "example": 1525
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SegmentElementRateResponseDto"
+            }
+          }
+        },
+        "required": [
+          "characterId",
+          "name",
+          "vocation",
+          "damage",
+          "hits",
+          "unmeasuredHits",
+          "damagePerSecond",
+          "elements"
+        ]
+      },
+      "SegmentDamageRateResponseDto": {
+        "type": "object",
+        "properties": {
+          "captureId": {
+            "type": "number",
+            "example": 11
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-07-31T21:56:21.410Z"
+          },
+          "segmentEndsAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-07-31T22:01:16.765Z",
+            "description": "Where the segment stops — the heterogeneity instant, or the capture end"
+          },
+          "segmentDurationMs": {
+            "type": "number",
+            "example": 295355
+          },
+          "discardedShare": {
+            "type": "number",
+            "nullable": true,
+            "example": 0.72,
+            "description": "Share of the capture wall-clock the segment discarded. Null when the capture never closed"
+          },
+          "characters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SegmentCharacterRateResponseDto"
+            }
+          }
+        },
+        "required": [
+          "captureId",
+          "startedAt",
+          "segmentEndsAt",
+          "segmentDurationMs",
+          "discardedShare",
+          "characters"
         ]
       },
       "RenameCaptureDto": {
