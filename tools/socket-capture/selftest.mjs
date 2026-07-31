@@ -80,6 +80,18 @@ function bytesOf(frame) {
 }
 
 /** Finds a rendered control by its label, so the test presses the button a person would. */
+/** Finds a mounted input by its placeholder — the name and minutes fields carry no text. */
+function findByPlaceholder(node, placeholder) {
+  if (node.placeholder === placeholder) return node;
+
+  for (const child of node.children || []) {
+    const found = findByPlaceholder(child, placeholder);
+    if (found) return found;
+  }
+
+  return undefined;
+}
+
 function findByText(node, text) {
   if (node.textContent === text) return node;
 
@@ -173,7 +185,7 @@ let serverDown = false;
 function serve(url, opts) {
   const method = (opts && opts.method) || 'GET';
   const path = url.replace('http://127.0.0.1:3000', '');
-  requests.push({ method, path });
+  requests.push({ method, path, body: opts && opts.body ? JSON.parse(opts.body) : undefined });
 
   if (serverDown) return Promise.reject(new Error('connection refused'));
 
@@ -284,8 +296,19 @@ await settle();
 
 const recordButton = findByText(fakeDocument.body, 'Record');
 const stopButton = findByText(fakeDocument.body, 'Stop');
+const nameField = findByPlaceholder(fakeDocument.body, 'name (optional)');
 recordButton.click();
 await settle();
+
+// The name the panel was left blank for, and the one it was given. Both are asserted further down;
+// the second start is closed straight away so the rest of the run sees the window it expects.
+const startWithoutName = requests.filter((r) => r.method === 'POST' && r.path === '/captures/recording').at(-1);
+stopButton.click();
+await settle();
+nameField.value = '  respec A  ';
+recordButton.click();
+await settle();
+const startWithName = requests.filter((r) => r.method === 'POST' && r.path === '/captures/recording').at(-1);
 
 const droppedOnRecord = api.stats.pending;
 
@@ -356,6 +379,20 @@ check('state patch not stored', !events.some((e) => e.kind === 'protocol' && e.c
 check('state patch counted', stats.byProtocol['15'] === 1, stats.byProtocol);
 check('no decode errors', stats.decodeErrors === 0, stats.lastError);
 check('binaryType untouched by us', ws.binaryType === 'blob');
+
+// ---- the run's name rides on the start request ------------------------------------------------
+// The producer side of roadmap 34's capture name: the operator labels the run at the moment they
+// know what it is for, which is here and not on the captures screen an hour later.
+check(
+  "a blank name field omits `name` rather than sending ''",
+  startWithoutName !== undefined && !('name' in startWithoutName.body),
+  startWithoutName?.body,
+);
+check(
+  'a filled name field is sent, trimmed',
+  startWithName?.body?.name === 'respec A',
+  startWithName?.body,
+);
 
 // ---- fx sub-filtering: keep the analytics, drop the sprites -------------------------------------
 const fxKept = events.filter((e) => e.type === 'fx').map((e) => e.payload.t);

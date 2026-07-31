@@ -481,11 +481,16 @@
     }, 4000);
   }
 
-  function startRecording(minutes) {
+  function startRecording(minutes, name) {
     const durationSeconds = Math.round((Number(minutes) || CONFIG.defaultMinutes) * 60);
+    const label = String(name === undefined || name === null ? '' : name).trim();
+    const body = { durationSeconds };
+    // A blank field means "no name", which is the field being absent — never an empty string, which
+    // would land on the row as a name nobody can see.
+    if (label !== '') body.name = label;
     // Whatever was seen before the button was pressed belongs to the hunt nobody asked to measure.
     pending = [];
-    request('POST', CONFIG.recordingPath, { durationSeconds }, applyStatus, markOffline);
+    request('POST', CONFIG.recordingPath, body, applyStatus, markOffline);
   }
 
   function stopRecording() {
@@ -633,6 +638,10 @@
   const MINUTES_CSS =
     'width:64px;text-align:center;font:inherit;padding:4px 6px;border-radius:5px;' +
     'border:1px solid #4a4a58;background:#2a2a34;color:inherit;cursor:text';
+  // The name is the widest control: the label is what tells two identical runs apart later.
+  const NAME_CSS =
+    'width:150px;font:inherit;padding:4px 6px;border-radius:5px;' +
+    'border:1px solid #4a4a58;background:#2a2a34;color:inherit;cursor:text';
 
   function el(tag, css, text) {
     const node = document.createElement(tag);
@@ -646,7 +655,12 @@
 
     const panel = el('div', PANEL_CSS);
     const title = el('div', 'font-weight:600;margin-bottom:6px', 'Baiak capture');
-    const controls = el('div', 'display:flex;gap:6px;align-items:center;margin-bottom:6px');
+    // Wraps: the name field makes the row wider than the panel, and a clipped Record button is
+    // worse than two lines of controls.
+    const controls = el(
+      'div',
+      'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px',
+    );
 
     ui.minutes = el('input', MINUTES_CSS);
     ui.minutes.type = 'number';
@@ -655,8 +669,15 @@
     ui.minutes.value = String(CONFIG.defaultMinutes);
     ui.minutes.title = 'Window length in minutes';
 
+    // Named here rather than only on the captures screen, because this is the moment the operator
+    // knows what the run is for — "respec A" is obvious now and guesswork an hour later.
+    ui.name = el('input', NAME_CSS);
+    ui.name.type = 'text';
+    ui.name.placeholder = 'name (optional)';
+    ui.name.title = 'What this run is for — editable later on the captures screen';
+
     ui.record = el('button', BUTTON_CSS, 'Record');
-    ui.record.addEventListener('click', () => startRecording(ui.minutes.value));
+    ui.record.addEventListener('click', () => startRecording(ui.minutes.value, ui.name.value));
 
     ui.stop = el('button', BUTTON_CSS, 'Stop');
     ui.stop.addEventListener('click', () => stopRecording());
@@ -665,6 +686,7 @@
     ui.status = el('div', 'opacity:.7');
 
     controls.appendChild(ui.minutes);
+    controls.appendChild(ui.name);
     controls.appendChild(ui.record);
     controls.appendChild(ui.stop);
     panel.appendChild(title);
