@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { DAMAGE_MODEL } from '../../domain/value-object/marginal-ladder.vo';
+import { DAMAGE_MODEL } from '../../domain/value-object/objective-weighting.vo';
 import { PlannerObjective } from '../../domain/value-object/planner-objective.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
 import { STAT_REFERENCE_DAO } from '../dao/stat-reference.dao';

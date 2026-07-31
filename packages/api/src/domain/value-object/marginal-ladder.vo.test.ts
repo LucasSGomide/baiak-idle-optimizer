@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 
-import { DAMAGE_MODEL, MarginalLadder } from './marginal-ladder.vo';
+import { MarginalLadder } from './marginal-ladder.vo';
+import { DAMAGE_MODEL } from './objective-weighting.vo';
 import { PlannerObjective } from './planner-objective.enum';
 import { StatSource } from './stat-source.enum';
 import type { TalentEffectType } from './stat-vector.vo';

@@ -12,6 +12,7 @@ import {
 import { BuildMarginalLadderUseCase } from '../../../application/read/build-marginal-ladder.use-case';
 import { EvaluateTalentAllocationUseCase } from '../../../application/read/evaluate-talent-allocation.use-case';
 import { GetTalentTreeUseCase } from '../../../application/read/get-talent-tree.use-case';
+import { ProjectRespecUseCase } from '../../../application/read/project-respec.use-case';
 import { Vocation } from '../../../domain/value-object/vocation.enum';
 import { EvaluateTalentAllocationDto } from '../dto/evaluate-talent-allocation.dto';
 import {
@@ -19,12 +20,17 @@ import {
   MarginalLadderResponseDto,
 } from '../dto/marginal-ladder-response.dto';
 import {
+  ProjectRespecDto,
+  RespecProjectionResponseDto,
+} from '../dto/respec-projection-response.dto';
+import {
   TalentEvaluationErrorResponseDto,
   TalentEvaluationResponseDto,
 } from '../dto/talent-evaluation-response.dto';
 import { TalentTreeResponseDto } from '../dto/talent-tree-response.dto';
 import {
   toMarginalLadderResponse,
+  toRespecProjectionResponse,
   toTalentEvaluationResponse,
   toTalentRanks,
   toTalentTreeResponse,
@@ -46,6 +52,7 @@ export class TalentController {
     private readonly evaluateTalentAllocationUseCase: EvaluateTalentAllocationUseCase,
     @Inject(BuildMarginalLadderUseCase)
     private readonly buildMarginalLadderUseCase: BuildMarginalLadderUseCase,
+    @Inject(ProjectRespecUseCase) private readonly projectRespecUseCase: ProjectRespecUseCase,
   ) {}
 
   @Get('trees/:vocation')
@@ -120,6 +127,33 @@ export class TalentController {
         ranks: toTalentRanks(body.ranks),
         objective: body.objective,
         huntId: body.huntId,
+      }),
+    );
+  }
+
+  @Post('trees/:vocation/respec')
+  @ApiOperation({
+    summary: 'What tearing down one allocation and buying another would change',
+    description:
+      'The point accounting and the per-stat delta are exact. What those stats do to damage is ' +
+      'not modelled, so affected terms are named in `unverifiedFields` rather than turned into a ' +
+      'damage gain. A proposed allocation that is illegal for the level is rejected, not projected.',
+  })
+  @ApiParam({ name: 'vocation', enum: Vocation, enumName: 'Vocation' })
+  @ApiBody({ type: ProjectRespecDto })
+  @ApiOkResponse({ type: RespecProjectionResponseDto })
+  @ApiBadRequestResponse({ type: TalentEvaluationErrorResponseDto })
+  @ApiNotFoundResponse({ description: 'No tree is seeded for that vocation' })
+  async respec(
+    @Param('vocation', new ParseEnumPipe(Vocation)) vocation: Vocation,
+    @Body() body: ProjectRespecDto,
+  ): Promise<RespecProjectionResponseDto> {
+    return toRespecProjectionResponse(
+      await this.projectRespecUseCase.execute({
+        vocation,
+        level: body.level,
+        currentRanks: toTalentRanks(body.currentRanks),
+        proposedRanks: toTalentRanks(body.proposedRanks),
       }),
     );
   }

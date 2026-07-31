@@ -3,7 +3,9 @@ import { BadRequestException } from '@nestjs/common';
 import type { MarginalLadderResultType } from '../../../application/read/build-marginal-ladder.use-case';
 import type { TalentEvaluationType } from '../../../application/read/evaluate-talent-allocation.use-case';
 import type { TalentTreeCatalogType } from '../../../application/read/get-talent-tree.use-case';
+import type { RespecProjection } from '../../../domain/value-object/respec-projection.vo';
 import type { TalentRanksType } from '../../../domain/value-object/talent-allocation.vo';
+import type { StatEntryType } from '../../../domain/value-object/stat-vector.vo';
 import type { TalentNodeKind } from '../../../domain/value-object/talent-node-kind.enum';
 import { SnapshotStatResponseDto } from '../dto/character-response.dto';
 import type { TalentRankDto } from '../dto/evaluate-talent-allocation.dto';
@@ -11,6 +13,7 @@ import {
   MarginalLadderEntryResponseDto,
   MarginalLadderResponseDto,
 } from '../dto/marginal-ladder-response.dto';
+import { RespecProjectionResponseDto } from '../dto/respec-projection-response.dto';
 import { TalentEvaluationResponseDto } from '../dto/talent-evaluation-response.dto';
 import {
   TalentNodeEffectResponseDto,
@@ -126,6 +129,33 @@ export function toMarginalLadderResponse(
 
     return entryDto;
   });
+
+  return dto;
+}
+
+function toStatDtos(entries: ReadonlyArray<StatEntryType>): SnapshotStatResponseDto[] {
+  return entries.map((entry) => {
+    const dto = new SnapshotStatResponseDto();
+    dto.statKey = entry.statKey;
+    dto.value = entry.value;
+    dto.source = entry.source;
+
+    return dto;
+  });
+}
+
+export function toRespecProjectionResponse(
+  projection: RespecProjection,
+): RespecProjectionResponseDto {
+  const dto = new RespecProjectionResponseDto();
+
+  dto.pointsFreed = projection.pointsFreed;
+  dto.proposedCost = projection.proposedCost;
+  dto.budget = projection.budget;
+  dto.unspentAfter = projection.unspentAfter;
+  dto.statDelta = toStatDtos(projection.statDelta);
+  dto.unverifiedFields = [...projection.unverifiedFields];
+  dto.isUncertain = projection.isUncertain;
 
   return dto;
 }

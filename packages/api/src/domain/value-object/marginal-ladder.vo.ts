@@ -1,18 +1,12 @@
 import { BadRequestException } from '@nestjs/common';
 
-import { scoreStatDelta } from './objective-weighting.vo';
+import { DAMAGE_MODEL, scoreStatDelta } from './objective-weighting.vo';
 import type { PlannerObjective } from './planner-objective.enum';
 import { StatSource } from './stat-source.enum';
 import { expandEffectKey, type StatEntryType, type TalentEffectType } from './stat-vector.vo';
 import type { TalentAllocation } from './talent-allocation.vo';
 import type { TalentTree } from './talent-tree.vo';
 import type { TargetContext } from './target-context.vo';
-
-/**
- * Named once, like `FIGHT_DURATION`: a ladder that scores anything at all is leaning on an
- * unmodelled damage roll, and has to say so under this exact key.
- */
-export const DAMAGE_MODEL = 'damageModel';
 
 export type LadderEntryType = {
   nodeGameKey: string;

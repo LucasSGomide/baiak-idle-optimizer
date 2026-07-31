@@ -32,6 +32,12 @@ import type { TargetContext } from './target-context.vo';
  */
 
 /**
+ * Named once, like `FIGHT_DURATION`: any figure that leans on how stats turn into damage has to say
+ * so under this exact key. Resistance is measured; the base roll is not modelled at all.
+ */
+export const DAMAGE_MODEL = 'damageModel';
+
+/**
  * Terms whose contribution to a hit is not derivable from anything measured. Any score they enter
  * carries them in `unverifiedFields` — the mechanism doc 06 established for
  * `expectedFightDurationMs`.

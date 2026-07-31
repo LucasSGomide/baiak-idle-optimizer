@@ -8,7 +8,7 @@ import { firstRow, IntegrationTestSetup } from '../../../config/database/integra
 import { hunt } from '../../../config/database/schemas/hunt.schema';
 import { DatabaseModule } from '../../../config/modules/database.module';
 import { TalentModule } from '../../../config/modules/talent.module';
-import { DAMAGE_MODEL } from '../../../domain/value-object/marginal-ladder.vo';
+import { DAMAGE_MODEL } from '../../../domain/value-object/objective-weighting.vo';
 import { PlannerObjective } from '../../../domain/value-object/planner-objective.enum';
 import { TalentViolationRule } from '../../../domain/value-object/talent-violation-rule.enum';
 import { Vocation } from '../../../domain/value-object/vocation.enum';
@@ -17,6 +17,7 @@ import type {
   TalentEvaluationResponseDto,
 } from '../dto/talent-evaluation-response.dto';
 import type { MarginalLadderResponseDto } from '../dto/marginal-ladder-response.dto';
+import type { RespecProjectionResponseDto } from '../dto/respec-projection-response.dto';
 import type { TalentTreeResponseDto } from '../dto/talent-tree-response.dto';
 import { GlobalExceptionFilter } from '../filters/global-exception.filter';
 
@@ -385,6 +386,118 @@ describe('TalentController', () => {
       });
 
       expect(response.statusCode).toBe(400);
+
+      await app.close();
+    });
+  });
+
+  describe('POST /talents/trees/:vocation/respec', () => {
+    /** The same build with two more ranks of d_crit — a small, cheap, realistic respec. */
+    const PROPOSED = KNOWN_GOOD_RANKS.map((entry) =>
+      entry.nodeGameKey === 'd_crit' ? { ...entry, rank: 3 } : entry,
+    );
+
+    it('should project the point accounting and the per-stat delta', async () => {
+      const { app } = await makeSut();
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/talents/trees/druid/respec',
+        payload: { level: 200, currentRanks: KNOWN_GOOD_RANKS, proposedRanks: PROPOSED },
+      });
+
+      expect(response.statusCode).toBe(201);
+      const body = response.json<RespecProjectionResponseDto>();
+
+      // `ed-147` costs exactly 147; the proposal adds ranks 2 and 3 of d_crit on top.
+      expect(body.pointsFreed).toBe(147);
+      expect(body.proposedCost).toBeGreaterThan(147);
+      expect(body.budget).toBe(200);
+      expect(body.unspentAfter).toBe(200 - body.proposedCost);
+      expect(body.statDelta.length).toBeGreaterThan(0);
+      expect(body.statDelta.some((entry) => entry.value !== 0)).toBe(true);
+
+      await app.close();
+    });
+
+    it('should state its uncertainty rather than presenting a damage gain', async () => {
+      const { app } = await makeSut();
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/talents/trees/druid/respec',
+        payload: { level: 200, currentRanks: KNOWN_GOOD_RANKS, proposedRanks: PROPOSED },
+      });
+
+      const body = response.json<RespecProjectionResponseDto>();
+
+      expect(body.isUncertain).toBe(true);
+      expect(body.unverifiedFields).toContain(DAMAGE_MODEL);
+
+      await app.close();
+    });
+
+    it('should keep a stat the proposal drops in the delta as a loss', async () => {
+      const { app } = await makeSut();
+
+      // Tear the whole build down to its root and take nothing else.
+      const response = await app.inject({
+        method: 'POST',
+        url: '/talents/trees/druid/respec',
+        payload: {
+          level: 200,
+          currentRanks: KNOWN_GOOD_RANKS,
+          proposedRanks: [{ nodeGameKey: 'd_nature', rank: 1 }],
+        },
+      });
+
+      const body = response.json<RespecProjectionResponseDto>();
+
+      expect(body.statDelta.some((entry) => entry.value < 0)).toBe(true);
+
+      await app.close();
+    });
+
+    it('should reject an illegal proposal with its violations and project nothing', async () => {
+      const { app } = await makeSut();
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/talents/trees/druid/respec',
+        payload: {
+          level: 200,
+          currentRanks: KNOWN_GOOD_RANKS,
+          proposedRanks: [{ nodeGameKey: 'not_a_node', rank: 1 }],
+        },
+      });
+
+      expect(response.statusCode).toBe(400);
+      const body = response.json<TalentEvaluationErrorResponseDto & { statDelta?: unknown }>();
+
+      expect(body.violations).toEqual([
+        expect.objectContaining({
+          rule: TalentViolationRule.UNKNOWN_NODE,
+          nodeGameKey: 'not_a_node',
+        }),
+      ]);
+      expect(body.statDelta).toBeUndefined();
+
+      await app.close();
+    });
+
+    it('should reject a proposal that costs more than the level allows', async () => {
+      const { app } = await makeSut();
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/talents/trees/druid/respec',
+        payload: { level: 10, currentRanks: KNOWN_GOOD_RANKS, proposedRanks: PROPOSED },
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json<TalentEvaluationErrorResponseDto>().violations).toContainEqual(
+        expect.objectContaining({ rule: TalentViolationRule.OVER_BUDGET }),
+      );
 
       await app.close();
     });
