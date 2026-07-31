@@ -14,6 +14,13 @@ import { TalentViolationRule } from './talent-violation-rule.enum';
 /** Node game key → held rank. Ranks of 0 are legal and mean the same as absence. */
 export type TalentRanksType = Readonly<Record<string, number>>;
 
+/** One node's rank moving between two allocations. Absence counts as rank 0, never as missing. */
+export type NodeRankChangeType = {
+  gameKey: string;
+  before: number;
+  after: number;
+};
+
 export type TalentViolationType = {
   rule: TalentViolationRule;
   /** The offending node, or undefined for a rule about the allocation as a whole (over budget). */
@@ -77,6 +84,22 @@ export class TalentAllocation {
 
   rankOf(gameKey: string): number {
     return this.ranksByGameKey.get(gameKey) ?? 0;
+  }
+
+  /**
+   * Every node whose rank differs between this allocation and `other`, as `other → this`.
+   *
+   * A node only one side holds appears with the other counted as 0 rather than being dropped: an
+   * A/B run's independent variable is usually a node one side does not hold at all, and a diff that
+   * silently skipped it would report the pair as identical.
+   */
+  differencesFrom(other: TalentAllocation): NodeRankChangeType[] {
+    const gameKeys = new Set([...this.ranksByGameKey.keys(), ...other.ranksByGameKey.keys()]);
+
+    return [...gameKeys]
+      .map((gameKey) => ({ gameKey, before: other.rankOf(gameKey), after: this.rankOf(gameKey) }))
+      .filter((change) => change.before !== change.after)
+      .sort((left, right) => left.gameKey.localeCompare(right.gameKey));
   }
 
   /**

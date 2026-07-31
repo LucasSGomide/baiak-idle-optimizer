@@ -5,6 +5,10 @@ import { IsEnum } from 'class-validator';
 import { CharacterPresence } from '../../../application/read/character-presence.enum';
 import { BossRarity } from '../../../domain/value-object/boss-rarity.enum';
 import { CaptureSegment } from '../../../domain/value-object/capture-segment.enum';
+import {
+  ComparabilityReason,
+  ComparabilityWarning,
+} from '../../../domain/value-object/comparability-reason.enum';
 import { Element } from '../../../domain/value-object/element.enum';
 import { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
 import { HeterogeneityReason } from '../../../domain/value-object/heterogeneity-reason.enum';
@@ -62,6 +66,29 @@ export const ApiCharacterPresenceProperty = () =>
         'One side only means the deltas are null — not a change against zero',
     }),
     IsEnum(CharacterPresence),
+  );
+
+export const ApiComparabilityReasonProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: ComparabilityReason,
+      enumName: 'ComparabilityReason',
+      description:
+        'Why the pair cannot be read as one experiment. `sharedStartSnapshot` is distinct from ' +
+        '`noNodeDiffers` on purpose — the first means the respec went unrecorded, the second ' +
+        'means there was none',
+    }),
+    IsEnum(ComparabilityReason),
+  );
+
+export const ApiComparabilityWarningProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: ComparabilityWarning,
+      enumName: 'ComparabilityWarning',
+      description: 'A fact to weigh that does not disqualify the pair on its own',
+    }),
+    IsEnum(ComparabilityWarning),
   );
 
 export const ApiElementProperty = () =>

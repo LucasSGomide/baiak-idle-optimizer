@@ -128,6 +128,54 @@
         ]
       }
     },
+    "/captures/pair": {
+      "get": {
+        "description": "Comparability is the deliverable and the damage delta is the by-product. A pair is refused unless it shares a hunt, a game snapshot and a roster, links two distinct start snapshots, and differs in exactly one talent node — and every problem is listed, not just the first. Deltas are per element and per character, each with a 95% interval that widens as either segment holds fewer events.",
+        "operationId": "CaptureController_pair",
+        "parameters": [
+          {
+            "name": "before",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": 11,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunPairComparisonResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The two ids are the same"
+          },
+          "404": {
+            "description": "Either id carries no capture"
+          }
+        },
+        "summary": "Two captures read as one controlled experiment — or refused, by name",
+        "tags": [
+          "captures"
+        ]
+      }
+    },
     "/captures/{id}/report": {
       "get": {
         "description": "Boss and trash are reported side by side and never blended. Every ratio is null rather than zero when its denominator is zero, and crit figures carry a disputed flag.",
@@ -1320,6 +1368,96 @@
           "segments"
         ]
       },
+      "ComparabilityReason": {
+        "type": "string",
+        "enum": [
+          "differentHunt",
+          "differentRoster",
+          "differentGameSnapshot",
+          "missingStartSnapshot",
+          "sharedStartSnapshot",
+          "noNodeDiffers",
+          "multipleNodesDiffer"
+        ],
+        "description": "Why the pair cannot be read as one experiment. `sharedStartSnapshot` is distinct from `noNodeDiffers` on purpose — the first means the respec went unrecorded, the second means there was none"
+      },
+      "ComparabilityProblemResponseDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "description": "Why the pair cannot be read as one experiment. `sharedStartSnapshot` is distinct from `noNodeDiffers` on purpose — the first means the respec went unrecorded, the second means there was none",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ComparabilityReason"
+              }
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "example": "Both captures link start snapshot 10"
+          }
+        },
+        "required": [
+          "reason",
+          "detail"
+        ]
+      },
+      "ComparabilityWarning": {
+        "type": "string",
+        "enum": [
+          "levelDiffers",
+          "segmentTruncated"
+        ],
+        "description": "A fact to weigh that does not disqualify the pair on its own"
+      },
+      "ComparabilityWarningResponseDto": {
+        "type": "object",
+        "properties": {
+          "warning": {
+            "description": "A fact to weigh that does not disqualify the pair on its own",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ComparabilityWarning"
+              }
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "example": "character 3 was level 178 then 181"
+          }
+        },
+        "required": [
+          "warning",
+          "detail"
+        ]
+      },
+      "IndependentVariableResponseDto": {
+        "type": "object",
+        "properties": {
+          "gameKey": {
+            "type": "string",
+            "example": "p_tactics"
+          },
+          "characterId": {
+            "type": "number",
+            "example": 1
+          },
+          "before": {
+            "type": "number",
+            "example": 0
+          },
+          "after": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "gameKey",
+          "characterId",
+          "before",
+          "after"
+        ]
+      },
       "Element": {
         "type": "string",
         "enum": [
@@ -1330,6 +1468,163 @@
           "ice",
           "holy",
           "death"
+        ]
+      },
+      "PairRatioIntervalResponseDto": {
+        "type": "object",
+        "properties": {
+          "low": {
+            "type": "number",
+            "example": 0.98
+          },
+          "high": {
+            "type": "number",
+            "example": 1.15
+          }
+        },
+        "required": [
+          "low",
+          "high"
+        ]
+      },
+      "PairElementDeltaResponseDto": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Element"
+              }
+            ]
+          },
+          "beforeDamagePerSecond": {
+            "type": "number",
+            "example": 855
+          },
+          "afterDamagePerSecond": {
+            "type": "number",
+            "example": 910.7
+          },
+          "delta": {
+            "type": "number",
+            "example": 55.7
+          },
+          "ratio": {
+            "type": "number",
+            "nullable": true,
+            "example": 1.065,
+            "description": "after / before. Null when the before side measured nothing"
+          },
+          "ratioInterval": {
+            "nullable": true,
+            "description": "95% interval on the ratio, widening as either segment holds fewer events",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PairRatioIntervalResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "element",
+          "beforeDamagePerSecond",
+          "afterDamagePerSecond",
+          "delta",
+          "ratio",
+          "ratioInterval"
+        ]
+      },
+      "PairCharacterDeltaResponseDto": {
+        "type": "object",
+        "properties": {
+          "characterId": {
+            "type": "number",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Finório"
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PairElementDeltaResponseDto"
+            }
+          }
+        },
+        "required": [
+          "characterId",
+          "name",
+          "elements"
+        ]
+      },
+      "RunPairComparisonResponseDto": {
+        "type": "object",
+        "properties": {
+          "beforeCaptureId": {
+            "type": "number",
+            "example": 12
+          },
+          "afterCaptureId": {
+            "type": "number",
+            "example": 11
+          },
+          "isComparable": {
+            "type": "boolean",
+            "example": true,
+            "description": "False whenever `problems` is non-empty — the two are the same statement"
+          },
+          "problems": {
+            "description": "Every reason the pair cannot be read as one experiment, not just the first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparabilityProblemResponseDto"
+            }
+          },
+          "warnings": {
+            "description": "Facts to weigh that do not disqualify the pair on their own",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparabilityWarningResponseDto"
+            }
+          },
+          "independentVariable": {
+            "nullable": true,
+            "description": "The one node under test. Null whenever the pair is not comparable",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IndependentVariableResponseDto"
+              }
+            ]
+          },
+          "characters": {
+            "description": "Empty when the pair is not comparable — a delta with no attributable cause",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PairCharacterDeltaResponseDto"
+            }
+          },
+          "beforeSegmentDurationMs": {
+            "type": "number",
+            "example": 295355
+          },
+          "afterSegmentDurationMs": {
+            "type": "number",
+            "example": 295355
+          }
+        },
+        "required": [
+          "beforeCaptureId",
+          "afterCaptureId",
+          "isComparable",
+          "problems",
+          "warnings",
+          "independentVariable",
+          "characters",
+          "beforeSegmentDurationMs",
+          "afterSegmentDurationMs"
         ]
       },
       "ReportElementResponseDto": {

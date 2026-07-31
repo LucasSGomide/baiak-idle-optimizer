@@ -22,6 +22,7 @@ import type {
 
 import type {
   CaptureControllerDiffParams,
+  CaptureControllerPairParams,
   CaptureDiffResponseDto,
   CaptureReportResponseDto,
   CaptureResponseDto,
@@ -29,6 +30,7 @@ import type {
   RecordingFramesDto,
   RecordingStatusResponseDto,
   RenameCaptureDto,
+  RunPairComparisonResponseDto,
   SegmentDamageRateResponseDto,
   StartRecordingDto,
 } from '.././model';
@@ -271,6 +273,135 @@ export function useCaptureControllerDiff<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getCaptureControllerDiffQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  query.queryKey = queryOptions.queryKey;
+
+  return query;
+}
+
+/**
+ * Comparability is the deliverable and the damage delta is the by-product. A pair is refused unless it shares a hunt, a game snapshot and a roster, links two distinct start snapshots, and differs in exactly one talent node — and every problem is listed, not just the first. Deltas are per element and per character, each with a 95% interval that widens as either segment holds fewer events.
+ * @summary Two captures read as one controlled experiment — or refused, by name
+ */
+export const captureControllerPair = (
+  params: CaptureControllerPairParams,
+  signal?: AbortSignal,
+) => {
+  return apiFetch<RunPairComparisonResponseDto>({
+    url: `/captures/pair`,
+    method: 'GET',
+    params,
+    ...(signal ? { signal } : {}),
+  });
+};
+
+export const getCaptureControllerPairQueryKey = (params?: CaptureControllerPairParams) => {
+  return [`/captures/pair`, ...(params ? [params] : [])] as const;
+};
+
+export const getCaptureControllerPairQueryOptions = <
+  TData = Awaited<ReturnType<typeof captureControllerPair>>,
+  TError = void,
+>(
+  params: CaptureControllerPairParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerPair>>, TError, TData>
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getCaptureControllerPairQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof captureControllerPair>>> = ({ signal }) =>
+    captureControllerPair(params, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof captureControllerPair>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type CaptureControllerPairQueryResult = NonNullable<
+  Awaited<ReturnType<typeof captureControllerPair>>
+>;
+export type CaptureControllerPairQueryError = void;
+
+export function useCaptureControllerPair<
+  TData = Awaited<ReturnType<typeof captureControllerPair>>,
+  TError = void,
+>(
+  params: CaptureControllerPairParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerPair>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof captureControllerPair>>,
+          TError,
+          Awaited<ReturnType<typeof captureControllerPair>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useCaptureControllerPair<
+  TData = Awaited<ReturnType<typeof captureControllerPair>>,
+  TError = void,
+>(
+  params: CaptureControllerPairParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerPair>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof captureControllerPair>>,
+          TError,
+          Awaited<ReturnType<typeof captureControllerPair>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useCaptureControllerPair<
+  TData = Awaited<ReturnType<typeof captureControllerPair>>,
+  TError = void,
+>(
+  params: CaptureControllerPairParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerPair>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Two captures read as one controlled experiment — or refused, by name
+ */
+
+export function useCaptureControllerPair<
+  TData = Awaited<ReturnType<typeof captureControllerPair>>,
+  TError = void,
+>(
+  params: CaptureControllerPairParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof captureControllerPair>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getCaptureControllerPairQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

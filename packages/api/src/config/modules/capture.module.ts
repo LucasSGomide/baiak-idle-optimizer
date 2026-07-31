@@ -3,9 +3,11 @@ import { Module } from '@nestjs/common';
 import { CAPTURE_REPORT_DAO } from '../../application/dao/capture-report.dao';
 import { CAPTURE_DAO } from '../../application/dao/capture.dao';
 import { CHARACTER_DAO } from '../../application/dao/character.dao';
+import { RUN_PAIR_DAO } from '../../application/dao/run-pair.dao';
 import { SEGMENT_DAMAGE_DAO } from '../../application/dao/segment-damage.dao';
 import { CAPTURE_PORT } from '../../application/port/capture.port';
 import { RECORDING_WINDOW_PORT } from '../../application/port/recording-window.port';
+import { CompareRunPairUseCase } from '../../application/read/compare-run-pair.use-case';
 import { DiffCapturesUseCase } from '../../application/read/diff-captures.use-case';
 import { GetCaptureReportUseCase } from '../../application/read/get-capture-report.use-case';
 import { GetRecordingStatusUseCase } from '../../application/read/get-recording-status.use-case';
@@ -25,6 +27,7 @@ import { InMemoryRecordingWindowAdapter } from '../../infrastructure/adapter/rec
 import { DrizzleCaptureReportDao } from '../../infrastructure/dao/capture-report.drizzle.dao';
 import { DrizzleCaptureDao } from '../../infrastructure/dao/capture.drizzle.dao';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
+import { DrizzleRunPairDao } from '../../infrastructure/dao/run-pair.drizzle.dao';
 import { DrizzleSegmentDamageDao } from '../../infrastructure/dao/segment-damage.drizzle.dao';
 import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
 import { CharacterModule } from './character.module';
@@ -42,6 +45,7 @@ import { CharacterModule } from './character.module';
     ListCapturesUseCase,
     GetCaptureReportUseCase,
     GetSegmentDamageRateUseCase,
+    CompareRunPairUseCase,
     DiffCapturesUseCase,
     StartRecordingUseCase,
     StopRecordingUseCase,
@@ -54,6 +58,7 @@ import { CharacterModule } from './character.module';
     { provide: CAPTURE_DAO, useClass: DrizzleCaptureDao },
     { provide: CAPTURE_REPORT_DAO, useClass: DrizzleCaptureReportDao },
     { provide: SEGMENT_DAMAGE_DAO, useClass: DrizzleSegmentDamageDao },
+    { provide: RUN_PAIR_DAO, useClass: DrizzleRunPairDao },
     { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },
     // Reference lookup for actor resolution, not aggregate loading — same shape as the snapshot
     // use case reading STAT_REFERENCE_DAO.

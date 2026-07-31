@@ -45,6 +45,6 @@ Two hazards this surfaced, both for task 02 to handle rather than the operator:
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
 | [01](01-homogeneous-segment-damage-rate.md) | Homogeneous-segment damage rate | back-end | — | 8/8 | done |
-| [02](02-run-pair-comparison.md) | Run-pair comparison | back-end | 01 | 0/9 | not-started |
+| [02](02-run-pair-comparison.md) | Run-pair comparison | back-end | 01 | 9/9 | done |
 | [03](03-stat-weight-calibration.md) | Stat weight calibration | back-end | 02 | 0/9 | not-started |
 | [04](04-death-frequency.md) | Death frequency | back-end | 01 | 0/7 | not-started |

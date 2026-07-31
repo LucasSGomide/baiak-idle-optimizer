@@ -23,6 +23,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 
+import { CompareRunPairUseCase } from '../../../application/read/compare-run-pair.use-case';
 import { DiffCapturesUseCase } from '../../../application/read/diff-captures.use-case';
 import { GetCaptureReportUseCase } from '../../../application/read/get-capture-report.use-case';
 import { GetSegmentDamageRateUseCase } from '../../../application/read/get-segment-damage-rate.use-case';
@@ -33,6 +34,7 @@ import { CaptureDiffResponseDto } from '../dto/capture-diff-response.dto';
 import { CaptureReportResponseDto } from '../dto/capture-report-response.dto';
 import { CaptureResponseDto } from '../dto/capture-response.dto';
 import { RenameCaptureDto } from '../dto/rename-capture.dto';
+import { RunPairComparisonResponseDto } from '../dto/run-pair-comparison-response.dto';
 import { SegmentDamageRateResponseDto } from '../dto/segment-damage-rate-response.dto';
 import { toCaptureDiffResponse } from '../mapper/capture-diff.mapper';
 
@@ -52,6 +54,7 @@ export class CaptureController {
     @Inject(DiffCapturesUseCase) private readonly diffCapturesUseCase: DiffCapturesUseCase,
     @Inject(GetSegmentDamageRateUseCase)
     private readonly getSegmentDamageRateUseCase: GetSegmentDamageRateUseCase,
+    @Inject(CompareRunPairUseCase) private readonly compareRunPairUseCase: CompareRunPairUseCase,
     @Inject(RenameCaptureUseCase) private readonly renameCaptureUseCase: RenameCaptureUseCase,
     @Inject(DeleteCaptureUseCase) private readonly deleteCaptureUseCase: DeleteCaptureUseCase,
   ) {}
@@ -84,6 +87,31 @@ export class CaptureController {
     @Query('after', ParseIntPipe) after: number,
   ): Promise<CaptureDiffResponseDto> {
     return toCaptureDiffResponse(await this.diffCapturesUseCase.execute(before, after));
+  }
+
+  /** Declared before `:id/report` so `pair` is never read as a capture id. */
+  @Get('pair')
+  @ApiOperation({
+    summary: 'Two captures read as one controlled experiment — or refused, by name',
+    description:
+      'Comparability is the deliverable and the damage delta is the by-product. A pair is ' +
+      'refused unless it shares a hunt, a game snapshot and a roster, links two distinct start ' +
+      'snapshots, and differs in exactly one talent node — and every problem is listed, not just ' +
+      'the first. Deltas are per element and per character, each with a 95% interval that widens ' +
+      'as either segment holds fewer events.',
+  })
+  @ApiQuery({ name: 'before', type: Number, example: 12 })
+  @ApiQuery({ name: 'after', type: Number, example: 11 })
+  @ApiOkResponse({ type: RunPairComparisonResponseDto })
+  @ApiBadRequestResponse({ description: 'The two ids are the same' })
+  @ApiNotFoundResponse({ description: 'Either id carries no capture' })
+  async pair(
+    @Query('before', ParseIntPipe) before: number,
+    @Query('after', ParseIntPipe) after: number,
+  ): Promise<RunPairComparisonResponseDto> {
+    return RunPairComparisonResponseDto.from(
+      await this.compareRunPairUseCase.execute(before, after),
+    );
   }
 
   @Get(':id/report')

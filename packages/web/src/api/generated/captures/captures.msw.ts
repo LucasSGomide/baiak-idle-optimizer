@@ -12,6 +12,8 @@ import type { RequestHandlerOptions } from 'msw';
 import {
   CaptureSegment,
   CharacterPresence,
+  ComparabilityReason,
+  ComparabilityWarning,
   Element,
   HeterogeneityReason,
   Vocation,
@@ -22,6 +24,7 @@ import type {
   CaptureResponseDto,
   RecordingClosedResponseDto,
   RecordingStatusResponseDto,
+  RunPairComparisonResponseDto,
   SegmentDamageRateResponseDto,
 } from '.././model';
 
@@ -160,6 +163,61 @@ export const getCaptureControllerDiffResponseMock = (
       })),
     }),
   ),
+  ...overrideResponse,
+});
+
+export const getCaptureControllerPairResponseMock = (
+  overrideResponse: Partial<RunPairComparisonResponseDto> = {},
+): RunPairComparisonResponseDto => ({
+  beforeCaptureId: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  afterCaptureId: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  isComparable: faker.datatype.boolean(),
+  problems: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      reason: faker.helpers.arrayElement(Object.values(ComparabilityReason)),
+      detail: faker.string.alpha({ length: { min: 1, max: 20 } }),
+    }),
+  ),
+  warnings: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      warning: faker.helpers.arrayElement(Object.values(ComparabilityWarning)),
+      detail: faker.string.alpha({ length: { min: 1, max: 20 } }),
+    }),
+  ),
+  independentVariable: {
+    ...{
+      gameKey: faker.string.alpha({ length: { min: 1, max: 20 } }),
+      characterId: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      before: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      after: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+    },
+  },
+  characters: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      characterId: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      name: faker.string.alpha({ length: { min: 1, max: 20 } }),
+      elements: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          element: faker.helpers.arrayElement(Object.values(Element)),
+          beforeDamagePerSecond: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          afterDamagePerSecond: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          delta: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          ratio: faker.helpers.arrayElement([
+            faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+            null,
+          ]),
+          ratioInterval: {
+            ...{
+              low: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+              high: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+            },
+          },
+        }),
+      ),
+    }),
+  ),
+  beforeSegmentDurationMs: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  afterSegmentDurationMs: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
   ...overrideResponse,
 });
 
@@ -380,6 +438,32 @@ export const getCaptureControllerDiffMockHandler = (
   );
 };
 
+export const getCaptureControllerPairMockHandler = (
+  overrideResponse?:
+    | RunPairComparisonResponseDto
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<RunPairComparisonResponseDto> | RunPairComparisonResponseDto),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    '*/captures/pair',
+    async (info) => {
+      return new HttpResponse(
+        JSON.stringify(
+          overrideResponse !== undefined
+            ? typeof overrideResponse === 'function'
+              ? await overrideResponse(info)
+              : overrideResponse
+            : getCaptureControllerPairResponseMock(),
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+    options,
+  );
+};
+
 export const getCaptureControllerReportMockHandler = (
   overrideResponse?:
     | CaptureReportResponseDto
@@ -563,6 +647,7 @@ export const getCaptureRecordingControllerFramesMockHandler = (
 export const getCapturesMock = () => [
   getCaptureControllerListMockHandler(),
   getCaptureControllerDiffMockHandler(),
+  getCaptureControllerPairMockHandler(),
   getCaptureControllerReportMockHandler(),
   getCaptureControllerDamageRateMockHandler(),
   getCaptureControllerRenameMockHandler(),

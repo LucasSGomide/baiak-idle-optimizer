@@ -78,6 +78,7 @@ export async function seedCaptureFactory(
     isHeterogeneous?: boolean;
     reason?: HeterogeneityReason | null;
     heterogeneousAt?: Date | null;
+    startSnapshotId?: number | null;
     memberCharacterIds?: number[];
   },
 ) {
@@ -95,6 +96,7 @@ export async function seedCaptureFactory(
         isHeterogeneous: options.isHeterogeneous ?? false,
         heterogeneityReason: (options.reason ?? null) as HeterogeneityReasonColumn | null,
         heterogeneousAt: options.heterogeneousAt ?? null,
+        startSnapshotId: options.startSnapshotId ?? null,
       })
       .returning({ id: capture.id }),
   );

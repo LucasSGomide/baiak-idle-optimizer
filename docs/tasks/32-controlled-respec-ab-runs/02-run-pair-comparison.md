@@ -17,12 +17,12 @@
 - **Back-end** — a read over two capture ids producing: a comparability verdict, the node that
   differs, and the per-element damage-rate delta from task 01's segment rates.
 - **Back-end** — comparability requires all of: same hunt, same character set (`capture_member`),
-  level within tolerance at both start snapshots, same game snapshot, and talent allocations
-  differing in **exactly one** node. Each failure is reported as its own named reason — one verdict
-  listing every problem, not the first one found.
-- **Back-end** — level is a *tolerance*, not an equality. The party gained three levels in three
-  hours on 2026-07-31, so equality would reject sound pairs recorded twenty minutes apart. The
-  tolerance is agreed before this is written, and the reason names the observed gap either way.
+  same game snapshot, and talent allocations differing in **exactly one** node. Each failure is
+  reported as its own named reason — one verdict listing every problem, not the first one found.
+- **Back-end** — a level difference **warns, it does not refuse** (agreed 2026-07-31). The party
+  gained three levels in three hours, so equality would reject pairs recorded twenty minutes apart
+  that are otherwise sound. The verdict always carries the observed per-character gap; whether it
+  matters is the operator's call, and the number is what lets them make it.
 - **Back-end** — never order or bracket snapshots by `captured_at`: it is overwritten on dedupe
   (`character-snapshot.drizzle.repository.ts:158`) and can drift later than the captures that name
   the snapshot as their start. `created_at` is the stable instant.
@@ -39,18 +39,18 @@
 - **Back-end** — the comparison is derived on request and never stored; nothing here is a write path.
 
 ## Acceptance criteria
-- [ ] `(unit)` a pair differing in exactly one talent node is comparable
-- [ ] `(unit)` a pair on different hunts is not comparable, and the verdict names the hunt mismatch
-- [ ] `(unit)` a pair with different character sets is not comparable, and the verdict names it
-- [ ] `(unit)` a pair whose two captures share one `start_snapshot_id` is not comparable, with its
+- [x] `(unit)` a pair differing in exactly one talent node is comparable
+- [x] `(unit)` a pair on different hunts is not comparable, and the verdict names the hunt mismatch
+- [x] `(unit)` a pair with different character sets is not comparable, and the verdict names it
+- [x] `(unit)` a pair whose two captures share one `start_snapshot_id` is not comparable, with its
       own named reason distinct from "no node differs"
-- [ ] `(unit)` a pair differing in two or more nodes is not comparable, and the verdict names every
+- [x] `(unit)` a pair differing in two or more nodes is not comparable, and the verdict names every
       differing node
-- [ ] `(unit)` a verdict with several problems lists all of them, not just the first
-- [ ] `(integration)` a comparable pair returns the per-element damage-rate delta and the differing
+- [x] `(unit)` a verdict with several problems lists all of them, not just the first
+- [x] `(integration)` a comparable pair returns the per-element damage-rate delta and the differing
       node with its rank change
-- [ ] `(unit)` the confidence interval widens as the smaller segment's event count falls
-- [ ] `(integration)` requesting a comparison for an unknown capture id raises a built-in
+- [x] `(unit)` the confidence interval widens as the smaller segment's event count falls
+- [x] `(integration)` requesting a comparison for an unknown capture id raises a built-in
       `NotFoundException`
 
 ## References
