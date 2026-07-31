@@ -29,11 +29,16 @@ interface RawAttribute {
   level?: number;
 }
 
+/**
+ * An empty slot on a piece arrives as a `null` **hole in the array**, not as a shorter array — a
+ * two-slot helmet carrying one imbuement sends `[{...}, null]`. Same shape the equipment record
+ * uses for an empty slot one level up.
+ */
 interface RawEquipmentPiece {
   name: string;
   tier?: number;
-  attrs?: RawAttribute[];
-  imbues?: RawImbuement[];
+  attrs?: (RawAttribute | null)[];
+  imbues?: (RawImbuement | null)[];
 }
 
 interface RawCharacter {
@@ -155,15 +160,16 @@ export class BaiakGameHttpAdapter implements BaiakGamePort {
       slot,
       itemGameKey: piece.name,
       tier: piece.tier ?? 0,
-      attributes: (piece.attrs ?? []).map((attribute) => ({
-        attributeGameId: attribute.id,
-        level: attribute.level ?? 1,
-      })),
-      imbuements: (piece.imbues ?? []).map((imbuement) => ({
-        gameId: imbuement.id,
-        tier: imbuement.tier,
-        msRemaining: imbuement.ms,
-      })),
+      // `flatMap` over the holes rather than `map`: an empty slot is nothing to record, and
+      // reading `.id` off one is what took the whole snapshot run down.
+      attributes: (piece.attrs ?? []).flatMap((attribute) =>
+        attribute === null ? [] : [{ attributeGameId: attribute.id, level: attribute.level ?? 1 }],
+      ),
+      imbuements: (piece.imbues ?? []).flatMap((imbuement) =>
+        imbuement === null
+          ? []
+          : [{ gameId: imbuement.id, tier: imbuement.tier, msRemaining: imbuement.ms }],
+      ),
     };
   }
 }

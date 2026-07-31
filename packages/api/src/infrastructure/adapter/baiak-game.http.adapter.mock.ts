@@ -36,8 +36,19 @@ export function mockCharactersListResponseFactory() {
                     { id: 'vampirism', tier: 2, ms: 3_600_000 },
                   ],
                 },
+                // A two-slot helmet with one imbuement, and one empty slot. The game sends an
+                // empty slot as a `null` **hole in the array**, not as a shorter array — observed
+                // 2026-07-31, and it crashed every snapshot run until the parser stopped
+                // dereferencing it.
                 helmet: {
                   name: 'golden helmet',
+                  tier: 0,
+                  attrs: [{ id: 9, level: 1 }, null],
+                  imbues: [{ id: 'precision', tier: 3, ms: 84_653_961 }, null],
+                },
+                // A piece with no slots at all — empty arrays, not holes.
+                boots: {
+                  name: 'boots of haste',
                   tier: 0,
                   attrs: [],
                   imbues: [],

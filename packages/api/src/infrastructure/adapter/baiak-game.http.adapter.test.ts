@@ -106,14 +106,37 @@ describe('BaiakGameHttpAdapter', () => {
       });
     });
 
-    it('should parse an equipment piece with an empty imbuement array as none applied', async () => {
+    it('should skip an empty imbuement slot rather than dereference the null hole', async () => {
+      const { sut } = makeSut();
+
+      const [character] = await sut.listCharacters();
+
+      // The helmet has two slots and one imbuement, so the payload holds `[{...}, null]`. Reading
+      // `.id` off that hole crashed every snapshot run on 2026-07-31 — including the one
+      // `POST /captures/recording` takes, which made recording impossible.
+      const helmet = character?.equipment.find((piece) => piece.slot === 'helmet');
+      expect(helmet?.imbuements).toEqual([
+        { gameId: 'precision', tier: 3, msRemaining: 84_653_961 },
+      ]);
+    });
+
+    it('should skip an empty attribute slot the same way', async () => {
       const { sut } = makeSut();
 
       const [character] = await sut.listCharacters();
 
       const helmet = character?.equipment.find((piece) => piece.slot === 'helmet');
-      expect(helmet?.imbuements).toEqual([]);
-      expect(helmet?.attributes).toEqual([]);
+      expect(helmet?.attributes).toEqual([{ attributeGameId: 9, level: 1 }]);
+    });
+
+    it('should parse a piece with empty attribute and imbuement arrays as none applied', async () => {
+      const { sut } = makeSut();
+
+      const [character] = await sut.listCharacters();
+
+      const boots = character?.equipment.find((piece) => piece.slot === 'boots');
+      expect(boots?.imbuements).toEqual([]);
+      expect(boots?.attributes).toEqual([]);
     });
 
     it('should throw UnauthorizedException when the API responds 401', async () => {
