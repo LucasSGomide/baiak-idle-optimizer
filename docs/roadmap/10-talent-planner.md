@@ -1,6 +1,6 @@
 # 10 — Talent planner
 
-**Depends on:** 02, 03, 06 · **Status:** in-progress · **Estimate:** 8
+**Depends on:** 02, 03, 06 · **Status:** done · **Estimate:** 8
 
 ## Context
 - 34 unspent talent points are sitting idle across the party because deciding where they go means
@@ -51,3 +51,59 @@
   retired.
 - The marginal ladder depends on the damage formula, which is not documented (shared blocker with
   doc 08).
+
+## As built
+
+Seven slices, all shipped. What the breakdown learned that the plan above did not say:
+
+### The damage formula was investigated, not assumed
+Both blockers below were answered rather than worked around, and the answer changed the design.
+
+- **The client contains no damage roll.** Combat is server-authoritative over Colyseus; the bundle
+  sums `onslaught`, `execute` and `critChance` for display and never consumes them in a formula.
+  Re-extracting after a deploy will not change that — **do not spend another session on the bundle.**
+- **Resistance is now proven exactly**, against 7,179 recorded hits:
+  `dealt = floor(base × (1 − resist/100))`. A monster resisting earth 90% normalises onto the same
+  range as one resisting 0% (1750–2270 vs 1763–2283). Negative resistance is a real amplifier and is
+  never clamped.
+- **The base roll is still unknown**, and the reason is data, not method: only one capture sits near
+  a snapshot, and the socket's `levelup` frame carries no level number, so the level at capture time
+  is unrecoverable for the rest.
+- Full findings in [`../explorations/07-damage-formula.md`](../explorations/07-damage-formula.md);
+  the hunting plan that would close it is
+  [`../damage-formula-data-collection.md`](../damage-formula-data-collection.md).
+
+**Consequence for the ladder and the respec projection:** both rank by the **stat delta a point
+buys**, weighted by the proven resistance law, and name every unverified term in `unverifiedFields`
+with `damageModel` always present. Neither emits a damage figure. That was a deliberate re-scope of
+task 05 — a confidently wrong ranking is worse than an openly uncertain one.
+
+### Design decisions worth keeping
+- **The build code parity gate holds byte-for-byte.** `BT1-D147-0300103000100100004022004800003000003`
+  round-trips from its rank map and decodes back to exactly its twelve nodes. `buildcode.py` can be
+  retired.
+- **`StatVector` was extracted from `CharacterSnapshot`.** The aggregate already owned the summation
+  and the `absorb_all` / `dmg_all` expansion privately, and the planner needed the identical logic;
+  a second copy is what makes a planned build and a measured run quietly disagree.
+- **The K/P/S/D/M letter map lives in `vocation.enum.ts`**, with the reference seeder delegating to
+  it, so ingest and the build code format cannot disagree about which letter is which vocation.
+- **The hunt-pool → `TargetContext` derivation moved into `target-context.util.ts`.** The ladder
+  needed it and a use case may not import another (gotcha #4); sharing it keeps the ladder's target
+  and the planner screen's target the same object.
+- **Ranks are priced incrementally** on the ladder — `costAtRank(r+1) − costAtRank(r)`. Ranking on
+  the flat `cost` would put a rank-9 node above a rank-1 node costing a tenth as much.
+- **`ApiError` now carries the response body.** The evaluator answers an illegal allocation with one
+  named violation per offending node so a caller can repair it; the fetch boundary was discarding
+  that and reducing it to "request failed with 400".
+- **`planner-calculation.architecture.test.ts`** fails the build if anything in the planner folder
+  does arithmetic over a node cost, reduces over an allocation, or builds a `BT1-` code. A
+  client-side running point counter is the one thing that screen is permanently tempted to grow.
+
+### Left open
+- **Playwright is still not scaffolded.** Task 07's four `(e2e)` criteria were met at the MSW
+  integration tier instead — the click-to-rank loop, the live counters, the clipboard copy and the
+  per-node violation are all covered in jsdom. Real-browser clipboard permissions and layout are
+  not. Scaffolding `packages/web/e2e` is a tooling decision worth its own item.
+- **Respec has no screen.** The projection endpoint exists and is tested; nothing renders it yet.
+- Monk `Guiding Presence` party-wide scope and Sorcerer `Momentum`'s non-linear proc value both
+  remain untested, and both distort a ranking that assumes per-rank linearity.
