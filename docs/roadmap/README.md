@@ -13,13 +13,9 @@ renumbered**. Ordering lives in this table only.
 - Status: `not-started` · `in-progress` · `parked` · `done`. Blocked is derived, never stored.
 - Add items with `/roadmap-plan-item`.
 
-**Next up:** [10](10-talent-planner.md) talent planner, broken down in
-[../tasks/10-talent-planner/](../tasks/10-talent-planner/). Its first four tasks are the
-deterministic core — cost model, ANY-of prerequisites, build code parity, stat vector — which an
-AI build suggester will consume later, so they land before the tree screen.
-
-Then [24](24-ai-build-suggestion-foundation.md), the AI build suggester's foundation — 25–29 each add
-one section on top of it, in the order talents → resistances → rotation → gear → imbuements.
+**Next up:** [24](24-ai-build-suggestion-foundation.md), the AI build suggester's foundation — 25–29 each add
+one section on top of it, in the order talents → resistances → rotation → gear → imbuements. It
+consumes [10](10-talent-planner.md)'s deterministic core, which is now `done`.
 [22](22-seed-spells.md) and [23](23-seed-imbuements.md) are independent of all of it and unblock
 07 and 09 as well as their own AI sections.
 
@@ -43,7 +39,7 @@ before `/roadmap-task-breakdown`.
 | [05](05-combat-analytics.md) | Combat analytics | 9 | 03, 04 | done |
 | [24](24-ai-build-suggestion-foundation.md) | AI build suggestion: foundation | 9 | 03, 05, 06, 16 | not-started |
 | [08](08-gear-planner.md) | Gear planner | 8 | 02, 03, 06 | not-started |
-| [10](10-talent-planner.md) | Talent planner | 8 | 02, 03, 06 | in-progress |
+| [10](10-talent-planner.md) | Talent planner | 8 | 02, 03, 06 | done |
 | [16](16-front-end-foundation.md) | Front-end foundation: UI primitives and feature folders | 8 | — | done |
 | [19](19-recorder-control.md) | Recorder control from the game page | 8 | 04 | done |
 | [06](06-target-context.md) | Target context contract | 7 | 02 | done |
