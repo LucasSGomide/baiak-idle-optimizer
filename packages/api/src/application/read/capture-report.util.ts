@@ -37,6 +37,7 @@ export interface CaptureReportSegmentType {
 
 export interface CaptureReportType {
   id: number;
+  name: string | null;
   huntName: string | null;
   startedAt: Date;
   endedAt: Date | null;
@@ -82,6 +83,7 @@ function withRatios(segment: ReportSegmentReadModel): CaptureReportSegmentType {
 export function toCaptureReport(report: CaptureReportReadModel): CaptureReportType {
   return {
     id: report.id,
+    name: report.name,
     huntName: report.huntName,
     startedAt: report.startedAt,
     endedAt: report.endedAt,

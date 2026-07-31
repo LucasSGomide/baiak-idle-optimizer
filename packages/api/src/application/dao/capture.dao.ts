@@ -22,6 +22,8 @@ export interface PartyLevelRangeReadModel {
 
 export interface CaptureListItemReadModel {
   id: number;
+  /** The operator's label. Null when the run was never named — a label, never an identity. */
+  name: string | null;
   /** Null when the capture's `joined` frame named a hunt the reference data does not know. */
   huntName: string | null;
   startedAt: Date;
@@ -36,7 +38,22 @@ export interface CaptureListItemReadModel {
   partyLevelRange: PartyLevelRangeReadModel | null;
 }
 
+/** A capture reduced to the handle the write side takes. */
+export interface CaptureIdentityReadModel {
+  /** The capture's natural key. Every write on the repository is keyed by this, never by the id. */
+  fileSha256: string;
+}
+
 export interface CaptureDao {
   /** Every capture, newest first. */
   listCaptures(): Promise<CaptureListItemReadModel[]>;
+
+  /**
+   * The natural key behind a route's `:id`, or undefined when no capture carries it.
+   *
+   * The routes address a capture by its surrogate id, because that is what a listing hands the
+   * front-end; the repository refuses to take one (the repository / DAO standard). This read is the
+   * seam between the two, and its `undefined` is what a rename or a delete answers 404 on.
+   */
+  findIdentity(captureId: number): Promise<CaptureIdentityReadModel | undefined>;
 }

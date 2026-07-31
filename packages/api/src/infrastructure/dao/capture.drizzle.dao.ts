@@ -3,6 +3,7 @@ import { and, desc, eq, lte } from 'drizzle-orm';
 
 import type {
   CaptureDao,
+  CaptureIdentityReadModel,
   CaptureListItemReadModel,
   PartyLevelRangeReadModel,
 } from '../../application/dao/capture.dao';
@@ -21,10 +22,21 @@ export class DrizzleCaptureDao implements CaptureDao {
     return resolveHandle(this.db);
   }
 
+  async findIdentity(captureId: number): Promise<CaptureIdentityReadModel | undefined> {
+    const rows = await this.handle
+      .select({ fileSha256: capture.fileSha256 })
+      .from(capture)
+      .where(eq(capture.id, captureId))
+      .limit(1);
+
+    return rows[0];
+  }
+
   async listCaptures(): Promise<CaptureListItemReadModel[]> {
     const rows = await this.handle
       .select({
         id: capture.id,
+        name: capture.name,
         huntName: hunt.name,
         startedAt: capture.startedAt,
         endedAt: capture.endedAt,

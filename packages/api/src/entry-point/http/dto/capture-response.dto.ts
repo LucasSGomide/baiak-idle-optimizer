@@ -26,6 +26,14 @@ export class CaptureResponseDto {
   @ApiProperty({ example: 1 })
   id!: number;
 
+  @ApiProperty({
+    type: String,
+    example: 'respec A — full magic',
+    nullable: true,
+    description: "The operator's label for the run. Null when it was never named",
+  })
+  name!: string | null;
+
   // Every nullable property states its `type` explicitly. `nullable: true` on its own makes Nest
   // emit `"type": "object"`, and Orval turns that into `{ [key: string]: unknown }` — the field
   // silently stops being a string on the web side.
@@ -79,6 +87,7 @@ export class CaptureResponseDto {
   static from(readModel: CaptureListItemReadModel): CaptureResponseDto {
     const dto = new CaptureResponseDto();
     dto.id = readModel.id;
+    dto.name = readModel.name;
     dto.huntName = readModel.huntName;
     dto.startedAt = readModel.startedAt;
     dto.endedAt = readModel.endedAt;

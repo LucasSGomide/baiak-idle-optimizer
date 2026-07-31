@@ -3,6 +3,7 @@ import type { CaptureDao, CaptureListItemReadModel } from './capture.dao';
 
 const defaultCaptureListItemReadModel: CaptureListItemReadModel = {
   id: 1,
+  name: null,
   huntName: 'any-hunt',
   startedAt: new Date('2026-01-01T00:00:00.000Z'),
   endedAt: new Date('2026-01-01T02:03:00.000Z'),
@@ -37,6 +38,7 @@ export function mockCaptureDaoFactory() {
 
   const mockCaptureDao: jest.Mocked<CaptureDao> = {
     listCaptures: jest.fn().mockResolvedValue([mockCaptureListItemReadModel]),
+    findIdentity: jest.fn().mockResolvedValue({ fileSha256: 'a'.repeat(64) }),
   };
 
   return { mockCaptureDao, mockCaptureListItemReadModel };

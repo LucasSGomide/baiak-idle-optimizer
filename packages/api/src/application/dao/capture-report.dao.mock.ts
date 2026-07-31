@@ -87,6 +87,7 @@ export function mockCaptureReportReadModelFactory(overrides?: Partial<CaptureRep
   return {
     mockCaptureReportReadModel: {
       id: 1,
+      name: null,
       huntName: 'Glooth Bandit',
       startedAt: new Date('2026-01-01T00:00:00.000Z'),
       endedAt: new Date('2026-01-01T02:03:00.000Z'),

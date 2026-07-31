@@ -9,6 +9,8 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 
+import { BAIAK_GAME_PORT, type BaiakGamePort } from '../../../application/port/baiak-game.port';
+import { mockParsedCharacterFactory } from '../../../application/port/baiak-game.port.mock';
 import {
   mockCombatlogFrame,
   mockJoinedFrame,
@@ -16,10 +18,12 @@ import {
   MOCK_CAPTURE_START_MS,
   MOCK_COMBATLOG_ENTRIES,
 } from '../../../application/write/capture-frame.mock';
-import { IntegrationTestSetup } from '../../../config/database/integration-test.setup';
+import { firstRow, IntegrationTestSetup } from '../../../config/database/integration-test.setup';
 import { capture, wave } from '../../../config/database/schemas/capture.schema';
+import { characterSnapshot } from '../../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { seedHuntFactory } from '../../../config/database/schemas/hunt.schema.integration.mock';
+import { talentNode } from '../../../config/database/schemas/talent-node.schema';
 import { CaptureModule } from '../../../config/modules/capture.module';
 import { DatabaseModule } from '../../../config/modules/database.module';
 import type { RecordingClosedResponseDto } from '../dto/recording-closed-response.dto';
@@ -28,18 +32,45 @@ import { GlobalExceptionFilter } from '../filters/global-exception.filter';
 import { TransactionInterceptor } from '../interceptor/transaction.interceptor';
 
 /** A structurally real, tiny capture: a joined frame, one announced wave, one combat entry. */
-function mockFrames(): Record<string, unknown>[] {
+function mockFrames(at = MOCK_CAPTURE_START_MS, spanMs = 1_000): Record<string, unknown>[] {
   return [
-    mockJoinedFrame(),
-    mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
-    mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS + 1_000),
+    mockJoinedFrame({ at }),
+    mockLogWaveFrame({ w: 1, at }),
+    mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], at + spanMs),
   ].map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
+/**
+ * Records a run whose frames really sit between its two boundary snapshots.
+ *
+ * The fixed `MOCK_CAPTURE_START_MS` is a date in the past, and a boundary snapshot is taken from
+ * the real clock — a window whose frames predate both snapshots brackets neither. So the frames are
+ * stamped after the start route has returned, and the stop is held back far enough that the closing
+ * snapshot's `captured_at` genuinely follows the last frame.
+ */
+async function recordLive(app: NestFastifyApplication, beforeStop?: () => void) {
+  await app.inject({ method: 'POST', url: '/captures/recording', payload: {} });
+  await app.inject({
+    method: 'POST',
+    url: '/captures/recording/frames',
+    // A ten-millisecond hunt: short enough that the sleep below reliably outlasts it.
+    payload: { frames: mockFrames(Date.now(), 10) },
+  });
+
+  beforeStop?.();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  return await app.inject({ method: 'DELETE', url: '/captures/recording' });
 }
 
 async function makeSut() {
   const harness = await IntegrationTestSetup.getInstance();
   const workspace = await mkdtemp(join(tmpdir(), 'capture-recording-'));
   const mockTempRoot = join(workspace, 'temp');
+  const { mockParsedCharacter } = mockParsedCharacterFactory({ treeRanks: {}, equipment: [] });
+  const mockBaiakGamePort: BaiakGamePort = {
+    listCharacters: jest.fn().mockResolvedValue([mockParsedCharacter]),
+  };
 
   const module = await Test.createTestingModule({
     imports: [
@@ -62,7 +93,14 @@ async function makeSut() {
     // The real global interceptor, so the suite proves the frame route is genuinely kept off it
     // rather than only that the decorator is present.
     providers: [{ provide: APP_INTERCEPTOR, useClass: TransactionInterceptor }],
-  }).compile();
+  })
+    // The one collaborator that would reach the live game. Both recording boundaries snapshot the
+    // party, so every start and stop in this suite goes through it. The build carries no talents
+    // and no equipment on purpose: it keeps the fixture off the reference catalog, which this
+    // suite does not seed.
+    .overrideProvider(BAIAK_GAME_PORT)
+    .useValue(mockBaiakGamePort)
+    .compile();
 
   const app = module.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
@@ -70,7 +108,7 @@ async function makeSut() {
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
 
-  return { app, harness, db: harness.db, mockTempRoot };
+  return { app, harness, db: harness.db, mockTempRoot, mockBaiakGamePort, mockParsedCharacter };
 }
 
 /**
@@ -82,6 +120,25 @@ async function seedWorld(db: Awaited<ReturnType<typeof makeSut>>['db']) {
   await seedHuntFactory(db, seedSnapshotId);
 
   return seedSnapshotId;
+}
+
+/** The one talent the build-change fixture allocates. Any seeded node would do. */
+const MOCK_TALENT_NODE_KEY = 'p_might';
+
+/** A `talent_node` for the respec fixture to point at — an unseeded key is a 404 on save. */
+async function seedTalentNode(db: Awaited<ReturnType<typeof makeSut>>['db'], snapshotId: number) {
+  await db.insert(talentNode).values({
+    gameKey: MOCK_TALENT_NODE_KEY,
+    vocation: 'paladin',
+    name: 'Might',
+    tier: 1,
+    col: 1,
+    kind: 'stat',
+    cost: 1,
+    maxRank: 10,
+    firstSeenSnapshotId: snapshotId,
+    lastSeenSnapshotId: snapshotId,
+  });
 }
 
 /** Records a whole capture the way the widget does: start, post frames, stop. */
@@ -100,7 +157,10 @@ describe('CaptureRecordingController', () => {
 
   describe('POST /captures/recording', () => {
     it('should mint a window and report it counting down from the default ten minutes', async () => {
-      const { app } = await makeSut();
+      const { app, db } = await makeSut();
+      // A start snapshots the party first, and a snapshot needs the reference bundle it is judged
+      // against — so every start in this suite needs the world seeded, not only the loads.
+      await seedWorld(db);
 
       const started = await app.inject({
         method: 'POST',
@@ -125,7 +185,8 @@ describe('CaptureRecordingController', () => {
     });
 
     it('should honour a duration given in the start body', async () => {
-      const { app } = await makeSut();
+      const { app, db } = await makeSut();
+      await seedWorld(db);
 
       const started = await app.inject({
         method: 'POST',
@@ -140,7 +201,8 @@ describe('CaptureRecordingController', () => {
     });
 
     it('should refuse a second window and leave the open one untouched', async () => {
-      const { app, mockTempRoot } = await makeSut();
+      const { app, db, mockTempRoot } = await makeSut();
+      await seedWorld(db);
       const first = await app.inject({ method: 'POST', url: '/captures/recording', payload: {} });
       const uuid = first.json<RecordingStatusResponseDto>().uuid;
       await app.inject({
@@ -198,7 +260,8 @@ describe('CaptureRecordingController', () => {
     });
 
     it('should append batches to the one open window', async () => {
-      const { app, mockTempRoot } = await makeSut();
+      const { app, db, mockTempRoot } = await makeSut();
+      await seedWorld(db);
       await app.inject({ method: 'POST', url: '/captures/recording', payload: {} });
 
       const first = await app.inject({
@@ -268,6 +331,130 @@ describe('CaptureRecordingController', () => {
       const response = await app.inject({ method: 'DELETE', url: '/captures/recording' });
 
       expect(response.statusCode).toBe(409);
+
+      await app.close();
+    });
+  });
+
+  describe('snapshot linking', () => {
+    /**
+     * The dedupe is not defeated to force a second row: an unchanged build is one
+     * `character_snapshot` referenced from both ends, which is what makes a pair of runs
+     * comparable without inventing history that did not happen.
+     */
+    it('should link both ends to the same deduplicated snapshot when the build did not change', async () => {
+      const { app, db } = await makeSut();
+      await seedWorld(db);
+
+      await recordLive(app);
+
+      const snapshots = await db.select().from(characterSnapshot);
+      expect(snapshots).toHaveLength(1);
+      const row = firstRow(await db.select().from(capture));
+      expect(row.startSnapshotId).toBe(firstRow(snapshots).id);
+      expect(row.endSnapshotId).toBe(firstRow(snapshots).id);
+
+      await app.close();
+    });
+
+    it('should link two rows and flag the capture when the build changed mid-recording', async () => {
+      const { app, db, mockBaiakGamePort, mockParsedCharacter } = await makeSut();
+      const seedSnapshotId = await seedWorld(db);
+      await seedTalentNode(db, seedSnapshotId);
+
+      // A respec between the two boundaries — the exact case roadmap 32's A/B runs create, and the
+      // reason the run has to be flagged rather than averaged into a comparison.
+      await recordLive(app, () => {
+        jest
+          .mocked(mockBaiakGamePort.listCharacters)
+          .mockResolvedValue([
+            { ...mockParsedCharacter, treeRanks: { [MOCK_TALENT_NODE_KEY]: 1 } },
+          ]);
+      });
+
+      const snapshots = await db.select().from(characterSnapshot);
+      expect(snapshots).toHaveLength(2);
+      const row = firstRow(await db.select().from(capture));
+      expect(row.startSnapshotId).not.toBeNull();
+      expect(row.startSnapshotId).not.toBe(row.endSnapshotId);
+      expect(row.isHeterogeneous).toBe(true);
+      expect(row.heterogeneityReason).toBe('build_change');
+
+      await app.close();
+    });
+
+    /** What makes the closing snapshot resolve as the end side rather than as a second start. */
+    it('should take the closing snapshot after the last frame the capture holds', async () => {
+      const { app, db } = await makeSut();
+      await seedWorld(db);
+
+      await recordLive(app);
+
+      const row = firstRow(await db.select().from(capture));
+      // The build held still, so the one stored snapshot *is* the end side.
+      const endSnapshot = firstRow(await db.select().from(characterSnapshot));
+      expect(row.endSnapshotId).toBe(endSnapshot.id);
+      expect(row.endedAt?.getTime()).toBeLessThan(endSnapshot.capturedAt.getTime());
+
+      await app.close();
+    });
+  });
+
+  describe('naming a run at record time', () => {
+    /** The moment the operator knows what the run is for is the moment they start it. */
+    it('should store the name the start request carried', async () => {
+      const { app, db } = await makeSut();
+      await seedWorld(db);
+
+      await app.inject({
+        method: 'POST',
+        url: '/captures/recording',
+        payload: { name: '  respec A — full magic  ' },
+      });
+      await app.inject({
+        method: 'POST',
+        url: '/captures/recording/frames',
+        payload: { frames: mockFrames() },
+      });
+      await app.inject({ method: 'DELETE', url: '/captures/recording' });
+
+      expect(firstRow(await db.select().from(capture)).name).toBe('respec A — full magic');
+
+      await app.close();
+    });
+
+    it('should store null, not an empty string, when no name was given', async () => {
+      const { app, db } = await makeSut();
+      await seedWorld(db);
+
+      await record(app);
+
+      expect(firstRow(await db.select().from(capture)).name).toBeNull();
+
+      await app.close();
+    });
+
+    /** A name is a label, never an identity — nothing groups, dedupes or joins on it. */
+    it('should let a second run carry the same name', async () => {
+      const { app, db } = await makeSut();
+      await seedWorld(db);
+
+      for (const at of [MOCK_CAPTURE_START_MS, MOCK_CAPTURE_START_MS + 60_000]) {
+        await app.inject({
+          method: 'POST',
+          url: '/captures/recording',
+          payload: { name: 'respec A' },
+        });
+        await app.inject({
+          method: 'POST',
+          url: '/captures/recording/frames',
+          payload: { frames: mockFrames(at) },
+        });
+        await app.inject({ method: 'DELETE', url: '/captures/recording' });
+      }
+
+      const rows = await db.select().from(capture);
+      expect(rows.map((row) => row.name)).toEqual(['respec A', 'respec A']);
 
       await app.close();
     });

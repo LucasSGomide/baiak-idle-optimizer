@@ -1,6 +1,19 @@
-import { Controller, Get, Inject, Param, ParseIntPipe, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBody,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -11,9 +24,11 @@ import {
 import { DiffCapturesUseCase } from '../../../application/read/diff-captures.use-case';
 import { GetCaptureReportUseCase } from '../../../application/read/get-capture-report.use-case';
 import { ListCapturesUseCase } from '../../../application/read/list-captures.use-case';
+import { RenameCaptureUseCase } from '../../../application/write/rename-capture.use-case';
 import { CaptureDiffResponseDto } from '../dto/capture-diff-response.dto';
 import { CaptureReportResponseDto } from '../dto/capture-report-response.dto';
 import { CaptureResponseDto } from '../dto/capture-response.dto';
+import { RenameCaptureDto } from '../dto/rename-capture.dto';
 import { toCaptureDiffResponse } from '../mapper/capture-diff.mapper';
 
 /**
@@ -30,6 +45,7 @@ export class CaptureController {
     @Inject(GetCaptureReportUseCase)
     private readonly getCaptureReportUseCase: GetCaptureReportUseCase,
     @Inject(DiffCapturesUseCase) private readonly diffCapturesUseCase: DiffCapturesUseCase,
+    @Inject(RenameCaptureUseCase) private readonly renameCaptureUseCase: RenameCaptureUseCase,
   ) {}
 
   @Get()
@@ -73,5 +89,25 @@ export class CaptureController {
   @ApiNotFoundResponse({ description: 'No capture carries that id' })
   async report(@Param('id', ParseIntPipe) id: number): Promise<CaptureReportResponseDto> {
     return CaptureReportResponseDto.from(await this.getCaptureReportUseCase.execute(id));
+  }
+
+  @Patch(':id/name')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Relabel a capture',
+    description:
+      'The other half of naming at record time: a run is often only explicable once its numbers ' +
+      'are in. A blank or null name clears the label.',
+  })
+  // `@ApiBody` also keeps the DTO a value import — `import type` would erase the constructor
+  // metadata `ValidationPipe` reads the body's shape from, and the route would stop validating.
+  @ApiBody({ type: RenameCaptureDto })
+  @ApiNoContentResponse({ description: 'The capture was renamed' })
+  @ApiNotFoundResponse({ description: 'No capture carries that id' })
+  async rename(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: RenameCaptureDto,
+  ): Promise<void> {
+    await this.renameCaptureUseCase.execute(id, body.name);
   }
 }

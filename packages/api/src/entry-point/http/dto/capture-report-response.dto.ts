@@ -189,6 +189,14 @@ export class CaptureReportResponseDto {
   @ApiProperty({ example: 1 })
   id!: number;
 
+  @ApiProperty({
+    type: String,
+    example: 'respec A — full magic',
+    nullable: true,
+    description: "The operator's label for the run. Null when it was never named",
+  })
+  name!: string | null;
+
   @ApiProperty({ type: String, example: 'Glooth Bandit', nullable: true })
   huntName!: string | null;
 
@@ -224,6 +232,7 @@ export class CaptureReportResponseDto {
   static from(readModel: CaptureReportType): CaptureReportResponseDto {
     const dto = new CaptureReportResponseDto();
     dto.id = readModel.id;
+    dto.name = readModel.name;
     dto.huntName = readModel.huntName;
     dto.startedAt = readModel.startedAt;
     dto.endedAt = readModel.endedAt;

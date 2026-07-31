@@ -21,6 +21,7 @@ const SEGMENTS = [CaptureSegment.BOSS, CaptureSegment.TRASH, CaptureSegment.ALL]
 
 type StatRowType = {
   captureId: number;
+  name: string | null;
   huntName: string | null;
   startedAt: Date;
   endedAt: Date | null;
@@ -68,6 +69,7 @@ export class DrizzleCaptureReportDao implements CaptureReportDao {
     const rows = await this.handle
       .select({
         captureId: capture.id,
+        name: capture.name,
         huntName: hunt.name,
         startedAt: capture.startedAt,
         endedAt: capture.endedAt,
@@ -104,6 +106,7 @@ export class DrizzleCaptureReportDao implements CaptureReportDao {
 
     return {
       id: header.captureId,
+      name: header.name,
       huntName: header.huntName,
       startedAt: header.startedAt,
       endedAt: header.endedAt,

@@ -115,6 +115,20 @@ export class DrizzleCaptureRepository implements CaptureRepository {
     }
   }
 
+  async rename(fileSha256: string, name: string | null): Promise<boolean> {
+    try {
+      const rows = await this.db
+        .update(capture)
+        .set({ name })
+        .where(eq(capture.fileSha256, fileSha256))
+        .returning({ id: capture.id });
+
+      return rows.length > 0;
+    } catch (error) {
+      throw this.rethrow(error, 'Failed to rename capture', { fileSha256 });
+    }
+  }
+
   /**
    * The whole aggregate in one transaction, in the only order the two materialisations allow:
    * waves before the rows that reference them, `wave_stat` after the combat events it aggregates,

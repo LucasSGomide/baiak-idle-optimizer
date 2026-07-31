@@ -48,4 +48,17 @@ export interface CaptureRepository {
    * Combat events batch (~34k rows per capture); a mid-flight failure leaves none of them behind.
    */
   save(capture: Capture): Promise<SaveCaptureResultType>;
+
+  /**
+   * Sets the capture's label, or clears it with `null`. False when nothing carries that sha256.
+   *
+   * Keyed by the natural key, like `findBySha256` and unlike the route that leads here: no
+   * surrogate id crosses this boundary inward (the repository / DAO standard). Resolving the
+   * route's id to a sha256 is a read, and reads are the DAO's.
+   *
+   * A targeted update rather than a load-and-`save()`: the aggregate spans ~34k combat events, and
+   * reading and rewriting all of them to change one text column would be pure cost. The name is a
+   * label the row owns on its own — no wave, event or rollup derives from it.
+   */
+  rename(fileSha256: string, name: string | null): Promise<boolean>;
 }

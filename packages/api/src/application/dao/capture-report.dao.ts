@@ -56,6 +56,8 @@ export interface ReportSegmentReadModel {
 
 export interface CaptureReportReadModel {
   id: number;
+  /** The operator's label. Null when the run was never named — a label, never an identity. */
+  name: string | null;
   huntName: string | null;
   startedAt: Date;
   endedAt: Date | null;

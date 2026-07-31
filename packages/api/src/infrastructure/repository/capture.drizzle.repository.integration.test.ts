@@ -929,4 +929,47 @@ describe('DrizzleCaptureRepository', () => {
       expect(await db.select().from(combatEvent)).toEqual([]);
     });
   });
+
+  describe('rename', () => {
+    it('should set the name on the capture the sha256 names', async () => {
+      const { sut, db, mockCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      const { captureId } = await sut.save(mockCapture);
+
+      await expect(sut.rename('a'.repeat(64), 'respec A')).resolves.toBe(true);
+
+      const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
+      expect(row.name).toBe('respec A');
+    });
+
+    it('should clear the name back to null', async () => {
+      const { sut, db, buildCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      const { captureId } = await sut.save(buildCapture({ name: 'respec A' }));
+
+      await sut.rename('a'.repeat(64), null);
+
+      const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
+      expect(row.name).toBeNull();
+    });
+
+    /** A name is a label, never an identity: nothing groups, dedupes or joins on it. */
+    it('should let two captures carry the same name', async () => {
+      const { sut, db, buildCapture } = await makeSut();
+      await seedGameSnapshot(db);
+
+      await sut.save(buildCapture({ name: 'respec A' }));
+      await sut.save(buildCapture({ name: 'respec A', fileSha256: 'b'.repeat(64) }));
+
+      const rows = await db.select().from(capture);
+      expect(rows.map((row) => row.name)).toEqual(['respec A', 'respec A']);
+    });
+
+    it('should report false for a sha256 no capture carries', async () => {
+      const { sut, db } = await makeSut();
+      await seedGameSnapshot(db);
+
+      await expect(sut.rename('f'.repeat(64), 'respec A')).resolves.toBe(false);
+    });
+  });
 });

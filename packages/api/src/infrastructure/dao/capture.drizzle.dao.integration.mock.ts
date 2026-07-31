@@ -71,6 +71,7 @@ export async function seedCaptureFactory(
   options: {
     gameSnapshotId: number;
     fileSha256: string;
+    name?: string | null | undefined;
     startedAt: Date;
     endedAt?: Date | null;
     huntId?: number | null;
@@ -85,6 +86,7 @@ export async function seedCaptureFactory(
       .insert(capture)
       .values({
         fileSha256: options.fileSha256,
+        name: options.name ?? null,
         filePath: `measurements/${options.fileSha256.slice(0, 8)}.ndjson`,
         gameSnapshotId: options.gameSnapshotId,
         startedAt: options.startedAt,

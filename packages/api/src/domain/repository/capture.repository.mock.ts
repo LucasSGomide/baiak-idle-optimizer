@@ -15,6 +15,7 @@ export function mockCaptureRepositoryFactory() {
   const mockCaptureRepository: jest.Mocked<CaptureRepository> = {
     findBySha256: jest.fn().mockResolvedValue(undefined),
     save: jest.fn().mockResolvedValue(mockSaveCaptureResult),
+    rename: jest.fn().mockResolvedValue(true),
   };
 
   return { mockCaptureRepository };

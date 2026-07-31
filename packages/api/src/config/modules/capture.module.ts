@@ -11,6 +11,7 @@ import { GetRecordingStatusUseCase } from '../../application/read/get-recording-
 import { ListCapturesUseCase } from '../../application/read/list-captures.use-case';
 import { AppendRecordingFramesUseCase } from '../../application/write/append-recording-frames.use-case';
 import { LoadCaptureUseCase } from '../../application/write/load-capture.use-case';
+import { RenameCaptureUseCase } from '../../application/write/rename-capture.use-case';
 import { StartRecordingUseCase } from '../../application/write/start-recording.use-case';
 import { StopRecordingUseCase } from '../../application/write/stop-recording.use-case';
 import { CAPTURE_REPOSITORY } from '../../domain/repository/capture.repository';
@@ -32,6 +33,7 @@ import { CharacterModule } from './character.module';
   controllers: [CaptureController, CaptureRecordingController],
   providers: [
     LoadCaptureUseCase,
+    RenameCaptureUseCase,
     ListCapturesUseCase,
     GetCaptureReportUseCase,
     DiffCapturesUseCase,

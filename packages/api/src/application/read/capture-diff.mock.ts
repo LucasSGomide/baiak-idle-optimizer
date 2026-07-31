@@ -67,6 +67,7 @@ export function aSegment(
 export function aCaptureReport(overrides: Partial<CaptureReportType> = {}): CaptureReportType {
   return {
     id: 1,
+    name: null,
     huntName: 'glooth bandit',
     startedAt: new Date('2026-01-01T12:00:00.000Z'),
     endedAt: new Date('2026-01-01T13:00:00.000Z'),

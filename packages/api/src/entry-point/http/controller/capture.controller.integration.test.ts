@@ -59,6 +59,30 @@ async function makeSut() {
   return { app, harness, db: harness.db };
 }
 
+/** One capture and the world it needs — the naming and deleting suites read nothing else. */
+async function seedOneCapture(
+  db: Awaited<ReturnType<typeof makeSut>>['db'],
+  props?: { name?: string; fileSha256?: string; startedAt?: Date; gameSnapshotId?: number },
+) {
+  const seedSnapshotId =
+    props?.gameSnapshotId ?? (await seedGameSnapshotFactory(db)).seedSnapshotId;
+  const { seedHuntId } = await seedHuntFactory(
+    db,
+    seedSnapshotId,
+    `Cave ${props?.fileSha256 ?? ''}`,
+  );
+  const { seedCaptureId } = await seedCaptureFactory(db, {
+    gameSnapshotId: seedSnapshotId,
+    fileSha256: props?.fileSha256 ?? 'a'.repeat(64),
+    name: props?.name,
+    huntId: seedHuntId,
+    startedAt: props?.startedAt ?? CAPTURE_START,
+    endedAt: new Date('2026-01-02T01:00:00.000Z'),
+  });
+
+  return { seedCaptureId, seedSnapshotId };
+}
+
 describe('CaptureController', () => {
   afterEach(async () => {
     const { harness } = await makeSut();
@@ -489,6 +513,63 @@ describe('CaptureController', () => {
       });
 
       expect(response.statusCode).toBe(400);
+
+      await app.close();
+    });
+  });
+
+  describe('PATCH /captures/:id/name', () => {
+    /** A run's meaning is often clear only once the numbers are in — hence renaming after the fact. */
+    it('should set the name, and the list read model returns it', async () => {
+      const { app, db } = await makeSut();
+      const { seedCaptureId } = await seedOneCapture(db);
+
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/captures/${String(seedCaptureId)}/name`,
+        payload: { name: 'respec A — full magic' },
+      });
+
+      expect(response.statusCode).toBe(204);
+      const listed = (await app.inject({ method: 'GET', url: '/captures' })).json<
+        CaptureResponseDto[]
+      >();
+      expect(listed[0]?.name).toBe('respec A — full magic');
+
+      await app.close();
+    });
+
+    it('should clear the name to null when given an empty value', async () => {
+      const { app, db } = await makeSut();
+      const { seedCaptureId } = await seedOneCapture(db, { name: 'respec A' });
+
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/captures/${String(seedCaptureId)}/name`,
+        payload: { name: '' },
+      });
+
+      expect(response.statusCode).toBe(204);
+      const listed = (await app.inject({ method: 'GET', url: '/captures' })).json<
+        CaptureResponseDto[]
+      >();
+      // Null, not '' — "unnamed" has exactly one representation on the row.
+      expect(listed[0]?.name).toBeNull();
+
+      await app.close();
+    });
+
+    it('should answer 404 for an id no capture carries', async () => {
+      const { app, db } = await makeSut();
+      await seedOneCapture(db);
+
+      const response = await app.inject({
+        method: 'PATCH',
+        url: '/captures/999999/name',
+        payload: { name: 'respec A' },
+      });
+
+      expect(response.statusCode).toBe(404);
 
       await app.close();
     });
