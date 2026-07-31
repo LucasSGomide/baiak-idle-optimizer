@@ -24,15 +24,15 @@
 - **Seeders** — none.
 
 ## Acceptance criteria
-- [ ] `(unit)` encoding sorts nodes alphabetically by internal id, emits one hex digit per node and
+- [x] `(unit)` encoding sorts nodes alphabetically by internal id, emits one hex digit per node and
       strips trailing zeros
-- [ ] `(unit)` the known-good exported code `BT1-D147-0300103000100100004022004800003000003`
+- [x] `(unit)` the known-good exported code `BT1-D147-0300103000100100004022004800003000003`
       round-trips byte-identically from its rank map
-- [ ] `(unit)` decoding that code returns exactly its twelve ranked nodes with their ranks
-- [ ] `(unit)` a level of `F` encodes and decodes as "all points unlocked"
-- [ ] `(unit)` a malformed code throws `BadRequestException` naming the expected format
+- [x] `(unit)` decoding that code returns exactly its twelve ranked nodes with their ranks
+- [x] `(unit)` a level of `F` encodes and decodes as "all points unlocked"
+- [x] `(unit)` a malformed code throws `BadRequestException` naming the expected format
       (non-negotiable #5)
-- [ ] `(unit)` a rank that does not fit in one hex digit is rejected rather than silently truncated
+- [x] `(unit)` a rank that does not fit in one hex digit is rejected rather than silently truncated
 
 ## References
 - `.claude/skills/tibia-idle-build/scripts/buildcode.py` — 249 lines; payload order is node ids
