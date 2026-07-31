@@ -32,6 +32,7 @@ tests, `/web-feature` scaffolds a front-end feature,
 `/roadmap-plan-item` grills an idea into `docs/roadmap/`, `docs/explorations/` or `docs/ditched/`,
 `/roadmap-task-breakdown` splits a roadmap item into implementable tasks under `docs/tasks/`,
 `/roadmap-task-review` audits an existing breakdown for gaps and fixes them in place,
+`/branch` opens a working branch for an item and fast-forwards it into `main` when it is done,
 `/commit` checks work in as small semantic commits.
 
 ## Tooling
