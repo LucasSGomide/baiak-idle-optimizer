@@ -2,10 +2,15 @@ import { createHash } from 'node:crypto';
 
 import { BadRequestException } from '@nestjs/common';
 
-import { Element } from '../value-object/element.enum';
 import type { EquipSlot } from '../value-object/equip-slot.enum';
 import type { ImbuementTier } from '../value-object/imbuement-tier.enum';
 import { StatSource } from '../value-object/stat-source.enum';
+import {
+  expandEffectKey,
+  StatVector,
+  type StatEntryType,
+  type TalentEffectType,
+} from '../value-object/stat-vector.vo';
 import type { Tier } from '../value-object/tier.enum';
 import type { Vocation } from '../value-object/vocation.enum';
 
@@ -57,25 +62,12 @@ export interface CharacterSnapshotPropsType {
   equipment: SnapshotEquipmentType[];
 }
 
-/** One derived stat, and the kind of thing that contributed it. */
-export interface SnapshotStatType {
-  statKey: string;
-  value: number;
-  source: StatSource;
-}
-
 /**
  * The reference values flattening multiplies against. Handed in by the caller: the aggregate never
  * reaches for a DAO, and these are read models the application layer owns.
  */
 export interface StatReferenceValuesType {
-  talentEffects: {
-    nodeGameKey: string;
-    effectKey: string;
-    value: number;
-    /** True: contributes `value × rank` (smalls). False: contributes once (notables). */
-    isPerRank: boolean;
-  }[];
+  talentEffects: TalentEffectType[];
   rarityAttributes: { gameId: number; name: string; perLevel: number }[];
   itemBaseStats: { itemGameKey: string; statKey: string; value: number }[];
 }
@@ -96,7 +88,7 @@ export interface FlattenReportType {
  */
 export class CharacterSnapshot {
   private hash: string | undefined;
-  private flattened: SnapshotStatType[] = [];
+  private flattened: StatEntryType[] = [];
 
   private constructor(private readonly props: CharacterSnapshotPropsType) {}
 
@@ -173,7 +165,7 @@ export class CharacterSnapshot {
    * The flat stat vector this build reduces to. Empty until `flatten` has run — a snapshot's stats
    * are derived, not captured, so they only exist once the reference values have been applied.
    */
-  get stats(): readonly SnapshotStatType[] {
+  get stats(): readonly StatEntryType[] {
     return this.flattened;
   }
 
@@ -189,7 +181,7 @@ export class CharacterSnapshot {
    * Encapsulation is the payoff: the caller sees the vector, never the intermediate multiplications.
    */
   flatten(reference: StatReferenceValuesType): FlattenReportType {
-    const totals = new StatTotals();
+    const totals = new StatVector();
 
     this.addTalentContributions(reference, totals);
     const unknownAttributeGameIds = this.addRarityAttributeContributions(reference, totals);
@@ -200,7 +192,7 @@ export class CharacterSnapshot {
     return { unknownAttributeGameIds };
   }
 
-  private addTalentContributions(reference: StatReferenceValuesType, totals: StatTotals): void {
+  private addTalentContributions(reference: StatReferenceValuesType, totals: StatVector): void {
     const effectsByNode = new Map<string, StatReferenceValuesType['talentEffects']>();
 
     for (const effect of reference.talentEffects) {
@@ -222,7 +214,7 @@ export class CharacterSnapshot {
 
   private addRarityAttributeContributions(
     reference: StatReferenceValuesType,
-    totals: StatTotals,
+    totals: StatVector,
   ): number[] {
     const referenceByGameId = new Map(
       reference.rarityAttributes.map((each) => [each.gameId, each]),
@@ -249,7 +241,7 @@ export class CharacterSnapshot {
     return [...unknown];
   }
 
-  private addItemBaseContributions(reference: StatReferenceValuesType, totals: StatTotals): void {
+  private addItemBaseContributions(reference: StatReferenceValuesType, totals: StatVector): void {
     const statsByItem = new Map<string, StatReferenceValuesType['itemBaseStats']>();
 
     for (const stat of reference.itemBaseStats) {
@@ -289,40 +281,6 @@ export class CharacterSnapshot {
 
     return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
   }
-}
-
-/** One accumulator per `(statKey, source)` — a key contributed by two sources stays two entries. */
-class StatTotals {
-  private readonly totals = new Map<string, SnapshotStatType>();
-
-  add(statKey: string, source: StatSource, value: number): void {
-    const key = `${source} ${statKey}`;
-    const existing = this.totals.get(key);
-
-    if (existing === undefined) {
-      this.totals.set(key, { statKey, source, value });
-      return;
-    }
-
-    existing.value += value;
-  }
-
-  toRows(): SnapshotStatType[] {
-    return [...this.totals.values()];
-  }
-}
-
-/**
- * `absorb_all` / `dmg_all` mean all seven elements. The seeder stores them as one key on purpose;
- * expansion into per-element entries happens here (recorded decision, roadmap 02 task 06).
- */
-function expandEffectKey(effectKey: string): string[] {
-  if (effectKey === 'absorb_all' || effectKey === 'dmg_all') {
-    const prefix = effectKey === 'absorb_all' ? 'absorb' : 'dmg';
-    return Object.values(Element).map((element) => `${prefix}_${element}`);
-  }
-
-  return [effectKey];
 }
 
 /** `Crit Chance` → `critChance`, `HP Regen` → `hpRegen` — deterministic lower camel case. */
