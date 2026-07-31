@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lte, or } from 'drizzle-orm';
 
 import type {
   CharacterDao,
@@ -67,7 +67,18 @@ export class DrizzleCharacterDao implements CharacterDao {
     );
   }
 
-  /** The snapshot closest to `moment` on the requested side, or undefined when there is none. */
+  /**
+   * The snapshot closest to `moment` on the requested side, or undefined when there is none.
+   *
+   * A snapshot row is not an instant, it is the span a build was observed over: `created_at` is
+   * when the build was first seen and `captured_at` is when it was last seen, because the
+   * `build_hash` dedupe rolls `captured_at` forward onto the existing row rather than inserting a
+   * second one. The "before" side therefore accepts either end of that span: a build first seen
+   * before the window brackets its start even though its `captured_at` has since moved past it,
+   * which is exactly the unchanged-build recording whose start and stop snapshots are one row.
+   * `captured_at` on its own still matches every snapshot taken and left alone before the window,
+   * so nothing that bracketed before stops bracketing now.
+   */
   private async nearestSnapshot(
     characterId: number,
     moment: Date,
@@ -85,7 +96,10 @@ export class DrizzleCharacterDao implements CharacterDao {
         and(
           eq(characterSnapshot.characterId, characterId),
           side === 'before'
-            ? lte(characterSnapshot.capturedAt, moment)
+            ? or(
+                lte(characterSnapshot.capturedAt, moment),
+                lte(characterSnapshot.createdAt, moment),
+              )
             : gte(characterSnapshot.capturedAt, moment),
         ),
       )
