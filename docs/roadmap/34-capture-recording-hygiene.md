@@ -2,8 +2,8 @@
 
 **Depends on:** 19 · **Status:** done · **Estimate:** 5
 
-> Broken down 2026-07-31 into [docs/tasks/34-capture-recording-hygiene/](../tasks/34-capture-recording-hygiene/).
-> The three blockers below were settled first; each decision is recorded there.
+> Broken down into four tasks on 2026-07-31 and shipped the same day; the folder is retired and
+> what it learned is in `## As built`. The three blockers below were settled before the breakdown.
 
 ## Context
 - A capture links to whatever character snapshot happened to be newest, and nothing forces one to
@@ -50,6 +50,47 @@
   break.
 - Observed 2026-07-31: captures 5 and 6, 34 waves each, 5,541 `dealt` events between them,
   structurally a perfect pair and unusable for lack of a label.
+
+## As built
+- **"Linking needed no design at all" was wrong, and it is the one thing this item taught.** The
+  `build_hash` dedupe rolls `captured_at` *forward* onto the existing row (`refreshVolatile` in
+  `character-snapshot.drizzle.repository.ts`), so after a start-and-stop with an unchanged build the
+  single row sits *after* the window — and the before-side bracket matched nothing. The plan's own
+  acceptance criterion, "an unchanged build links both ids to the same deduplicated row", was
+  unreachable against the code as it stood.
+- **The fix is to read a snapshot row as a span, not an instant.** `created_at` is when a build was
+  first seen, `captured_at` when it was last seen. `character.drizzle.dao.ts` now brackets the
+  before-side on either (`captured_at <= start OR created_at <= start`); the after-side still reads
+  `captured_at` alone. Every snapshot that bracketed before still brackets.
+- **`deleteById(captureId)` could not be written.** `persistence-isolation.architecture.test.ts`
+  fails any repository method taking a surrogate id, and its own message says the fix is to move the
+  method, never to add an exemption. Both writes are keyed by `file_sha256` — the capture's
+  documented natural key, already used by `findBySha256` — and a new `CaptureDao.findIdentity`
+  resolves the route's `:id` and owns the 404.
+- **The rename and delete routes worked in `curl` and failed in the browser.** `enableCors` under
+  Fastify defaults to `GET,HEAD,POST`, so both died at the preflight as an opaque "Failed to fetch"
+  with nothing reaching a controller and nothing logged. Fixed in `cors.util.ts`, where
+  `ALLOWED_METHODS` is now checked against every verb in `openapi.json`, and written up as
+  gotcha #8 — the symptom points nowhere near the cause.
+- **`shared/ui` has no dialog primitive**, and adding `@radix-ui/react-alert-dialog` for one
+  confirmation was not worth it. The delete confirm is inline in the row (`role="alertdialog"`),
+  which also keeps the row visible while the operator answers. Shadcn's `destructive` button variant
+  was added because it did not exist yet.
+- **Every recording start now snapshots, so every integration suite that starts one needs a seeded
+  world and a mocked `BAIAK_GAME_PORT`** — four existing tests in
+  `capture-recording.controller.integration.test.ts` began failing on setup alone. The fixture
+  carries no talents and no equipment, which keeps it off the reference catalog that suite does not
+  seed.
+- **The linking tests cannot use `MOCK_CAPTURE_START_MS`.** It is a fixed date in the past, and a
+  boundary snapshot is taken from the real clock, so a window whose frames predate both snapshots
+  brackets neither. `recordLive` stamps frames after the start route returns and holds the stop back
+  past the last frame.
+- **A new integration test that does not `await app.close()` takes the suite down with it** — the
+  pooled connections outlive the testcontainer and the teardown reports "terminating connection due
+  to administrator command" as a suite-level failure, with every test still green.
+- **The userscript version bump was missed** (410ccff shipped the name field on 2.1.2). Nothing in
+  `make check`, CI or lefthook runs `selftest.mjs` or guards the tag — that became
+  [36](36-userscript-auto-update.md).
 
 ## Blockers:
 - **Resolved 2026-07-31 — hard delete, not a soft-delete flag.** A flag would have to be filtered on

@@ -20,10 +20,10 @@ consumes [10](10-talent-planner.md)'s deterministic core, which is now `done`.
 [22](22-seed-spells.md) and [23](23-seed-imbuements.md) are independent of all of it and unblock
 07 and 09 as well as their own AI sections.
 
-[34](34-capture-recording-hygiene.md) is `done` — see
-[docs/tasks/34-capture-recording-hygiene/](../tasks/34-capture-recording-hygiene/). That unblocks
+[34](34-capture-recording-hygiene.md) is `done`. That unblocks
 [32](32-controlled-respec-ab-runs.md), whose A/B runs are now recordable: a run carries a snapshot
-at both ends and a label saying which arm it is.
+at both ends and a label saying which arm it is. Its `## As built` is worth reading before 32 —
+snapshot rows are spans, not instants, and that changed how every capture resolves its start link.
 [35](35-party-wipes-and-death-history.md) came out of that breakdown and needs a grilling first —
 starting with reading the game's own wipe history, which nothing here has looked at yet.
 
