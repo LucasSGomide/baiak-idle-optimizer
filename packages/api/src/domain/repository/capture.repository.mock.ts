@@ -16,6 +16,7 @@ export function mockCaptureRepositoryFactory() {
     findBySha256: jest.fn().mockResolvedValue(undefined),
     save: jest.fn().mockResolvedValue(mockSaveCaptureResult),
     rename: jest.fn().mockResolvedValue(true),
+    deleteBySha256: jest.fn().mockResolvedValue(true),
   };
 
   return { mockCaptureRepository };

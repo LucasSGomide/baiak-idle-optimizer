@@ -574,4 +574,40 @@ describe('CaptureController', () => {
       await app.close();
     });
   });
+
+  describe('DELETE /captures/:id', () => {
+    it('should remove the capture and leave the others in place', async () => {
+      const { app, db } = await makeSut();
+      const { seedCaptureId: doomedId, seedSnapshotId } = await seedOneCapture(db);
+      const { seedCaptureId: survivorId } = await seedOneCapture(db, {
+        gameSnapshotId: seedSnapshotId,
+        fileSha256: 'b'.repeat(64),
+        startedAt: new Date('2026-01-03T00:00:00.000Z'),
+      });
+
+      const response = await app.inject({
+        method: 'DELETE',
+        url: `/captures/${String(doomedId)}`,
+      });
+
+      expect(response.statusCode).toBe(204);
+      const listed = (await app.inject({ method: 'GET', url: '/captures' })).json<
+        CaptureResponseDto[]
+      >();
+      expect(listed.map((row) => row.id)).toEqual([survivorId]);
+
+      await app.close();
+    });
+
+    it('should answer 404 for an id no capture carries', async () => {
+      const { app, db } = await makeSut();
+      await seedOneCapture(db);
+
+      const response = await app.inject({ method: 'DELETE', url: '/captures/999999' });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+  });
 });

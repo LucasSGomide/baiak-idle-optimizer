@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -24,6 +25,7 @@ import {
 import { DiffCapturesUseCase } from '../../../application/read/diff-captures.use-case';
 import { GetCaptureReportUseCase } from '../../../application/read/get-capture-report.use-case';
 import { ListCapturesUseCase } from '../../../application/read/list-captures.use-case';
+import { DeleteCaptureUseCase } from '../../../application/write/delete-capture.use-case';
 import { RenameCaptureUseCase } from '../../../application/write/rename-capture.use-case';
 import { CaptureDiffResponseDto } from '../dto/capture-diff-response.dto';
 import { CaptureReportResponseDto } from '../dto/capture-report-response.dto';
@@ -46,6 +48,7 @@ export class CaptureController {
     private readonly getCaptureReportUseCase: GetCaptureReportUseCase,
     @Inject(DiffCapturesUseCase) private readonly diffCapturesUseCase: DiffCapturesUseCase,
     @Inject(RenameCaptureUseCase) private readonly renameCaptureUseCase: RenameCaptureUseCase,
+    @Inject(DeleteCaptureUseCase) private readonly deleteCaptureUseCase: DeleteCaptureUseCase,
   ) {}
 
   @Get()
@@ -109,5 +112,20 @@ export class CaptureController {
     @Body() body: RenameCaptureDto,
   ): Promise<void> {
     await this.renameCaptureUseCase.execute(id, body.name);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Delete a capture and everything recorded under it',
+    description:
+      "Irreversible, and cascades to the capture's waves, combat events, fx rows, roster and " +
+      'rollups. The character snapshots it referenced are left in place — a snapshot records a ' +
+      'build, not a run. Deleting frees the file sha256, so the same NDJSON can be loaded again.',
+  })
+  @ApiNoContentResponse({ description: 'The capture and its children are gone' })
+  @ApiNotFoundResponse({ description: 'No capture carries that id' })
+  async remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    await this.deleteCaptureUseCase.execute(id);
   }
 }

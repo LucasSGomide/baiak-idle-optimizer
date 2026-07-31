@@ -2,15 +2,18 @@ import { BadRequestException } from '@nestjs/common';
 import { asc, eq, inArray } from 'drizzle-orm';
 
 import {
+  attackTick,
   capture,
   captureMember,
   captureStat,
+  castEvent,
   combatEvent,
+  levelupEvent,
   wave,
   waveStat,
   yieldEvent,
 } from '../../config/database/schemas/capture.schema';
-import { character } from '../../config/database/schemas/character.schema';
+import { character, characterSnapshot } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { hunt } from '../../config/database/schemas/hunt.schema';
 import {
@@ -970,6 +973,166 @@ describe('DrizzleCaptureRepository', () => {
       await seedGameSnapshot(db);
 
       await expect(sut.rename('f'.repeat(64), 'respec A')).resolves.toBe(false);
+    });
+  });
+
+  describe('deleteBySha256', () => {
+    /**
+     * A full capture — every child table populated — so the cascades are proven on the shape a real
+     * recording produces, not on a bare row.
+     */
+    async function seedWholeCapture(fileSha256 = 'a'.repeat(64)) {
+      const { sut, db, buildCapture } = await makeSut();
+      const paladinId = await seedCharacter(db, { name: `Finório-${fileSha256.slice(0, 4)}` });
+
+      const built = buildCapture({
+        fileSha256,
+        waves: ROLLUP_WAVES,
+        events: [attributed()],
+        fx: {
+          yields: [yielded(YieldKind.XP, 2280, 0)],
+          casts: [
+            {
+              memberId: 0,
+              words: 'exori con',
+              cdMs: 2000,
+              gcdMs: 1000,
+              group: undefined,
+              at: instantInWave(0),
+            },
+          ],
+          attacks: [{ memberId: 0, intervalMs: 1200, at: instantInWave(0) }],
+          levelups: [{ memberId: 0, at: instantInWave(1) }],
+          levelupLogs: [{ level: 121, at: instantInWave(1) }],
+        },
+      });
+      built.assignRoster(
+        Roster.resolve({
+          casts: [{ memberId: 0, at: instantInWave(0) }],
+          actions: [
+            {
+              vocation: Vocation.PALADIN,
+              targetName: undefined,
+              amount: 247,
+              at: instantInWave(0),
+            },
+          ],
+          heals: [],
+          levelups: [],
+          levelupLogs: [],
+        }),
+      );
+
+      const saved = await sut.save(built);
+
+      return { sut, db, captureId: saved.captureId, paladinId, saved };
+    }
+
+    it('should take the capture, its waves, combat events, roster and rollups with it', async () => {
+      const { db } = await makeSut();
+      await seedGameSnapshot(db);
+      const { sut, saved } = await seedWholeCapture();
+      expect(saved.combatEventCount).toBe(1);
+
+      await expect(sut.deleteBySha256('a'.repeat(64))).resolves.toBe(true);
+
+      expect(await db.select().from(capture)).toEqual([]);
+      expect(await db.select().from(wave)).toEqual([]);
+      expect(await db.select().from(combatEvent)).toEqual([]);
+      expect(await db.select().from(captureMember)).toEqual([]);
+      expect(await db.select().from(waveStat)).toEqual([]);
+      expect(await db.select().from(captureStat)).toEqual([]);
+    });
+
+    it('should take the four fx tables with it', async () => {
+      const { db } = await makeSut();
+      await seedGameSnapshot(db);
+      const { sut, saved } = await seedWholeCapture();
+      expect(saved).toEqual(
+        expect.objectContaining({
+          castCount: 1,
+          attackTickCount: 1,
+          yieldCount: 1,
+          levelupCount: 1,
+        }),
+      );
+
+      await sut.deleteBySha256('a'.repeat(64));
+
+      expect(await db.select().from(castEvent)).toEqual([]);
+      expect(await db.select().from(attackTick)).toEqual([]);
+      expect(await db.select().from(yieldEvent)).toEqual([]);
+      expect(await db.select().from(levelupEvent)).toEqual([]);
+    });
+
+    /**
+     * A snapshot records a build, not a run: it is deduplicated on `build_hash` and shared, and
+     * other captures bracket against it. Deleting one with the capture that referenced it would
+     * destroy history that outlives the capture — including the only record of a build.
+     */
+    it('should leave the character snapshots it referenced in place', async () => {
+      const { db } = await makeSut();
+      const gameSnapshotId = await seedGameSnapshot(db);
+      const { sut, captureId } = await seedWholeCapture();
+      const snapshotRow = firstRow(
+        await db
+          .insert(characterSnapshot)
+          .values({
+            characterId: firstRow(await db.select().from(character)).id,
+            gameSnapshotId,
+            capturedAt: START,
+            level: 120,
+            buildHash: 'only-this-capture-referenced-it',
+          })
+          .returning({ id: characterSnapshot.id }),
+      );
+      await db
+        .update(capture)
+        .set({ startSnapshotId: snapshotRow.id, endSnapshotId: snapshotRow.id })
+        .where(eq(capture.id, captureId));
+
+      await sut.deleteBySha256('a'.repeat(64));
+
+      expect(await db.select().from(characterSnapshot)).toHaveLength(1);
+    });
+
+    it('should leave every other capture and its children untouched', async () => {
+      const { db } = await makeSut();
+      await seedGameSnapshot(db);
+      await seedWholeCapture();
+      const { sut, captureId: survivorId } = await seedWholeCapture('b'.repeat(64));
+
+      await sut.deleteBySha256('a'.repeat(64));
+
+      expect(await db.select().from(capture)).toEqual([
+        expect.objectContaining({ id: survivorId, fileSha256: 'b'.repeat(64) }),
+      ]);
+      expect(await db.select().from(wave)).toHaveLength(ROLLUP_WAVES.length);
+      expect(await db.select().from(combatEvent)).toHaveLength(1);
+      expect(await db.select().from(yieldEvent)).toHaveLength(1);
+    });
+
+    it('should report false for a sha256 no capture carries', async () => {
+      const { sut, db } = await makeSut();
+      await seedGameSnapshot(db);
+
+      await expect(sut.deleteBySha256('f'.repeat(64))).resolves.toBe(false);
+    });
+
+    /**
+     * The sha256 constraint exists to stop an accidental double-load; a deliberate delete is the
+     * operator saying otherwise, so the same file has to be loadable again afterwards.
+     */
+    it('should free the sha256, so the same file loads again as a new capture', async () => {
+      const { db, buildCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      const { sut } = await seedWholeCapture();
+
+      await sut.deleteBySha256('a'.repeat(64));
+      await expect(sut.findBySha256('a'.repeat(64))).resolves.toBeUndefined();
+
+      const reloaded = await sut.save(buildCapture());
+      expect(reloaded.captureId).toEqual(expect.any(Number));
     });
   });
 });

@@ -61,4 +61,20 @@ export interface CaptureRepository {
    * label the row owns on its own — no wave, event or rollup derives from it.
    */
   rename(fileSha256: string, name: string | null): Promise<boolean>;
+
+  /**
+   * Removes the capture and, by the cascades already declared on every child, its waves, combat
+   * events, `fx` rows, roster and rollups. False when nothing carries that sha256.
+   *
+   * **Hard delete, not a soft-delete flag** (roadmap 34's resolved blocker): a flag would have to be
+   * filtered on in every aggregate and every listing forever, and forgetting it once silently
+   * corrupts a number.
+   *
+   * `character_snapshot` rows are left alone. A snapshot is deduplicated on `build_hash` and shared
+   * — it records a build, not a run, and other captures bracket against it.
+   *
+   * No aggregate is loaded first: the children go by cascade, so reading them to delete them would
+   * buy nothing.
+   */
+  deleteBySha256(fileSha256: string): Promise<boolean>;
 }

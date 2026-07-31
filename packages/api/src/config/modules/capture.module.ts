@@ -10,6 +10,7 @@ import { GetCaptureReportUseCase } from '../../application/read/get-capture-repo
 import { GetRecordingStatusUseCase } from '../../application/read/get-recording-status.use-case';
 import { ListCapturesUseCase } from '../../application/read/list-captures.use-case';
 import { AppendRecordingFramesUseCase } from '../../application/write/append-recording-frames.use-case';
+import { DeleteCaptureUseCase } from '../../application/write/delete-capture.use-case';
 import { LoadCaptureUseCase } from '../../application/write/load-capture.use-case';
 import { RenameCaptureUseCase } from '../../application/write/rename-capture.use-case';
 import { StartRecordingUseCase } from '../../application/write/start-recording.use-case';
@@ -34,6 +35,7 @@ import { CharacterModule } from './character.module';
   providers: [
     LoadCaptureUseCase,
     RenameCaptureUseCase,
+    DeleteCaptureUseCase,
     ListCapturesUseCase,
     GetCaptureReportUseCase,
     DiffCapturesUseCase,

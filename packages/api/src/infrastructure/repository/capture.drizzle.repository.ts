@@ -130,6 +130,28 @@ export class DrizzleCaptureRepository implements CaptureRepository {
   }
 
   /**
+   * One statement. Every child of `capture` — directly, or through `wave` — declares
+   * `onDelete: 'cascade'`, so `wave`, `combat_event`, `cast_event`, `attack_tick`, `yield_event`,
+   * `levelup_event`, `wave_stat`, `capture_member` and `capture_stat` all go with it.
+   *
+   * This also frees the row's `file_sha256`, so the same NDJSON can be loaded again. That is the
+   * correct behaviour: the unique constraint exists to stop an accidental double-load, and a
+   * deliberate delete-then-reload is the operator saying otherwise.
+   */
+  async deleteBySha256(fileSha256: string): Promise<boolean> {
+    try {
+      const rows = await this.db
+        .delete(capture)
+        .where(eq(capture.fileSha256, fileSha256))
+        .returning({ id: capture.id });
+
+      return rows.length > 0;
+    } catch (error) {
+      throw this.rethrow(error, 'Failed to delete capture', { fileSha256 });
+    }
+  }
+
+  /**
    * The whole aggregate in one transaction, in the only order the two materialisations allow:
    * waves before the rows that reference them, `wave_stat` after the combat events it aggregates,
    * and `capture_stat` last, once `yield_event` exists to supply its `xp` and `gold`.
