@@ -161,10 +161,37 @@ task.
 6. Rebuild `docs/roadmap/README.md` — this is what moves newly-unblocked items into **Ready**, and
    an item that just flipped to `done` out of **Ready** and into the **Done** section (sorted by
    number asc). `done` items never stay in **Ready**.
+7. **Retire the breakdown of every item that is now `done`** — see below. A `done` item never keeps
+   a live task folder.
 
-Sync never edits a task file. It only reads checkboxes and writes tables and roadmap statuses.
+Sync never edits a task file. It only reads checkboxes and writes tables and roadmap statuses — the
+one exception is step 7, which deletes them.
 
-Report what changed: which tasks advanced, which roadmap items flipped, which items became Ready.
+Report what changed: which tasks advanced, which roadmap items flipped, which items became Ready,
+and which breakdowns were retired.
+
+### Retiring a finished breakdown
+
+A task folder is scaffolding for work in flight. Once the item is `done` it is a second, staler copy
+of what the code already says — so it goes, and the part worth keeping moves onto the roadmap doc.
+
+For each roadmap item whose status is `done` and which still has a `docs/tasks/NN-slug/` folder:
+
+1. Add or extend `## As built` on the roadmap doc, **above `## Blockers:`** when one exists. Bullets
+   only, same rules as everywhere else.
+2. `git rm -r docs/tasks/NN-slug/`.
+3. Rebuild `docs/tasks/README.md`. When no breakdown is left, the table is replaced by
+   `_No breakdown is open. Create one with `/roadmap-task-breakdown NN`._`
+4. Add the item's number to the "Items … are `done`" sentence in that file's prose. That prose is
+   the only hand-written line sync is allowed to touch.
+
+**`## As built` is what the breakdown learned that the plan did not** — a decision that came out
+differently, a constraint nobody saw, a test that had to be shaped a certain way. It is not a
+summary of the item and it is not a list of files. If a bullet would still be true had the work
+never happened, cut it. An item that taught nothing gets one line saying so.
+
+Never retire a breakdown whose item is not `done`. Ticked checkboxes are sacred, and so is an open
+folder.
 
 ### Table formats
 

@@ -27,7 +27,27 @@ pnpm oxlint <changed files> && pnpm prettier --write <changed files>
 Fix what lint reports if it's part of the work you're committing. If a failure comes from code you
 didn't touch, report it and commit anyway. Never run the test suite here.
 
-## 3. Split into commits
+## 3. Retire any finished breakdown
+
+Cheap check, every time — a `done` roadmap item must never keep a live task folder, and the moment
+it goes stale is the commit that finished it.
+
+```
+grep -l '^\*\*Depends on:.*\*\*Status:\*\* done' docs/roadmap/*.md | grep -oE '[0-9]{2}' | sort -u
+ls -d docs/tasks/[0-9]*/ 2>/dev/null
+```
+
+Any number in both lists is a breakdown to retire. Follow **Retiring a finished breakdown** in
+`.claude/skills/roadmap-task-breakdown/SKILL.md` — that is the one copy of the procedure; do not
+restate it here. The `## As built` bullets it asks for come from the work you are about to commit,
+which is why this runs now and not later.
+
+The retirement is its own commit (`docs(roadmap): record NN as built and retire its breakdown`),
+never folded into the feature commits.
+
+Skip silently when the two lists do not overlap. Skip when `docs/` does not exist.
+
+## 4. Split into commits
 
 Group the diff by **unit of intent**, not by file or by folder. One commit = one thing a reader
 would want to revert or cherry-pick on its own.
@@ -44,7 +64,7 @@ Don't split when:
 Stage per commit with `git add <paths>`; use `git add -p` when one file carries two intents.
 Never `git add -A` blindly. Commit each group immediately — no approval step, no plan preview.
 
-## 4. Message format
+## 5. Message format
 
 ```
 <type>(<scope>): <subject>
@@ -60,7 +80,7 @@ Never `git add -A` blindly. Commit each group immediately — no approval step, 
 
 Match the existing history: `git log --format='%s' -20`.
 
-## 5. Report
+## 6. Report
 
 List the commits you made, one line each (`<sha> <subject>`). **Do not push** — that's the user's
 call. Do not create a branch or a PR unless asked.
