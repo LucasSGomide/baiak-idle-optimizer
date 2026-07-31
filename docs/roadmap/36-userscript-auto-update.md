@@ -68,9 +68,9 @@
 - Commits 410ccff and e1f7bf6 — the behaviour change and the version bump that should have been one.
 
 ## Blockers:
-- Auto-update tracks `main`, so a push reaches the browser mid-hunt with no review step. The
-  selftest in `check-fast` is what makes that safe; if the guard slips, so does the recorder. A
-  tag-tracking alternative needs a release step nobody has today — decide before wiring the URL.
+- Auto-update tracks `main`, so a push reaches the browser mid-hunt with no review step. **Decided
+  and wired:** `main`, because tag-tracking needs a release step nobody has today. The selftest in
+  `check-fast` is what makes that safe; if the guard slips, so does the recorder.
 - A script auto-updated ahead of the local API sends fields that API does not know.
   `ValidationPipe({ whitelist: true })` in `main.ts` strips them silently, so the failure is a
   missing value rather than an error — the same silent shape this item exists to remove.

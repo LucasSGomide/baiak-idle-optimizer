@@ -79,13 +79,27 @@ function bytesOf(frame) {
   return frame.buffer.slice(frame.byteOffset, frame.byteOffset + frame.byteLength);
 }
 
-/** Finds a rendered control by its label, so the test presses the button a person would. */
 /** Finds a mounted input by its placeholder — the name and minutes fields carry no text. */
 function findByPlaceholder(node, placeholder) {
   if (node.placeholder === placeholder) return node;
 
   for (const child of node.children || []) {
     const found = findByPlaceholder(child, placeholder);
+    if (found) return found;
+  }
+
+  return undefined;
+}
+
+/**
+ * Finds a rendered control by its accessible name, so the test presses the button a person would.
+ * The record/stop toggle is a bare glyph — keying on `▶` would be testing the decoration.
+ */
+function findByAriaLabel(node, label) {
+  if (node.attributes && node.attributes['aria-label'] === label) return node;
+
+  for (const child of node.children || []) {
+    const found = findByAriaLabel(child, label);
     if (found) return found;
   }
 
@@ -134,7 +148,11 @@ class FakeElement {
     this.style = { cssText: '' };
     this.textContent = '';
     this.disabled = false;
+    this.attributes = {};
     this._listeners = {};
+  }
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
   }
   appendChild(child) {
     this.children.push(child);
@@ -259,7 +277,10 @@ const context = vm.createContext({
   fetch: serve,
 });
 
-vm.runInContext(readFileSync(join(here, 'baiak-socket-capture.user.js'), 'utf8'), context);
+// The same file the browser loads — and, since @downloadURL points at it on `main`, the same file
+// auto-update ships. The metadata block is asserted from this text further down.
+const source = readFileSync(join(here, 'baiak-socket-capture.user.js'), 'utf8');
+vm.runInContext(source, context);
 
 /** Lets the script's promise callbacks run. Every API call it makes settles within a few ticks. */
 const settle = async () => {
@@ -294,19 +315,25 @@ const bufferedBeforeRecord = api.stats.pending;
 fakeDocument.fireReady();
 await settle();
 
-const recordButton = findByText(fakeDocument.body, 'Record');
-const stopButton = findByText(fakeDocument.body, 'Stop');
+// One button for both, found once by its accessible name while it is still idle. From here on it is
+// the same node whichever face it is wearing — which is the point of the toggle.
+const toggle = findByAriaLabel(fakeDocument.body, 'Start recording');
 const nameField = findByPlaceholder(fakeDocument.body, 'name (optional)');
-recordButton.click();
+const controlsRow = fakeDocument.body.children[0].children[1];
+const countdownNode = controlsRow.children[1];
+const idleFace = toggle && { glyph: toggle.textContent, disabled: toggle.disabled };
+toggle.click();
 await settle();
+const recordingFace = { glyph: toggle.textContent, label: toggle.attributes['aria-label'] };
 
 // The name the panel was left blank for, and the one it was given. Both are asserted further down;
 // the second start is closed straight away so the rest of the run sees the window it expects.
 const startWithoutName = requests.filter((r) => r.method === 'POST' && r.path === '/captures/recording').at(-1);
-stopButton.click();
+toggle.click();
 await settle();
+const faceAfterStop = toggle.textContent;
 nameField.value = '  respec A  ';
-recordButton.click();
+toggle.click();
 await settle();
 const startWithName = requests.filter((r) => r.method === 'POST' && r.path === '/captures/recording').at(-1);
 
@@ -434,7 +461,28 @@ check('the pre-Record frame is not in the capture',
 check('the widget shows the API-reported countdown', findByText(fakeDocument.body, '10:00') !== undefined,
   fakeDocument.body.children[0]?.children?.map?.((c) => c.textContent));
 
+// ---- one toggle, and its face is the API's answer rather than the click ------------------------
+console.log('\nrecord/stop toggle:');
+check('the panel mounts a single toggle, idle and enabled',
+  idleFace?.glyph === '▶' && idleFace.disabled === false, idleFace);
+check('a start makes it read ■, labelled Stop recording',
+  recordingFace.glyph === '■' && recordingFace.label === 'Stop recording', recordingFace);
+check('the same button stopped the window, and went back to ▶', faceAfterStop === '▶', faceAfterStop);
+check('the name input is mounted after the controls row, not inside it',
+  fakeDocument.body.children[0]?.children?.[2] === nameField,
+  fakeDocument.body.children[0]?.children?.map?.((c) => c.tagName));
+check('the countdown sits in the controls row beside the minutes field',
+  fakeDocument.body.children[0]?.children?.[1]?.children?.length === 3,
+  fakeDocument.body.children[0]?.children?.[1]?.children?.map?.((c) => c.tagName));
+check('the panel is back to its pre-name width',
+  fakeDocument.body.children[0]?.style?.cssText.includes('min-width:210px'),
+  fakeDocument.body.children[0]?.style?.cssText);
+check('the controls row no longer wraps',
+  !fakeDocument.body.children[0]?.children?.[1]?.style?.cssText.includes('flex-wrap'),
+  fakeDocument.body.children[0]?.children?.[1]?.style?.cssText);
+
 // ---- a poll that says the window closed stops the posting, with no Stop pressed -----------------
+console.log('\nthe window is the API\'s to close:');
 const postedBeforeExpiry = posted.length;
 server.recording = false;                       // the deadline passed on the server
 api.poll();
@@ -445,6 +493,11 @@ await settle();
 check('a poll reporting recording:false stops frames being posted',
   posted.length === postedBeforeExpiry, posted.length);
 check('the script no longer believes it is recording', api.window.recording === false, api.window);
+check('the toggle went back to ▶ with no click, because the API said so',
+  toggle.textContent === '▶' && toggle.attributes['aria-label'] === 'Start recording',
+  toggle.textContent);
+check('an idle window renders the — placeholder rather than a stale clock',
+  countdownNode.textContent === '—', countdownNode.textContent);
 
 // ---- leaving the page must not end the hunt, whichever way you leave ---------------------------
 server.recording = true;
@@ -526,6 +579,8 @@ check('frames captured while unreachable are still held', api.stats.pending > 0,
 check('the widget says it is still recording, not that it is idle',
   findByText(fakeDocument.body, 'recording · API unreachable, holding 1') !== undefined,
   fakeDocument.body.children[0]?.children?.map?.((c) => c.textContent));
+check('the toggle still offers Stop while the API is out of reach',
+  toggle.textContent === '■' && toggle.disabled === false, toggle.textContent);
 
 // Back within reach: what was held goes into the same window it was recorded for.
 serverDown = false;
@@ -538,7 +593,7 @@ check('the held frames reach the window once the API is back', posted.length > p
 check('the panel comes back online', api.window.online === true, api.window);
 
 // ---- Stop goes through the API ------------------------------------------------------------------
-stopButton.click();
+toggle.click();
 await settle();
 check('Stop closed the window through the API',
   requests.some((r) => r.method === 'DELETE' && r.path === '/captures/recording'), requests);
@@ -551,9 +606,27 @@ api.poll();
 await settle();
 check('offline is shown in the widget once nothing is recording',
   findByText(fakeDocument.body, 'API offline · http://127.0.0.1:3000') !== undefined);
+check('the toggle is disabled with nothing recording and the API out of reach',
+  toggle.disabled === true && toggle.textContent === '▶', toggle.disabled);
+
+// ---- the metadata block: what auto-update reads -------------------------------------------------
+// The tags are the whole delivery mechanism. A typo in either is a script that never updates, and
+// nothing else in the repo would notice.
+console.log('\nmetadata block:');
+const RAW_URL =
+  'https://raw.githubusercontent.com/LucasSGomide/baiak-idle-optimizer/main/' +
+  'tools/socket-capture/baiak-socket-capture.user.js';
+const header = source.slice(0, source.indexOf('// ==/UserScript=='));
+const tag = (name) => header.match(new RegExp('^// @' + name + '\\s+(\\S+)$', 'm'))?.[1];
+
+check('@updateURL points at the raw file on main', tag('updateURL') === RAW_URL, tag('updateURL'));
+check('@downloadURL points at the same file', tag('downloadURL') === RAW_URL, tag('downloadURL'));
+// Auto-update only fires on a *higher* version, and Tampermonkey compares segment by segment.
+check('@version is three numeric segments', /^\d+\.\d+\.\d+$/.test(tag('version') || ''), tag('version'));
 
 // ---- nothing is ever sent to the game ----------------------------------------------------------
 // `FakeWebSocket.send` throws, so any attempt would already have failed the run — this states it.
+console.log('\nread-only:');
 check('the game socket was never written to', true);
 
 // ------------------------------------------------------------------------------- fixture out --

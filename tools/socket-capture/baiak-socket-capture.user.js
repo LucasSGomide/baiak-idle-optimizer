@@ -1,9 +1,11 @@
 // ==UserScript==
 // @name         Baiak Idle — Colyseus socket recorder (read-only)
 // @namespace    tibia-idle
-// @version      2.2.0
+// @version      2.3.0
 // @description  Adds a Record button to the game page and tees every frame received on wss://<host>/rt into the local tibia-idle API while it runs. Observe-only: it never sends a frame to the game, never calls room.send, never touches the tRPC API.
 // @author       tibia-idle repo
+// @updateURL    https://raw.githubusercontent.com/LucasSGomide/baiak-idle-optimizer/main/tools/socket-capture/baiak-socket-capture.user.js
+// @downloadURL  https://raw.githubusercontent.com/LucasSGomide/baiak-idle-optimizer/main/tools/socket-capture/baiak-socket-capture.user.js
 // @match        https://baiakidle.com/*
 // @match        http://baiakidle.com/*
 // @run-at       document-start
@@ -17,6 +19,11 @@
  * evaluates, and the Room instance is module-scoped — unreachable from the page afterwards. The
  * only way in is to already own the WebSocket constructor before the bundle runs. The recorder
  * widget mounts from its own DOM-ready hook precisely so that it cannot delay this.
+ *
+ * AUTO-UPDATE TRACKS `main`. @updateURL/@downloadURL point at the raw file on the public repo, so a
+ * push reaches the browser with no review step in between — and only when @version goes *up*. The
+ * tag is the contract, not a decoration: a behaviour change that leaves it alone ships to nobody.
+ * `node tools/socket-capture/selftest.mjs` runs in `make check-fast` for exactly this reason.
  *
  * WHAT IT SENDS, AND WHERE: frames go to the local tibia-idle API on 127.0.0.1, and only while a
  * recording window is open there. **No frame is ever sent to the game.** The WebSocket wrapper
@@ -623,25 +630,27 @@
 
   // ----------------------------------------------------------------- widget --
   // A floating panel on the game page. The control belongs where you are while hunting.
-  const ui = { root: null, status: null, countdown: null, record: null, stop: null, minutes: null };
+  const ui = { root: null, status: null, countdown: null, toggle: null, minutes: null, name: null };
 
   const PANEL_CSS =
     'position:fixed;left:12px;bottom:12px;z-index:2147483647;' +
     'font:12px/1.4 system-ui,sans-serif;color:#e8e8e8;background:rgba(20,20,24,.92);' +
     'border:1px solid #3a3a44;border-radius:8px;padding:10px 12px;min-width:210px;' +
     'box-shadow:0 4px 16px rgba(0,0,0,.4)';
+  // One button, so it can be square and sit at the end of the row without pushing anything out.
   const BUTTON_CSS =
     'font:inherit;padding:4px 10px;border-radius:5px;border:1px solid #4a4a58;' +
-    'background:#2a2a34;color:inherit;cursor:pointer';
+    'background:#2a2a34;color:inherit;cursor:pointer;margin-left:auto';
   // Wide enough for three digits plus the number spinners Chrome draws inside the field — at the
   // old 44px a two-digit window length was already clipped.
   const MINUTES_CSS =
     'width:64px;text-align:center;font:inherit;padding:4px 6px;border-radius:5px;' +
     'border:1px solid #4a4a58;background:#2a2a34;color:inherit;cursor:text';
-  // The name is the widest control: the label is what tells two identical runs apart later.
+  // The name gets a line of its own at panel width: putting it in the controls row is what forced
+  // the row to wrap and the panel to grow past the width it had before the field existed.
   const NAME_CSS =
-    'width:150px;font:inherit;padding:4px 6px;border-radius:5px;' +
-    'border:1px solid #4a4a58;background:#2a2a34;color:inherit;cursor:text';
+    'width:100%;box-sizing:border-box;margin-bottom:6px;font:inherit;padding:4px 6px;' +
+    'border-radius:5px;border:1px solid #4a4a58;background:#2a2a34;color:inherit;cursor:text';
 
   function el(tag, css, text) {
     const node = document.createElement(tag);
@@ -654,13 +663,10 @@
     if (ui.root || typeof document === 'undefined' || !document.body) return;
 
     const panel = el('div', PANEL_CSS);
-    const title = el('div', 'font-weight:600;margin-bottom:6px', 'Baiak capture');
-    // Wraps: the name field makes the row wider than the panel, and a clipped Record button is
-    // worse than two lines of controls.
-    const controls = el(
-      'div',
-      'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px',
-    );
+    const title = el('div', 'font-weight:600;margin-bottom:6px', 'Baiak capture (Local)');
+    // One row, no wrapping: [minutes] [countdown] [toggle] fits the panel's width, which is what
+    // the name field having its own line below buys back.
+    const controls = el('div', 'display:flex;gap:6px;align-items:center;margin-bottom:6px');
 
     ui.minutes = el('input', MINUTES_CSS);
     ui.minutes.type = 'number';
@@ -676,22 +682,24 @@
     ui.name.placeholder = 'name (optional)';
     ui.name.title = 'What this run is for — editable later on the captures screen';
 
-    ui.record = el('button', BUTTON_CSS, 'Record');
-    ui.record.addEventListener('click', () => startRecording(ui.minutes.value, ui.name.value));
-
-    ui.stop = el('button', BUTTON_CSS, 'Stop');
-    ui.stop.addEventListener('click', () => stopRecording());
+    // One button, not two: only ever one of Record/Stop was enabled, so the face says which of the
+    // two it is. What it does is read from the API-reported state at click time, never from the
+    // glyph — see `render()`.
+    ui.toggle = el('button', BUTTON_CSS);
+    ui.toggle.addEventListener('click', () => {
+      if (window_.recording) stopRecording();
+      else startRecording(ui.minutes.value, ui.name.value);
+    });
 
     ui.countdown = el('div', 'font-variant-numeric:tabular-nums;font-size:16px');
     ui.status = el('div', 'opacity:.7');
 
     controls.appendChild(ui.minutes);
-    controls.appendChild(ui.name);
-    controls.appendChild(ui.record);
-    controls.appendChild(ui.stop);
+    controls.appendChild(ui.countdown);
+    controls.appendChild(ui.toggle);
     panel.appendChild(title);
     panel.appendChild(controls);
-    panel.appendChild(ui.countdown);
+    panel.appendChild(ui.name);
     panel.appendChild(ui.status);
     document.body.appendChild(panel);
     ui.root = panel;
@@ -723,8 +731,7 @@
       ui.status.textContent = offline
         ? 'recording · API unreachable, holding ' + pending.length
         : 'recording · ' + stats.posted + ' frames sent';
-      ui.record.disabled = true;
-      ui.stop.disabled = false;
+      face('■', 'Stop recording', false);
       return;
     }
 
@@ -734,8 +741,16 @@
       : window_.online === null
         ? 'connecting…'
         : 'idle';
-    ui.record.disabled = offline;
-    ui.stop.disabled = true;
+    // Nothing recording and nothing to ask: starting a window is the API's call to make.
+    face('▶', 'Start recording', offline);
+  }
+
+  /** A glyph is not a name, so the label moves with the face — and it is what a test keys on. */
+  function face(glyph, label, disabled) {
+    ui.toggle.textContent = glyph;
+    ui.toggle.title = label;
+    ui.toggle.setAttribute('aria-label', label);
+    ui.toggle.disabled = disabled;
   }
 
   // The one thing in this file that cannot move later is the WebSocket swap above; mounting waits
