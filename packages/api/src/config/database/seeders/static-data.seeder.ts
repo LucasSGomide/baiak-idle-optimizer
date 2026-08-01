@@ -2,6 +2,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 import type { databaseSchema } from '../database.schema';
 import type { ReferenceSources } from './reference-source.type';
+import { seedBosses } from './reference/bosses.seeder';
 import { seedHunts } from './reference/hunts.seeder';
 import { seedItems } from './reference/items.seeder';
 import { seedMonsters } from './reference/monsters.seeder';
@@ -31,8 +32,15 @@ export interface SeederContext {
 export type Seeder = (context: SeederContext) => Promise<void>;
 
 // Barrels are banned — each seeder is imported explicitly and appended to this list. Order matters:
-// hunts FK against monsters.
-const seeders: Seeder[] = [seedServerConfig, seedMonsters, seedHunts, seedItems, seedTalentNodes];
+// hunts and bosses FK against monsters.
+const seeders: Seeder[] = [
+  seedServerConfig,
+  seedMonsters,
+  seedHunts,
+  seedBosses,
+  seedItems,
+  seedTalentNodes,
+];
 
 export async function runSeeders(context: SeederContext): Promise<void> {
   for (const seed of seeders) {

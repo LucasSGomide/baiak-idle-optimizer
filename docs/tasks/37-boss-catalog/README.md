@@ -19,7 +19,7 @@ is useful on its own, and every control in 04 layers on without changing the car
 
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
-| [01](01-boss-tables-and-seeder.md) | Boss tables, rarity enum and seeder | back-end | — | 0/8 | not-started |
+| [01](01-boss-tables-and-seeder.md) | Boss tables, rarity enum and seeder | back-end | — | 8/8 | done |
 | [02](02-boss-catalog-endpoint.md) | Boss catalog read endpoint | back-end | 01 | 0/10 | not-started |
 | [03](03-boss-catalog-screen.md) | Boss catalog screen: grid, cards and nav | front-end | 02 | 0/8 | not-started |
 | [04](04-search-filters-and-resist-sort.md) | Search, filters, resist sort and level cap | front-end | 03 | 0/9 | not-started |

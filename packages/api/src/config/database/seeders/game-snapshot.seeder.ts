@@ -61,6 +61,7 @@ export function sourcesSha256(sources: ReferenceSources): string {
     sources.serverConfig,
     sources.monsters,
     sources.hunts,
+    sources.bosses,
     sources.resistConflicts,
     sources.items,
     sources.talentTrees,

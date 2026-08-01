@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import type {
   ReferenceSources,
+  SourceBosses,
   SourceHunts,
   SourceItems,
   SourceMonsters,
@@ -33,6 +34,7 @@ export function loadReferenceSources(): ReferenceSources {
     serverConfig: readJson<SourceServerConfig>(resolve(DATA_ROOT, 'server-config.json')),
     monsters: readJson<SourceMonsters>(resolve(DATA_ROOT, 'monsters.json')),
     hunts: readJson<SourceHunts>(resolve(DATA_ROOT, 'hunts.json')),
+    bosses: readJson<SourceBosses>(resolve(DATA_ROOT, 'bosses.json')),
     resistConflicts: readJson<SourceResistConflicts>(
       resolve(DATA_ROOT, 'resist-table-conflicts.json'),
     ),

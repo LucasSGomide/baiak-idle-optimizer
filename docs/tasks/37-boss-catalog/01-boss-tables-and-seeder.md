@@ -37,21 +37,21 @@
   `hunt_monster`, so a boss whose summon list shrank keeps no stale rows.
 
 ## Acceptance criteria
-- [ ] `(integration)` migration `0014` creates `boss` with a unique constraint on `game_key` and
+- [x] `(integration)` migration `0014` creates `boss` with a unique constraint on `game_key` and
       `boss_summon` with FKs to both `boss` and `monster`
-- [ ] `(integration)` seeding writes 96 `boss` rows, each with a `monster_id` resolving to the
+- [x] `(integration)` seeding writes 96 `boss` rows, each with a `monster_id` resolving to the
       monster whose `game_key` equals the source `bossKey`
-- [ ] `(integration)` running the seeder twice leaves 96 rows and bumps `last_seen_snapshot_id`
+- [x] `(integration)` running the seeder twice leaves 96 rows and bumps `last_seen_snapshot_id`
       without changing `first_seen_snapshot_id`
-- [ ] `(integration)` seeding writes 4 `boss_summon` rows across the 3 bosses that declare summons,
+- [x] `(integration)` seeding writes 4 `boss_summon` rows across the 3 bosses that declare summons,
       and re-running does not duplicate them
-- [ ] `(integration)` a source boss whose `bossKey` is absent from `monster` raises and aborts the
+- [x] `(integration)` a source boss whose `bossKey` is absent from `monster` raises and aborts the
       run rather than inserting a partial row
-- [ ] `(unit)` the boss mapper maps a source entry to plain values without importing any Drizzle
+- [x] `(unit)` the boss mapper maps a source entry to plain values without importing any Drizzle
       schema (gotcha #3)
-- [ ] `(unit)` the mapper carries `rarity` through for all three values and `summon_count` even when
+- [x] `(unit)` the mapper carries `rarity` through for all three values and `summon_count` even when
       `summons` is absent
-- [ ] `(integration)` `boss_rarity` is declared once in `enums.schema.ts` with an explicit
+- [x] `(integration)` `boss_rarity` is declared once in `enums.schema.ts` with an explicit
       `enumName`, and the migration creates that Postgres type name (gotcha #2)
 
 ## References

@@ -69,6 +69,25 @@ export interface SourceHunts extends SourceProvenance {
   hunts: SourceHunt[];
 }
 
+export interface SourceBoss {
+  /** Differs from `bossKey` on 2 of the 96, so it is never the natural key. */
+  id: string;
+  name: string;
+  minLevel: number;
+  /** The monster the boss is — always present in `monsters.json`. */
+  bossKey: string;
+  /** Monster game keys, on the 3 bosses that summon; absent on the other 93. */
+  summons?: string[];
+  summonCount?: number;
+  rarity: string;
+  /** Provenance: true where the extractor inferred the rarity rather than reading it. Not seeded. */
+  rarityDerived?: boolean;
+}
+
+export interface SourceBosses extends SourceProvenance {
+  bosses: SourceBoss[];
+}
+
 /** The `BASE` resistances the `OVERRIDE` merge dropped — seeded as an audit trail. */
 export interface SourceResistConflict {
   monster: string;
@@ -158,6 +177,7 @@ export interface ReferenceSources {
   serverConfig: SourceServerConfig;
   monsters: SourceMonsters;
   hunts: SourceHunts;
+  bosses: SourceBosses;
   resistConflicts: SourceResistConflicts;
   items: SourceItems;
   talentTrees: SourceTalentTrees;

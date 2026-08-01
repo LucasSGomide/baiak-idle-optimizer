@@ -18,6 +18,11 @@ function makeSut() {
       monsters: { dragon: { name: 'Dragon', hp: 1000, exp: 700 } },
     },
     hunts: { hunts: [{ id: 'troll-cave', name: 'Troll Cave', minLevel: 1, monsters: ['troll'] }] },
+    bosses: {
+      bosses: [
+        { id: 'oberon', name: 'Oberon', minLevel: 100, bossKey: 'oberon', rarity: 'archfoe' },
+      ],
+    },
     resistConflicts: { conflicts: [{ monster: 'dragon', dropped_from_base: { fire: 100 } }] },
     items: { items: { 'gold coin': { value: 1, abbr: 'GP' } } },
     talentTrees: { K: { name: 'Knight', full_tree_cost: 100, nodes: {} } },

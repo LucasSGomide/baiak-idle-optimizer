@@ -74,6 +74,12 @@ export const CAPTURE_SEGMENT_VALUES = ['boss', 'trash', 'all'] as const;
  */
 export const HETEROGENEITY_REASON_VALUES = ['levelup', 'imbuement_expiry', 'build_change'] as const;
 
+/**
+ * How rare a standalone boss is, as `data/bosses.json` states it — 78 archfoe, 14 nemesis, 4 bane.
+ * Nothing derives it: the source names the rarity outright on 90 of the 96.
+ */
+export const BOSS_RARITY_VALUES = ['bane', 'archfoe', 'nemesis'] as const;
+
 export const vocationEnum = pgEnum('Vocation', VOCATION_VALUES);
 export const elementEnum = pgEnum('Element', ELEMENT_VALUES);
 export const equipSlotEnum = pgEnum('EquipSlot', EQUIP_SLOT_VALUES);
@@ -85,3 +91,4 @@ export const yieldKindEnum = pgEnum('YieldKind', YIELD_KIND_VALUES);
 export const memberResolutionEnum = pgEnum('MemberResolution', MEMBER_RESOLUTION_VALUES);
 export const captureSegmentEnum = pgEnum('CaptureSegment', CAPTURE_SEGMENT_VALUES);
 export const heterogeneityReasonEnum = pgEnum('HeterogeneityReason', HETEROGENEITY_REASON_VALUES);
+export const bossRarityEnum = pgEnum('BossRarity', BOSS_RARITY_VALUES);

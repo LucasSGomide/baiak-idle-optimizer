@@ -2,6 +2,7 @@
 // Drizzle schema object the connection and the test harness are built from. Every table slice adds
 // exactly one import line here.
 
+import * as boss from './schemas/boss.schema';
 import * as capture from './schemas/capture.schema';
 import * as character from './schemas/character.schema';
 import * as enums from './schemas/enums.schema';
@@ -17,6 +18,7 @@ import * as talentNode from './schemas/talent-node.schema';
 import * as vocation from './schemas/vocation.schema';
 
 export const databaseSchema = {
+  ...boss,
   ...capture,
   ...character,
   ...enums,
