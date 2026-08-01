@@ -26,3 +26,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
 | [32](32-controlled-respec-ab-runs/) | Controlled respec A/B runs | 4 | 0/4 | not-started |
+| [37](37-boss-catalog/) | Boss catalog | 4 | 0/4 | not-started |

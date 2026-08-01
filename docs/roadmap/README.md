@@ -43,11 +43,11 @@ before `/roadmap-task-breakdown`.
 | [08](08-gear-planner.md) | Gear planner | 8 | 02, 03, 06 | not-started |
 | [11](11-hunt-selector.md) | Hunt selector | 7 | 02, 03, 06 | not-started |
 | [32](32-controlled-respec-ab-runs.md) | Controlled respec A/B runs | 7 | 04, 05, 34 | not-started |
-| [12](12-boss-run-support.md) | Boss run support | 6 | 04 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [22](22-seed-spells.md) | Seed spells | 5 | — | not-started |
 | [23](23-seed-imbuements.md) | Seed imbuements | 5 | — | not-started |
 | [35](35-party-wipes-and-death-history.md) | Party wipes and death history | 4 | 04 | not-started |
+| [37](37-boss-catalog.md) | Boss catalog | 4 | 02, 16 | in-progress |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [30](30-docs-and-ci-revamp.md) | Documentation and CI revamp | 3 | — | not-started |
 | [31](31-remove-resist-conflict-audit-table.md) | Remove the resist-conflict audit table | 2 | — | not-started |
@@ -59,6 +59,7 @@ before `/roadmap-task-breakdown`.
 | [33](33-talent-planner-revamp.md) | Talent planner revamp: node graph, worth-it filters, import | 9 | 10, 32 | not-started |
 | [07](07-rotation-analysis.md) | Rotation analysis | 8 | 02, 04, 06, 22 | not-started |
 | [09](09-imbuement-planner.md) | Imbuement planner | 7 | 02, 03, 06, 08, 23 | not-started |
+| [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [25](25-ai-build-suggestion-talents.md) | AI build suggestion: talents | 6 | 10, 24 | not-started |
 | [27](27-ai-build-suggestion-rotation.md) | AI build suggestion: spell rotation | 6 | 07, 24 | not-started |
 | [28](28-ai-build-suggestion-gear.md) | AI build suggestion: gear | 6 | 08, 24 | not-started |

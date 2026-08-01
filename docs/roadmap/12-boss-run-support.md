@@ -1,6 +1,6 @@
 # 12 — Boss run support
 
-**Depends on:** 04 · **Status:** not-started · **Estimate:** 6
+**Depends on:** 04, 37 · **Status:** not-started · **Estimate:** 6
 
 ## Context
 - There are two kinds of boss and the repo only has data for one. Stage bosses close a hunt run and
@@ -8,6 +8,11 @@
   On top of that, measured boss HP does not match the extracted multipliers, so even the stage boss
   is not modelled correctly today. This feature closes both gaps — a data-collection task first, a
   planner context second.
+- **37 owns the boss table and the 96 standalone bosses; this doc owns the modelling.** The split is
+  that a stage boss is *derived* — all 42 stage boss keys are also ordinary spawns of their own hunt
+  — while each of the 96 ships its own `monsters.json` entry. Every unresolved multiplier below is a
+  property of the derived case. The planner here reads 37's `boss` table rather than defining its
+  own list.
 
 ## Technical Details:
 - **Back-end** — resolve boss stat derivation: measured effective HP is ~9.45× the base monster,
@@ -39,6 +44,11 @@
 - Boss waves are 15.7% of all combat events in a hunt capture — already loaded, just not modelled.
 - `autobossstate` and `boss.activeFor` are the two boss-mode data sources; the latter is in the
   Postman collection under `02 — Boss & arena`.
+- **A factor that fits both cases:** Oberon reads 60,000 HP in `monsters.json` and 270,000 in the
+  in-game bosstiary — exactly 4.5×, which is `monster 200% × boss 150% × 1.5`. The same shape gives
+  a stage boss `monster 200% × stageBoss 300% × 1.5` = 9.0 against the ~9.45 measured above, and the
+  overkill correction on the line above lands in that gap. The stray 1.5 is still unexplained; 37
+  ships it as a constant, and `monster_variant` is where it becomes a model.
 - Bosses have no bestiary entry (`brokul` is the documented example), so resistances may need to
   come from the bosstiary panel or be inferred from capture data.
 - Standalone bosses are harder than stage bosses — treat them as separate contexts, not a tier of
@@ -47,6 +57,9 @@
 ## Blockers:
 - **No standalone boss run has been captured.** Nothing in this feature's second half can start
   until one exists.
-- Boss HP/def scaling is unexplained; every boss number stays bracketed until it is resolved.
-- Whether boss resistances differ from the base monster is unverified.
+- Boss HP/def scaling is unexplained; every boss number stays bracketed until it is resolved. The
+  ×4.5 / ×9.0 hypothesis above is one bosstiary reading and one capture — enough for 37's display
+  constant, not enough for a planner.
+- Whether boss resistances differ from the base monster is unverified. This applies only to the
+  derived stage bosses — the 96 in 37 have no base monster to differ from.
 - `boss.activeFor` requires a token and has never been called.
