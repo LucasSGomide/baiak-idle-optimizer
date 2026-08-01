@@ -1,6 +1,6 @@
 # 37 — Boss catalog
 
-**Depends on:** 02, 16 · **Status:** in-progress · **Estimate:** 4
+**Depends on:** 02, 16 · **Status:** done · **Estimate:** 4
 
 ## Context
 - "Which boss can I fight, and what does it drop" has no answer in the app. `data/bosses.json` holds
@@ -73,6 +73,24 @@
 - The 96 boss monsters are already in `monster`, `monster_resist` and `monster_loot` — 02 seeded all
   276 `monsters.json` entries. Only `min_level`, `rarity` and `summons` are missing.
 - Nav entry required: `a65afe7` added a test asserting every screen is reachable from the nav.
+
+## As built
+- **`bosses.json` had to join the snapshot hash.** `sourcesSha256` lists its payloads explicitly, so
+  a newly-seeded source is invisible to it until added — a bosses-only change would have reused the
+  existing snapshot and made `first_seen`/`last_seen` lie about when a boss appeared.
+- **The seeder resolves every monster key before its first write, unlike `hunts.seeder.ts`.** Hunts
+  resolve inside the insert loop, which is fine there because its integration test asserts on the
+  *child* table. Asserting "aborts rather than inserting a partial row" against the parent table
+  fails that shape: 95 rows land before the 96th raises. Resolving up front is what makes the
+  criterion true at the seeder level rather than only inside the CLI's transaction.
+- **The boss table carries no `name`.** All 96 source names match `monster.name` exactly, so the
+  column would have been a second copy that could drift.
+- **Loot ordering is asserted by example, not by re-sorting in the test.** Postgres orders
+  `item_key` by its own collation, and reproducing that in JS with `localeCompare` is a guess —
+  Dragon Pack's seven-way tie at 600 pins the real order instead.
+- **`exactOptionalPropertyTypes` shapes the front-end query object.** Clearing the element sort has
+  to *set* the key to undefined, not delete it, so `BossQuery`'s optional fields are written
+  `?: T | undefined` rather than plain `?: T`.
 
 ## Blockers:
 - **`BOSS_HP_FACTOR` rests on one data point** — Oberon, 60,000 → 270,000. It matches the game and
