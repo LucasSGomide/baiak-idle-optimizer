@@ -5,6 +5,12 @@
  * OpenAPI spec version: 0.0.0
  */
 
+export * from './bossCatalogResponseDto';
+export * from './bossLootResponseDto';
+export * from './bossRarity';
+export * from './bossResistResponseDto';
+export * from './bossResponseDto';
+export * from './bossSummonResponseDto';
 export * from './captureControllerDiffParams';
 export * from './captureDiffResponseDto';
 export * from './captureReportResponseDto';

@@ -675,6 +675,29 @@
           "talents"
         ]
       }
+    },
+    "/bosses": {
+      "get": {
+        "description": "All 96 in one response — the screen filters and sorts in memory. Effective HP is the base HP the bundle states times a single named factor; base HP ships alongside it.",
+        "operationId": "BossCatalogController_bosses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BossCatalogResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every standalone boss, with its stats, resists, loot and summons",
+        "tags": [
+          "bosses"
+        ]
+      }
     }
   },
   "info": {
@@ -2465,6 +2488,210 @@
           "statDelta",
           "unverifiedFields",
           "isUncertain"
+        ]
+      },
+      "BossRarity": {
+        "type": "string",
+        "enum": [
+          "bane",
+          "archfoe",
+          "nemesis"
+        ],
+        "description": "How rare the game states the boss is — 78 archfoe, 14 nemesis, 4 bane"
+      },
+      "BossResistResponseDto": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Element"
+              }
+            ]
+          },
+          "value": {
+            "type": "number",
+            "example": -25,
+            "description": "Positive is resistant, negative is vulnerable — never clamped to zero"
+          }
+        },
+        "required": [
+          "element",
+          "value"
+        ]
+      },
+      "BossLootResponseDto": {
+        "type": "object",
+        "properties": {
+          "itemKey": {
+            "type": "string",
+            "example": "falcon shield",
+            "description": "The raw display name the game ships — never joined to the item catalog"
+          },
+          "chance": {
+            "type": "number",
+            "example": 600,
+            "description": "Lower is rarer"
+          },
+          "maxAmount": {
+            "type": "number",
+            "nullable": true,
+            "example": 12,
+            "description": "Null when the drop is a single"
+          }
+        },
+        "required": [
+          "itemKey",
+          "chance",
+          "maxAmount"
+        ]
+      },
+      "BossSummonResponseDto": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "number",
+            "example": 0,
+            "description": "Source order of the boss’s summon list"
+          },
+          "monsterId": {
+            "type": "number",
+            "example": 42
+          },
+          "gameKey": {
+            "type": "string",
+            "example": "falcon_knight"
+          },
+          "name": {
+            "type": "string",
+            "example": "Falcon Knight"
+          }
+        },
+        "required": [
+          "position",
+          "monsterId",
+          "gameKey",
+          "name"
+        ]
+      },
+      "BossResponseDto": {
+        "type": "object",
+        "properties": {
+          "bossId": {
+            "type": "number",
+            "example": 1
+          },
+          "gameKey": {
+            "type": "string",
+            "example": "grand_master_oberon"
+          },
+          "name": {
+            "type": "string",
+            "example": "Grand Master Oberon"
+          },
+          "minLevel": {
+            "type": "number",
+            "example": 100,
+            "description": "The level the game unlocks the boss at"
+          },
+          "rarity": {
+            "description": "How rare the game states the boss is — 78 archfoe, 14 nemesis, 4 bane",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BossRarity"
+              }
+            ]
+          },
+          "summonCount": {
+            "type": "number",
+            "nullable": true,
+            "example": 4,
+            "description": "How many summons the boss keeps alive. Null on the 93 that summon nothing"
+          },
+          "baseHp": {
+            "type": "number",
+            "example": 60000,
+            "description": "HP as the game bundle states it — kept so the multiplication stays inspectable"
+          },
+          "effectiveHp": {
+            "type": "number",
+            "example": 270000,
+            "description": "Base HP times BOSS_HP_FACTOR (4.5), which matches the in-game bosstiary on the one boss it has been read against. Roadmap 12 replaces the factor with a measured model"
+          },
+          "exp": {
+            "type": "number",
+            "example": 30000,
+            "description": "Unmultiplied — boss exp is 100% in the server’s multiplier table"
+          },
+          "dmgMin": {
+            "type": "number",
+            "nullable": true,
+            "example": 400
+          },
+          "dmgMax": {
+            "type": "number",
+            "nullable": true,
+            "example": 900
+          },
+          "deals": {
+            "type": "array",
+            "description": "The elements the target deals damage in. `healing` is not one and is excluded",
+            "items": {
+              "$ref": "#/components/schemas/Element"
+            }
+          },
+          "resists": {
+            "description": "All seven, always",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossResistResponseDto"
+            }
+          },
+          "loot": {
+            "description": "The full table, ordered `chance asc, itemKey asc` — rarest first, deterministic",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossLootResponseDto"
+            }
+          },
+          "summons": {
+            "description": "Empty on the 93 that summon nothing",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossSummonResponseDto"
+            }
+          }
+        },
+        "required": [
+          "bossId",
+          "gameKey",
+          "name",
+          "minLevel",
+          "rarity",
+          "summonCount",
+          "baseHp",
+          "effectiveHp",
+          "exp",
+          "dmgMin",
+          "dmgMax",
+          "deals",
+          "resists",
+          "loot",
+          "summons"
+        ]
+      },
+      "BossCatalogResponseDto": {
+        "type": "object",
+        "properties": {
+          "bosses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossResponseDto"
+            }
+          }
+        },
+        "required": [
+          "bosses"
         ]
       }
     }

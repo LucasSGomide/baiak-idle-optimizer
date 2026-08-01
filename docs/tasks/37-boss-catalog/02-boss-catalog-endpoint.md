@@ -35,20 +35,20 @@
   `packages/web/src/api/generated`; both are committed and CI fails if they are stale.
 
 ## Acceptance criteria
-- [ ] `(integration)` the endpoint returns all 96 seeded bosses in one response
-- [ ] `(integration)` each boss carries exactly seven resist entries, one per element
-- [ ] `(integration)` a boss's loot is ordered `chance asc, item_key asc`, so equal chances are
+- [x] `(integration)` the endpoint returns all 96 seeded bosses in one response
+- [x] `(integration)` each boss carries exactly seven resist entries, one per element
+- [x] `(integration)` a boss's loot is ordered `chance asc, item_key asc`, so equal chances are
       returned in a stable order
-- [ ] `(unit)` effective HP is base HP times `BOSS_HP_FACTOR`, and base HP is returned alongside it
-- [ ] `(unit)` Oberon's 60,000 base HP maps to 270,000 effective, matching the bosstiary
-- [ ] `(unit)` exp is returned unmultiplied
-- [ ] `(unit)` an `abilities` entry with element `healing` is excluded from the dealt elements, and
+- [x] `(unit)` effective HP is base HP times `BOSS_HP_FACTOR`, and base HP is returned alongside it
+- [x] `(unit)` Oberon's 60,000 base HP maps to 270,000 effective, matching the bosstiary
+- [x] `(unit)` exp is returned unmultiplied
+- [x] `(unit)` an `abilities` entry with element `healing` is excluded from the dealt elements, and
       a monster whose only abilities are `healing` yields an empty list
-- [ ] `(unit)` a boss with no summons returns an empty list rather than being omitted from the
+- [x] `(unit)` a boss with no summons returns an empty list rather than being omitted from the
       response
-- [ ] `(integration)` the response DTO's rarity and element fields carry the shared enum names in
+- [x] `(integration)` the response DTO's rarity and element fields carry the shared enum names in
       `openapi.json` (gotcha #2)
-- [ ] `(unit)` the catalog read is a DAO with no write side and no repository method, satisfying
+- [x] `(unit)` the catalog read is a DAO with no write side and no repository method, satisfying
       `persistence-isolation.architecture.test.ts` (non-negotiable 7)
 
 ## References

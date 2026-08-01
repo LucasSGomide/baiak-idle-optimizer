@@ -3,6 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsEnum } from 'class-validator';
 
 import { CharacterPresence } from '../../../application/read/character-presence.enum';
+import { BossRarity } from '../../../domain/value-object/boss-rarity.enum';
 import { CaptureSegment } from '../../../domain/value-object/capture-segment.enum';
 import { Element } from '../../../domain/value-object/element.enum';
 import { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
@@ -65,6 +66,28 @@ export const ApiCharacterPresenceProperty = () =>
 
 export const ApiElementProperty = () =>
   applyDecorators(ApiProperty({ enum: Element, enumName: 'Element' }), IsEnum(Element));
+
+/** A list of elements rather than a value per element — a boss deals in some of the seven, not all. */
+export const ApiElementArrayProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: Element,
+      enumName: 'Element',
+      isArray: true,
+      description: 'The elements the target deals damage in. `healing` is not one and is excluded',
+    }),
+    IsEnum(Element, { each: true }),
+  );
+
+export const ApiBossRarityProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: BossRarity,
+      enumName: 'BossRarity',
+      description: 'How rare the game states the boss is — 78 archfoe, 14 nemesis, 4 bane',
+    }),
+    IsEnum(BossRarity),
+  );
 
 export const ApiTargetContextKindProperty = () =>
   applyDecorators(

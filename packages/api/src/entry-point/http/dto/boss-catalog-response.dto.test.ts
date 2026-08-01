@@ -1,0 +1,65 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { BossRarity } from '../../../domain/value-object/boss-rarity.enum';
+import { Element } from '../../../domain/value-object/element.enum';
+import { BossResistResponseDto, BossResponseDto } from './boss-catalog-response.dto';
+
+/**
+ * `@ApiProperty` writes its metadata onto the prototype under this key. Reading it back is what
+ * proves `enumName` actually reached the schema, rather than that the decorator was written down.
+ */
+function schemaOf(dto: object, property: string): Record<string, unknown> {
+  return (
+    (Reflect.getMetadata('swagger/apiModelProperties', dto, property) as Record<string, unknown>) ??
+    {}
+  );
+}
+
+describe('BossResponseDto', () => {
+  describe('exposed enums (gotcha #2)', () => {
+    it('should declare enumName on rarity, matching the domain values', () => {
+      const schema = schemaOf(BossResponseDto.prototype, 'rarity');
+
+      expect(schema['enumName']).toBe('BossRarity');
+      expect(schema['enum']).toEqual(Object.values(BossRarity));
+      expect(Object.values(BossRarity)).toEqual(['bane', 'archfoe', 'nemesis']);
+    });
+
+    it('should declare enumName on the dealt element list, matching the domain values', () => {
+      const schema = schemaOf(BossResponseDto.prototype, 'deals');
+
+      expect(schema['enumName']).toBe('Element');
+      expect(schema['isArray']).toBe(true);
+      // Nest flattens an enum array into `items`, so the values are asserted there.
+      expect(schema['items']).toEqual({ type: 'string', enum: Object.values(Element) });
+    });
+
+    it('should declare enumName on a resist row’s element', () => {
+      const schema = schemaOf(BossResistResponseDto.prototype, 'element');
+
+      expect(schema['enumName']).toBe('Element');
+      expect(schema['enum']).toEqual(Object.values(Element));
+    });
+  });
+
+  describe('nullable properties (gotcha #7)', () => {
+    it.each(['summonCount', 'dmgMin', 'dmgMax'])(
+      'should state the type of the nullable %s',
+      (property) => {
+        const schema = schemaOf(BossResponseDto.prototype, property);
+
+        expect(schema['nullable']).toBe(true);
+        expect(schema['type']).toBe(Number);
+      },
+    );
+  });
+
+  describe('architecture', () => {
+    it('should import nothing from config/database/schemas (gotcha #3)', () => {
+      const source = readFileSync(join(__dirname, 'boss-catalog-response.dto.ts'), 'utf8');
+
+      expect(source).not.toMatch(/config\/database\/schemas/);
+    });
+  });
+});
