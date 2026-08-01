@@ -1,6 +1,10 @@
+import { useState } from 'react';
+
 import { useBossCatalogControllerBosses } from '@/api/generated/bosses/bosses';
 import { BossCard } from '../components/boss-card.component';
+import { BossFilters } from '../components/boss-filters.component';
 import type { BossCatalog } from '../types/boss.type';
+import { EMPTY_QUERY, selectBosses, type BossQuery } from '../utils/boss-filter.util';
 
 /**
  * Every standalone boss the game ships, in the level order the API returned them in.
@@ -34,18 +38,34 @@ export function BossesPage() {
   );
 }
 
+/**
+ * Filtering and ordering run in memory over the 96 already loaded — no refetch, no debounce. The
+ * query lives here rather than in the URL because none of it is worth linking to yet.
+ */
 function BossGrid({ catalog }: { catalog: BossCatalog }) {
+  const [query, setQuery] = useState<BossQuery>(EMPTY_QUERY);
+
   if (catalog.bosses.length === 0) {
     return <p className="text-muted-foreground">No bosses have been seeded yet.</p>;
   }
 
+  const shown = selectBosses(catalog.bosses, query);
+
   return (
-    <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      {catalog.bosses.map((boss) => (
-        <li key={boss.bossId}>
-          <BossCard boss={boss} />
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-6">
+      <BossFilters query={query} onChange={setQuery} />
+
+      {shown.length === 0 ? (
+        <p className="text-muted-foreground">No boss matches that search.</p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {shown.map((boss) => (
+            <li key={boss.bossId}>
+              <BossCard boss={boss} highlightedElement={query.sortElement} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

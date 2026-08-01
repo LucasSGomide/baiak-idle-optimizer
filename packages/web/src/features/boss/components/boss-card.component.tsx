@@ -18,8 +18,8 @@ import {
 
 interface BossCardProps {
   boss: Boss;
-  /** Highlighted in the resist row when the list is ordered by an element (task 04). */
-  highlightedElement?: BossElement;
+  /** Highlighted in the resist row when the list is ordered by an element. */
+  highlightedElement?: BossElement | undefined;
 }
 
 /**

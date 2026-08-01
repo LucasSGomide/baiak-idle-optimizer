@@ -35,22 +35,22 @@
 - **Front-end** — the empty result of a search or filter is a stated empty state, never a blank grid.
 
 ## Acceptance criteria
-- [ ] `(integration)` typing a partial boss name filters the grid to matching bosses, case
+- [x] `(integration)` typing a partial boss name filters the grid to matching bosses, case
       insensitively
-- [ ] `(integration)` typing a partial item name matches a boss whose full loot list contains it
+- [x] `(integration)` typing a partial item name matches a boss whose full loot list contains it
       even when that item is not among the drops shown on the card
-- [ ] `(integration)` selecting a `deals` element narrows the grid to bosses with an ability of that
+- [x] `(integration)` selecting a `deals` element narrows the grid to bosses with an ability of that
       element; selecting two matches bosses dealing either
-- [ ] `(integration)` picking an element to sort by reorders the grid by that element's resist value
+- [x] `(integration)` picking an element to sort by reorders the grid by that element's resist value
       ascending and leaves the boss count unchanged
-- [ ] `(integration)` a boss whose resist against the sorted element is 0 or positive still appears,
+- [x] `(integration)` a boss whose resist against the sorted element is 0 or positive still appears,
       ordered after the negative ones
-- [ ] `(integration)` the direction toggle reverses the order, and the sorted element is highlighted
+- [x] `(integration)` the direction toggle reverses the order, and the sorted element is highlighted
       in each card's resist row
-- [ ] `(integration)` the level cap removes bosses above it and applies together with an active
+- [x] `(integration)` the level cap removes bosses above it and applies together with an active
       element sort
-- [ ] `(integration)` clearing the element sort restores `min_level asc, name asc`
-- [ ] `(integration)` a search matching nothing renders an empty state rather than a blank grid
+- [x] `(integration)` clearing the element sort restores `min_level asc, name asc`
+- [x] `(integration)` a search matching nothing renders an empty state rather than a blank grid
 
 ## References
 - **61 of 96 bosses declare no negative resist** — the whole reason resistance is a sort rather than
