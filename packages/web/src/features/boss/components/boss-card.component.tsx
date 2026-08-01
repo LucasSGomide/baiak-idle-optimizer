@@ -1,0 +1,159 @@
+import { useState } from 'react';
+
+import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
+import type { Boss, BossElement } from '../types/boss.type';
+import {
+  EFFECTIVE_HP_HINT,
+  formatChance,
+  formatDamageRange,
+  formatNumber,
+  formatResistance,
+  RAREST_DROP_COUNT,
+  rarityLabel,
+} from '../utils/boss-format.util';
+
+interface BossCardProps {
+  boss: Boss;
+  /** Highlighted in the resist row when the list is ordered by an element (task 04). */
+  highlightedElement?: BossElement;
+}
+
+/**
+ * One boss, rendered as the API sent it. Every number here is a field of the response — the HP
+ * multiplication and the loot ordering both happened on the back end (non-negotiable 9).
+ *
+ * Rows that have nothing to say are absent rather than empty: 93 of the 96 summon nothing and one
+ * declares no abilities at all, and a card full of blank labels reads as broken data.
+ */
+export function BossCard({ boss, highlightedElement }: BossCardProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const rarest = boss.loot.slice(0, RAREST_DROP_COUNT);
+  const shown = isExpanded ? boss.loot : rarest;
+  const hasMore = boss.loot.length > rarest.length;
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-wrap items-center gap-3">
+        <CardTitle>
+          {/* A real heading, so the grid is navigable and a test can name one card among 96. */}
+          <h2>{boss.name}</h2>
+        </CardTitle>
+        <Badge variant="secondary">{rarityLabel(boss.rarity)}</Badge>
+        <span className="text-muted-foreground text-sm">Level {boss.minLevel}+</span>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        <dl className="grid grid-cols-3 gap-3 text-sm">
+          <div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <dt className="text-muted-foreground cursor-help underline decoration-dotted">
+                  Effective HP
+                </dt>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">{EFFECTIVE_HP_HINT}</TooltipContent>
+            </Tooltip>
+            <dd>{formatNumber(boss.effectiveHp)}</dd>
+            <dd className="text-muted-foreground text-xs">
+              base {formatNumber(boss.baseHp)} × 4.5
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Exp</dt>
+            <dd>{formatNumber(boss.exp)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Damage</dt>
+            <dd>{formatDamageRange(boss)}</dd>
+          </div>
+        </dl>
+
+        <div>
+          <h3 className="text-muted-foreground text-xs uppercase">Resistances</h3>
+          <ul className="mt-1 flex flex-wrap gap-2 text-sm">
+            {boss.resists.map((resist) => (
+              <li
+                key={resist.element}
+                aria-label={`${resist.element} resistance`}
+                className={
+                  resist.element === highlightedElement
+                    ? 'rounded bg-neutral-800 px-1 font-semibold'
+                    : undefined
+                }
+              >
+                <span className="text-muted-foreground">{resist.element}</span>{' '}
+                {formatResistance(resist.value)}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {boss.deals.length > 0 && (
+          <div>
+            <h3 className="text-muted-foreground text-xs uppercase">Deals</h3>
+            <ul aria-label="Dealt elements" className="mt-1 flex flex-wrap gap-2 text-sm">
+              {boss.deals.map((element) => (
+                <li key={element}>
+                  <Badge variant="outline">{element}</Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {boss.summons.length > 0 && (
+          <div>
+            <h3 className="text-muted-foreground text-xs uppercase">
+              Summons{boss.summonCount === null ? '' : ` (up to ${boss.summonCount})`}
+            </h3>
+            <ul className="mt-1 flex flex-wrap gap-2 text-sm">
+              {boss.summons.map((summon) => (
+                <li key={summon.monsterId}>{summon.name}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {boss.loot.length > 0 && (
+          <div>
+            <h3 className="text-muted-foreground text-xs uppercase">
+              {isExpanded ? 'All drops' : 'Rarest drops'}
+            </h3>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Item</TableHead>
+                  <TableHead>Chance</TableHead>
+                  <TableHead>Max</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shown.map((entry) => (
+                  <TableRow key={`${entry.itemKey}-${entry.chance}`}>
+                    <TableCell>{entry.itemKey}</TableCell>
+                    <TableCell>{formatChance(entry.chance)}</TableCell>
+                    <TableCell>{formatNumber(entry.maxAmount)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {hasMore && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-2"
+                onClick={() => setIsExpanded(!isExpanded)}
+              >
+                {isExpanded ? 'Show rarest only' : `Show all ${boss.loot.length} drops`}
+              </Button>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

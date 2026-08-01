@@ -1,0 +1,22 @@
+import type {
+  BossCatalogResponseDto,
+  BossLootResponseDto,
+  BossRarity,
+  BossResistResponseDto,
+  BossResponseDto,
+  BossSummonResponseDto,
+  Element,
+} from '@/api/generated/model';
+
+/**
+ * Same reasoning as the planner feature's type file: a component renders from props and may not
+ * import the generated client itself (architecture-web.md, Enforced rules 2). Aliasing the contract
+ * here keeps it typed by the API, so a contract change fails the typecheck rather than the tests.
+ */
+export type BossCatalog = BossCatalogResponseDto;
+export type Boss = BossResponseDto;
+export type BossResist = BossResistResponseDto;
+export type BossLoot = BossLootResponseDto;
+export type BossSummon = BossSummonResponseDto;
+export type Rarity = BossRarity;
+export type BossElement = Element;

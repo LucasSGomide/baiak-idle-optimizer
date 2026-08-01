@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 
+import { BossesPage } from '@/features/boss/pages/bosses.page';
 import { CaptureDiffPage } from '@/features/capture/pages/capture-diff.page';
 import { CaptureReportPage } from '@/features/capture/pages/capture-report.page';
 import { CapturesPage } from '@/features/capture/pages/captures.page';
@@ -68,6 +69,13 @@ const talentPlannerRoute = createRoute({
   component: TalentPlannerPage,
 });
 
+/** Reference browsing — the standalone bosses, not the stage boss of a hunt. */
+const bossesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/bosses',
+  component: BossesPage,
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   charactersRoute,
@@ -76,6 +84,7 @@ const routeTree = rootRoute.addChildren([
   captureReportRoute,
   targetContextRoute,
   talentPlannerRoute,
+  bossesRoute,
 ]);
 
 export function createAppRouter() {

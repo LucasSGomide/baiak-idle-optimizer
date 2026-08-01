@@ -32,20 +32,20 @@
   asserts every screen is reachable from the nav, so a route without a nav link fails the gate.
 
 ## Acceptance criteria
-- [ ] `(integration)` the page renders one card per boss returned by the mocked endpoint, ordered by
+- [x] `(integration)` the page renders one card per boss returned by the mocked endpoint, ordered by
       min level ascending with name as the tiebreak
-- [ ] `(integration)` a card shows name, min level, rarity, effective HP, exp, damage range, the
+- [x] `(integration)` a card shows name, min level, rarity, effective HP, exp, damage range, the
       seven resist values and the dealt elements
-- [ ] `(integration)` a boss with no summons renders no summons row at all, while one with summons
+- [x] `(integration)` a boss with no summons renders no summons row at all, while one with summons
       renders them
-- [ ] `(integration)` a card shows the first 3–4 entries of the loot list in the order the API
+- [x] `(integration)` a card shows the first 3–4 entries of the loot list in the order the API
       returned them, without re-sorting
-- [ ] `(integration)` the show-all control expands a card to the full loot table and collapses back
-- [ ] `(integration)` the boss route is reachable from the nav, satisfying
+- [x] `(integration)` the show-all control expands a card to the full loot table and collapses back
+- [x] `(integration)` the boss route is reachable from the nav, satisfying
       `navigation.architecture.test.ts`
-- [ ] `(unit)` the feature folder contains only the subfolders
+- [x] `(unit)` the feature folder contains only the subfolders
       `features-structure.architecture.test.ts` allows
-- [ ] `(integration)` the card labels effective HP as derived rather than presenting it as a value
+- [x] `(integration)` the card labels effective HP as derived rather than presenting it as a value
       the game states
 
 ## References
