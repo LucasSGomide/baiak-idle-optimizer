@@ -108,6 +108,7 @@ export function toMarginalLadderResponse(
   dto.spent = result.spent;
   dto.budgetRemaining = ladder.budgetRemaining;
   dto.unverifiedFields = [...ladder.unverifiedFields];
+  dto.calibratedFields = [...ladder.calibratedFields];
   dto.isUncertain = ladder.isUncertain;
   dto.entries = ladder.entries.map((entry) => {
     const entryDto = new MarginalLadderEntryResponseDto();

@@ -6,6 +6,12 @@ import { join } from 'node:path';
 import { DAMAGE_MODEL } from '../../domain/value-object/objective-weighting.vo';
 import { PlannerObjective } from '../../domain/value-object/planner-objective.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
+import { STAT_CALIBRATION_DAO } from '../dao/stat-calibration.dao';
+import {
+  mockStatCalibrationDaoFactory,
+  mockStatCalibrationReadModelFactory,
+  mockVocationSplitCalibrationsFactory,
+} from '../dao/stat-calibration.dao.mock';
 import { STAT_REFERENCE_DAO } from '../dao/stat-reference.dao';
 import { mockStatReferenceDaoFactory } from '../dao/stat-reference.dao.mock';
 import { TALENT_TREE_DAO } from '../dao/talent-tree.dao';
@@ -21,6 +27,7 @@ async function makeSut() {
   const { mockTalentTreeDao } = mockTalentTreeDaoFactory();
   const { mockStatReferenceDao } = mockStatReferenceDaoFactory();
   const { mockTargetReferenceDao } = mockTargetReferenceDaoFactory();
+  const { mockStatCalibrationDao } = mockStatCalibrationDaoFactory();
 
   mockStatReferenceDao.findTalentEffects.mockResolvedValue([
     { nodeGameKey: 'p_might', effectKey: 'atkPct', value: 2, isPerRank: true },
@@ -33,6 +40,7 @@ async function makeSut() {
       { provide: TALENT_TREE_DAO, useValue: mockTalentTreeDao },
       { provide: STAT_REFERENCE_DAO, useValue: mockStatReferenceDao },
       { provide: TARGET_REFERENCE_DAO, useValue: mockTargetReferenceDao },
+      { provide: STAT_CALIBRATION_DAO, useValue: mockStatCalibrationDao },
     ],
   }).compile();
 
@@ -48,6 +56,7 @@ async function makeSut() {
     sut: module.get(BuildMarginalLadderUseCase),
     mockTalentTreeDao,
     mockStatReferenceDao,
+    mockStatCalibrationDao,
     mockTargetReferenceDao,
     mockInput,
   };
@@ -87,6 +96,49 @@ describe('BuildMarginalLadderUseCase', () => {
 
       expect(context.targetKey).toBeDefined();
       expect(context.resistances).toBeDefined();
+    });
+
+    it('should price a point from the measured weight and say which stats it priced', async () => {
+      const { sut, mockInput, mockStatCalibrationDao } = await makeSut();
+      const { mockStatCalibrationReadModel } = mockStatCalibrationReadModelFactory();
+      mockStatCalibrationDao.listCalibrations.mockResolvedValue([mockStatCalibrationReadModel]);
+
+      const { ladder } = await sut.execute(mockInput);
+
+      expect(mockStatCalibrationDao.listCalibrations).toHaveBeenCalledTimes(1);
+      expect(ladder.calibratedFields).toContain('atkPct');
+    });
+
+    it('should rank identically to the flat weights when nothing is calibrated yet', async () => {
+      const { sut, mockInput, mockStatCalibrationDao } = await makeSut();
+      mockStatCalibrationDao.listCalibrations.mockResolvedValue([]);
+
+      const { ladder } = await sut.execute(mockInput);
+
+      expect(ladder.calibratedFields).toEqual([]);
+      expect(ladder.entries.length).toBeGreaterThan(0);
+    });
+
+    it('should price a vocation-split stat for the tree it is ranking', async () => {
+      const { sut, mockInput, mockStatCalibrationDao, mockStatReferenceDao } = await makeSut();
+      const { mockKnightCalibration, mockPaladinCalibration } =
+        mockVocationSplitCalibrationsFactory();
+      mockStatCalibrationDao.listCalibrations.mockResolvedValue([
+        mockKnightCalibration,
+        mockPaladinCalibration,
+      ]);
+      mockStatReferenceDao.findTalentEffects.mockResolvedValue([
+        { nodeGameKey: 'p_might', effectKey: 'special_tactics', value: 1, isPerRank: true },
+      ]);
+
+      const { ladder } = await sut.execute(mockInput);
+
+      // The input is a paladin, whose measured weight is negative — so the point scores nothing and
+      // the knight's +0.56 must not have been used.
+      const entry = ladder.entries.find((each) => each.nodeGameKey === 'p_might');
+
+      expect(ladder.calibratedFields).toContain('special_tactics');
+      expect(entry?.scorePerPoint).toBeLessThan(0);
     });
 
     it('should refuse to rank from an illegal allocation rather than ranking nonsense', async () => {

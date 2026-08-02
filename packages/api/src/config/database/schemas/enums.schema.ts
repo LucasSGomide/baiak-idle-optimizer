@@ -80,6 +80,31 @@ export const HETEROGENEITY_REASON_VALUES = ['levelup', 'imbuement_expiry', 'buil
  */
 export const BOSS_RARITY_VALUES = ['bane', 'archfoe', 'nemesis'] as const;
 
+/**
+ * What a `PlannerObjective` optimises for. Declared here rather than only in the domain because
+ * `stat_calibration` is keyed on it — a weight measured for `dps` says nothing about `ehp`.
+ */
+export const PLANNER_OBJECTIVE_VALUES = [
+  'dps',
+  'sustain',
+  'ehp',
+  'xp_per_hour',
+  'gold_per_hour',
+] as const;
+
+/**
+ * What a calibrated stat weight was measured on. Damage rate resolved only one of the four stats
+ * measured in roadmap 32; the rest needed a more direct observable, and which one is part of the
+ * result. See `domain/value-object/calibration-observable.enum.ts`.
+ */
+export const CALIBRATION_OBSERVABLE_VALUES = [
+  'damage_rate',
+  'damage_per_hit',
+  'crit_rate',
+  'attack_interval',
+  'party_damage_rate',
+] as const;
+
 export const vocationEnum = pgEnum('Vocation', VOCATION_VALUES);
 export const elementEnum = pgEnum('Element', ELEMENT_VALUES);
 export const equipSlotEnum = pgEnum('EquipSlot', EQUIP_SLOT_VALUES);
@@ -92,3 +117,8 @@ export const memberResolutionEnum = pgEnum('MemberResolution', MEMBER_RESOLUTION
 export const captureSegmentEnum = pgEnum('CaptureSegment', CAPTURE_SEGMENT_VALUES);
 export const heterogeneityReasonEnum = pgEnum('HeterogeneityReason', HETEROGENEITY_REASON_VALUES);
 export const bossRarityEnum = pgEnum('BossRarity', BOSS_RARITY_VALUES);
+export const plannerObjectiveEnum = pgEnum('PlannerObjective', PLANNER_OBJECTIVE_VALUES);
+export const calibrationObservableEnum = pgEnum(
+  'CalibrationObservable',
+  CALIBRATION_OBSERVABLE_VALUES,
+);

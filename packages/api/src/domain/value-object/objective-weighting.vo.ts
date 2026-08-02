@@ -1,7 +1,9 @@
 import { Element } from './element.enum';
 import { PlannerObjective } from './planner-objective.enum';
+import type { StatCalibrationSet } from './stat-calibration.vo';
 import type { StatEntryType } from './stat-vector.vo';
 import type { TargetContext } from './target-context.vo';
+import type { Vocation } from './vocation.enum';
 
 /**
  * How much a stat is worth towards an objective, against a particular target.
@@ -25,10 +27,17 @@ import type { TargetContext } from './target-context.vo';
  * {@link UNVERIFIED_STAT_KEYS}. A score built from them ranks; it does not predict damage, and
  * nothing here may be presented as dps.
  *
- * **Assumption (ground rule 4):** within one objective, weighted stat points are commensurable and
- * additive — one point of `atkPct` is treated as one point of `critChance`. That is what makes a
- * ranking possible at all without the formula, and it is exactly what the data collection in
- * `docs/damage-formula-data-collection.md` would replace.
+ * **Assumption (ground rule 4), now partly retired.** The hand-written weights below treat one point
+ * of `atkPct` as one point of `critChance`. Roadmap 32's controlled respec runs measured four of
+ * those terms and the assumption does not hold — `atkPct` is worth about **1.8×** what a point of an
+ * element damage stat is. Where a {@link StatCalibrationSet} is supplied, the measured number wins;
+ * where it is not, the flat assumption still governs and still ranks rather than predicts.
+ *
+ * **The two scales are not identical, deliberately.** A calibrated weight is *percent of damage per
+ * stat point* (0.56 to 1.56 across everything measured); a flat weight is a unitless 0.5 or 1. They
+ * are the same order of magnitude, which is what makes a partial calibration usable at all, but a
+ * score mixing them is still a ranking and still not a damage figure. Nothing here may be presented
+ * as dps — see above.
  */
 
 /**
@@ -41,6 +50,11 @@ export const DAMAGE_MODEL = 'damageModel';
  * Terms whose contribution to a hit is not derivable from anything measured. Any score they enter
  * carries them in `unverifiedFields` — the mechanism doc 06 established for
  * `expectedFightDurationMs`.
+ *
+ * **This list and the calibration table are not complements.** `attackSpeedPct` has a measured
+ * weight of exactly 0 and stays here, because the measurement is the anomaly: the stat provably
+ * works (+12.8% attacks, near-zero variance) and provably buys no damage. Having a number is not the
+ * same as understanding it, and a caller that leans on this term still deserves to be told.
  */
 export const UNVERIFIED_STAT_KEYS: ReadonlyArray<string> = [
   'atkPct',
@@ -104,31 +118,54 @@ function isOffensive(statKey: string): boolean {
   return statKey.startsWith('dmg_') || statKey.toLowerCase().endsWith('damage');
 }
 
+/** Who holds the stat, and what has been measured — both optional, both change the answer. */
+export type WeightingOptionsType = {
+  /**
+   * Measured weights. Absent or missing the key means the hand-written weight governs, so a partial
+   * calibration is usable and no caller has to wait for the table to be complete.
+   */
+  calibrations?: StatCalibrationSet | undefined;
+  /**
+   * Whose build the point would be spent on. Only matters for a stat whose measured worth differs by
+   * holder — `special_tactics` is the case in hand.
+   */
+  vocation?: Vocation | undefined;
+};
+
 /**
  * The weight of one point of `statKey` towards `objective` against `context`.
  *
  * Offensive element stats are scaled by the target's resistance — the proven half. Defensive
  * element stats are scaled by the share of incoming damage that actually arrives as that element,
  * so absorbing an element the target never deals is correctly worth nothing.
+ *
+ * A calibrated weight **replaces the flat term and keeps the resistance scaling**: resistance is
+ * measured independently (`docs/explorations/07-damage-formula.md`, 7,179 hits) and a run pair
+ * fought on one hunt says nothing about it. So a calibrated `dmg_holy` against a 50%-resist target
+ * is worth half its calibrated value, exactly as an uncalibrated one would be.
  */
 export function weightFor(
   statKey: string,
   objective: PlannerObjective,
   context: TargetContext,
+  options?: WeightingOptionsType,
 ): number {
   const element = elementOf(statKey);
+  const calibrated = options?.calibrations?.find(statKey, objective, options.vocation)?.weight;
 
   if (element !== undefined) {
     if (isOffensive(statKey)) {
       return objective === PlannerObjective.DPS
-        ? Math.max(1 - context.resistances[element] / 100, 0)
+        ? (calibrated ?? 1) * Math.max(1 - context.resistances[element] / 100, 0)
         : 0;
     }
 
-    return objective === PlannerObjective.EHP ? context.incomingDamageMix[element] : 0;
+    return objective === PlannerObjective.EHP
+      ? (calibrated ?? 1) * context.incomingDamageMix[element]
+      : 0;
   }
 
-  return FLAT_WEIGHTS[objective][statKey] ?? 0;
+  return calibrated ?? FLAT_WEIGHTS[objective][statKey] ?? 0;
 }
 
 export type WeightedScoreType = {
@@ -136,6 +173,8 @@ export type WeightedScoreType = {
   score: number;
   /** Which unverified terms actually contributed, so the caller can name them. */
   unverified: string[];
+  /** Which terms a measured weight priced, so a caller can say what rests on data and what does not. */
+  calibrated: string[];
 };
 
 /** Scores a stat delta towards an objective, and reports which unverified terms it leaned on. */
@@ -143,12 +182,20 @@ export function scoreStatDelta(
   delta: ReadonlyArray<StatEntryType>,
   objective: PlannerObjective,
   context: TargetContext,
+  options?: WeightingOptionsType,
 ): WeightedScoreType {
   let score = 0;
   const unverified = new Set<string>();
+  const calibrated = new Set<string>();
 
   for (const entry of delta) {
-    const weight = weightFor(entry.statKey, objective, context);
+    const weight = weightFor(entry.statKey, objective, context, options);
+
+    // A calibrated 0 still counts as calibrated: `attackSpeedPct` measuring no damage gain is a
+    // result, and reporting it as unpriced would lose exactly the finding that produced it.
+    if (options?.calibrations?.find(entry.statKey, objective, options.vocation) !== undefined) {
+      calibrated.add(entry.statKey);
+    }
 
     if (weight === 0 || entry.value === 0) continue;
 
@@ -159,5 +206,9 @@ export function scoreStatDelta(
     }
   }
 
-  return { score, unverified: [...unverified].sort() };
+  return {
+    score,
+    unverified: [...unverified].sort(),
+    calibrated: [...calibrated].sort(),
+  };
 }

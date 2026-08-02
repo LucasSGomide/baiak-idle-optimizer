@@ -2,11 +2,13 @@ import { BadRequestException } from '@nestjs/common';
 
 import { DAMAGE_MODEL, scoreStatDelta } from './objective-weighting.vo';
 import type { PlannerObjective } from './planner-objective.enum';
+import type { StatCalibrationSet } from './stat-calibration.vo';
 import { StatSource } from './stat-source.enum';
 import { expandEffectKey, type StatEntryType, type TalentEffectType } from './stat-vector.vo';
 import type { TalentAllocation } from './talent-allocation.vo';
 import type { TalentTree } from './talent-tree.vo';
 import type { TargetContext } from './target-context.vo';
+import type { Vocation } from './vocation.enum';
 
 export type LadderEntryType = {
   nodeGameKey: string;
@@ -31,6 +33,11 @@ export type MarginalLadderPropsType = {
   budgetRemaining: number;
   entries: ReadonlyArray<LadderEntryType>;
   unverifiedFields: ReadonlyArray<string>;
+  /**
+   * Stat keys this ladder priced from a measured weight rather than the hand-written constant. The
+   * counterpart to {@link unverifiedFields}: one says what is guessed, this says what is not.
+   */
+  calibratedFields: ReadonlyArray<string>;
 };
 
 /**
@@ -72,6 +79,7 @@ export class MarginalLadder {
       ...props,
       entries: Object.freeze(entries),
       unverifiedFields: Object.freeze([...props.unverifiedFields]),
+      calibratedFields: Object.freeze([...props.calibratedFields]),
     });
   }
 
@@ -86,9 +94,15 @@ export class MarginalLadder {
     objective: PlannerObjective;
     context: TargetContext;
     budgetRemaining: number;
+    /** Whose tree this is. Only changes the ranking for a stat measured to differ by holder. */
+    vocation?: Vocation;
+    /** Measured weights, where any exist. Omitted means the hand-written constants govern. */
+    calibrations?: StatCalibrationSet;
   }): MarginalLadder {
     const entries: LadderEntryType[] = [];
     const unverified = new Set<string>([DAMAGE_MODEL]);
+    const calibrated = new Set<string>();
+    const weighting = { calibrations: input.calibrations, vocation: input.vocation };
 
     for (const node of input.tree.nodes) {
       const heldRank = input.allocation.rankOf(node.gameKey);
@@ -102,13 +116,14 @@ export class MarginalLadder {
       if (pointCost > input.budgetRemaining) continue;
 
       const statDelta = MarginalLadder.deltaFor(node.gameKey, heldRank, nextRank, input.effects);
-      const { score, unverified: leaned } = scoreStatDelta(
-        statDelta,
-        input.objective,
-        input.context,
-      );
+      const {
+        score,
+        unverified: leaned,
+        calibrated: priced,
+      } = scoreStatDelta(statDelta, input.objective, input.context, weighting);
 
       for (const term of leaned) unverified.add(term);
+      for (const term of priced) calibrated.add(term);
 
       entries.push({
         nodeGameKey: node.gameKey,
@@ -125,6 +140,7 @@ export class MarginalLadder {
       budgetRemaining: input.budgetRemaining,
       entries,
       unverifiedFields: [...unverified].sort(),
+      calibratedFields: [...calibrated].sort(),
     });
   }
 
@@ -183,6 +199,10 @@ export class MarginalLadder {
 
   get unverifiedFields(): ReadonlyArray<string> {
     return this.props.unverifiedFields;
+  }
+
+  get calibratedFields(): ReadonlyArray<string> {
+    return this.props.calibratedFields;
   }
 
   get isUncertain(): boolean {

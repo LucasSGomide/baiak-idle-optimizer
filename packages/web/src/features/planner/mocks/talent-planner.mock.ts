@@ -84,6 +84,7 @@ export function aMarginalLadder(overrides: Partial<MarginalLadder> = {}): Margin
     budgetRemaining: 94,
     entries: [aLadderEntry()],
     unverifiedFields: ['atkPct', 'damageModel'],
+    calibratedFields: ['atkPct'],
     isUncertain: true,
     ...overrides,
   };

@@ -2852,6 +2852,17 @@
               "type": "string"
             }
           },
+          "calibratedFields": {
+            "example": [
+              "atkPct",
+              "dmg_holy"
+            ],
+            "description": "Terms priced from a weight measured in controlled A/B runs rather than from the hand-written constant. The counterpart to `unverifiedFields`, and not its complement: `attackSpeedPct` appears in both, because its measured weight of zero is reproducible and unexplained",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "isUncertain": {
             "type": "boolean",
             "example": true,
@@ -2866,6 +2877,7 @@
           "budgetRemaining",
           "entries",
           "unverifiedFields",
+          "calibratedFields",
           "isUncertain"
         ]
       },

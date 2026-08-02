@@ -185,6 +185,7 @@ describe('MarginalLadder', () => {
             },
           ],
           unverifiedFields: [],
+          calibratedFields: [],
         }),
       ).toThrow(BadRequestException);
     });
@@ -204,6 +205,7 @@ describe('MarginalLadder', () => {
           },
         ],
         unverifiedFields: [DAMAGE_MODEL],
+        calibratedFields: [],
       });
 
       expect(sut.entries).toHaveLength(1);
@@ -233,6 +235,7 @@ describe('MarginalLadder', () => {
           },
         ],
         unverifiedFields: [DAMAGE_MODEL],
+        calibratedFields: [],
       });
 
       expect(sut.entries.map((entry) => entry.nodeGameKey)).toEqual(['p_scored', 'p_unscored']);

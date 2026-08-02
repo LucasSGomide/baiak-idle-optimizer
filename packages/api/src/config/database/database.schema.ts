@@ -14,6 +14,7 @@ import * as monster from './schemas/monster.schema';
 import * as rarityAttribute from './schemas/rarity-attribute.schema';
 import * as resistConflict from './schemas/resist-conflict.schema';
 import * as spell from './schemas/spell.schema';
+import * as statCalibration from './schemas/stat-calibration.schema';
 import * as talentNode from './schemas/talent-node.schema';
 import * as vocation from './schemas/vocation.schema';
 
@@ -30,6 +31,7 @@ export const databaseSchema = {
   ...rarityAttribute,
   ...resistConflict,
   ...spell,
+  ...statCalibration,
   ...talentNode,
   ...vocation,
 };

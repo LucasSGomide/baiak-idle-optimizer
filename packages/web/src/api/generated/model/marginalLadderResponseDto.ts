@@ -20,6 +20,8 @@ export interface MarginalLadderResponseDto {
   entries: MarginalLadderEntryResponseDto[];
   /** Terms the ranking leans on that are not verified against measured data. `damageModel` is always present: resistance weighting is proven, the base damage roll is not modelled at all */
   unverifiedFields: string[];
+  /** Terms priced from a weight measured in controlled A/B runs rather than from the hand-written constant. The counterpart to `unverifiedFields`, and not its complement: `attackSpeedPct` appears in both, because its measured weight of zero is reproducible and unexplained */
+  calibratedFields: string[];
   /** True whenever `unverifiedFields` is non-empty — never present a score as dps */
   isUncertain: boolean;
 }

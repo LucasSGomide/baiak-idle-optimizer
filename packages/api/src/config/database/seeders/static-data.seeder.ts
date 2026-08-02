@@ -8,6 +8,7 @@ import { seedItems } from './reference/items.seeder';
 import { seedMonsters } from './reference/monsters.seeder';
 import { seedServerConfig } from './reference/server-config.seeder';
 import { seedTalentNodes } from './reference/talent-nodes.seeder';
+import { seedStatCalibrations } from './stat-calibration.seeder';
 
 /**
  * A seeder runs on whatever handle its caller opened: the pool, or the transaction the reference
@@ -40,6 +41,9 @@ const seeders: Seeder[] = [
   seedBosses,
   seedItems,
   seedTalentNodes,
+  // Not game reference data — our own A/B measurements. It ignores `sources` and `snapshotId`, and
+  // rides here so one command loads everything a planner needs to rank.
+  seedStatCalibrations,
 ];
 
 export async function runSeeders(context: SeederContext): Promise<void> {

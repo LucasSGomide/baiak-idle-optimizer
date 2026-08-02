@@ -92,6 +92,10 @@ export const getTalentControllerLadderResponseMock = (
     { length: faker.number.int({ min: 1, max: 10 }) },
     (_, i) => i + 1,
   ).map(() => faker.string.alpha({ length: { min: 1, max: 20 } })),
+  calibratedFields: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => faker.string.alpha({ length: { min: 1, max: 20 } })),
   isUncertain: faker.datatype.boolean(),
   ...overrideResponse,
 });

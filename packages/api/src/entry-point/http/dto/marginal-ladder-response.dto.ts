@@ -99,6 +99,17 @@ export class MarginalLadderResponseDto {
   unverifiedFields!: string[];
 
   @ApiProperty({
+    type: [String],
+    example: ['atkPct', 'dmg_holy'],
+    description:
+      'Terms priced from a weight measured in controlled A/B runs rather than from the ' +
+      'hand-written constant. The counterpart to `unverifiedFields`, and not its complement: ' +
+      '`attackSpeedPct` appears in both, because its measured weight of zero is reproducible and ' +
+      'unexplained',
+  })
+  calibratedFields!: string[];
+
+  @ApiProperty({
     example: true,
     description: 'True whenever `unverifiedFields` is non-empty — never present a score as dps',
   })
