@@ -1,6 +1,6 @@
 # 33 — Talent planner revamp: node graph, worth-it filters, import
 
-**Depends on:** 10, 32 · **Status:** not-started · **Estimate:** 9
+**Depends on:** 10, 32 · **Status:** in-progress · **Estimate:** 9
 
 ## Context
 - Doc 10 shipped the planner's engine and a placeholder screen. The screen renders every node as a

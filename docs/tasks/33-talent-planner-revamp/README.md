@@ -1,0 +1,37 @@
+# 33 — Talent planner revamp
+
+Tasks for [roadmap 33](../../roadmap/33-talent-planner-revamp.md).
+
+**Both dependencies are `done`** — 10 shipped the planner engine and the placeholder screen, 32
+measured six stats and seeded `stat_calibration`. 32 did **not** deliver a conversion between an
+additive stat point and a `special_*` effect, and nothing on the horizon will: green and blue stay
+two scales, visible as two scales, for the life of this item.
+
+**Order.** 01 → 02 → 03 → 04 is the back-end spine and has to run in that order. **05 is independent
+of all of it** and can ship first if the front-end wants unblocking early. 06 needs nothing but the
+tree endpoint that already exists, so the two halves can run in parallel up to 07.
+
+Three things the tasks are written to protect, all inherited from the roadmap's blockers:
+
+- **A gateway node must stay reachable.** `attackSpeedPct` measured 0, so a greedy walk over the real
+  Paladin tree stalls at Rapid Fire — `stat-calibration-sanity.integration.test.ts` asserts the stall
+  on purpose. Task 02's path cost is the answer, and its integration criterion is the proof.
+- **Unrated is not zero.** `special_tactics`, `special_momentum` and `special_gift_of_life` score
+  nothing and render uncoloured. Dark green means "bad pick"; painting them dark green asserts a
+  judgement nobody has made.
+- **Notable pricing is uncalibrated even within the green scale.** Sanity-check filter presets
+  against the three docs in `builds/` rather than trusting the numbers they produce.
+
+**No Playwright.** A positioned graph with clipboard import is exactly what jsdom covers worst, and
+roadmap 10 already left `packages/web/e2e` open as its own decision. No task here scaffolds it.
+
+| # | Task | Scope | Depends on | Criteria | Status |
+|---|---|---|---|---|---|
+| [01](01-filter-presets.md) | Filter presets | back-end | — | 0/8 | not-started |
+| [02](02-path-cost-node-scoring.md) | Path-cost node scoring on the green scale | back-end | 01 | 0/10 | not-started |
+| [03](03-special-effect-scoring.md) | Special-effect scoring on the blue scale | back-end | 02 | 0/9 | not-started |
+| [04](04-tree-score-endpoint.md) | Tree score endpoint with an optional target | back-end | 02, 03 | 0/10 | not-started |
+| [05](05-build-code-import-endpoint.md) | Build code import endpoint | back-end | — | 0/6 | not-started |
+| [06](06-positioned-graph-tree.md) | Positioned graph tree screen | front-end | — | 0/7 | not-started |
+| [07](07-worth-it-colouring.md) | Worth-it colouring, filter and target pickers | front-end | 04, 06 | 0/9 | not-started |
+| [08](08-import-ui.md) | Import: paste a code, or load from my character | front-end | 05, 06 | 0/6 | not-started |
