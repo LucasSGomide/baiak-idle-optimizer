@@ -27,6 +27,11 @@ snapshot rows are spans, not instants, and that changed how every capture resolv
 [35](35-party-wipes-and-death-history.md) came out of that breakdown and needs a grilling first —
 starting with reading the game's own wipe history, which nothing here has looked at yet.
 
+**[32](32-controlled-respec-ab-runs.md) is `in-progress`, not done.** Tasks 01–03 shipped: six stats
+are measured (`measurements/2026-08-01-ab-stat-weights.md`) and `stat_calibration` carries them into
+the planner. Task 04 is **blocked** — its premise turned out to be false and no party death is
+recorded anywhere — so the folder stays live until [39](39-collect-death-measurement.md) lands.
+
 [39](39-collect-death-measurement.md) is the blocker under both 35 and 32's task 04: **no party
 death is recorded anywhere**, and the `hp = 0` signal both were written against turns out to be a
 mana shield absorbing a hit, not a character dropping. Its first open question costs one recording
@@ -48,7 +53,7 @@ before `/roadmap-task-breakdown`.
 | [24](24-ai-build-suggestion-foundation.md) | AI build suggestion: foundation | 9 | 03, 05, 06, 16 | not-started |
 | [08](08-gear-planner.md) | Gear planner | 8 | 02, 03, 06 | not-started |
 | [11](11-hunt-selector.md) | Hunt selector | 7 | 02, 03, 06 | not-started |
-| [32](32-controlled-respec-ab-runs.md) | Controlled respec A/B runs | 7 | 04, 05, 34 | not-started |
+| [32](32-controlled-respec-ab-runs.md) | Controlled respec A/B runs | 7 | 04, 05, 34 | in-progress |
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [22](22-seed-spells.md) | Seed spells | 5 | — | not-started |

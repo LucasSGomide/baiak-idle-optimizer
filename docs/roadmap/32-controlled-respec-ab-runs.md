@@ -1,6 +1,6 @@
 # 32 — Controlled respec A/B runs
 
-**Depends on:** 04, 05, 34 · **Status:** not-started · **Estimate:** 7
+**Depends on:** 04, 05, 34 · **Status:** in-progress · **Estimate:** 7
 
 ## Context
 - Every planner ranks by summing weighted stat points, and that sum treats `+1.5% atkPct` as worth
