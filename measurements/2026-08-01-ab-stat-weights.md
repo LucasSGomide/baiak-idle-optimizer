@@ -12,13 +12,15 @@ experiments, and the whole value is in comparing them. Appended to, never rewrit
 |---|---|---|---|---|---|---|
 | 1 | `p_zealot` 8→1 | `atkPct` | 14 pp | **+21.9%** physical dps | [1.135, 1.303] | **measured** |
 | 2 | `p_aim` 10→1 | `critChance` | 4.5 pp | **+3.89 pp** crit rate | [2.26, 5.52] pp | **measured** |
-| 3 | `k_tactics` 10→3 | `special_tactics` (knight) | 7 ranks | **+5.0%** party dps | [1.015, 1.085] | **measured** |
+| 3 | `k_tactics` 10→3 | `special_tactics` (knight) | 7 ranks | **+3.9%** party dps | [1.004, 1.075] | **measured, marginal** (revised down from +5.0%) |
 | 4 | `p_rapid` 10→1 | `attackSpeedPct` | 13.5 pp | **+12.8%** attack rate, **+0%** damage | — | **measured, and null for damage** |
 | 5 | `p_tactics` 10→0 | `special_tactics` (paladin) | 10 ranks | −0.9% party dps | [0.955, 1.028] | **null, tightly bounded** |
 | 6 | `p_crusader` 7→1 | `dmg_holy` | 9 pp | −1.3% holy dps | [0.866, 1.108] | underpowered, no conclusion |
+| 6b | `p_crusader` 10→0 | `dmg_holy` | 15 pp | **+9.6% to +17%** holy damage/hit | — | **multiplier confirmed, coefficient open** — B side is one truncated run |
 
-**The headline finding is #3 against #5.** The same node on two characters gives opposite answers:
-Battle Tactics is worth +5% party damage on the knight and nothing at all on the paladin. Any
+**The headline finding is #3 against #5.** The same node on two characters gives different answers:
+Battle Tactics is worth a few percent of party damage on the knight and nothing at all on the
+paladin — the two intervals barely overlap, and only at the bottom of the knight's. Any
 weighting model that scores a talent independently of who holds it cannot express this, and
 `objective-weighting.vo.ts:FLAT_WEIGHTS` currently cannot.
 
@@ -57,19 +59,28 @@ label says.
 give +5.0% physical with an interval spanning 1.0 — no conclusion. See *Measure the direct
 observable*.
 
-## 3. `special_tactics` on the knight — measured, +5.0% party damage
+## 3. `special_tactics` on the knight — measured, +3.9% party damage
 
-Captures 57–60 (`k_tactics` 10) vs 42–44 (`k_tactics` 3). Hunt Mitmah Seer, snapshots 31 vs 20,
-paladin and druid builds byte-identical across both sides.
+Captures 57–60 (`k_tactics` 10) vs 42–44 **and 61–62** (`k_tactics` 3). Hunt Mitmah Seer, paladin and
+druid builds byte-identical across both sides. Capture 63 is excluded (levelled up at 106s).
 
-| | control k3 | knight k10 | change |
+**Revised down from +5.0% on 2026-08-02.** The original control was captures 42–44 only, recorded
+eleven hours earlier. Two fresh controls (61, 62, snapshot 33) recorded 35 minutes *after* the
+treatment runs came in at 2847 and 2932 — above the old control's 2817. Pooling all five control runs
+is the honest reading, and it moves the answer.
+
+| | control k3 (n=5) | knight k10 (n=4) | change |
 |---|---|---|---|
-| **party dps** | 2817 | 2958 | **+5.0%** [1.015, 1.085] |
-| knight dps | 510 | 545 | +6.8% [1.009, 1.126] |
-| druid dps | 1372 | 1450 | +5.7% |
-| paladin dps | 935 | 964 | +3.0% |
+| **party dps** | 2846 | 2958 | **+3.9%** [1.004, 1.075] |
+| knight dps | 516 | 545 | +5.6% |
+| druid dps | 1402 | 1450 | +3.4% |
+| paladin dps | 928 | 964 | +3.9% |
 | knight tanking share | 92.7% | 92.7% | 0.0 |
 | party damage taken /s | 1.39 | 1.52 | +9.4% |
+
+The effect survives — `t = 2.56`, and the interval clears 1.0 — but only just, and **against the two
+fresh controls alone it does not** (2958 vs 2889, +2.4%, `t = 1.30`). Read +3.9% as the point
+estimate with a real floor near zero, not as a settled number.
 
 **The gain is party-wide, not the knight's own damage.** All three characters rose, the knight most.
 Tanking *share* did not move, so the mechanism is not "the knight holds a larger fraction" — the
@@ -80,8 +91,13 @@ Robustness: capture 53 ran 27 minutes before this set with the knight still at r
 party 2755 / knight 502 — in line with the 11-hour-older control (2817 / 510) and well below the
 rank-10 runs. So the result is not an artefact of comparing two different sessions.
 
-Caveat: 3 control runs against 4 treatment runs, and the interval leans on a between-run spread
-estimated from those 3. Two more control runs would put it beyond argument.
+Caveat: the two fresh controls did most of the damage to the original estimate, and two runs is a
+thin basis for the correction too. Two more `k_tactics` 3 runs would settle whether the answer is
+~+4% or ~+2%.
+
+**Lesson, against §"Level does not affect damage".** Level does not shift damage, but *something*
+drifted 1.0% between the 11-hour-separated control sets. Time-adjacent controls still matter for
+effects this small; the blocked design is only safe when the effect is well clear of ~2%.
 
 ## 4. `attackSpeedPct` — the stat works, the damage does not follow
 
@@ -117,20 +133,96 @@ gives −0.5% — same answer.
 Ten ranks of Battle Tactics on the paladin changes party throughput by **less than about ±3%**. This
 is a genuine negative result, not a failure to measure.
 
-## 6. `dmg_holy` — no conclusion
+## 6. `dmg_holy` — the stat is real; the coefficient is not yet nailed down
+
+### 6a. First attempt — no conclusion
 
 Captures 22–25 (rank 7) vs 26–29 (rank 1). Hunt Draken, snapshots 22 vs 23.
 
 Holy dps 241.4 vs 244.7 = −1.3%, 95% [0.866, 1.108]. The physical control moved −7.1% in a test that
 cannot touch physical, so the noise exceeded the signal.
 
-**Not a null result.** The build already carries `dmg_holy` from Blessed Ammunition (7), Sanctify
+**Not a null result.** The build already carried `dmg_holy` from Blessed Ammunition (7), Sanctify
 (4.8) and Caldera (4); Crusader 7→1 moves the total from ~26% to ~17%, predicting about **+7.7%**
-holy damage — comfortably inside the ±12% interval. The experiment could not distinguish +7.7% from
-zero. Draken is not the cause: Draken Spellweaver is −5% holy and Warmaster +5%, essentially
-neutral.
+holy damage — comfortably inside the ±12% interval. Draken is not the cause: Draken Spellweaver is
+−5% holy and Warmaster +5%, essentially neutral.
 
-Needs re-running with more runs, or at rank 10 vs 0.
+### 6b. Re-run at 10 vs 0, on a stripped build (2026-08-02) — in progress
+
+Rank 10 costs 165 points on its own (cost is triangular, `cost × r × (r+1) / 2`), so reaching it
+needed Blessed Ammunition cut 7→1 and Sanctify 4→1. That is a feature, not a compromise: it drops
+the baseline and widens the contrast to `dmg_holy` **6.2% vs 21.2%**, predicting **+14.1%**.
+
+Both sides validated as one experiment by `GET /captures/pair` — `isComparable: true`, independent
+variable `p_crusader` 0 → 10, no other node moving.
+
+| | A — Crusader 10 (64, 65, 66) | B — Crusader 0 (67) | old build, `dmg_holy` 17.3 (57–62) |
+|---|---|---|---|
+| runs | 3 full | **1, truncated to 195s** | 6 full |
+| holy damage **per hit** | **390.3** | **356.2** | 374.0 |
+| holy dps | 245.2 | 228.0 | 250.5 |
+| physical per hit (control) | 461.8 | 493.0 | 457.6 |
+
+**Measure holy damage per hit, not holy dps.** Per-hit CV across the six old-build runs is **1.2%**
+against 7.7% for holy dps — it divides out attack rate, uptime and kiting, which is where nearly all
+the run-to-run variance lives. It is the tightest measure found in this whole exercise.
+
+The three build points line up on a multiplicative model. Implied base damage per holy hit
+(`per-hit ÷ (1 + dmg_holy)`): **321.7** at 21.2%, **318.8** at 17.3%, 335.4 at 6.2%. The first two
+agree to 0.9%; only the single B run sits 5% off.
+
+Raw A/B is **+9.6%**. But the physical control — which no part of this respec touches — moved
+**+6.8%** on the B side, so that run is not clean. Adjusting holy by the physical control gives
+**+17.0%**. The truth is somewhere across that spread and brackets the predicted +14.1%.
+
+**Verdict: `dmg_holy` behaves as a straight multiplier on holy damage, coefficient bounded to
+roughly +10% to +17% per 15 pp.** Three more full-length Crusader 0 runs close it; at a 1.2% per-hit
+CV that is more than enough for a ±2% answer.
+
+---
+
+## The calibration these produce
+
+Recorded 2026-08-02, from the stat **totals** on each side (`snapshot_stat`), not from talent ranks —
+a weight per *stat point* needs the point counts, and talent ranks are not them.
+
+| Stat | totals A → B | effect | **% damage per stat point** |
+|---|---|---|---|
+| `atkPct` | 22 → 8 | +21.9% physical dps | **1.56** |
+| `critChance` | 5.7 → 1.2 | +5.7% physical (derived) | **1.27** |
+| `dmg_holy` | 21.2 → 6.2 | +9.6% – 17% holy per hit | **0.64 – 1.13** |
+| `attackSpeedPct` | 15 → 1.5 | 0% damage | **0.00** |
+| `special_tactics` (knight) | 10 → 3 ranks | +3.9% party dps | **0.56 / rank** |
+| `special_tactics` (paladin) | 10 → 0 ranks | −0.9%, null | **0.00 / rank** |
+
+**`atkPct` is not a plain multiplier; `dmg_holy` is.** Fit `damage ∝ (1 + k · stat)`:
+
+- `dmg_holy` → **k ≈ 1.0**. A pure multiplier, and three build points confirm it (§6b).
+- `atkPct` → **k ≈ 1.79**. A plain multiplier over 22 → 8 predicts +13.0%; measured +21.9%.
+
+So **one point of `atkPct` is worth about 1.8 points of `dmg_holy`**, against a zero-resist target
+where `objective-weighting.vo.ts` currently scores them equal. The uncertainty is almost entirely
+`dmg_holy`'s: the ratio spans roughly 1.3× to 2.7× until §6b's B side is finished.
+
+### Crit damage multiplier — measured, and not constant
+
+`critChance`'s weight is derived, not measured as damage: +3.89 pp of crit rate × the crit
+multiplier. Over every `dealt` event carrying `crit`, against the same character-and-element
+non-crit mean:
+
+| | multiplier | crit hits | non-crit mean |
+|---|---|---|---|
+| paladin physical | **2.46×** | 1,001 | 451 |
+| paladin holy | **1.96×** | 766 | 411 |
+| druid ice | 1.64× | 175 | 881 |
+| druid earth | 1.54× | 33 | 1,971 |
+| druid death | 1.54× | 42 | 164 |
+
+No snapshot carries a `critDmg` stat for either character, so **nothing in the recorded state
+explains the 1.54×–2.46× spread** — not between characters, and not between two elements on one
+character with one weapon. `critChance`'s calibrated weight goes straight through this number, so
+the spread is load-bearing and unexplained. [Roadmap
+38](../docs/roadmap/38-capture-data-collection-gaps.md) gap B owns it.
 
 ---
 
@@ -178,14 +270,21 @@ sums are heavy-tailed; counts and proportions are not.
 | `critChance` | crit rate (binomial proportion) | yes — damage did not |
 | `attackSpeedPct` | `attack_tick.interval_ms` | yes, with zero variance and no runs needed |
 | `special_tactics` | party dps | yes on the knight |
+| `dmg_holy` | damage **per hit** of that element | yes — 1.2% CV against 7.7% for dps |
 
 ### Noise floors, measured
 
 | Measure | per-run CV | detectable with 4 runs a side |
 |---|---|---|
-| party damage/sec | **3.2%** | ~4.4% |
+| paladin holy damage **per hit** | **1.2%** | ~1.7% |
+| party damage/sec | **2.4%** | ~3.3% |
 | knight tanking share | 1.5 pp | ~2.1 pp |
 | paladin physical dps | 6.0% | ~12% |
+| paladin holy dps | 7.7% | ~15% |
+
+Damage **per hit** is the tightest measure found here, by a factor of six over the same element's
+dps. It divides out attack rate, uptime and kiting, which is where nearly all the variance lives.
+Use it for any node that scales a damage element.
 
 Pooling all three characters cancels individual variance, so **party dps resolves an effect roughly
 three times smaller** than a paladin-only measure. Prefer it.
@@ -219,7 +318,8 @@ changing its recorded level, so the level on a snapshot is the level when that b
 | `p_rapid` 10 vs 1 | 30, 31, 32, 33 | 34, 35, 36 (~~37~~) | 24 / 25 | Mitmah Seer |
 | `p_aim` 10 vs 1 | 38, 39, 40, 41 | 42, 43, 44 (~~45~~) | 26 / 27 | Mitmah Seer |
 | `p_tactics` 10 vs 0 | 46, 49, 52, 53 (~~47, 48, 50, 51~~) | 42, 43, 44 | 28 / 27 | Mitmah Seer |
-| `k_tactics` 10 vs 3 | 57, 58, 59, 60 | 42, 43, 44 | 31 / 20 | Mitmah Seer |
+| `k_tactics` 10 vs 3 | 57, 58, 59, 60 | 42, 43, 44, 61, 62 (~~63~~) | knight 31 / 20, 35 | Mitmah Seer |
+| `p_crusader` 10 vs 0 | 64, 65, 66 | 67 (truncated) | 36 / 37 | Mitmah Seer |
 
 Captures 1–12 predate the recording protocol and are not usable: captures 5–10 all link a single
 start snapshot because the respec was never witnessed. Captures 11 and 12 are a valid pair
@@ -241,7 +341,8 @@ row was *created* (a refreshed `captured_at` on an existing row means it did not
    this is understood the stat cannot be weighted.
 2. **`special_tactics` is character-dependent** — +5% on the knight, nothing on the paladin.
    `FLAT_WEIGHTS` has no way to express a weight that varies by holder.
-3. **`dmg_holy` is unmeasured.** Needs re-running with more power.
+3. **`dmg_holy`'s coefficient is open**, bounded to roughly +10–17% per 15 pp. Three more full
+   Crusader 0 runs close it (§6b).
 4. **Does Battle Tactics reduce the *variance* rather than the mean?** Two of 17 runs blew up on
    knight aggro. Detecting a change in a ~12% failure rate needs on the order of a hundred runs per
    side, so no realistic 5-minute-run design can see it. The +5% mean effect is real and separate
