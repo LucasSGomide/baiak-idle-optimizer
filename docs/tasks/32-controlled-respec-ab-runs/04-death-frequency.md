@@ -1,6 +1,29 @@
 # 04 — Death frequency
 
-**Roadmap:** [32](../../roadmap/32-controlled-respec-ab-runs.md) · **Scope:** back-end · **Depends on:** 01
+**Roadmap:** [32](../../roadmap/32-controlled-respec-ab-runs.md) · **Scope:** back-end · **Depends on:** 01, **39**
+
+> ## ⛔ Blocked — the premise below is disproven
+>
+> This task rests on "a death is a `taken` event reaching `hp = 0`", and flags confirming that
+> reading as part of the work. **It was confirmed false on 2026-08-02**, across 62,890 combat events:
+>
+> | vocation | `taken` | `hp = 0` | `hp = 0` **and** `mana > 0` |
+> |---|---|---|---|
+> | druid | 1,555 | 1,487 | **1,487** |
+> | knight | 21,534 | 0 | 0 |
+> | paladin | 1,396 | 15 | **15** |
+>
+> On a `taken` event `amount` is always null and `hp` is **the damage that landed on the HP pool**,
+> not remaining HP — `combat-event.entity.ts:31` says so outright. Every `hp = 0` row has
+> `mana > 0`: a mana shield eating the hit, the opposite of dying. The druid is not dropping 1,487
+> times, and the knight — the tank — has **zero** such rows in 21,534 events, min 1.
+>
+> `fatal` is `false` on every row, no table carries a death column, and the `fx` `death` subtype is a
+> *monster* dying (`baiak-socket-capture.user.js:98`). **No party death is recorded anywhere.**
+>
+> [Roadmap 39](../../roadmap/39-collect-death-measurement.md) owns getting the signal collected.
+> Nothing here is implementable until it lands, and the acceptance criteria below must be rewritten
+> against whatever it turns out the game actually emits — not merely re-pointed at a new column.
 
 ## Context
 - `special_gift_of_life` survives one lethal hit per 60 seconds. Its worth is not a damage figure

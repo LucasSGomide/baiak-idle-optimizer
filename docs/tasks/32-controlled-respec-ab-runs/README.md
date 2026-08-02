@@ -46,5 +46,9 @@ Two hazards this surfaced, both for task 02 to handle rather than the operator:
 |---|---|---|---|---|---|
 | [01](01-homogeneous-segment-damage-rate.md) | Homogeneous-segment damage rate | back-end | — | 8/8 | done |
 | [02](02-run-pair-comparison.md) | Run-pair comparison | back-end | 01 | 9/9 | done |
-| [03](03-stat-weight-calibration.md) | Stat weight calibration | back-end | 02 | 0/9 | not-started |
-| [04](04-death-frequency.md) | Death frequency | back-end | 01 | 0/7 | not-started |
+| [03](03-stat-weight-calibration.md) | Stat weight calibration | back-end | 02 | 11/11 | done |
+| [04](04-death-frequency.md) | Death frequency | back-end | 01, [39](../../roadmap/39-collect-death-measurement.md) | 0/7 | **blocked** |
+
+**Task 04 is blocked and its premise is disproven** — `hp = 0` on a `taken` event is a mana shield
+absorbing a hit, not a character dropping, and no party death is recorded anywhere. See the banner in
+that file; [roadmap 39](../../roadmap/39-collect-death-measurement.md) owns collecting the signal.
