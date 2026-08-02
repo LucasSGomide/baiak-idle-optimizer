@@ -1,6 +1,13 @@
 # 32 — Controlled respec A/B runs
 
-**Depends on:** 04, 05, 34 · **Status:** in-progress · **Estimate:** 7
+**Depends on:** 04, 05, 34 · **Status:** done · **Estimate:** 7
+
+> **Done 2026-08-02.** Six stats are measured — `measurements/2026-08-01-ab-stat-weights.md` — and
+> `stat_calibration` carries them into the planner, replacing the hand-written `FLAT_WEIGHTS`.
+> **`special_gift_of_life` is deliberately not delivered here**: it was scoped as a death-frequency
+> read off existing captures, and no party death turns out to be recorded anywhere.
+> [35](35-party-wipes-and-death-history.md) owns getting that signal collected and weighting the
+> node once it exists.
 
 ## Context
 - Every planner ranks by summing weighted stat points, and that sum treats `+1.5% atkPct` as worth
@@ -29,9 +36,9 @@
 - **Special effects** — `special_tactics` at 3 ranks vs 0 across the whole party, and
   `special_precision` (Double Shot I) on vs off. These are the terms with no derivation at all, so a
   measured pair is the only route to a number.
-- **`special_gift_of_life`** — not a damage pair. Its value is death frequency, which is derivable
-  from existing captures across character × vocation × run without any new run at all. Confirm
-  player deaths are actually recorded before promising it.
+- **`special_gift_of_life`** — not a damage pair, and **out of scope**. Its value is death frequency,
+  which was expected to be derivable from existing captures; it is not, because no death is recorded
+  anywhere. [35](35-party-wipes-and-death-history.md) owns it.
 - **Back-end** — a comparison read over two capture ids: same-hunt check, damage-per-second delta
   per element, and the derived weight ratio with its confidence interval. Not a new capture path —
   doc 05's combat analytics already aggregates the hits.
@@ -59,9 +66,9 @@
 - **Respec has a real in-game cost.** `docs/roadmap/10-talent-planner.md` ships a respec projection
   but nothing in the repo records what a reset charges. If it is gold- or store-gated, the number of
   pairs affordable is the real constraint on this item, not the run time.
-- **`fatal` is never set — deaths read as `taken` with `hp = 0`.** Verified 2026-07-31: 80 such
-  events across captures 5–6, zero `fatal` rows. `special_gift_of_life` is derivable, but off a
-  field whose meaning is inferred rather than declared; confirm before trusting the frequency.
+- **No death is recorded anywhere — resolved by dropping the scope.** The `hp = 0` reading was
+  disproven on 2026-08-02 across 62,890 events: it is a mana shield absorbing a hit, not a character
+  dropping. `special_gift_of_life` moved to [35](35-party-wipes-and-death-history.md).
 - **One level of drift invalidates a pair, and it has already happened twice.** Captures 5 and 6
   both went heterogeneous on `levelup` within six minutes of starting, leaving 2.8 and 5.6 usable
   minutes of ten. With one talent point per level (`talent-tree.vo.ts:78`), a pair must be short or
