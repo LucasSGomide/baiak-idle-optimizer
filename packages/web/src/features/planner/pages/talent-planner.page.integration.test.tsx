@@ -8,13 +8,18 @@ import { aTargetCatalog, targetsHandler } from '../mocks/target-context.mock';
 import {
   aFilterCatalog,
   aNodeScore,
+  aPlannerCharacter,
   aTalentEvaluation,
   aTalentTree,
   anEvaluationError,
   evaluationErrorHandler,
   evaluationHandler,
   aTreeScore,
+  anImportedBuild,
+  charactersHandler,
   filtersHandler,
+  importErrorHandler,
+  importHandler,
   scoresHandler,
   talentTreeErrorHandler,
   talentTreeHandler,
@@ -28,6 +33,7 @@ function serveHappyPath() {
     evaluationHandler(aTalentEvaluation()),
     scoresHandler(aTreeScore()),
     filtersHandler(aFilterCatalog()),
+    charactersHandler([aPlannerCharacter()]),
   );
 }
 
@@ -316,6 +322,90 @@ describe('TalentPlannerPage', () => {
       renderWithQuery(<TalentPlannerPage />);
 
       expect(await screen.findByText(/Green and blue are not comparable/i)).toBeInTheDocument();
+    });
+  });
+
+  describe('loading a build', () => {
+    it('applies the vocation, level and ranks the API decoded from a pasted code', async () => {
+      serveHappyPath();
+      server.use(importHandler(anImportedBuild()));
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      await userEvent.type(await screen.findByLabelText('Build code'), 'BT1-D147-ABC');
+      await userEvent.click(screen.getByRole('button', { name: 'Load' }));
+
+      // All three arrive together — the screen never parses the code itself.
+      await waitFor(() => expect(screen.getByLabelText('Vocation')).toHaveValue('druid'));
+      expect(screen.getByLabelText('Level')).toHaveValue(147);
+      await waitFor(() =>
+        expect(within(screen.getByTestId('node-p_might')).getByText('4/10')).toBeInTheDocument(),
+      );
+    });
+
+    it('shows the API’s message and changes nothing when a code is refused', async () => {
+      serveHappyPath();
+      server.use(
+        importErrorHandler('Might (p_might): build code holds rank 15, above its max of 10'),
+      );
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      const before = screen.getByLabelText('Vocation');
+      await userEvent.type(await screen.findByLabelText('Build code'), 'BT1-P300-F');
+      await userEvent.click(screen.getByRole('button', { name: 'Load' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/above its max of 10/);
+      // The build that was already loaded is untouched.
+      expect(before).toHaveValue('paladin');
+      expect(within(screen.getByTestId('node-p_might')).getByText('0/10')).toBeInTheDocument();
+    });
+
+    it('seeds the allocation from a character’s latest snapshot', async () => {
+      serveHappyPath();
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      await userEvent.click(await screen.findByRole('button', { name: /Rook/ }));
+
+      await waitFor(() =>
+        expect(within(screen.getByTestId('node-p_might')).getByText('6/10')).toBeInTheDocument(),
+      );
+      expect(screen.getByLabelText('Level')).toHaveValue(183);
+      expect(screen.getByLabelText('Vocation')).toHaveValue('paladin');
+    });
+
+    it('says so when a character has no snapshot rather than seeding an empty tree', async () => {
+      server.use(
+        targetsHandler(aTargetCatalog()),
+        talentTreeHandler(aTalentTree()),
+        evaluationHandler(aTalentEvaluation()),
+        scoresHandler(aTreeScore()),
+        filtersHandler(aFilterCatalog()),
+        charactersHandler([aPlannerCharacter({ name: 'Unsynced', snapshot: null })]),
+      );
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      const button = await screen.findByRole('button', { name: /Unsynced/ });
+
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('title', expect.stringContaining('never been snapshotted'));
+    });
+
+    it('says so when no character has been synced at all', async () => {
+      server.use(
+        targetsHandler(aTargetCatalog()),
+        talentTreeHandler(aTalentTree()),
+        evaluationHandler(aTalentEvaluation()),
+        scoresHandler(aTreeScore()),
+        filtersHandler(aFilterCatalog()),
+        charactersHandler([]),
+      );
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      expect(await screen.findByText(/No characters have been synced yet/)).toBeInTheDocument();
     });
   });
 });

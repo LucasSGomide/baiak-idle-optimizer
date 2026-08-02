@@ -5,7 +5,9 @@ import type {
   SnapshotStatResponseDto,
   TalentEvaluationErrorResponseDto,
   TalentEvaluationResponseDto,
+  CharacterResponseDto,
   FilterPresetResponseDto,
+  ImportedBuildResponseDto,
   TargetOptionResponseDto,
   TalentNodeResponseDto,
   TalentTreeResponseDto,
@@ -31,6 +33,8 @@ export type TreeScore = TreeScoreResponseDto;
 export type NodeScore = NodeScoreResponseDto;
 export type FilterPreset = FilterPresetResponseDto;
 export type TargetOption = TargetOptionResponseDto;
+export type ImportedBuild = ImportedBuildResponseDto;
+export type PlannerCharacter = CharacterResponseDto;
 export type PlannerVocation = Vocation;
 
 /** Node game key → held rank. The screen's only piece of state; a build round-trips as its code. */

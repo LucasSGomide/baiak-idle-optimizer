@@ -40,3 +40,25 @@ export function toRankList(allocation: Allocation): { nodeGameKey: string; rank:
     .filter(([, rank]) => rank > 0)
     .map(([nodeGameKey, rank]) => ({ nodeGameKey, rank }));
 }
+
+/**
+ * The API's own message for a refused request.
+ *
+ * Unwrapping, not authoring: an import that fails does so for a reason the API already stated —
+ * a malformed code, an over-max rank, a vocation with no seeded tree — and restating it here would
+ * be a second, drifting copy of the rule.
+ */
+export function messageFrom(error: unknown): string {
+  if (error instanceof ApiError) {
+    const body = error.body;
+
+    if (typeof body === 'object' && body !== null && 'message' in body) {
+      const { message } = body as { message: unknown };
+
+      if (typeof message === 'string') return message;
+      if (Array.isArray(message)) return message.join('; ');
+    }
+  }
+
+  return 'That build code could not be loaded.';
+}

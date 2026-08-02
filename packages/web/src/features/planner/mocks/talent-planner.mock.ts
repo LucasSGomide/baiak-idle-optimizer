@@ -2,6 +2,8 @@ import { HttpResponse, http } from 'msw';
 
 import type {
   FilterPreset,
+  ImportedBuild,
+  PlannerCharacter,
   MarginalLadder,
   MarginalLadderEntry,
   NodeScore,
@@ -188,6 +190,33 @@ export function aFilterCatalog(presets?: FilterPreset[]) {
   };
 }
 
+export function anImportedBuild(overrides: Partial<ImportedBuild> = {}): ImportedBuild {
+  return {
+    vocation: 'druid',
+    level: '147',
+    budget: 147,
+    ranks: [{ nodeGameKey: 'p_might', rank: 4 }],
+    ...overrides,
+  };
+}
+
+export function aPlannerCharacter(overrides: Partial<PlannerCharacter> = {}): PlannerCharacter {
+  return {
+    gameId: 'char-1',
+    name: 'Rook',
+    vocation: 'paladin',
+    snapshot: {
+      capturedAt: '2026-08-01T10:00:00.000Z',
+      level: 183,
+      skills: {},
+      talents: [{ nodeGameKey: 'p_might', nodeName: 'Might', rank: 6 }],
+      equipment: [],
+      stats: [],
+    },
+    ...overrides,
+  };
+}
+
 const BASE = '*/talents/trees';
 
 export const talentTreeHandler = (tree: TalentTree) =>
@@ -207,3 +236,12 @@ export const scoresHandler = (score: TreeScore) =>
 
 export const filtersHandler = (catalog: ReturnType<typeof aFilterCatalog>) =>
   http.get('*/talents/filters/:vocation', () => HttpResponse.json(catalog));
+
+export const importHandler = (build: ImportedBuild) =>
+  http.post('*/talents/import', () => HttpResponse.json(build));
+
+export const importErrorHandler = (message: string) =>
+  http.post('*/talents/import', () => HttpResponse.json({ message }, { status: 400 }));
+
+export const charactersHandler = (characters: PlannerCharacter[]) =>
+  http.get('*/characters', () => HttpResponse.json(characters));

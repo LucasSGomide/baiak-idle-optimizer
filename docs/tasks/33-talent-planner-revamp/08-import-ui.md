@@ -29,17 +29,17 @@
 
 ## Acceptance criteria
 
-- [ ] `(integration)` pasting a valid `BT1-` code applies the decoded vocation, level and ranks to
+- [x] `(integration)` pasting a valid `BT1-` code applies the decoded vocation, level and ranks to
       the planner in one step (MSW)
-- [ ] `(integration)` a code the API rejects shows the API's message and leaves the existing
+- [x] `(integration)` a code the API rejects shows the API's message and leaves the existing
       allocation and level unchanged
-- [ ] `(integration)` "import from my character" seeds the allocation from the latest snapshot's
+- [x] `(integration)` "import from my character" seeds the allocation from the latest snapshot's
       talents and switches the vocation to that character's
-- [ ] `(integration)` a character with no snapshot talents surfaces that, rather than silently
+- [x] `(integration)` a character with no snapshot talents surfaces that, rather than silently
       seeding an empty tree
-- [ ] `(unit)` the imported allocation renders on the graph — ranked nodes show their held rank and
+- [x] `(unit)` the imported allocation renders on the graph — ranked nodes show their held rank and
       the tree repaints
-- [ ] `(unit)` no `BT1-` literal and no code construction exists in the feature folder;
+- [x] `(unit)` no `BT1-` literal and no code construction exists in the feature folder;
       `planner-calculation.architecture.test.ts` passes unchanged
 
 ## References

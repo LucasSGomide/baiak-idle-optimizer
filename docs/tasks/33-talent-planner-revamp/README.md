@@ -34,4 +34,4 @@ roadmap 10 already left `packages/web/e2e` open as its own decision. No task her
 | [05](05-build-code-import-endpoint.md) | Build code import endpoint | back-end | — | 6/6 | done |
 | [06](06-positioned-graph-tree.md) | Positioned graph tree screen | front-end | — | 7/7 | done |
 | [07](07-worth-it-colouring.md) | Worth-it colouring, filter and target pickers | front-end | 04, 06 | 9/9 | done |
-| [08](08-import-ui.md) | Import: paste a code, or load from my character | front-end | 05, 06 | 0/6 | not-started |
+| [08](08-import-ui.md) | Import: paste a code, or load from my character | front-end | 05, 06 | 6/6 | done |

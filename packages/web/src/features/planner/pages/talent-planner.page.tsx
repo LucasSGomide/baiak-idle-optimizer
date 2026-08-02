@@ -2,19 +2,30 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Vocation } from '@/api/generated/model';
-import { talentControllerEvaluate, talentControllerScores } from '@/api/generated/talents/talents';
+import { useCharacterControllerList } from '@/api/generated/characters/characters';
+import {
+  talentControllerEvaluate,
+  talentControllerImport,
+  talentControllerScores,
+} from '@/api/generated/talents/talents';
 import {
   useTalentControllerFilters,
   useTalentControllerTree,
 } from '@/api/generated/talents/talents';
 import { useTargetContextControllerTargets } from '@/api/generated/target-contexts/target-contexts';
 import { AllocationSummary } from '../components/allocation-summary.component';
+import { BuildImport } from '../components/build-import.component';
 import { ScoreControls } from '../components/score-controls.component';
 import { ScoreLegend } from '../components/score-legend.component';
 import { TalentTree } from '../components/talent-tree.component';
-import type { Allocation } from '../types/talent-planner.type';
+import type { Allocation, PlannerCharacter } from '../types/talent-planner.type';
 import { toScoreTargetRequest, type ScoreTarget } from '../utils/score-target.util';
-import { allocationViolations, toRankList, violationsFrom } from '../utils/talent-violation.util';
+import {
+  allocationViolations,
+  messageFrom,
+  toRankList,
+  violationsFrom,
+} from '../utils/talent-violation.util';
 
 const VOCATIONS = Object.values(Vocation);
 
@@ -40,11 +51,62 @@ export function TalentPlannerPage() {
   const [filterKey, setFilterKey] = useState('dps');
   const [target, setTarget] = useState<ScoreTarget>({ kind: 'none' });
 
+  const [importError, setImportError] = useState<string | undefined>(undefined);
+  const [isImporting, setIsImporting] = useState(false);
+
   const tree = useTalentControllerTree(vocation);
+  const characters = useCharacterControllerList();
   const targets = useTargetContextControllerTargets();
   const filters = useTalentControllerFilters(vocation);
 
   const ranks = toRankList(allocation);
+
+  /**
+   * Posts the code and applies whatever the API decodes — vocation, level and ranks together. The
+   * screen never parses a `BT1-` string itself, and a refusal leaves the current build untouched.
+   */
+  async function importCode(code: string) {
+    setIsImporting(true);
+    setImportError(undefined);
+
+    try {
+      const build = await talentControllerImport({ code });
+
+      setVocation(build.vocation);
+      // `level` is a string because the code's field may be the literal `F`; `budget` is the number
+      // the tree resolved, and it is what the planner spends against.
+      setLevel(build.budget);
+      setAllocation(Object.fromEntries(build.ranks.map((rank) => [rank.nodeGameKey, rank.rank])));
+      setFilterKey('dps');
+    } catch (error) {
+      setImportError(messageFrom(error));
+    } finally {
+      setIsImporting(false);
+    }
+  }
+
+  /**
+   * Seeds from a character's latest snapshot. A build is per vocation, so this switches the
+   * vocation too — carrying ranks across would propose another tree's nodes.
+   */
+  function importCharacter(character: PlannerCharacter) {
+    const snapshot = character.snapshot;
+
+    if (snapshot === null) return;
+
+    setImportError(undefined);
+    setVocation(character.vocation);
+    setLevel(snapshot.level);
+    setAllocation(
+      Object.fromEntries(
+        snapshot.talents.map((talent: { nodeGameKey: string; rank: number }) => [
+          talent.nodeGameKey,
+          talent.rank,
+        ]),
+      ),
+    );
+    setFilterKey('dps');
+  }
 
   const evaluation = useQuery({
     queryKey: ['talent-evaluation', vocation, level, ranks],
@@ -126,6 +188,16 @@ export function TalentPlannerPage() {
       )}
 
       <div className="mt-6">
+        <BuildImport
+          characters={characters.data ?? []}
+          isImporting={isImporting}
+          importError={importError}
+          onImportCode={(code) => void importCode(code)}
+          onImportCharacter={importCharacter}
+        />
+      </div>
+
+      <div className="mt-4">
         <ScoreControls
           filters={filters.data?.presets ?? []}
           targets={targets.data?.targets ?? []}
