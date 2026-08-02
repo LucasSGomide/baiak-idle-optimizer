@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 
 import type { MarginalLadderResultType } from '../../../application/read/build-marginal-ladder.use-case';
 import type { FilterPresetSummaryType } from '../../../application/read/list-filter-presets.use-case';
+import type { TreeScoreResultType } from '../../../application/read/score-talent-tree.use-case';
 import type { TalentEvaluationType } from '../../../application/read/evaluate-talent-allocation.use-case';
 import type { TalentTreeCatalogType } from '../../../application/read/get-talent-tree.use-case';
 import type { RespecProjection } from '../../../domain/value-object/respec-projection.vo';
@@ -25,6 +26,7 @@ import {
   TalentNodeResponseDto,
   TalentTreeResponseDto,
 } from '../dto/talent-tree-response.dto';
+import { NodeScoreResponseDto, TreeScoreResponseDto } from '../dto/tree-score-response.dto';
 
 /**
  * Domain/use-case result → response DTO, in `entry-point/http/mapper/` rather than a static `from()`
@@ -184,6 +186,46 @@ export function toFilterPresetListResponse(
     presetDto.isPassThrough = preset.isPassThrough;
     presetDto.isVocationSpecific = preset.isVocationSpecific;
     return presetDto;
+  });
+
+  return dto;
+}
+
+/**
+ * The scored tree.
+ *
+ * `undefined` becomes `null` on the wire deliberately: JSON drops an undefined key, and a missing
+ * `statScore` would be indistinguishable from a client that forgot to read it. An explicit null is
+ * the API saying *unrated*, which is a claim the screen has to render differently from a low score.
+ *
+ * The two scales stay in separate fields and no field carries their sum — there is no measured
+ * conversion between them.
+ */
+export function toTreeScoreResponse(result: TreeScoreResultType): TreeScoreResponseDto {
+  const dto = new TreeScoreResponseDto();
+  dto.filterKey = result.score.filterKey;
+  dto.filterName = result.filter.name;
+  dto.targetName = result.context.targetName;
+  dto.spent = result.spent;
+  dto.budgetRemaining = result.score.budgetRemaining;
+  dto.unverifiedFields = [...result.score.unverifiedFields];
+  dto.calibratedFields = [...result.score.calibratedFields];
+  dto.nodes = result.score.nodes.map((node) => {
+    const nodeDto = new NodeScoreResponseDto();
+    nodeDto.nodeGameKey = node.nodeGameKey;
+    nodeDto.nodeName = node.nodeName;
+    nodeDto.heldRank = node.heldRank;
+    nodeDto.nextRank = node.nextRank ?? null;
+    nodeDto.pointCost = node.pointCost;
+    nodeDto.unlockCost = node.unlockCost;
+    nodeDto.pathCost = node.pathCost;
+    nodeDto.statScore = node.statScore ?? null;
+    nodeDto.statTier = node.statTier ?? null;
+    nodeDto.specialScore = node.specialScore ?? null;
+    nodeDto.specialTier = node.specialTier ?? null;
+    nodeDto.specialUnratedReason = node.specialUnratedReason ?? null;
+    nodeDto.affordability = node.affordability;
+    return nodeDto;
   });
 
   return dto;

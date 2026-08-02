@@ -213,7 +213,13 @@ describe('TargetContext', () => {
 
 describe('the exposed enums', () => {
   it('should carry the kinds every planner discriminates on', () => {
-    expect(Object.values(TargetContextKind)).toEqual(['hunt', 'stage_boss', 'boss_run', 'pvp']);
+    expect(Object.values(TargetContextKind)).toEqual([
+      'none',
+      'hunt',
+      'stage_boss',
+      'boss_run',
+      'pvp',
+    ]);
   });
 
   it('should carry the objectives shared by every planner', () => {

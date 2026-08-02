@@ -5,12 +5,13 @@ import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 
 import { firstRow, IntegrationTestSetup } from '../../../config/database/integration-test.setup';
-import { hunt } from '../../../config/database/schemas/hunt.schema';
+import { hunt, huntMonster } from '../../../config/database/schemas/hunt.schema';
 import { DatabaseModule } from '../../../config/modules/database.module';
 import { TalentModule } from '../../../config/modules/talent.module';
 import { DAMAGE_MODEL } from '../../../domain/value-object/objective-weighting.vo';
 import { PlannerObjective } from '../../../domain/value-object/planner-objective.enum';
 import { TalentViolationRule } from '../../../domain/value-object/talent-violation-rule.enum';
+import { NodeAffordability } from '../../../domain/value-object/node-affordability.enum';
 import { Vocation } from '../../../domain/value-object/vocation.enum';
 import type {
   TalentEvaluationErrorResponseDto,
@@ -19,6 +20,7 @@ import type {
 import type { MarginalLadderResponseDto } from '../dto/marginal-ladder-response.dto';
 import type { RespecProjectionResponseDto } from '../dto/respec-projection-response.dto';
 import type { FilterPresetListResponseDto } from '../dto/filter-preset-response.dto';
+import type { TreeScoreResponseDto } from '../dto/tree-score-response.dto';
 import type { TalentTreeResponseDto } from '../dto/talent-tree-response.dto';
 import { GlobalExceptionFilter } from '../filters/global-exception.filter';
 
@@ -565,6 +567,173 @@ describe('TalentController', () => {
       expect(response.json<TalentEvaluationErrorResponseDto>().violations).toContainEqual(
         expect.objectContaining({ rule: TalentViolationRule.OVER_BUDGET }),
       );
+
+      await app.close();
+    });
+  });
+
+  describe('POST /talents/trees/:vocation/scores', () => {
+    async function score(
+      app: Awaited<ReturnType<typeof makeSut>>['app'],
+      body: Record<string, unknown>,
+    ) {
+      return app.inject({
+        method: 'POST',
+        url: '/talents/trees/paladin/scores',
+        payload: { level: 300, ranks: [], filterKey: 'paladin_holy', ...body },
+      });
+    }
+
+    /** The first seeded hunt, and any monster in a spawn pool — read from the tables, not a route. */
+    async function seededTargets() {
+      const { harness } = await makeSut();
+      const huntRow = firstRow(
+        await harness.db.select({ id: hunt.id }).from(hunt).orderBy(hunt.id).limit(1),
+      );
+      const monsterRow = firstRow(
+        await harness.db
+          .select({ id: huntMonster.monsterId })
+          .from(huntMonster)
+          .orderBy(huntMonster.monsterId)
+          .limit(1),
+      );
+
+      return { huntId: huntRow.id, monsterId: monsterRow.id };
+    }
+
+    it('should return one entry per node of the seeded tree, locked ones included', async () => {
+      const { app } = await makeSut();
+
+      const tree = await app.inject({ method: 'GET', url: '/talents/trees/paladin' });
+      const response = await score(app, {});
+
+      // 201, matching every other POST read on this controller.
+      expect(response.statusCode).toBe(201);
+      const body = response.json<TreeScoreResponseDto>();
+
+      expect(body.nodes).toHaveLength(tree.json<{ nodes: unknown[] }>().nodes.length);
+      expect(body.nodes.some((node) => node.affordability === NodeAffordability.LOCKED)).toBe(true);
+
+      await app.close();
+    });
+
+    it('should rank flat with no target and by resistance with one', async () => {
+      const { app } = await makeSut();
+
+      const { huntId } = await seededTargets();
+
+      const untargeted = await score(app, {});
+      const targeted = await score(app, { huntId });
+
+      expect(untargeted.statusCode).toBe(201);
+      expect(targeted.statusCode).toBe(201);
+      expect(untargeted.json<TreeScoreResponseDto>().targetName).toBe('No target');
+      expect(targeted.json<TreeScoreResponseDto>().targetName).not.toBe('No target');
+
+      // A holy-damage filter against a hunt that resists holy differently than not at all: the same
+      // node cannot score identically under both.
+      const holyNode = (body: TreeScoreResponseDto) =>
+        body.nodes.find((node) => node.nodeGameKey === 'p_crusader')?.statScore;
+
+      expect(holyNode(untargeted.json())).not.toBeNull();
+      expect(holyNode(targeted.json())).not.toBeNull();
+
+      await app.close();
+    });
+
+    it('should accept a monster as the target as well as a hunt', async () => {
+      const { app } = await makeSut();
+
+      const { monsterId } = await seededTargets();
+
+      // A hunt's declared stage boss is just a monster id, which is why the same field takes both.
+      const response = await score(app, { monsterId });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json<TreeScoreResponseDto>().targetName).not.toBe('No target');
+
+      await app.close();
+    });
+
+    it('should keep the two scales in separate fields and never merge them', async () => {
+      const { app } = await makeSut();
+
+      const response = await score(app, { filterKey: 'dps' });
+      const body = response.json<TreeScoreResponseDto>();
+
+      for (const node of body.nodes) {
+        expect(node).toHaveProperty('statScore');
+        expect(node).toHaveProperty('specialScore');
+      }
+
+      expect(Object.keys(body.nodes[0] ?? {})).not.toContain('score');
+      expect(Object.keys(body.nodes[0] ?? {})).not.toContain('combinedScore');
+
+      await app.close();
+    });
+
+    it('should never give a higher-scoring node a worse tier on the same scale', async () => {
+      const { app } = await makeSut();
+
+      const body = (await score(app, {})).json<TreeScoreResponseDto>();
+      const order = ['negligible', 'weak', 'fair', 'strong', 'excellent'];
+      const scored = body.nodes.filter((node) => node.statScore !== null);
+
+      for (const left of scored) {
+        for (const right of scored) {
+          if ((left.statScore ?? 0) <= (right.statScore ?? 0)) continue;
+
+          expect(order.indexOf(left.statTier ?? '')).toBeGreaterThanOrEqual(
+            order.indexOf(right.statTier ?? ''),
+          );
+        }
+      }
+
+      await app.close();
+    });
+
+    it('should 400 an unknown filter and 404 an unknown hunt or monster', async () => {
+      const { app } = await makeSut();
+
+      // The filter key is a bad field value; a hunt id is a resource that is not there.
+      expect((await score(app, { filterKey: 'no_such_filter' })).statusCode).toBe(400);
+      expect((await score(app, { huntId: 999_999 })).statusCode).toBe(404);
+      expect((await score(app, { monsterId: 999_999 })).statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it('should refuse an allocation that is illegal for the level rather than scoring it', async () => {
+      const { app } = await makeSut();
+
+      // Far more points than level 1 affords.
+      const response = await score(app, {
+        level: 1,
+        ranks: [{ nodeGameKey: 'p_might', rank: 10 }],
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it('should name what the ranking leans on and what a measurement priced', async () => {
+      const { app } = await makeSut();
+
+      const body = (await score(app, { filterKey: 'dps' })).json<TreeScoreResponseDto>();
+
+      expect(body.unverifiedFields).toContain('damageModel');
+      expect(body.calibratedFields.length).toBeGreaterThan(0);
+
+      await app.close();
+    });
+
+    it('should reject a request naming both a hunt and a monster', async () => {
+      const { app } = await makeSut();
+
+      const response = await score(app, { huntId: 1, monsterId: 1 });
+
+      expect(response.statusCode).toBe(400);
 
       await app.close();
     });

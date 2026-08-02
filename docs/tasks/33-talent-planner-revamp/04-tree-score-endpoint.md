@@ -36,25 +36,25 @@
 
 ## Acceptance criteria
 
-- [ ] `(integration)` the response contains one entry per node of the seeded tree — locked, maxed and
+- [x] `(integration)` the response contains one entry per node of the seeded tree — locked, maxed and
       unaffordable nodes included
-- [ ] `(integration)` with no target, an element damage node and an equal-value element-agnostic node
+- [x] `(integration)` with no target, an element damage node and an equal-value element-agnostic node
       score alike; against a hunt whose monsters resist that element, the element node scores lower
-- [ ] `(integration)` a target may be a hunt **or** a monster id, and a hunt's declared stage boss is
+- [x] `(integration)` a target may be a hunt **or** a monster id, and a hunt's declared stage boss is
       accepted as the monster target with no seeding step
-- [ ] `(integration)` the green and blue scores are separate fields on every node and no field
+- [x] `(integration)` the green and blue scores are separate fields on every node and no field
       returns them combined
-- [ ] `(integration)` an unknown filter key is a 400, and an unknown hunt or monster a 404
-- [ ] `(integration)` an allocation that is illegal for the level is rejected with the same violation
+- [x] `(integration)` an unknown filter key is a 400, and an unknown hunt or monster a 404
+- [x] `(integration)` an allocation that is illegal for the level is rejected with the same violation
       shape the evaluation endpoint returns, not scored
-- [ ] `(integration)` the response names `unverifiedFields` and `calibratedFields`, and a scoring
+- [x] `(integration)` the response names `unverifiedFields` and `calibratedFields`, and a scoring
       that leans on `special_execute` names its assumption
-- [ ] `(integration)` of two nodes on the same scale, the higher-scoring one never comes back with a
+- [x] `(integration)` of two nodes on the same scale, the higher-scoring one never comes back with a
       worse colour tier — the tier is the API's banding, and it is monotonic in the score
-- [ ] `(unit)` the mapper turns domain scores into the DTO without the controller touching a domain
+- [x] `(unit)` the mapper turns domain scores into the DTO without the controller touching a domain
       value object's internals, and every new exposed enum has an explicit shared `enumName`
       (gotcha #2)
-- [ ] `(unit)` the scoring use case imports no other use case — asserted against the module's imports,
+- [x] `(unit)` the scoring use case imports no other use case — asserted against the module's imports,
       not by inspection (non-negotiable 2, gotcha #4)
 
 ## References

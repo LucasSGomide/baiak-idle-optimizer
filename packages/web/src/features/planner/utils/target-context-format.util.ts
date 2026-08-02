@@ -57,6 +57,7 @@ export function variantLabel(variant: Variant): string {
 }
 
 const KIND_LABEL: Record<Kind, string> = {
+  none: 'No target',
   hunt: 'Hunt trash',
   stage_boss: 'Stage boss',
   boss_run: 'Boss run',
@@ -103,6 +104,7 @@ export const GLOSSARY = {
 } as const;
 
 const KIND_HINT: Record<Kind, string> = {
+  none: 'Nothing picked, so element weights are flat and no resistance scaling applies.',
   hunt: 'Ordinary hunt trash — the only kind whose numbers nothing puts in question.',
   stage_boss: 'The wave headliner. Its stats are scaled but unverified.',
   boss_run: 'A boss fought on its own. Its stats are scaled but unverified.',

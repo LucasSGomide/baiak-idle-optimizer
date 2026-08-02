@@ -566,6 +566,54 @@
         ]
       }
     },
+    "/talents/trees/{vocation}/scores": {
+      "post": {
+        "description": "The whole tree, locked nodes included — the deliberate opposite of the ladder, which shows only legal next points. Score is **path cost**: value gained ÷ (incremental rank cost + the cheapest unmet prerequisite chain), so a node worth nothing on its own but required to reach something valuable is still reachable. **Two scales that are never comparable**: `statScore` for additive stats, `specialScore` for `special_*` effects, each banded against its own best. Nothing measured converts one into the other, so no field carries their sum. A null score means *unrated*, not zero. The target is optional: with none, element weights go flat.",
+        "operationId": "TalentController_scores",
+        "parameters": [
+          {
+            "name": "vocation",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Vocation"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TreeScoreRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreeScoreResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The vocation, level or ranks are malformed, the filter key is not one this vocation is offered, or both a hunt and a monster were named"
+          },
+          "404": {
+            "description": "No tree is seeded for that vocation, no such hunt or monster, or the allocation is illegal for the level"
+          }
+        },
+        "summary": "Every node of the tree, scored for what the caller cares about",
+        "tags": [
+          "talents"
+        ]
+      }
+    },
     "/talents/filters/{vocation}": {
       "get": {
         "description": "A filter narrows an objective to what one player cares about — holy damage rather than `dps`. `emphasis` is a selector: a stat key absent from it is worth nothing under that filter, and one present is worth its objective weight — measured calibration and target resistance included — times the multiplier. The five bare objectives are always present. None of it is calibrated: a filter says what counts, never what a point is worth.",
@@ -2296,6 +2344,7 @@
       "TargetContextKind": {
         "type": "string",
         "enum": [
+          "none",
           "hunt",
           "stage_boss",
           "boss_run",
@@ -2466,6 +2515,259 @@
           "unverifiedFields",
           "snapshotId",
           "hash"
+        ]
+      },
+      "TalentRankDto": {
+        "type": "object",
+        "properties": {
+          "nodeGameKey": {
+            "type": "string",
+            "example": "p_might"
+          },
+          "rank": {
+            "type": "number",
+            "example": 3,
+            "description": "Held rank. 0 is legal and means the same as leaving the node out"
+          }
+        },
+        "required": [
+          "nodeGameKey",
+          "rank"
+        ]
+      },
+      "TreeScoreRequestDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "number",
+            "example": 300,
+            "description": "Character level — one talent point per level"
+          },
+          "ranks": {
+            "description": "The allocation held right now",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalentRankDto"
+            }
+          },
+          "filterKey": {
+            "type": "string",
+            "example": "paladin_holy",
+            "description": "A seeded preset key or one of the five bare objectives — list them at `GET /talents/filters/{vocation}`"
+          },
+          "huntId": {
+            "type": "number",
+            "example": 45,
+            "description": "Rank against this hunt. Omit **both** target fields to rank with no target, which is the default: element weights go flat rather than silently favouring some hunt"
+          },
+          "monsterId": {
+            "type": "number",
+            "example": 812,
+            "description": "Rank against one monster — typically a hunt’s `stageBossMonsterId`. Mutually exclusive with `huntId`"
+          }
+        },
+        "required": [
+          "level",
+          "ranks",
+          "filterKey"
+        ]
+      },
+      "ScoreTier": {
+        "type": "string",
+        "enum": [
+          "excellent",
+          "strong",
+          "fair",
+          "weak",
+          "negligible"
+        ],
+        "description": "Null when the node is unrated on this scale — not the same as a low band"
+      },
+      "SpecialUnratedReason": {
+        "type": "string",
+        "enum": [
+          "undocumented",
+          "not_modelled",
+          "not_collected",
+          "not_asked_for"
+        ],
+        "description": "Each value is a refusal to guess, and each has a different fix"
+      },
+      "NodeAffordability": {
+        "type": "string",
+        "enum": [
+          "affordable",
+          "locked",
+          "unaffordable",
+          "maxed"
+        ],
+        "description": "Shown rather than inferred from colour: the cheap smalls never run out, so a top-tier node the budget cannot reach has to read as such"
+      },
+      "NodeScoreResponseDto": {
+        "type": "object",
+        "properties": {
+          "nodeGameKey": {
+            "type": "string",
+            "example": "p_crusader"
+          },
+          "nodeName": {
+            "type": "string",
+            "example": "Crusader"
+          },
+          "heldRank": {
+            "type": "number",
+            "example": 3
+          },
+          "nextRank": {
+            "type": "number",
+            "example": 4,
+            "nullable": true,
+            "description": "The rank one more point buys. Null at max rank"
+          },
+          "pointCost": {
+            "type": "number",
+            "example": 12,
+            "description": "`costAtRank(r+1) − costAtRank(r)` — never the node’s flat cost"
+          },
+          "unlockCost": {
+            "type": "number",
+            "example": 4,
+            "description": "Points to buy one rank of every prerequisite still unmet, down the cheapest ANY-of branch. Zero when the node is already open"
+          },
+          "pathCost": {
+            "type": "number",
+            "example": 16,
+            "description": "`pointCost` + `unlockCost`"
+          },
+          "statScore": {
+            "type": "number",
+            "example": 0.42,
+            "nullable": true,
+            "description": "Weighted value ÷ `pathCost` on the **additive (green)** scale. A relative ranking, never a damage figure. Null means *unrated* — the filter values this node at nothing — which is a different claim from a low score"
+          },
+          "statTier": {
+            "nullable": true,
+            "description": "Null when the node is unrated on this scale — not the same as a low band",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScoreTier"
+              }
+            ]
+          },
+          "specialScore": {
+            "type": "number",
+            "example": 1.2,
+            "nullable": true,
+            "description": "The same division on the **special (blue)** scale — a percentage gain in what the filter’s objective measures. **Not comparable to `statScore` and never summed with it**: nothing measured converts a special effect into a stat point"
+          },
+          "specialTier": {
+            "nullable": true,
+            "description": "Null when the node is unrated on this scale — not the same as a low band",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScoreTier"
+              }
+            ]
+          },
+          "specialUnratedReason": {
+            "nullable": true,
+            "description": "Each value is a refusal to guess, and each has a different fix",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SpecialUnratedReason"
+              }
+            ]
+          },
+          "affordability": {
+            "description": "Shown rather than inferred from colour: the cheap smalls never run out, so a top-tier node the budget cannot reach has to read as such",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NodeAffordability"
+              }
+            ]
+          }
+        },
+        "required": [
+          "nodeGameKey",
+          "nodeName",
+          "heldRank",
+          "nextRank",
+          "pointCost",
+          "unlockCost",
+          "pathCost",
+          "statScore",
+          "statTier",
+          "specialScore",
+          "specialTier",
+          "specialUnratedReason",
+          "affordability"
+        ]
+      },
+      "TreeScoreResponseDto": {
+        "type": "object",
+        "properties": {
+          "filterKey": {
+            "type": "string",
+            "example": "paladin_holy"
+          },
+          "filterName": {
+            "type": "string",
+            "example": "Holy damage"
+          },
+          "targetName": {
+            "type": "string",
+            "example": "No target",
+            "description": "The hunt or monster ranked against"
+          },
+          "spent": {
+            "type": "number",
+            "example": 128,
+            "description": "Points spent by the held allocation"
+          },
+          "budgetRemaining": {
+            "type": "number",
+            "example": 172,
+            "description": "Points left to spend at this level"
+          },
+          "nodes": {
+            "description": "Every node of the tree, in tree order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodeScoreResponseDto"
+            }
+          },
+          "unverifiedFields": {
+            "example": [
+              "damageModel",
+              "atkPct"
+            ],
+            "description": "Everything the ranking leans on that no measurement backs",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "calibratedFields": {
+            "example": [
+              "atkPct",
+              "dmg_holy"
+            ],
+            "description": "Stat keys priced from a measured weight rather than the hand-written constant",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "filterKey",
+          "filterName",
+          "targetName",
+          "spent",
+          "budgetRemaining",
+          "nodes",
+          "unverifiedFields",
+          "calibratedFields"
         ]
       },
       "FilterPresetResponseDto": {
@@ -2665,24 +2967,6 @@
           "vocation",
           "fullCost",
           "nodes"
-        ]
-      },
-      "TalentRankDto": {
-        "type": "object",
-        "properties": {
-          "nodeGameKey": {
-            "type": "string",
-            "example": "p_might"
-          },
-          "rank": {
-            "type": "number",
-            "example": 3,
-            "description": "Held rank. 0 is legal and means the same as leaving the node out"
-          }
-        },
-        "required": [
-          "nodeGameKey",
-          "rank"
         ]
       },
       "EvaluateTalentAllocationDto": {

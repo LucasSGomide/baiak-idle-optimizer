@@ -13,7 +13,10 @@ import { Element } from '../../../domain/value-object/element.enum';
 import { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
 import { HeterogeneityReason } from '../../../domain/value-object/heterogeneity-reason.enum';
 import { ImbuementTier } from '../../../domain/value-object/imbuement-tier.enum';
+import { NodeAffordability } from '../../../domain/value-object/node-affordability.enum';
 import { PlannerObjective } from '../../../domain/value-object/planner-objective.enum';
+import { ScoreTier } from '../../../domain/value-object/score-tier.enum';
+import { SpecialUnratedReason } from '../../../domain/value-object/special-unrated-reason.enum';
 import { StatSource } from '../../../domain/value-object/stat-source.enum';
 import { TalentNodeKind } from '../../../domain/value-object/talent-node-kind.enum';
 import { TalentViolationRule } from '../../../domain/value-object/talent-violation-rule.enum';
@@ -198,4 +201,45 @@ export const ApiHeterogeneityReasonProperty = () =>
       description: 'Null exactly when the capture is not flagged',
     }),
     IsEnum(HeterogeneityReason),
+  );
+
+/**
+ * The colour band a scored node falls in. **Nullable on purpose**: a node the filter values at
+ * nothing is *unrated* and carries no tier at all. Dark green means "bad pick", and unrated is a
+ * different claim — the screen renders it uncoloured.
+ */
+export const ApiScoreTierProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: ScoreTier,
+      enumName: 'ScoreTier',
+      nullable: true,
+      description: 'Null when the node is unrated on this scale — not the same as a low band',
+    }),
+    IsEnum(ScoreTier),
+  );
+
+/** Why a `special_*` node carries no blue score. Null when it carries one, or has no special. */
+export const ApiSpecialUnratedReasonProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: SpecialUnratedReason,
+      enumName: 'SpecialUnratedReason',
+      nullable: true,
+      description: 'Each value is a refusal to guess, and each has a different fix',
+    }),
+    IsEnum(SpecialUnratedReason),
+  );
+
+/** Whether a node can be bought right now, decided independently of what it is worth. */
+export const ApiNodeAffordabilityProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: NodeAffordability,
+      enumName: 'NodeAffordability',
+      description:
+        'Shown rather than inferred from colour: the cheap smalls never run out, so a top-tier ' +
+        'node the budget cannot reach has to read as such',
+    }),
+    IsEnum(NodeAffordability),
   );

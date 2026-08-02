@@ -24,7 +24,13 @@ describe('TargetContextResponseDto', () => {
 
       expect(schema['enumName']).toBe('TargetContextKind');
       expect(schema['enum']).toEqual(Object.values(TargetContextKind));
-      expect(Object.values(TargetContextKind)).toEqual(['hunt', 'stage_boss', 'boss_run', 'pvp']);
+      expect(Object.values(TargetContextKind)).toEqual([
+        'none',
+        'hunt',
+        'stage_boss',
+        'boss_run',
+        'pvp',
+      ]);
     });
 
     it('should declare enumName on the objective list, matching the domain values', () => {

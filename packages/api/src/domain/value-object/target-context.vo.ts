@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 
 import { Element } from './element.enum';
-import type { TargetContextKind } from './target-context-kind.enum';
+import { TargetContextKind } from './target-context-kind.enum';
 import type { Vocation } from './vocation.enum';
 
 /**
@@ -74,6 +74,9 @@ function canonicalise(value: unknown): unknown {
 /** Named once: a context that leaves the duration undefined has to say so under this exact key. */
 export const FIGHT_DURATION = 'expectedFightDurationMs';
 
+/** The `targetKey` of {@link TargetContext.untargeted} — a sentinel, never a real game key. */
+export const UNTARGETED_KEY = '__none__';
+
 function assertClosedProfile(label: string, profile: ElementProfileType): void {
   const missing = Object.values(Element).filter((element) => !Number.isFinite(profile[element]));
 
@@ -141,6 +144,44 @@ export class TargetContext {
         unverifiedFields: Object.freeze([...props.unverifiedFields]),
       }),
     );
+  }
+
+  /**
+   * The context for **no target picked at all**.
+   *
+   * Every element resists nothing and the incoming mix is spread evenly, so `weightFor` degenerates
+   * to the flat weights: an element damage stat is worth the same as any other, and an absorb is
+   * worth its even share. That is the honest reading of "I have not said what I am fighting" — the
+   * alternative the planner screen shipped with was ranking against `targets[0]`, a hunt the user
+   * never picked and could not see.
+   *
+   * Nothing here is measured, so everything derived from it is named unverified. `effectiveHp` is a
+   * placeholder the value object requires to be positive; no caller may read it off this context.
+   */
+  static untargeted(constraints: CharacterConstraintsType): TargetContext {
+    const flat = Object.fromEntries(
+      Object.values(Element).map((element) => [element, 0]),
+    ) as Record<Element, number>;
+
+    const evenMix = Object.fromEntries(
+      Object.values(Element).map((element) => [element, 1 / Object.values(Element).length]),
+    ) as Record<Element, number>;
+
+    return TargetContext.create({
+      kind: TargetContextKind.NONE,
+      targetKey: UNTARGETED_KEY,
+      targetName: 'No target',
+      resistances: flat,
+      effectiveHp: 1,
+      incomingDamageMix: evenMix,
+      expectedFightDurationMs: undefined,
+      monsterCount: 1,
+      spawnCadenceMs: undefined,
+      stageBossKey: undefined,
+      constraints,
+      unverifiedFields: [FIGHT_DURATION, 'resistances', 'incomingDamageMix', 'effectiveHp'],
+      snapshotId: 0,
+    });
   }
 
   get kind(): TargetContextKind {

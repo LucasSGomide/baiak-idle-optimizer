@@ -30,11 +30,95 @@ import type {
   TalentEvaluationErrorResponseDto,
   TalentEvaluationResponseDto,
   TalentTreeResponseDto,
+  TreeScoreRequestDto,
+  TreeScoreResponseDto,
   Vocation,
 } from '.././model';
 
 import { apiFetch } from '../../client';
 
+/**
+ * The whole tree, locked nodes included — the deliberate opposite of the ladder, which shows only legal next points. Score is **path cost**: value gained ÷ (incremental rank cost + the cheapest unmet prerequisite chain), so a node worth nothing on its own but required to reach something valuable is still reachable. **Two scales that are never comparable**: `statScore` for additive stats, `specialScore` for `special_*` effects, each banded against its own best. Nothing measured converts one into the other, so no field carries their sum. A null score means *unrated*, not zero. The target is optional: with none, element weights go flat.
+ * @summary Every node of the tree, scored for what the caller cares about
+ */
+export const talentControllerScores = (
+  vocation: Vocation,
+  treeScoreRequestDto: TreeScoreRequestDto,
+  signal?: AbortSignal,
+) => {
+  return apiFetch<TreeScoreResponseDto>({
+    url: `/talents/trees/${vocation}/scores`,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    data: treeScoreRequestDto,
+    ...(signal ? { signal } : {}),
+  });
+};
+
+export const getTalentControllerScoresMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof talentControllerScores>>,
+    TError,
+    { vocation: Vocation; data: TreeScoreRequestDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof talentControllerScores>>,
+  TError,
+  { vocation: Vocation; data: TreeScoreRequestDto },
+  TContext
+> => {
+  const mutationKey = ['talentControllerScores'];
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof talentControllerScores>>,
+    { vocation: Vocation; data: TreeScoreRequestDto }
+  > = (props) => {
+    const { vocation, data } = props ?? {};
+
+    return talentControllerScores(vocation, data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type TalentControllerScoresMutationResult = NonNullable<
+  Awaited<ReturnType<typeof talentControllerScores>>
+>;
+export type TalentControllerScoresMutationBody = TreeScoreRequestDto;
+export type TalentControllerScoresMutationError = void;
+
+/**
+ * @summary Every node of the tree, scored for what the caller cares about
+ */
+export const useTalentControllerScores = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof talentControllerScores>>,
+      TError,
+      { vocation: Vocation; data: TreeScoreRequestDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof talentControllerScores>>,
+  TError,
+  { vocation: Vocation; data: TreeScoreRequestDto },
+  TContext
+> => {
+  const mutationOptions = getTalentControllerScoresMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
 /**
  * A filter narrows an objective to what one player cares about — holy damage rather than `dps`. `emphasis` is a selector: a stat key absent from it is worth nothing under that filter, and one present is worth its objective weight — measured calibration and target resistance included — times the multiplier. The five bare objectives are always present. None of it is calibrated: a filter says what counts, never what a point is worth.
  * @summary The named filters a vocation’s tree can be ranked under

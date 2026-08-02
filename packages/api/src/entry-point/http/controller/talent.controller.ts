@@ -14,6 +14,7 @@ import { EvaluateTalentAllocationUseCase } from '../../../application/read/evalu
 import { GetTalentTreeUseCase } from '../../../application/read/get-talent-tree.use-case';
 import { ListFilterPresetsUseCase } from '../../../application/read/list-filter-presets.use-case';
 import { ProjectRespecUseCase } from '../../../application/read/project-respec.use-case';
+import { ScoreTalentTreeUseCase } from '../../../application/read/score-talent-tree.use-case';
 import { Vocation } from '../../../domain/value-object/vocation.enum';
 import { EvaluateTalentAllocationDto } from '../dto/evaluate-talent-allocation.dto';
 import { FilterPresetListResponseDto } from '../dto/filter-preset-response.dto';
@@ -30,6 +31,7 @@ import {
   TalentEvaluationResponseDto,
 } from '../dto/talent-evaluation-response.dto';
 import { TalentTreeResponseDto } from '../dto/talent-tree-response.dto';
+import { TreeScoreRequestDto, TreeScoreResponseDto } from '../dto/tree-score-response.dto';
 import {
   toFilterPresetListResponse,
   toMarginalLadderResponse,
@@ -37,6 +39,7 @@ import {
   toTalentEvaluationResponse,
   toTalentRanks,
   toTalentTreeResponse,
+  toTreeScoreResponse,
 } from '../mapper/talent.mapper';
 
 /**
@@ -58,7 +61,51 @@ export class TalentController {
     @Inject(ProjectRespecUseCase) private readonly projectRespecUseCase: ProjectRespecUseCase,
     @Inject(ListFilterPresetsUseCase)
     private readonly listFilterPresetsUseCase: ListFilterPresetsUseCase,
+    @Inject(ScoreTalentTreeUseCase)
+    private readonly scoreTalentTreeUseCase: ScoreTalentTreeUseCase,
   ) {}
+
+  @Post('trees/:vocation/scores')
+  @ApiOperation({
+    summary: 'Every node of the tree, scored for what the caller cares about',
+    description:
+      'The whole tree, locked nodes included — the deliberate opposite of the ladder, which shows ' +
+      'only legal next points. Score is **path cost**: value gained ÷ (incremental rank cost + the ' +
+      'cheapest unmet prerequisite chain), so a node worth nothing on its own but required to reach ' +
+      'something valuable is still reachable. ' +
+      '**Two scales that are never comparable**: `statScore` for additive stats, `specialScore` for ' +
+      '`special_*` effects, each banded against its own best. Nothing measured converts one into ' +
+      'the other, so no field carries their sum. A null score means *unrated*, not zero. The target ' +
+      'is optional: with none, element weights go flat.',
+  })
+  @ApiParam({ name: 'vocation', enum: Vocation, enumName: 'Vocation' })
+  @ApiBody({ type: TreeScoreRequestDto })
+  @ApiOkResponse({ type: TreeScoreResponseDto })
+  @ApiBadRequestResponse({
+    description:
+      'The vocation, level or ranks are malformed, the filter key is not one this vocation is ' +
+      'offered, or both a hunt and a monster were named',
+  })
+  @ApiNotFoundResponse({
+    description:
+      'No tree is seeded for that vocation, no such hunt or monster, or the allocation is illegal ' +
+      'for the level',
+  })
+  async scores(
+    @Param('vocation', new ParseEnumPipe(Vocation)) vocation: Vocation,
+    @Body() body: TreeScoreRequestDto,
+  ): Promise<TreeScoreResponseDto> {
+    return toTreeScoreResponse(
+      await this.scoreTalentTreeUseCase.execute({
+        vocation,
+        level: body.level,
+        ranks: toTalentRanks(body.ranks),
+        filterKey: body.filterKey,
+        huntId: body.huntId,
+        monsterId: body.monsterId,
+      }),
+    );
+  }
 
   @Get('filters/:vocation')
   @ApiOperation({

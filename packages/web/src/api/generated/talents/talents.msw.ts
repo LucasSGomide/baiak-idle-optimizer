@@ -9,14 +9,66 @@ import { faker } from '@faker-js/faker';
 import { HttpResponse, http } from 'msw';
 import type { RequestHandlerOptions } from 'msw';
 
-import { PlannerObjective, StatSource, TalentNodeKind, Vocation } from '.././model';
+import {
+  NodeAffordability,
+  PlannerObjective,
+  ScoreTier,
+  SpecialUnratedReason,
+  StatSource,
+  TalentNodeKind,
+  Vocation,
+} from '.././model';
 import type {
   FilterPresetListResponseDto,
   MarginalLadderResponseDto,
   RespecProjectionResponseDto,
   TalentEvaluationResponseDto,
   TalentTreeResponseDto,
+  TreeScoreResponseDto,
 } from '.././model';
+
+export const getTalentControllerScoresResponseMock = (
+  overrideResponse: Partial<TreeScoreResponseDto> = {},
+): TreeScoreResponseDto => ({
+  filterKey: faker.string.alpha({ length: { min: 1, max: 20 } }),
+  filterName: faker.string.alpha({ length: { min: 1, max: 20 } }),
+  targetName: faker.string.alpha({ length: { min: 1, max: 20 } }),
+  spent: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  budgetRemaining: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    nodeGameKey: faker.string.alpha({ length: { min: 1, max: 20 } }),
+    nodeName: faker.string.alpha({ length: { min: 1, max: 20 } }),
+    heldRank: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+    nextRank: faker.helpers.arrayElement([
+      faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      null,
+    ]),
+    pointCost: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+    unlockCost: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+    pathCost: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+    statScore: faker.helpers.arrayElement([
+      faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      null,
+    ]),
+    statTier: faker.helpers.arrayElement(Object.values(ScoreTier)),
+    specialScore: faker.helpers.arrayElement([
+      faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      null,
+    ]),
+    specialTier: faker.helpers.arrayElement(Object.values(ScoreTier)),
+    specialUnratedReason: faker.helpers.arrayElement(Object.values(SpecialUnratedReason)),
+    affordability: faker.helpers.arrayElement(Object.values(NodeAffordability)),
+  })),
+  unverifiedFields: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => faker.string.alpha({ length: { min: 1, max: 20 } })),
+  calibratedFields: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => faker.string.alpha({ length: { min: 1, max: 20 } })),
+  ...overrideResponse,
+});
 
 export const getTalentControllerFiltersResponseMock = (
   overrideResponse: Partial<FilterPresetListResponseDto> = {},
@@ -145,6 +197,32 @@ export const getTalentControllerRespecResponseMock = (
   isUncertain: faker.datatype.boolean(),
   ...overrideResponse,
 });
+
+export const getTalentControllerScoresMockHandler = (
+  overrideResponse?:
+    | TreeScoreResponseDto
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<TreeScoreResponseDto> | TreeScoreResponseDto),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    '*/talents/trees/:vocation/scores',
+    async (info) => {
+      return new HttpResponse(
+        JSON.stringify(
+          overrideResponse !== undefined
+            ? typeof overrideResponse === 'function'
+              ? await overrideResponse(info)
+              : overrideResponse
+            : getTalentControllerScoresResponseMock(),
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+    options,
+  );
+};
 
 export const getTalentControllerFiltersMockHandler = (
   overrideResponse?:
@@ -276,6 +354,7 @@ export const getTalentControllerRespecMockHandler = (
   );
 };
 export const getTalentsMock = () => [
+  getTalentControllerScoresMockHandler(),
   getTalentControllerFiltersMockHandler(),
   getTalentControllerTreeMockHandler(),
   getTalentControllerEvaluateMockHandler(),

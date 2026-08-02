@@ -12,6 +12,7 @@ export type TargetContextKind = (typeof TargetContextKind)[keyof typeof TargetCo
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const TargetContextKind = {
+  none: 'none',
   hunt: 'hunt',
   stage_boss: 'stage_boss',
   boss_run: 'boss_run',
