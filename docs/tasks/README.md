@@ -25,4 +25,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [33](33-talent-planner-revamp/) | Talent planner revamp | 8 | 2/8 | in-progress |
+| [33](33-talent-planner-revamp/) | Talent planner revamp | 8 | 3/8 | in-progress |

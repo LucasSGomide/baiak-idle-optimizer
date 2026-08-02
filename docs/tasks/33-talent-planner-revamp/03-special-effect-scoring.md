@@ -41,23 +41,23 @@
 
 ## Acceptance criteria
 
-- [ ] `(unit)` a `special_*` node's score is reported on a scale tagged distinct from the additive
+- [x] `(unit)` a `special_*` node's score is reported on a scale tagged distinct from the additive
       one, and no API surface or domain getter returns the two summed
-- [ ] `(unit)` `special_slash` and `special_chain` scale with `concurrentTargets` − 1, so against a
+- [x] `(unit)` `special_slash` and `special_chain` scale with `concurrentTargets` − 1, so against a
       single monster (`concurrentTargets` 1) they score zero, and higher on a hunt with a larger
       `maxAlive`
-- [ ] `(unit)` `special_element_pierce` composes with the resistance law: worth more against a
+- [x] `(unit)` `special_element_pierce` composes with the resistance law: worth more against a
       high-resist target and nothing against a zero-resist one
-- [ ] `(unit)` `special_dodge` scores as `1/(1−p)` EHP and contributes only to defensive filters
-- [ ] `(unit)` `special_precision` scores as a percentage of output, and a rank of it against a
+- [x] `(unit)` `special_dodge` scores as `1/(1−p)` EHP and contributes only to defensive filters
+- [x] `(unit)` `special_precision` scores as a percentage of output, and a rank of it against a
       target the filter weights at zero scores zero
-- [ ] `(unit)` `special_execute` scores under the flat-damage assumption **and** the result names
+- [x] `(unit)` `special_execute` scores under the flat-damage assumption **and** the result names
       that assumption in `unverifiedFields` — a score that omits it is refused
-- [ ] `(unit)` `special_tactics`, `special_momentum` and `special_gift_of_life` come back unrated,
+- [x] `(unit)` `special_tactics`, `special_momentum` and `special_gift_of_life` come back unrated,
       distinguishable from a scored zero, each naming why it is unrated
-- [ ] `(unit)` a blue node behind unmet prerequisites is priced through task 02's chain rule rather
+- [x] `(unit)` a blue node behind unmet prerequisites is priced through task 02's chain rule rather
       than dropped
-- [ ] `(integration)` over the real seeded trees, every node carrying a `special_*` effect resolves
+- [x] `(integration)` over the real seeded trees, every node carrying a `special_*` effect resolves
       to either a blue score or an explicit unrated reason — none falls through silently
 
 ## References

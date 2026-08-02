@@ -6,6 +6,8 @@ import { NodeAffordability } from './node-affordability.enum';
 import { DAMAGE_MODEL } from './objective-weighting.vo';
 import { PlannerObjective } from './planner-objective.enum';
 import { ScoreTier } from './score-tier.enum';
+import { EXECUTE_WINDOW } from './special-effect-scoring.vo';
+import { SpecialUnratedReason } from './special-unrated-reason.enum';
 import type { TalentEffectType } from './stat-vector.vo';
 import { TalentAllocation, type TalentRanksType } from './talent-allocation.vo';
 import { TalentNodeKind } from './talent-node-kind.enum';
@@ -322,6 +324,9 @@ describe('TreeScore', () => {
               statDelta: [],
               statScore: undefined,
               statTier: undefined,
+              specialScore: undefined,
+              specialTier: undefined,
+              specialUnratedReason: undefined,
               affordability: NodeAffordability.AFFORDABLE,
             },
           ],
@@ -367,6 +372,171 @@ describe('TreeScore', () => {
       // The blue scale is a separate slice; nothing measured converts a special into a stat point,
       // so it must not appear in the green number at all.
       expect(sut.findNode('p_dodge')?.statScore).toBeUndefined();
+    });
+  });
+
+  describe('the blue scale', () => {
+    function makeSpecialSut(
+      effectKey: string,
+      value: number,
+      options: {
+        emphasis?: Record<string, number>;
+        objective?: PlannerObjective;
+        monsterCount?: number;
+      } = {},
+    ) {
+      const tree = TalentTree.create({
+        vocation: Vocation.KNIGHT,
+        nodes: [
+          TalentNode.create({
+            gameKey: 'k_special',
+            name: 'A special node',
+            kind: TalentNodeKind.NOTABLE,
+            cost: 10,
+            maxRank: 1,
+            requires: [],
+          }),
+          TalentNode.create({
+            gameKey: 'k_stat',
+            name: 'A stat node',
+            kind: TalentNodeKind.SMALL,
+            cost: 1,
+            maxRank: 10,
+            requires: [],
+          }),
+        ],
+      });
+
+      return TreeScore.forAllocation({
+        tree,
+        allocation: TalentAllocation.create({}),
+        effects: [
+          { nodeGameKey: 'k_special', effectKey, value, isPerRank: false },
+          { nodeGameKey: 'k_stat', effectKey: 'dmg_physical', value: 5, isPerRank: true },
+        ],
+        preset: FilterPreset.create({
+          key: 'knight_physical',
+          vocation: Vocation.KNIGHT,
+          name: 'Physical',
+          description: 'Physical output',
+          objective: options.objective ?? PlannerObjective.DPS,
+          emphasis: options.emphasis ?? { [effectKey]: 1, dmg_physical: 1 },
+        }),
+        context: TargetContext.create(
+          mockTargetContextProps({ monsterCount: options.monsterCount ?? 3 }),
+        ),
+        budgetRemaining: 1000,
+      });
+    }
+
+    it('should keep the two scales in separate fields and never sum them', () => {
+      const sut = makeSpecialSut('special_slash', 40);
+      const special = sut.findNode('k_special');
+      const stat = sut.findNode('k_stat');
+
+      // The special node scores blue and nothing green; the stat node the other way round. There is
+      // no field anywhere carrying the two added together.
+      expect(special?.specialScore).toBeGreaterThan(0);
+      expect(special?.statScore).toBeUndefined();
+      expect(stat?.statScore).toBeGreaterThan(0);
+      expect(stat?.specialScore).toBeUndefined();
+    });
+
+    it('should divide a special value by the same path cost the green scale uses', () => {
+      const sut = makeSpecialSut('special_precision', 6);
+      const node = sut.findNode('k_special');
+
+      // 6% output over a flat cost of 10.
+      expect(node?.pathCost).toBe(10);
+      expect(node?.specialScore).toBeCloseTo(0.6);
+    });
+
+    it('should band the blue scale against its own best, not against the green one', () => {
+      const sut = makeSpecialSut('special_slash', 40);
+
+      // The single blue node is the best blue node, whatever the green numbers look like.
+      expect(sut.findNode('k_special')?.specialTier).toBe(ScoreTier.EXCELLENT);
+    });
+
+    it('should score a cleave at nothing against a single target', () => {
+      const sut = makeSpecialSut('special_slash', 40, { monsterCount: 1 });
+
+      expect(sut.findNode('k_special')?.specialScore).toBeUndefined();
+    });
+
+    it('should name the execute assumption on the whole result when a node leans on it', () => {
+      const sut = makeSpecialSut('special_execute', 40);
+
+      expect(sut.findNode('k_special')?.specialScore).toBeGreaterThan(0);
+      expect(sut.unverifiedFields).toContain(EXECUTE_WINDOW);
+    });
+
+    it.each([
+      ['special_tactics', SpecialUnratedReason.UNDOCUMENTED],
+      ['special_momentum', SpecialUnratedReason.NOT_MODELLED],
+      ['special_gift_of_life', SpecialUnratedReason.NOT_COLLECTED],
+    ])('should report %s as unrated with its reason', (effectKey, reason) => {
+      const sut = makeSpecialSut(effectKey, 10);
+      const node = sut.findNode('k_special');
+
+      expect(node?.specialScore).toBeUndefined();
+      expect(node?.specialTier).toBeUndefined();
+      expect(node?.specialUnratedReason).toBe(reason);
+    });
+
+    it('should leave a node with no special effect at all without an unrated reason', () => {
+      const sut = makeSpecialSut('special_precision', 6);
+
+      // Nothing to rate is not the same as refusing to rate something.
+      expect(sut.findNode('k_stat')?.specialUnratedReason).toBeUndefined();
+    });
+
+    it('should price a blue node through the prerequisite chain like any other', () => {
+      const tree = TalentTree.create({
+        vocation: Vocation.KNIGHT,
+        nodes: [
+          TalentNode.create({
+            gameKey: 'k_root',
+            name: 'Root',
+            kind: TalentNodeKind.SMALL,
+            cost: 2,
+            maxRank: 5,
+            requires: [],
+          }),
+          TalentNode.create({
+            gameKey: 'k_cleave',
+            name: 'Cleaving Strikes',
+            kind: TalentNodeKind.NOTABLE,
+            cost: 20,
+            maxRank: 1,
+            requires: ['k_root'],
+          }),
+        ],
+      });
+
+      const sut = TreeScore.forAllocation({
+        tree,
+        allocation: TalentAllocation.create({}),
+        effects: [
+          { nodeGameKey: 'k_root', effectKey: 'lifeLeech', value: 1, isPerRank: true },
+          { nodeGameKey: 'k_cleave', effectKey: 'special_slash', value: 40, isPerRank: false },
+        ],
+        preset: FilterPreset.create({
+          key: 'knight_physical',
+          vocation: Vocation.KNIGHT,
+          name: 'Physical',
+          description: 'Physical output',
+          objective: PlannerObjective.DPS,
+          emphasis: { special_slash: 1, dmg_physical: 1 },
+        }),
+        context: TargetContext.create(mockTargetContextProps({ monsterCount: 3 })),
+        budgetRemaining: 1000,
+      });
+
+      // Locked behind a node the filter values at nothing — priced through it, not dropped.
+      expect(sut.findNode('k_cleave')?.unlockCost).toBe(2);
+      expect(sut.findNode('k_cleave')?.pathCost).toBe(22);
+      expect(sut.findNode('k_cleave')?.specialScore).toBeGreaterThan(0);
     });
   });
 });

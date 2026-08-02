@@ -5,6 +5,8 @@ import { NodeAffordability } from './node-affordability.enum';
 import { DAMAGE_MODEL, UNVERIFIED_STAT_KEYS } from './objective-weighting.vo';
 import type { ScoreTier } from './score-tier.enum';
 import { tierFor } from './score-tier.enum';
+import { scoreSpecialEffect } from './special-effect-scoring.vo';
+import type { SpecialUnratedReason } from './special-unrated-reason.enum';
 import { StatSource } from './stat-source.enum';
 import { expandEffectKey, type StatEntryType, type TalentEffectType } from './stat-vector.vo';
 import type { TalentAllocation } from './talent-allocation.vo';
@@ -35,6 +37,16 @@ export type NodeScoreType = {
   statScore: number | undefined;
   /** The colour band for {@link statScore}. Undefined exactly when the score is. */
   statTier: ScoreTier | undefined;
+  /**
+   * Weighted value ÷ {@link pathCost}, on the **special (blue) scale** — a percentage gain in what
+   * the filter's objective measures. **Never comparable to {@link statScore} and never summed with
+   * it**: nothing measured converts a special effect into a stat point.
+   */
+  specialScore: number | undefined;
+  /** The colour band for {@link specialScore}. Undefined exactly when that score is. */
+  specialTier: ScoreTier | undefined;
+  /** Why a `special_*` node carries no score. Undefined when it carries one, or has no special. */
+  specialUnratedReason: SpecialUnratedReason | undefined;
   affordability: NodeAffordability;
 };
 
@@ -71,9 +83,11 @@ export type TreeScorePropsType = {
  *    tier. Dark green means "bad pick"; painting an unmeasured node dark green asserts a judgement
  *    nobody has made.
  *
- * The scale here is the **additive (green)** one only. `special_*` effects have no measured
- * conversion to a stat point — that is what roadmap 32 exists for and what it did *not* deliver —
- * so they are scored separately and never summed into these numbers.
+ * 3. **Two scales, never merged.** Additive stat effects score on the green scale
+ *    ({@link NodeScoreType.statScore}); `special_*` effects on a separate blue one
+ *    ({@link NodeScoreType.specialScore}), banded against its own best. There is no measured
+ *    conversion between them — roadmap 32 is the item that existed to find one and it did not — so
+ *    nothing here sums or averages the two, and no getter returns a combined figure.
  */
 export class TreeScore {
   private constructor(private readonly props: TreeScorePropsType) {}
@@ -131,11 +145,32 @@ export class TreeScore {
         : TreeScore.deltaFor(node.gameKey, heldRank, heldRank + 1, input.effects);
 
       let value = 0;
+      let specialValue = 0;
+      let specialUnratedReason: SpecialUnratedReason | undefined;
+      let hasSpecial = false;
 
       for (const entry of statDelta) {
         // `special_*` keys are the blue scale's business and are never summed in here — there is no
         // measured conversion between the two, and averaging them would invent one.
-        if (isSpecial(entry.statKey)) continue;
+        if (isSpecial(entry.statKey)) {
+          hasSpecial = true;
+
+          const special = scoreSpecialEffect({
+            statKey: entry.statKey,
+            value: entry.value,
+            preset: input.preset,
+            context: input.context,
+          });
+
+          if (special.kind === 'scored') {
+            specialValue += special.value;
+            for (const term of special.unverified) unverified.add(term);
+          } else {
+            specialUnratedReason ??= special.reason;
+          }
+
+          continue;
+        }
 
         const weight = input.preset.weightUnder(entry.statKey, input.context, input.weighting);
 
@@ -173,6 +208,14 @@ export class TreeScore {
             ? undefined
             : value / pathCost,
         statTier: undefined,
+        specialScore:
+          specialValue === 0 || !Number.isFinite(pathCost) || pathCost === 0
+            ? undefined
+            : specialValue / pathCost,
+        specialTier: undefined,
+        // A node with no special at all is not "unrated" — there is nothing to rate. Only a node
+        // that carries one and came back without a number owes a reason.
+        specialUnratedReason: hasSpecial && specialValue === 0 ? specialUnratedReason : undefined,
         affordability: affordabilityOf({
           isMaxed,
           isLocked: unlockCost > 0,
@@ -266,13 +309,22 @@ function affordabilityOf(input: {
   return NodeAffordability.AFFORDABLE;
 }
 
-/** Bands every scored node against the best score on the same scale. */
+/**
+ * Bands every scored node against the best score **on its own scale**.
+ *
+ * Two independent bandings, deliberately: the green and blue numbers have no measured conversion
+ * between them, so a shared denominator would silently assert one. The colours are comparable
+ * within a scale and meaningless across — which is the thing the screen has to say out loud.
+ */
 function withTiers(nodes: ReadonlyArray<NodeScoreType>): NodeScoreType[] {
-  const best = nodes.reduce((highest, node) => Math.max(highest, node.statScore ?? 0), 0);
+  const bestStat = nodes.reduce((highest, node) => Math.max(highest, node.statScore ?? 0), 0);
+  const bestSpecial = nodes.reduce((highest, node) => Math.max(highest, node.specialScore ?? 0), 0);
 
   return nodes.map((node) => ({
     ...node,
-    statTier: node.statScore === undefined ? undefined : tierFor(node.statScore, best),
+    statTier: node.statScore === undefined ? undefined : tierFor(node.statScore, bestStat),
+    specialTier:
+      node.specialScore === undefined ? undefined : tierFor(node.specialScore, bestSpecial),
   }));
 }
 

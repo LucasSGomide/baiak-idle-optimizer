@@ -5,6 +5,7 @@ import { PlannerObjective } from '../../domain/value-object/planner-objective.en
 import { TalentAllocation } from '../../domain/value-object/talent-allocation.vo';
 import { mockTargetContextProps } from '../../domain/value-object/target-context.mock';
 import { TargetContext } from '../../domain/value-object/target-context.vo';
+import { SpecialUnratedReason } from '../../domain/value-object/special-unrated-reason.enum';
 import { TreeScore } from '../../domain/value-object/tree-score.vo';
 import { Vocation } from '../../domain/value-object/vocation.enum';
 import { DrizzleStatCalibrationDao } from '../../infrastructure/dao/stat-calibration.drizzle.dao';
@@ -150,5 +151,95 @@ describe('path cost against the real Paladin tree', () => {
 
     expect(piercing?.unlockCost).toBe(0);
     expect(piercing?.affordability).toBe(NodeAffordability.AFFORDABLE);
+  }, 300_000);
+
+  it('should resolve every special-carrying node to a blue score or an explicit reason', async () => {
+    const sut = await makeSut();
+    const harness = sut.harness;
+
+    // Across all five real trees, under a filter that asks for every special there is — so nothing
+    // can hide behind "the filter did not want it".
+    for (const vocation of Object.values(Vocation)) {
+      const rows = await sut.talentTreeDao.listNodes(vocation);
+      const tree = toTalentTree(vocation, rows);
+      const effects = await sut.statReferenceDao.findTalentEffects(
+        rows.map((node) => node.gameKey),
+      );
+
+      const specialKeys = [
+        ...new Set(
+          effects.map((effect) => effect.effectKey).filter((key) => key.startsWith('special_')),
+        ),
+      ];
+
+      if (specialKeys.length === 0) continue;
+
+      const score = TreeScore.forAllocation({
+        tree,
+        allocation: TalentAllocation.create({}),
+        effects,
+        preset: FilterPreset.create({
+          key: 'everything',
+          vocation,
+          name: 'Everything',
+          description: 'Asks for every special the tree carries',
+          objective: PlannerObjective.DPS,
+          emphasis: Object.fromEntries(specialKeys.map((key) => [key, 1])),
+        }),
+        context: TargetContext.create(mockTargetContextProps({ monsterCount: 4 })),
+        budgetRemaining: 300,
+        weighting: { vocation },
+      });
+
+      const carriers = new Set(
+        effects
+          .filter((effect) => effect.effectKey.startsWith('special_'))
+          .map((effect) => effect.nodeGameKey),
+      );
+
+      for (const gameKey of carriers) {
+        const node = score.findNode(gameKey);
+
+        expect(node).toBeDefined();
+        // Either a number, or a stated reason there is none. Never a silent nothing.
+        const resolved =
+          node?.specialScore !== undefined || node?.specialUnratedReason !== undefined;
+
+        expect({ vocation, gameKey, resolved }).toEqual({ vocation, gameKey, resolved: true });
+      }
+    }
+
+    expect(harness).toBeDefined();
+  }, 300_000);
+
+  it('should never rate Battle Tactics, however hard a filter asks for it', async () => {
+    const sut = await makeSut();
+    const rows = await sut.talentTreeDao.listNodes(Vocation.KNIGHT);
+    const tree = toTalentTree(Vocation.KNIGHT, rows);
+    const effects = await sut.statReferenceDao.findTalentEffects(rows.map((node) => node.gameKey));
+
+    const score = TreeScore.forAllocation({
+      tree,
+      allocation: TalentAllocation.create({}),
+      effects,
+      preset: FilterPreset.create({
+        key: 'tactics_only',
+        vocation: Vocation.KNIGHT,
+        name: 'Tactics',
+        description: 'Asks for the one thing that cannot be rated',
+        objective: PlannerObjective.DPS,
+        emphasis: { special_tactics: 1 },
+      }),
+      context: TargetContext.create(mockTargetContextProps({ monsterCount: 4 })),
+      budgetRemaining: 300,
+      weighting: { vocation: Vocation.KNIGHT },
+    });
+
+    // Roadmap 32 measured its damage (+3.9% on the knight) and never explained the mechanism.
+    // `nodes.json` says "+100 tactics levels per rank" and nothing in `wiki/` says what that is.
+    const tactics = score.findNode('k_tactics');
+
+    expect(tactics?.specialScore).toBeUndefined();
+    expect(tactics?.specialUnratedReason).toBe(SpecialUnratedReason.UNDOCUMENTED);
   }, 300_000);
 });
