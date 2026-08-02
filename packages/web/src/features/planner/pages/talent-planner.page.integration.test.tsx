@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -6,14 +6,15 @@ import { renderWithQuery } from '@/test/render.setup';
 import { server } from '../../../../vitest.setup';
 import { aTargetCatalog, targetsHandler } from '../mocks/target-context.mock';
 import {
-  aMarginalLadder,
+  aFilterCatalog,
+  aNodeScore,
   aTalentEvaluation,
   aTalentTree,
   anEvaluationError,
   evaluationErrorHandler,
   evaluationHandler,
   aTreeScore,
-  ladderHandler,
+  filtersHandler,
   scoresHandler,
   talentTreeErrorHandler,
   talentTreeHandler,
@@ -25,8 +26,8 @@ function serveHappyPath() {
     targetsHandler(aTargetCatalog()),
     talentTreeHandler(aTalentTree()),
     evaluationHandler(aTalentEvaluation()),
-    ladderHandler(aMarginalLadder()),
     scoresHandler(aTreeScore()),
+    filtersHandler(aFilterCatalog()),
   );
 }
 
@@ -92,7 +93,6 @@ describe('TalentPlannerPage', () => {
     server.use(
       targetsHandler(aTargetCatalog()),
       talentTreeHandler(aTalentTree()),
-      ladderHandler(aMarginalLadder()),
       evaluationHandler(aTalentEvaluation()),
     );
 
@@ -162,43 +162,6 @@ describe('TalentPlannerPage', () => {
     expect(await screen.findByText(/Over budget: 200 points spent/)).toBeInTheDocument();
   });
 
-  it('renders the ranked next points for the selected target', async () => {
-    serveHappyPath();
-
-    renderWithQuery(<TalentPlannerPage />);
-
-    const entry = await screen.findByTestId('ladder-p_might');
-
-    expect(entry).toHaveTextContent('Might');
-    expect(entry).toHaveTextContent('rank 4 for 4');
-    expect(entry).toHaveTextContent('0.38');
-    expect(screen.getByText(/Against Troll Cave/)).toBeInTheDocument();
-  });
-
-  it('states that the ladder is a ranking rather than a damage figure', async () => {
-    serveHappyPath();
-
-    renderWithQuery(<TalentPlannerPage />);
-
-    const note = await screen.findByRole('note');
-
-    expect(note).toHaveTextContent(/Ranking only — not damage/);
-    expect(note).toHaveTextContent(/damageModel/);
-  });
-
-  it('says so when no point is affordable rather than showing an empty list', async () => {
-    server.use(
-      targetsHandler(aTargetCatalog()),
-      talentTreeHandler(aTalentTree()),
-      evaluationHandler(aTalentEvaluation({ unspent: 0 })),
-      ladderHandler(aMarginalLadder({ entries: [], budgetRemaining: 0 })),
-    );
-
-    renderWithQuery(<TalentPlannerPage />);
-
-    expect(await screen.findByText(/No point is affordable/)).toBeInTheDocument();
-  });
-
   it('reports a vocation whose tree is not seeded', async () => {
     server.use(targetsHandler(aTargetCatalog()), talentTreeErrorHandler());
 
@@ -218,5 +181,141 @@ describe('TalentPlannerPage', () => {
     await userEvent.selectOptions(screen.getByLabelText('Vocation'), 'druid');
 
     expect(within(await screen.findByTestId('node-p_might')).getByText('0/10')).toBeInTheDocument();
+  });
+
+  describe('the worth-it gradient', () => {
+    it('lists exactly the filters the API returned for the vocation', async () => {
+      serveHappyPath();
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      // The select renders before the filter query lands, so wait for the options themselves.
+      expect(await screen.findByRole('option', { name: 'Holy damage' })).toBeInTheDocument();
+
+      const picker = screen.getByLabelText('Filter');
+
+      expect(within(picker).getByRole('option', { name: 'Damage' })).toBeInTheDocument();
+      // Nothing is hardcoded: a filter the API did not send is not offered.
+      expect(within(picker).queryByRole('option', { name: 'Tank' })).not.toBeInTheDocument();
+    });
+
+    it('defaults to no target and offers each hunt plus its stage boss', async () => {
+      serveHappyPath();
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      expect(await screen.findByRole('option', { name: 'Troll Cave' })).toBeInTheDocument();
+
+      const picker = screen.getByLabelText('Target');
+
+      // No target is the default and a real answer, not a placeholder.
+      expect(picker).toHaveValue('none');
+      expect(within(picker).getByRole('option', { name: 'No target' })).toBeInTheDocument();
+      // Only the hunt that declares one contributes a stage boss option.
+      expect(
+        within(picker).getByRole('option', { name: 'Elf Scout (stage boss)' }),
+      ).toBeInTheDocument();
+      expect(
+        within(picker).queryByRole('option', { name: /Troll Cave \(stage boss\)/ }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('refetches against the target that was picked', async () => {
+      serveHappyPath();
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      await screen.findByRole('option', { name: 'Elf' });
+
+      // The next score response is only reachable if the picker actually re-asked.
+      server.use(
+        scoresHandler(
+          aTreeScore({
+            targetName: 'Elf Scout',
+            nodes: [aNodeScore({ statTier: 'weak' })],
+          }),
+        ),
+      );
+
+      await userEvent.selectOptions(screen.getByLabelText('Target'), 'monster:42');
+
+      await waitFor(() =>
+        expect(screen.getByTestId('node-p_might')).toHaveAttribute('data-tier', 'weak'),
+      );
+    });
+
+    it('repaints the tree on every click, keyed on the allocation', async () => {
+      serveHappyPath();
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      const node = await screen.findByTestId('node-p_might');
+      await waitFor(() => expect(node).toHaveAttribute('data-tier', 'excellent'));
+
+      // Ranking the node changes the allocation, which is part of the score query key — a second
+      // response proves the screen re-asked rather than reusing the first.
+      server.use(scoresHandler(aTreeScore({ nodes: [aNodeScore({ statTier: 'fair' })] })));
+
+      await userEvent.click(screen.getByTestId('node-p_might'));
+
+      await waitFor(() =>
+        expect(screen.getByTestId('node-p_might')).toHaveAttribute('data-tier', 'fair'),
+      );
+    });
+
+    it('repaints the tree when the filter changes', async () => {
+      serveHappyPath();
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      const node = await screen.findByTestId('node-p_might');
+      await waitFor(() => expect(node).toHaveAttribute('data-tier', 'excellent'));
+
+      // The holy filter values it at nothing — unrated, not a low band.
+      server.use(
+        scoresHandler(
+          aTreeScore({
+            filterKey: 'paladin_holy',
+            nodes: [aNodeScore({ statScore: null, statTier: null })],
+          }),
+        ),
+      );
+
+      await userEvent.selectOptions(screen.getByLabelText('Filter'), 'paladin_holy');
+
+      await waitFor(() =>
+        expect(screen.getByTestId('node-p_might')).toHaveAttribute('data-tier', 'unrated'),
+      );
+    });
+
+    it('marks an unaffordable node even when it carries a top colour tier', async () => {
+      server.use(
+        targetsHandler(aTargetCatalog()),
+        talentTreeHandler(aTalentTree()),
+        evaluationHandler(aTalentEvaluation()),
+        filtersHandler(aFilterCatalog()),
+        scoresHandler(
+          aTreeScore({
+            nodes: [aNodeScore({ statTier: 'excellent', affordability: 'unaffordable' })],
+          }),
+        ),
+      );
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      const node = await screen.findByTestId('node-p_might');
+
+      await waitFor(() => expect(node).toHaveAttribute('data-affordability', 'unaffordable'));
+      // Colour says "buy this"; affordability says "you cannot". Both have to be legible.
+      expect(node).toHaveAttribute('data-tier', 'excellent');
+    });
+
+    it('explains the two scales next to the tree', async () => {
+      serveHappyPath();
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      expect(await screen.findByText(/Green and blue are not comparable/i)).toBeInTheDocument();
+    });
   });
 });

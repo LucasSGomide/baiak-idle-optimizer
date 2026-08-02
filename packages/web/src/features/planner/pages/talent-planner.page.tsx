@@ -2,17 +2,18 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Vocation } from '@/api/generated/model';
+import { talentControllerEvaluate, talentControllerScores } from '@/api/generated/talents/talents';
 import {
-  talentControllerEvaluate,
-  talentControllerLadder,
-  talentControllerScores,
+  useTalentControllerFilters,
+  useTalentControllerTree,
 } from '@/api/generated/talents/talents';
-import { useTalentControllerTree } from '@/api/generated/talents/talents';
 import { useTargetContextControllerTargets } from '@/api/generated/target-contexts/target-contexts';
 import { AllocationSummary } from '../components/allocation-summary.component';
-import { MarginalLadderPanel } from '../components/marginal-ladder.component';
+import { ScoreControls } from '../components/score-controls.component';
+import { ScoreLegend } from '../components/score-legend.component';
 import { TalentTree } from '../components/talent-tree.component';
 import type { Allocation } from '../types/talent-planner.type';
+import { toScoreTargetRequest, type ScoreTarget } from '../utils/score-target.util';
 import { allocationViolations, toRankList, violationsFrom } from '../utils/talent-violation.util';
 
 const VOCATIONS = Object.values(Vocation);
@@ -34,10 +35,14 @@ export function TalentPlannerPage() {
   const [vocation, setVocation] = useState<Vocation>(Vocation.paladin);
   const [level, setLevel] = useState(100);
   const [allocation, setAllocation] = useState<Allocation>({});
+  // The two questions the gradient is computed from, both explicit. `dps` is the unnarrowed
+  // objective every vocation is offered, so it is a safe default rather than an arbitrary one.
+  const [filterKey, setFilterKey] = useState('dps');
+  const [target, setTarget] = useState<ScoreTarget>({ kind: 'none' });
 
   const tree = useTalentControllerTree(vocation);
   const targets = useTargetContextControllerTargets();
-  const huntId = targets.data?.targets[0]?.huntId;
+  const filters = useTalentControllerFilters(vocation);
 
   const ranks = toRankList(allocation);
 
@@ -50,8 +55,14 @@ export function TalentPlannerPage() {
   // The scored tree, recomputed on every click. Lock state and affordability come from here rather
   // than from an ANY-of check over `requires` — that is a game rule, and the API owns it.
   const scores = useQuery({
-    queryKey: ['talent-scores', vocation, level, ranks],
-    queryFn: () => talentControllerScores(vocation, { level, ranks, filterKey: 'dps' }),
+    queryKey: ['talent-scores', vocation, level, ranks, filterKey, target],
+    queryFn: () =>
+      talentControllerScores(vocation, {
+        level,
+        ranks,
+        filterKey,
+        ...toScoreTargetRequest(target),
+      }),
     enabled: evaluation.isSuccess,
     retry: false,
   });
@@ -59,19 +70,6 @@ export function TalentPlannerPage() {
   const scoresByGameKey = new Map(
     (scores.data?.nodes ?? []).map((node) => [node.nodeGameKey, node]),
   );
-
-  const ladder = useQuery({
-    queryKey: ['talent-ladder', vocation, level, ranks, huntId],
-    queryFn: () =>
-      talentControllerLadder(vocation, {
-        level,
-        ranks,
-        huntId: huntId ?? 0,
-        objective: 'dps',
-      }),
-    enabled: huntId !== undefined && evaluation.isSuccess,
-    retry: false,
-  });
 
   const violations = violationsFrom(evaluation.error);
 
@@ -94,6 +92,8 @@ export function TalentPlannerPage() {
               setVocation(event.target.value as Vocation);
               // A build is per vocation; carrying ranks across would propose another tree's nodes.
               setAllocation({});
+              // Filters are per vocation too — `paladin_holy` means nothing to a knight.
+              setFilterKey('dps');
             }}
           >
             {VOCATIONS.map((option) => (
@@ -125,6 +125,17 @@ export function TalentPlannerPage() {
         </p>
       )}
 
+      <div className="mt-6">
+        <ScoreControls
+          filters={filters.data?.presets ?? []}
+          targets={targets.data?.targets ?? []}
+          filterKey={filterKey}
+          target={target}
+          onFilterChange={setFilterKey}
+          onTargetChange={setTarget}
+        />
+      </div>
+
       {tree.data !== undefined && (
         <div className="mt-6 grid gap-4 lg:grid-cols-[2fr_1fr]">
           <TalentTree
@@ -143,7 +154,7 @@ export function TalentPlannerPage() {
               allocationViolations={allocationViolations(violations)}
               isPending={evaluation.isPending}
             />
-            <MarginalLadderPanel ladder={ladder.data} isPending={ladder.isPending} />
+            <ScoreLegend score={scores.data} />
           </div>
         </div>
       )}

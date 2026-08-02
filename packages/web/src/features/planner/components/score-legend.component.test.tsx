@@ -1,0 +1,44 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { aTreeScore } from '../mocks/talent-planner.mock';
+import { ScoreLegend } from './score-legend.component';
+
+describe('ScoreLegend', () => {
+  it('should state that the two scales are not comparable', () => {
+    render(<ScoreLegend score={aTreeScore()} />);
+
+    expect(screen.getByText(/Green and blue are not comparable/i)).toBeInTheDocument();
+  });
+
+  it('should name the unrated specials and say why they are unrated', () => {
+    render(<ScoreLegend score={aTreeScore()} />);
+
+    // The phrase is inside a <strong>; the sentence that names the specials is its paragraph.
+    const text = screen.getByText(/Uncoloured means unrated/i).closest('p')?.textContent ?? '';
+
+    expect(text).toMatch(/Battle Tactics/);
+    expect(text).toMatch(/Momentum/);
+    expect(text).toMatch(/Gift of Life/);
+    expect(text).toMatch(/undocumented/i);
+  });
+
+  it('should say the score is a ranking rather than a damage figure', () => {
+    render(<ScoreLegend score={aTreeScore()} />);
+
+    expect(screen.getByText(/ranking, not a damage figure/i)).toBeInTheDocument();
+    expect(screen.getByText(/does not predict dps/i)).toBeInTheDocument();
+  });
+
+  it('should surface what the ranking leans on rather than dropping it', () => {
+    render(<ScoreLegend score={aTreeScore({ unverifiedFields: ['damageModel', 'atkPct'] })} />);
+
+    expect(screen.getByText(/damageModel, atkPct/)).toBeInTheDocument();
+  });
+
+  it('should still explain the colours before any score has arrived', () => {
+    render(<ScoreLegend score={undefined} />);
+
+    expect(screen.getByText(/Green and blue are not comparable/i)).toBeInTheDocument();
+  });
+});

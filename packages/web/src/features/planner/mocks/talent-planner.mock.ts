@@ -1,6 +1,7 @@
 import { HttpResponse, http } from 'msw';
 
 import type {
+  FilterPreset,
   MarginalLadder,
   MarginalLadderEntry,
   NodeScore,
@@ -158,6 +159,35 @@ export function aTreeScore(overrides: Partial<TreeScore> = {}): TreeScore {
   };
 }
 
+export function aFilterPreset(overrides: Partial<FilterPreset> = {}): FilterPreset {
+  return {
+    key: 'paladin_holy',
+    name: 'Holy damage',
+    description: 'Holy damage and the spell power behind it',
+    objective: 'dps',
+    emphasis: { dmg_holy: 1, atkPct: 0.6 },
+    isPassThrough: false,
+    isVocationSpecific: true,
+    ...overrides,
+  };
+}
+
+export function aFilterCatalog(presets?: FilterPreset[]) {
+  return {
+    presets: presets ?? [
+      aFilterPreset(),
+      aFilterPreset({
+        key: 'dps',
+        name: 'Damage',
+        description: 'Every offensive stat, unnarrowed',
+        emphasis: {},
+        isPassThrough: true,
+        isVocationSpecific: false,
+      }),
+    ],
+  };
+}
+
 const BASE = '*/talents/trees';
 
 export const talentTreeHandler = (tree: TalentTree) =>
@@ -172,8 +202,8 @@ export const evaluationHandler = (evaluation: TalentEvaluation) =>
 export const evaluationErrorHandler = (error: TalentEvaluationError) =>
   http.post(`${BASE}/:vocation/evaluation`, () => HttpResponse.json(error, { status: 400 }));
 
-export const ladderHandler = (ladder: MarginalLadder) =>
-  http.post(`${BASE}/:vocation/ladder`, () => HttpResponse.json(ladder));
-
 export const scoresHandler = (score: TreeScore) =>
   http.post(`${BASE}/:vocation/scores`, () => HttpResponse.json(score));
+
+export const filtersHandler = (catalog: ReturnType<typeof aFilterCatalog>) =>
+  http.get('*/talents/filters/:vocation', () => HttpResponse.json(catalog));

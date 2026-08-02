@@ -36,22 +36,22 @@
 
 ## Acceptance criteria
 
-- [ ] `(unit)` a node's colour class is derived from the tier the API returned — no normalising,
+- [x] `(unit)` a node's colour class is derived from the tier the API returned — no normalising,
       bucketing or min/max over scores anywhere in the feature folder
-- [ ] `(unit)` an additive node takes a green class, a `special_*` node a blue one, and an unrated
+- [x] `(unit)` an additive node takes a green class, a `special_*` node a blue one, and an unrated
       node no colour class at all — unrated never renders as the bottom of the green ramp
-- [ ] `(integration)` changing the filter refetches the scores and repaints the tree, and the picker
+- [x] `(integration)` changing the filter refetches the scores and repaints the tree, and the picker
       lists exactly the presets the API returned for that vocation (MSW)
-- [ ] `(integration)` the target picker defaults to no target, and offers each hunt plus its stage
+- [x] `(integration)` the target picker defaults to no target, and offers each hunt plus its stage
       boss where `stageBossMonsterId` is set; picking one refetches
-- [ ] `(integration)` ranking a node repaints the tree — the scores are recomputed on every click,
+- [x] `(integration)` ranking a node repaints the tree — the scores are recomputed on every click,
       keyed on the allocation
-- [ ] `(unit)` a node the budget cannot afford is marked as such even when it carries a top colour
+- [x] `(unit)` a node the budget cannot afford is marked as such even when it carries a top colour
       tier
-- [ ] `(unit)` the legend states that green and blue are not comparable, names the unrated specials
+- [x] `(unit)` the legend states that green and blue are not comparable, names the unrated specials
       and why, and says the score is a ranking rather than a damage figure
-- [ ] `(unit)` `unverifiedFields` from the response is surfaced on the screen rather than dropped
-- [ ] `(unit)` `planner-calculation.architecture.test.ts` passes unchanged
+- [x] `(unit)` `unverifiedFields` from the response is surfaced on the screen rather than dropped
+- [x] `(unit)` `planner-calculation.architecture.test.ts` passes unchanged
 
 ## References
 

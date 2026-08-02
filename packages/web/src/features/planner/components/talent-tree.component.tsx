@@ -5,6 +5,7 @@ import type {
   TalentNode,
   TalentViolation,
 } from '../types/talent-planner.type';
+import { nodeFillClass, nodeScaleOf, unratedReasonText } from '../utils/score-colour.util';
 import { layoutGraph, type NodePositionType } from '../utils/talent-graph-layout.util';
 import { violationsForNode } from '../utils/talent-violation.util';
 
@@ -120,6 +121,10 @@ function TalentNodeButton({
   // Lock state is the API's word, never a local ANY-of check over `requires`.
   const isLocked = score?.affordability === 'locked';
   const isUnaffordable = score?.affordability === 'unaffordable';
+  // The API decides the band; this only maps band → class (non-negotiable 9).
+  const fill = nodeFillClass(score);
+  const scale = nodeScaleOf(score);
+  const unratedReason = unratedReasonText(score);
 
   return (
     <div
@@ -135,20 +140,28 @@ function TalentNodeButton({
         data-kind={node.kind}
         data-locked={isLocked}
         data-affordability={score?.affordability ?? 'unknown'}
+        data-scale={scale}
+        data-tier={score?.statTier ?? score?.specialTier ?? 'unrated'}
         // The class vocabulary the simulator uses, kept as data attributes plus utilities so a
         // test can assert on state without depending on which Tailwind classes are in fashion.
         className={[
           'flex items-center justify-center rounded-full border-2 text-[10px] font-medium transition',
           isBroken ? 'border-destructive' : 'border-border',
           isLocked ? 'opacity-50' : '',
-          isUnaffordable ? 'border-dashed' : '',
-          rank > 0 ? 'bg-primary text-primary-foreground' : 'bg-card',
+          // Affordability is shown independently of colour: the cheap smalls never run out, so a
+          // top-tier node the budget cannot reach still has to read as out of reach.
+          isUnaffordable ? 'border-dashed opacity-70' : '',
+          rank > 0 ? 'ring-primary ring-2' : '',
+          fill,
         ].join(' ')}
         style={{ width: position.diameter, height: position.diameter }}
         title={[
           `${node.name} — ${node.kind}, ${node.cost}/rank`,
-          ...violations.map((v) => v.message),
-        ].join('\n')}
+          unratedReason,
+          ...violations.map((violation) => violation.message),
+        ]
+          .filter((line) => line !== undefined)
+          .join('\n')}
         aria-label={`${node.name}, rank ${rank} of ${node.maxRank}`}
         onClick={() => onRankChange(node.gameKey, Math.min(rank + 1, node.maxRank))}
         onContextMenu={(event) => {
