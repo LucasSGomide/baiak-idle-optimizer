@@ -44,26 +44,26 @@
 
 ## Acceptance criteria
 
-- [ ] `(unit)` every node of the tree appears in the result, including nodes whose prerequisites are
+- [x] `(unit)` every node of the tree appears in the result, including nodes whose prerequisites are
       unmet and nodes already at max rank — the deliberate opposite of `MarginalLadder`
-- [ ] `(unit)` for a node whose prerequisites are already met, the score equals the value gained
+- [x] `(unit)` for a node whose prerequisites are already met, the score equals the value gained
       divided by the incremental rank cost, agreeing with the ladder's `scorePerPoint` for the same
       input
-- [ ] `(unit)` a locked node's denominator adds the cheapest unmet prerequisite chain: with two
+- [x] `(unit)` a locked node's denominator adds the cheapest unmet prerequisite chain: with two
       ANY-of prerequisites of different cost, the cheaper one is used
-- [ ] `(unit)` an unmet prerequisite that is itself locked contributes its own chain, so the cost is
+- [x] `(unit)` an unmet prerequisite that is itself locked contributes its own chain, so the cost is
       transitive rather than one level deep
-- [ ] `(unit)` a chain is priced at one rank of each prerequisite, not at their full cost
-- [ ] `(unit)` a valuable node behind two zero-weighted prerequisites scores above zero — the Divine
+- [x] `(unit)` a chain is priced at one rank of each prerequisite, not at their full cost
+- [x] `(unit)` a valuable node behind two zero-weighted prerequisites scores above zero — the Divine
       Caldera case, which per-node greedy scores at nothing
-- [ ] `(integration)` over the **real seeded** Paladin tree under the measured calibration, the
+- [x] `(integration)` over the **real seeded** Paladin tree under the measured calibration, the
       gateway node Rapid Fire is reachable: the tier above it is scored and the walk does not stall
       as `stat-calibration-sanity.integration.test.ts` records greedy doing
-- [ ] `(unit)` affordability is reported per node — affordable now, unaffordable within the
+- [x] `(unit)` affordability is reported per node — affordable now, unaffordable within the
       remaining budget, or locked — independently of the score
-- [ ] `(unit)` a node no weight in the filter touches is reported unrated, distinguishable from a
+- [x] `(unit)` a node no weight in the filter touches is reported unrated, distinguishable from a
       node scored zero
-- [ ] `(unit)` the result names every unverified term the scores leaned on, and refuses to be built
+- [x] `(unit)` the result names every unverified term the scores leaned on, and refuses to be built
       unrated-but-silent, as `MarginalLadder.create` already refuses
 
 ## References
