@@ -23,6 +23,8 @@ import type {
 import type {
   EvaluateTalentAllocationDto,
   FilterPresetListResponseDto,
+  ImportBuildCodeDto,
+  ImportedBuildResponseDto,
   MarginalLadderRequestDto,
   MarginalLadderResponseDto,
   ProjectRespecDto,
@@ -37,6 +39,87 @@ import type {
 
 import { apiFetch } from '../../client';
 
+/**
+ * Takes the code alone — **no vocation path parameter**, because the code carries the vocation letter and the level itself. An over-max rank digit is rejected rather than clamped: the game would not sell that rank, so quietly lowering it would hand back a build nobody asked for. A level of `F` means every point unlocked, and `budget` is what the tree says that costs. There is no saved-build store — the code is the save format.
+ * @summary Decode an exported `BT1-` build code back into an allocation
+ */
+export const talentControllerImport = (
+  importBuildCodeDto: ImportBuildCodeDto,
+  signal?: AbortSignal,
+) => {
+  return apiFetch<ImportedBuildResponseDto>({
+    url: `/talents/import`,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    data: importBuildCodeDto,
+    ...(signal ? { signal } : {}),
+  });
+};
+
+export const getTalentControllerImportMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof talentControllerImport>>,
+    TError,
+    { data: ImportBuildCodeDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof talentControllerImport>>,
+  TError,
+  { data: ImportBuildCodeDto },
+  TContext
+> => {
+  const mutationKey = ['talentControllerImport'];
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof talentControllerImport>>,
+    { data: ImportBuildCodeDto }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return talentControllerImport(data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type TalentControllerImportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof talentControllerImport>>
+>;
+export type TalentControllerImportMutationBody = ImportBuildCodeDto;
+export type TalentControllerImportMutationError = void;
+
+/**
+ * @summary Decode an exported `BT1-` build code back into an allocation
+ */
+export const useTalentControllerImport = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof talentControllerImport>>,
+      TError,
+      { data: ImportBuildCodeDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof talentControllerImport>>,
+  TError,
+  { data: ImportBuildCodeDto },
+  TContext
+> => {
+  const mutationOptions = getTalentControllerImportMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
 /**
  * The whole tree, locked nodes included — the deliberate opposite of the ladder, which shows only legal next points. Score is **path cost**: value gained ÷ (incremental rank cost + the cheapest unmet prerequisite chain), so a node worth nothing on its own but required to reach something valuable is still reachable. **Two scales that are never comparable**: `statScore` for additive stats, `specialScore` for `special_*` effects, each banded against its own best. Nothing measured converts one into the other, so no field carries their sum. A null score means *unrated*, not zero. The target is optional: with none, element weights go flat.
  * @summary Every node of the tree, scored for what the caller cares about

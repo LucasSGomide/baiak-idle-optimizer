@@ -20,12 +20,26 @@ import {
 } from '.././model';
 import type {
   FilterPresetListResponseDto,
+  ImportedBuildResponseDto,
   MarginalLadderResponseDto,
   RespecProjectionResponseDto,
   TalentEvaluationResponseDto,
   TalentTreeResponseDto,
   TreeScoreResponseDto,
 } from '.././model';
+
+export const getTalentControllerImportResponseMock = (
+  overrideResponse: Partial<ImportedBuildResponseDto> = {},
+): ImportedBuildResponseDto => ({
+  vocation: faker.helpers.arrayElement(Object.values(Vocation)),
+  level: faker.string.alpha({ length: { min: 1, max: 20 } }),
+  budget: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  ranks: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    nodeGameKey: faker.string.alpha({ length: { min: 1, max: 20 } }),
+    rank: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+  })),
+  ...overrideResponse,
+});
 
 export const getTalentControllerScoresResponseMock = (
   overrideResponse: Partial<TreeScoreResponseDto> = {},
@@ -198,6 +212,32 @@ export const getTalentControllerRespecResponseMock = (
   ...overrideResponse,
 });
 
+export const getTalentControllerImportMockHandler = (
+  overrideResponse?:
+    | ImportedBuildResponseDto
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ImportedBuildResponseDto> | ImportedBuildResponseDto),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    '*/talents/import',
+    async (info) => {
+      return new HttpResponse(
+        JSON.stringify(
+          overrideResponse !== undefined
+            ? typeof overrideResponse === 'function'
+              ? await overrideResponse(info)
+              : overrideResponse
+            : getTalentControllerImportResponseMock(),
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+    options,
+  );
+};
+
 export const getTalentControllerScoresMockHandler = (
   overrideResponse?:
     | TreeScoreResponseDto
@@ -354,6 +394,7 @@ export const getTalentControllerRespecMockHandler = (
   );
 };
 export const getTalentsMock = () => [
+  getTalentControllerImportMockHandler(),
   getTalentControllerScoresMockHandler(),
   getTalentControllerFiltersMockHandler(),
   getTalentControllerTreeMockHandler(),

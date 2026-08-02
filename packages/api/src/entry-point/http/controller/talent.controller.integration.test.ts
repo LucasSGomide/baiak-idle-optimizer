@@ -20,6 +20,7 @@ import type {
 import type { MarginalLadderResponseDto } from '../dto/marginal-ladder-response.dto';
 import type { RespecProjectionResponseDto } from '../dto/respec-projection-response.dto';
 import type { FilterPresetListResponseDto } from '../dto/filter-preset-response.dto';
+import type { ImportedBuildResponseDto } from '../dto/import-build-code.dto';
 import type { TreeScoreResponseDto } from '../dto/tree-score-response.dto';
 import type { TalentTreeResponseDto } from '../dto/talent-tree-response.dto';
 import { GlobalExceptionFilter } from '../filters/global-exception.filter';
@@ -732,6 +733,109 @@ describe('TalentController', () => {
       const { app } = await makeSut();
 
       const response = await score(app, { huntId: 1, monsterId: 1 });
+
+      expect(response.statusCode).toBe(400);
+
+      await app.close();
+    });
+  });
+
+  describe('POST /talents/import', () => {
+    async function importCode(app: Awaited<ReturnType<typeof makeSut>>['app'], code: string) {
+      return app.inject({ method: 'POST', url: '/talents/import', payload: { code } });
+    }
+
+    it('should round-trip a code the evaluation endpoint exported', async () => {
+      const { app } = await makeSut();
+
+      const evaluated = await app.inject({
+        method: 'POST',
+        url: '/talents/trees/druid/evaluation',
+        payload: { level: 147, ranks: KNOWN_GOOD_RANKS },
+      });
+      const code = evaluated.json<TalentEvaluationResponseDto>().buildCode;
+
+      const response = await importCode(app, code);
+
+      expect(response.statusCode).toBe(201);
+      const body = response.json<ImportedBuildResponseDto>();
+
+      expect(body.vocation).toBe(Vocation.DRUID);
+      expect(body.level).toBe('147');
+
+      // Same nodes, same ranks — order is not part of the contract, so compare as a map.
+      const decoded = Object.fromEntries(body.ranks.map((rank) => [rank.nodeGameKey, rank.rank]));
+      const original = Object.fromEntries(
+        KNOWN_GOOD_RANKS.map((rank) => [rank.nodeGameKey, rank.rank]),
+      );
+
+      expect(decoded).toEqual(original);
+
+      await app.close();
+    });
+
+    it('should take the code alone and read the vocation out of it', async () => {
+      const { app } = await makeSut();
+
+      // No vocation anywhere in the request — the `P` in the header is the only source.
+      const response = await importCode(app, 'BT1-P100-1');
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json<ImportedBuildResponseDto>().vocation).toBe(Vocation.PALADIN);
+
+      await app.close();
+    });
+
+    it('should reject an over-max rank digit rather than clamping it', async () => {
+      const { app } = await makeSut();
+
+      // `F` is 15; no node in any tree allows more than 10.
+      const response = await importCode(app, 'BT1-P300-F');
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json<{ message: string }>().message).toMatch(/above its max/);
+
+      await app.close();
+    });
+
+    it.each([
+      ['a bad prefix', 'BT2-P100-1'],
+      ['an unknown vocation letter', 'BT1-X100-1'],
+      ['a non-hex payload', 'BT1-P100-ZZ'],
+      ['no payload separator', 'BT1-P100'],
+    ])('should reject %s with the expected format', async (_label, code) => {
+      const { app } = await makeSut();
+
+      const response = await importCode(app, code);
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json<{ message: string }>().message).toMatch(/BT1-/);
+
+      await app.close();
+    });
+
+    it('should resolve a full-unlock level to the tree’s full cost rather than a literal level', async () => {
+      const { app } = await makeSut();
+
+      const tree = await app.inject({ method: 'GET', url: '/talents/trees/knight' });
+      const fullCost = tree.json<{ fullCost: number }>().fullCost;
+
+      const response = await importCode(app, 'BT1-KF-1');
+
+      expect(response.statusCode).toBe(201);
+      const body = response.json<ImportedBuildResponseDto>();
+
+      // `F` is not a number and must not be coerced into one.
+      expect(body.level).toBe('F');
+      expect(body.budget).toBe(fullCost);
+
+      await app.close();
+    });
+
+    it('should reject a payload with more digits than the tree has nodes', async () => {
+      const { app } = await makeSut();
+
+      const response = await importCode(app, `BT1-P100-${'1'.repeat(200)}`);
 
       expect(response.statusCode).toBe(400);
 

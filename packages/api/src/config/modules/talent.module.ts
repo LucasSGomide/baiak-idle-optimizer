@@ -8,6 +8,7 @@ import { TALENT_TREE_DAO } from '../../application/dao/talent-tree.dao';
 import { BuildMarginalLadderUseCase } from '../../application/read/build-marginal-ladder.use-case';
 import { EvaluateTalentAllocationUseCase } from '../../application/read/evaluate-talent-allocation.use-case';
 import { GetTalentTreeUseCase } from '../../application/read/get-talent-tree.use-case';
+import { ImportBuildCodeUseCase } from '../../application/read/import-build-code.use-case';
 import { ListFilterPresetsUseCase } from '../../application/read/list-filter-presets.use-case';
 import { ProjectRespecUseCase } from '../../application/read/project-respec.use-case';
 import { ScoreTalentTreeUseCase } from '../../application/read/score-talent-tree.use-case';
@@ -27,6 +28,7 @@ import { DrizzleTalentTreeDao } from '../../infrastructure/dao/talent-tree.drizz
     ProjectRespecUseCase,
     ListFilterPresetsUseCase,
     ScoreTalentTreeUseCase,
+    ImportBuildCodeUseCase,
     { provide: TALENT_TREE_DAO, useClass: DrizzleTalentTreeDao },
     { provide: STAT_REFERENCE_DAO, useClass: DrizzleStatReferenceDao },
     { provide: STAT_CALIBRATION_DAO, useClass: DrizzleStatCalibrationDao },

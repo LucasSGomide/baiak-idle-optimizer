@@ -12,12 +12,14 @@ import {
 import { BuildMarginalLadderUseCase } from '../../../application/read/build-marginal-ladder.use-case';
 import { EvaluateTalentAllocationUseCase } from '../../../application/read/evaluate-talent-allocation.use-case';
 import { GetTalentTreeUseCase } from '../../../application/read/get-talent-tree.use-case';
+import { ImportBuildCodeUseCase } from '../../../application/read/import-build-code.use-case';
 import { ListFilterPresetsUseCase } from '../../../application/read/list-filter-presets.use-case';
 import { ProjectRespecUseCase } from '../../../application/read/project-respec.use-case';
 import { ScoreTalentTreeUseCase } from '../../../application/read/score-talent-tree.use-case';
 import { Vocation } from '../../../domain/value-object/vocation.enum';
 import { EvaluateTalentAllocationDto } from '../dto/evaluate-talent-allocation.dto';
 import { FilterPresetListResponseDto } from '../dto/filter-preset-response.dto';
+import { ImportBuildCodeDto, ImportedBuildResponseDto } from '../dto/import-build-code.dto';
 import {
   MarginalLadderRequestDto,
   MarginalLadderResponseDto,
@@ -39,6 +41,7 @@ import {
   toTalentEvaluationResponse,
   toTalentRanks,
   toTalentTreeResponse,
+  toImportedBuildResponse,
   toTreeScoreResponse,
 } from '../mapper/talent.mapper';
 
@@ -63,7 +66,29 @@ export class TalentController {
     private readonly listFilterPresetsUseCase: ListFilterPresetsUseCase,
     @Inject(ScoreTalentTreeUseCase)
     private readonly scoreTalentTreeUseCase: ScoreTalentTreeUseCase,
+    @Inject(ImportBuildCodeUseCase)
+    private readonly importBuildCodeUseCase: ImportBuildCodeUseCase,
   ) {}
+
+  @Post('import')
+  @ApiOperation({
+    summary: 'Decode an exported `BT1-` build code back into an allocation',
+    description:
+      'Takes the code alone — **no vocation path parameter**, because the code carries the ' +
+      'vocation letter and the level itself. An over-max rank digit is rejected rather than ' +
+      'clamped: the game would not sell that rank, so quietly lowering it would hand back a build ' +
+      'nobody asked for. A level of `F` means every point unlocked, and `budget` is what the tree ' +
+      'says that costs. There is no saved-build store — the code is the save format.',
+  })
+  @ApiBody({ type: ImportBuildCodeDto })
+  @ApiOkResponse({ type: ImportedBuildResponseDto })
+  @ApiBadRequestResponse({
+    description: 'The code is malformed, names an unknown vocation, or holds an over-max rank',
+  })
+  @ApiNotFoundResponse({ description: 'No tree is seeded for the vocation the code names' })
+  async import(@Body() body: ImportBuildCodeDto): Promise<ImportedBuildResponseDto> {
+    return toImportedBuildResponse(await this.importBuildCodeUseCase.execute(body.code));
+  }
 
   @Post('trees/:vocation/scores')
   @ApiOperation({

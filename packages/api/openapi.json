@@ -566,6 +566,45 @@
         ]
       }
     },
+    "/talents/import": {
+      "post": {
+        "description": "Takes the code alone — **no vocation path parameter**, because the code carries the vocation letter and the level itself. An over-max rank digit is rejected rather than clamped: the game would not sell that rank, so quietly lowering it would hand back a build nobody asked for. A level of `F` means every point unlocked, and `budget` is what the tree says that costs. There is no saved-build store — the code is the save format.",
+        "operationId": "TalentController_import",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportBuildCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedBuildResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The code is malformed, names an unknown vocation, or holds an over-max rank"
+          },
+          "404": {
+            "description": "No tree is seeded for the vocation the code names"
+          }
+        },
+        "summary": "Decode an exported `BT1-` build code back into an allocation",
+        "tags": [
+          "talents"
+        ]
+      }
+    },
     "/talents/trees/{vocation}/scores": {
       "post": {
         "description": "The whole tree, locked nodes included — the deliberate opposite of the ladder, which shows only legal next points. Score is **path cost**: value gained ÷ (incremental rank cost + the cheapest unmet prerequisite chain), so a node worth nothing on its own but required to reach something valuable is still reachable. **Two scales that are never comparable**: `statScore` for additive stats, `specialScore` for `special_*` effects, each banded against its own best. Nothing measured converts one into the other, so no field carries their sum. A null score means *unrated*, not zero. The target is optional: with none, element weights go flat.",
@@ -2517,6 +2556,19 @@
           "hash"
         ]
       },
+      "ImportBuildCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "BT1-P183-A3040000500000000000000000000000000000003",
+            "description": "The exported code. Format: `BT1-<KPSDM><LEVEL|F>-<PAYLOAD>`. No vocation path parameter — the code carries its own"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
       "TalentRankDto": {
         "type": "object",
         "properties": {
@@ -2533,6 +2585,41 @@
         "required": [
           "nodeGameKey",
           "rank"
+        ]
+      },
+      "ImportedBuildResponseDto": {
+        "type": "object",
+        "properties": {
+          "vocation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Vocation"
+              }
+            ]
+          },
+          "level": {
+            "type": "string",
+            "example": "183",
+            "description": "The level the code carries, as a string — `F` means \"all points unlocked\", which is not a number and must not be coerced into one"
+          },
+          "budget": {
+            "type": "number",
+            "example": 183,
+            "description": "What that level affords. For `F` it is the tree’s full-unlock cost, which only the tree knows"
+          },
+          "ranks": {
+            "description": "The decoded allocation, ready to send straight back to evaluation or scoring",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalentRankDto"
+            }
+          }
+        },
+        "required": [
+          "vocation",
+          "level",
+          "budget",
+          "ranks"
         ]
       },
       "TreeScoreRequestDto": {

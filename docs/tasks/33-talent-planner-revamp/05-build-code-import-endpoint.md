@@ -26,16 +26,16 @@
 
 ## Acceptance criteria
 
-- [ ] `(integration)` a code produced by `POST trees/:vocation/evaluation` round-trips through import
+- [x] `(integration)` a code produced by `POST trees/:vocation/evaluation` round-trips through import
       to the same vocation, level and ranks
-- [ ] `(integration)` the endpoint takes the code alone — no vocation path parameter — and returns
+- [x] `(integration)` the endpoint takes the code alone — no vocation path parameter — and returns
       the vocation and level decoded from it
-- [ ] `(integration)` a payload digit above a node's `maxRank` is a 400, rejected rather than clamped
-- [ ] `(integration)` a code with a bad prefix, an unknown vocation letter or a payload of the wrong
+- [x] `(integration)` a payload digit above a node's `maxRank` is a 400, rejected rather than clamped
+- [x] `(integration)` a code with a bad prefix, an unknown vocation letter or a payload of the wrong
       length is a 400 whose message names the expected format
-- [ ] `(integration)` a code whose level field is `F` decodes to the full-unlock budget for that
+- [x] `(integration)` a code whose level field is `F` decodes to the full-unlock budget for that
       vocation's tree, not to a literal level
-- [ ] `(unit)` the use case maps `BuildCode` to its read model without the controller reaching into
+- [x] `(unit)` the use case maps `BuildCode` to its read model without the controller reaching into
       the value object
 
 ## References

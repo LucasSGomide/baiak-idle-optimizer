@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 
 import type { MarginalLadderResultType } from '../../../application/read/build-marginal-ladder.use-case';
 import type { FilterPresetSummaryType } from '../../../application/read/list-filter-presets.use-case';
+import type { ImportedBuildType } from '../../../application/read/import-build-code.use-case';
 import type { TreeScoreResultType } from '../../../application/read/score-talent-tree.use-case';
 import type { TalentEvaluationType } from '../../../application/read/evaluate-talent-allocation.use-case';
 import type { TalentTreeCatalogType } from '../../../application/read/get-talent-tree.use-case';
@@ -10,7 +11,7 @@ import type { TalentRanksType } from '../../../domain/value-object/talent-alloca
 import type { StatEntryType } from '../../../domain/value-object/stat-vector.vo';
 import type { TalentNodeKind } from '../../../domain/value-object/talent-node-kind.enum';
 import { SnapshotStatResponseDto } from '../dto/character-response.dto';
-import type { TalentRankDto } from '../dto/evaluate-talent-allocation.dto';
+import { TalentRankDto } from '../dto/evaluate-talent-allocation.dto';
 import {
   MarginalLadderEntryResponseDto,
   MarginalLadderResponseDto,
@@ -26,6 +27,7 @@ import {
   TalentNodeResponseDto,
   TalentTreeResponseDto,
 } from '../dto/talent-tree-response.dto';
+import { ImportedBuildResponseDto } from '../dto/import-build-code.dto';
 import { NodeScoreResponseDto, TreeScoreResponseDto } from '../dto/tree-score-response.dto';
 
 /**
@@ -226,6 +228,28 @@ export function toTreeScoreResponse(result: TreeScoreResultType): TreeScoreRespo
     nodeDto.specialUnratedReason = node.specialUnratedReason ?? null;
     nodeDto.affordability = node.affordability;
     return nodeDto;
+  });
+
+  return dto;
+}
+
+/**
+ * A decoded build code.
+ *
+ * `level` crosses the wire as a **string** on purpose: the code's level field is either decimal
+ * digits or the literal `F`, and coercing `F` into a number would silently turn "every point
+ * unlocked" into `NaN`. The number a caller can actually spend is `budget`, which the tree resolved.
+ */
+export function toImportedBuildResponse(build: ImportedBuildType): ImportedBuildResponseDto {
+  const dto = new ImportedBuildResponseDto();
+  dto.vocation = build.vocation;
+  dto.level = String(build.level);
+  dto.budget = build.budget;
+  dto.ranks = Object.entries(build.ranks).map(([nodeGameKey, rank]) => {
+    const rankDto = new TalentRankDto();
+    rankDto.nodeGameKey = nodeGameKey;
+    rankDto.rank = rank;
+    return rankDto;
   });
 
   return dto;
