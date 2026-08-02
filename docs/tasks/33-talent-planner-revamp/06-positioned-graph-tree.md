@@ -33,18 +33,18 @@
 
 ## Acceptance criteria
 
-- [ ] `(unit)` a node renders at a position derived from its `col` and `tier`, and two nodes in the
+- [x] `(unit)` a node renders at a position derived from its `col` and `tier`, and two nodes in the
       same tier with different `col` render at different horizontal positions
-- [ ] `(unit)` one `<line>` is rendered per `requires` entry, and a node with an empty `requires`
+- [x] `(unit)` one `<line>` is rendered per `requires` entry, and a node with an empty `requires`
       contributes none — a tree with 66 edges renders 66 lines
-- [ ] `(unit)` a node button carries its `kind` and its lock state as classes, and a notable renders
+- [x] `(unit)` a node button carries its `kind` and its lock state as classes, and a notable renders
       at the larger size than a small
-- [ ] `(unit)` every node shows a held/max rank counter reading straight off the allocation and the
+- [x] `(unit)` every node shows a held/max rank counter reading straight off the allocation and the
       API's `maxRank`
-- [ ] `(unit)` a locked node is still rendered and still focusable — lock is conveyed, not hidden
-- [ ] `(integration)` clicking a node ranks it and the point totals shown come back from the
+- [x] `(unit)` a locked node is still rendered and still focusable — lock is conveyed, not hidden
+- [x] `(integration)` clicking a node ranks it and the point totals shown come back from the
       evaluation endpoint (MSW), with no client-side total
-- [ ] `(unit)` `planner-calculation.architecture.test.ts` passes unchanged — no cost or rank
+- [x] `(unit)` `planner-calculation.architecture.test.ts` passes unchanged — no cost or rank
       arithmetic, no `.reduce(`, no `BT1-` literal anywhere in the feature folder
 
 ## References

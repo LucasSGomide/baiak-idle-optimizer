@@ -1,7 +1,11 @@
-import { Badge } from '@/shared/ui/badge';
-import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import type { Allocation, TalentNode, TalentViolation } from '../types/talent-planner.type';
+import type {
+  Allocation,
+  NodeScore,
+  TalentNode,
+  TalentViolation,
+} from '../types/talent-planner.type';
+import { layoutGraph, type NodePositionType } from '../utils/talent-graph-layout.util';
 import { violationsForNode } from '../utils/talent-violation.util';
 
 interface TalentTreeProps {
@@ -9,110 +13,165 @@ interface TalentTreeProps {
   nodes: TalentNode[];
   allocation: Allocation;
   violations: TalentViolation[];
+  /** Per-node scoring, keyed by game key. Absent while the score query is in flight. */
+  scores?: ReadonlyMap<string, NodeScore> | undefined;
   onRankChange: (nodeGameKey: string, rank: number) => void;
 }
 
 /**
- * The tree itself: every node of a vocation, clickable to rank.
+ * The tree as the game draws it: a positioned graph, not six unrelated lists.
  *
- * It renders `cost`, `maxRank` and `requires` as the API states them and **computes nothing** — the
- * point total, legality and the import code all come back from the evaluation endpoint
- * (non-negotiable 9). The tempting exception is a client-side running cost "just for the live
- * counter", which is exactly the calculation that rule exists to keep out.
+ * The old screen rendered every node as a card in a flat per-tier list and **threw away the `col`
+ * and `requires` data the API hands it**, so a 41-node tree read as six lists and the shape of the
+ * tree — which is most of what a talent tree communicates — was invisible.
+ *
+ * One absolutely-positioned wrapper, one `<svg>` behind the buttons holding a `<line>` per
+ * prerequisite edge, and one button per node on top. That is the same structure the simulator uses
+ * (`baiakidle.com/#/build`: 616×936 wrapper, one svg, 66 edges, 43 buttons) and it involves **no
+ * graph library**.
+ *
+ * **It still computes nothing.** Position comes from `col`/`tier`, which the API labels presentation
+ * data; cost, legality, the ranking and lock state are all API answers (non-negotiable 9), and
+ * `planner-calculation.architecture.test.ts` fails the build for a slip. In particular *"are this
+ * node's prerequisites met"* is an ANY-of game rule, so it arrives as `affordability` on the score
+ * response rather than being recomputed here.
  */
-export function TalentTree({ nodes, allocation, violations, onRankChange }: TalentTreeProps) {
-  const tiers = [...new Set(nodes.map((node) => node.tier))].sort((a, b) => a - b);
+export function TalentTree({
+  nodes,
+  allocation,
+  violations,
+  scores,
+  onRankChange,
+}: TalentTreeProps) {
+  const { width, height, positions, edges } = layoutGraph(nodes);
+  const nodesByGameKey = new Map(nodes.map((node) => [node.gameKey, node]));
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Tree</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6">
-        {tiers.map((tier) => (
-          <div key={tier}>
-            <h3 className="text-muted-foreground mb-2 text-xs uppercase tracking-wide">
-              Tier {tier}
-            </h3>
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {nodes
-                .filter((node) => node.tier === tier)
-                .sort((left, right) => left.col - right.col)
-                .map((node) => (
-                  <TalentNodeCell
-                    key={node.gameKey}
-                    node={node}
-                    rank={allocation[node.gameKey] ?? 0}
-                    violations={violationsForNode(violations, node.gameKey)}
-                    onRankChange={onRankChange}
-                  />
-                ))}
-            </ul>
+      <CardContent>
+        <div className="overflow-x-auto">
+          <div className="relative" style={{ width, height }} data-testid="talent-graph">
+            <svg
+              className="absolute inset-0"
+              width={width}
+              height={height}
+              aria-hidden="true"
+              focusable="false"
+            >
+              {edges.map((edge) => (
+                <line
+                  key={edge.id}
+                  data-testid="talent-edge"
+                  x1={edge.x1}
+                  y1={edge.y1}
+                  x2={edge.x2}
+                  y2={edge.y2}
+                  className="stroke-border"
+                  strokeWidth={2}
+                />
+              ))}
+            </svg>
+
+            {positions.map((position) => {
+              const node = nodesByGameKey.get(position.gameKey);
+
+              if (node === undefined) return null;
+
+              return (
+                <TalentNodeButton
+                  key={node.gameKey}
+                  node={node}
+                  position={position}
+                  rank={allocation[node.gameKey] ?? 0}
+                  score={scores?.get(node.gameKey)}
+                  violations={violationsForNode(violations, node.gameKey)}
+                  onRankChange={onRankChange}
+                />
+              );
+            })}
           </div>
-        ))}
+        </div>
       </CardContent>
     </Card>
   );
 }
 
-interface TalentNodeCellProps {
+interface TalentNodeButtonProps {
   node: TalentNode;
+  position: NodePositionType;
   rank: number;
+  score: NodeScore | undefined;
   violations: TalentViolation[];
   onRankChange: (nodeGameKey: string, rank: number) => void;
 }
 
-function TalentNodeCell({ node, rank, violations, onRankChange }: TalentNodeCellProps) {
+function TalentNodeButton({
+  node,
+  position,
+  rank,
+  score,
+  violations,
+  onRankChange,
+}: TalentNodeButtonProps) {
   const isBroken = violations.length > 0;
+  // Lock state is the API's word, never a local ANY-of check over `requires`.
+  const isLocked = score?.affordability === 'locked';
+  const isUnaffordable = score?.affordability === 'unaffordable';
 
   return (
-    <li
-      className={`rounded-md border p-3 ${isBroken ? 'border-destructive' : 'border-border'}`}
-      data-testid={`node-${node.gameKey}`}
+    <div
+      className="absolute"
+      style={{
+        left: position.centreX - position.diameter / 2,
+        top: position.centreY - position.diameter / 2,
+      }}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="font-medium">{node.name}</p>
-          <p className="text-muted-foreground text-xs">
-            {node.kind} · {node.cost}/rank · max {node.maxRank}
-          </p>
-        </div>
-        <Badge variant={rank > 0 ? 'default' : 'outline'}>
+      <button
+        type="button"
+        data-testid={`node-${node.gameKey}`}
+        data-kind={node.kind}
+        data-locked={isLocked}
+        data-affordability={score?.affordability ?? 'unknown'}
+        // The class vocabulary the simulator uses, kept as data attributes plus utilities so a
+        // test can assert on state without depending on which Tailwind classes are in fashion.
+        className={[
+          'flex items-center justify-center rounded-full border-2 text-[10px] font-medium transition',
+          isBroken ? 'border-destructive' : 'border-border',
+          isLocked ? 'opacity-50' : '',
+          isUnaffordable ? 'border-dashed' : '',
+          rank > 0 ? 'bg-primary text-primary-foreground' : 'bg-card',
+        ].join(' ')}
+        style={{ width: position.diameter, height: position.diameter }}
+        title={[
+          `${node.name} — ${node.kind}, ${node.cost}/rank`,
+          ...violations.map((v) => v.message),
+        ].join('\n')}
+        aria-label={`${node.name}, rank ${rank} of ${node.maxRank}`}
+        onClick={() => onRankChange(node.gameKey, Math.min(rank + 1, node.maxRank))}
+        onContextMenu={(event) => {
+          // Right-click removes a rank; there is no room for a −/+ pair inside a 25px node.
+          event.preventDefault();
+          onRankChange(node.gameKey, Math.max(rank - 1, 0));
+        }}
+      >
+        <span data-testid={`rank-${node.gameKey}`}>
           {rank}/{node.maxRank}
-        </Badge>
-      </div>
+        </span>
 
-      {node.requires.length > 0 && (
-        <p className="text-muted-foreground mt-2 text-xs">
-          Needs any of: {node.requires.join(', ')}
-        </p>
-      )}
-
-      <div className="mt-3 flex gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          aria-label={`Remove a rank from ${node.name}`}
-          disabled={rank === 0}
-          onClick={() => onRankChange(node.gameKey, rank - 1)}
-        >
-          −
-        </Button>
-        <Button
-          size="sm"
-          aria-label={`Add a rank to ${node.name}`}
-          disabled={rank >= node.maxRank}
-          onClick={() => onRankChange(node.gameKey, rank + 1)}
-        >
-          +
-        </Button>
-      </div>
-
-      {violations.map((violation) => (
-        <p key={violation.rule} role="alert" className="text-destructive mt-2 text-xs">
-          {violation.message}
-        </p>
-      ))}
-    </li>
+        {/*
+          A 25px circle has no room for a message, so the text lives in the tooltip and here for
+          screen readers. The page-level summary is what announces violations out loud — an
+          `alert` inside a button would fight the button's own label.
+        */}
+        {violations.map((violation) => (
+          <span key={violation.rule} className="sr-only">
+            {violation.message}
+          </span>
+        ))}
+      </button>
+    </div>
   );
 }

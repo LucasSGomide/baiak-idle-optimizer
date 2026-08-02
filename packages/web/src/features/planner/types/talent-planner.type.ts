@@ -1,11 +1,13 @@
 import type {
   MarginalLadderEntryResponseDto,
+  NodeScoreResponseDto,
   MarginalLadderResponseDto,
   SnapshotStatResponseDto,
   TalentEvaluationErrorResponseDto,
   TalentEvaluationResponseDto,
   TalentNodeResponseDto,
   TalentTreeResponseDto,
+  TreeScoreResponseDto,
   TalentViolationResponseDto,
   Vocation,
 } from '@/api/generated/model';
@@ -23,6 +25,8 @@ export type TalentViolation = TalentViolationResponseDto;
 export type MarginalLadder = MarginalLadderResponseDto;
 export type MarginalLadderEntry = MarginalLadderEntryResponseDto;
 export type StatEntry = SnapshotStatResponseDto;
+export type TreeScore = TreeScoreResponseDto;
+export type NodeScore = NodeScoreResponseDto;
 export type PlannerVocation = Vocation;
 
 /** Node game key → held rank. The screen's only piece of state; a build round-trips as its code. */

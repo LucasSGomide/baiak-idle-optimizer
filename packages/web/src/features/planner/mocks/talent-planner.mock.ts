@@ -3,6 +3,8 @@ import { HttpResponse, http } from 'msw';
 import type {
   MarginalLadder,
   MarginalLadderEntry,
+  NodeScore,
+  TreeScore,
   TalentEvaluation,
   TalentEvaluationError,
   TalentNode,
@@ -109,6 +111,53 @@ export function anEvaluationError(
   };
 }
 
+export function aNodeScore(overrides: Partial<NodeScore> = {}): NodeScore {
+  return {
+    nodeGameKey: 'p_might',
+    nodeName: 'Might',
+    heldRank: 0,
+    nextRank: 1,
+    pointCost: 1,
+    unlockCost: 0,
+    pathCost: 1,
+    statScore: 1.5,
+    statTier: 'excellent',
+    specialScore: null,
+    specialTier: null,
+    specialUnratedReason: null,
+    affordability: 'affordable',
+    ...overrides,
+  };
+}
+
+export function aTreeScore(overrides: Partial<TreeScore> = {}): TreeScore {
+  return {
+    filterKey: 'dps',
+    filterName: 'Damage',
+    targetName: 'No target',
+    spent: 6,
+    budgetRemaining: 94,
+    nodes: [
+      aNodeScore(),
+      // Locked behind two nodes nothing is held in — the state the graph greys out, and the state
+      // the client is forbidden from deriving for itself.
+      aNodeScore({
+        nodeGameKey: 'p_zealot',
+        nodeName: 'Zealot',
+        pointCost: 40,
+        unlockCost: 6,
+        pathCost: 46,
+        statScore: 0.1,
+        statTier: 'weak',
+        affordability: 'locked',
+      }),
+    ],
+    unverifiedFields: ['damageModel'],
+    calibratedFields: ['atkPct'],
+    ...overrides,
+  };
+}
+
 const BASE = '*/talents/trees';
 
 export const talentTreeHandler = (tree: TalentTree) =>
@@ -125,3 +174,6 @@ export const evaluationErrorHandler = (error: TalentEvaluationError) =>
 
 export const ladderHandler = (ladder: MarginalLadder) =>
   http.post(`${BASE}/:vocation/ladder`, () => HttpResponse.json(ladder));
+
+export const scoresHandler = (score: TreeScore) =>
+  http.post(`${BASE}/:vocation/scores`, () => HttpResponse.json(score));

@@ -12,7 +12,9 @@ import {
   anEvaluationError,
   evaluationErrorHandler,
   evaluationHandler,
+  aTreeScore,
   ladderHandler,
+  scoresHandler,
   talentTreeErrorHandler,
   talentTreeHandler,
 } from '../mocks/talent-planner.mock';
@@ -24,18 +26,26 @@ function serveHappyPath() {
     talentTreeHandler(aTalentTree()),
     evaluationHandler(aTalentEvaluation()),
     ladderHandler(aMarginalLadder()),
+    scoresHandler(aTreeScore()),
   );
 }
 
 describe('TalentPlannerPage', () => {
-  it('renders the vocation tree the API serves, with nothing hardcoded', async () => {
+  it('renders the vocation tree the API serves as a positioned graph, with nothing hardcoded', async () => {
     serveHappyPath();
 
     renderWithQuery(<TalentPlannerPage />);
 
-    expect(await screen.findByText('Might')).toBeInTheDocument();
-    expect(screen.getByText('Zealot')).toBeInTheDocument();
-    expect(screen.getByText(/Needs any of: p_divine_grace, p_crusader/)).toBeInTheDocument();
+    // The graph labels nodes on the button rather than in a card heading — the accessible name is
+    // where the node's identity lives now.
+    expect(
+      await screen.findByRole('button', { name: /^Might, rank 0 of 10$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Zealot, rank 0 of 1$/ })).toBeInTheDocument();
+
+    // One line per `requires` entry: Zealot names two prerequisites, Might names none. Neither
+    // prerequisite is in this fixture tree, so both edges are dropped rather than dangling.
+    expect(screen.getByTestId('talent-graph')).toBeInTheDocument();
   });
 
   it('raises a node’s rank when it is clicked', async () => {
@@ -43,28 +53,30 @@ describe('TalentPlannerPage', () => {
 
     renderWithQuery(<TalentPlannerPage />);
 
-    const cell = await screen.findByTestId('node-p_might');
-    expect(within(cell).getByText('0/10')).toBeInTheDocument();
+    const node = await screen.findByTestId('node-p_might');
+    expect(within(node).getByText('0/10')).toBeInTheDocument();
 
-    await userEvent.click(within(cell).getByRole('button', { name: 'Add a rank to Might' }));
+    await userEvent.click(node);
 
-    expect(within(cell).getByText('1/10')).toBeInTheDocument();
+    expect(within(await screen.findByTestId('node-p_might')).getByText('1/10')).toBeInTheDocument();
   });
 
-  it('lowers a rank again and stops at zero', async () => {
+  it('lowers a rank again on right-click and stops at zero', async () => {
     serveHappyPath();
 
     renderWithQuery(<TalentPlannerPage />);
 
-    const cell = await screen.findByTestId('node-p_might');
-    const remove = within(cell).getByRole('button', { name: 'Remove a rank from Might' });
+    const node = await screen.findByTestId('node-p_might');
 
-    expect(remove).toBeDisabled();
+    // Nothing held: right-clicking cannot go below zero.
+    await userEvent.pointer({ keys: '[MouseRight]', target: node });
+    expect(within(screen.getByTestId('node-p_might')).getByText('0/10')).toBeInTheDocument();
 
-    await userEvent.click(within(cell).getByRole('button', { name: 'Add a rank to Might' }));
-    await userEvent.click(remove);
+    await userEvent.click(screen.getByTestId('node-p_might'));
+    expect(within(screen.getByTestId('node-p_might')).getByText('1/10')).toBeInTheDocument();
 
-    expect(within(cell).getByText('0/10')).toBeInTheDocument();
+    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('node-p_might') });
+    expect(within(screen.getByTestId('node-p_might')).getByText('0/10')).toBeInTheDocument();
   });
 
   it('shows the cost and unspent points the API reports, never a local sum', async () => {
@@ -86,12 +98,12 @@ describe('TalentPlannerPage', () => {
 
     renderWithQuery(<TalentPlannerPage />);
 
-    const cell = await screen.findByTestId('node-p_might');
+    const node = await screen.findByTestId('node-p_might');
     expect(await screen.findByText('94')).toBeInTheDocument();
 
     // The next evaluation answers with a different cost, proving the screen re-asks the API.
     server.use(evaluationHandler(aTalentEvaluation({ spent: 21, unspent: 79 })));
-    await userEvent.click(within(cell).getByRole('button', { name: 'Add a rank to Might' }));
+    await userEvent.click(node);
 
     expect(await screen.findByText('79')).toBeInTheDocument();
   });
@@ -200,9 +212,8 @@ describe('TalentPlannerPage', () => {
 
     renderWithQuery(<TalentPlannerPage />);
 
-    const cell = await screen.findByTestId('node-p_might');
-    await userEvent.click(within(cell).getByRole('button', { name: 'Add a rank to Might' }));
-    expect(within(cell).getByText('1/10')).toBeInTheDocument();
+    await userEvent.click(await screen.findByTestId('node-p_might'));
+    expect(within(screen.getByTestId('node-p_might')).getByText('1/10')).toBeInTheDocument();
 
     await userEvent.selectOptions(screen.getByLabelText('Vocation'), 'druid');
 

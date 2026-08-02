@@ -2,7 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Vocation } from '@/api/generated/model';
-import { talentControllerEvaluate, talentControllerLadder } from '@/api/generated/talents/talents';
+import {
+  talentControllerEvaluate,
+  talentControllerLadder,
+  talentControllerScores,
+} from '@/api/generated/talents/talents';
 import { useTalentControllerTree } from '@/api/generated/talents/talents';
 import { useTargetContextControllerTargets } from '@/api/generated/target-contexts/target-contexts';
 import { AllocationSummary } from '../components/allocation-summary.component';
@@ -42,6 +46,19 @@ export function TalentPlannerPage() {
     queryFn: () => talentControllerEvaluate(vocation, { level, ranks }),
     retry: false,
   });
+
+  // The scored tree, recomputed on every click. Lock state and affordability come from here rather
+  // than from an ANY-of check over `requires` — that is a game rule, and the API owns it.
+  const scores = useQuery({
+    queryKey: ['talent-scores', vocation, level, ranks],
+    queryFn: () => talentControllerScores(vocation, { level, ranks, filterKey: 'dps' }),
+    enabled: evaluation.isSuccess,
+    retry: false,
+  });
+
+  const scoresByGameKey = new Map(
+    (scores.data?.nodes ?? []).map((node) => [node.nodeGameKey, node]),
+  );
 
   const ladder = useQuery({
     queryKey: ['talent-ladder', vocation, level, ranks, huntId],
@@ -114,6 +131,7 @@ export function TalentPlannerPage() {
             nodes={tree.data.nodes}
             allocation={allocation}
             violations={violations}
+            scores={scoresByGameKey}
             onRankChange={(nodeGameKey, rank) =>
               setAllocation((current) => ({ ...current, [nodeGameKey]: Math.max(rank, 0) }))
             }
