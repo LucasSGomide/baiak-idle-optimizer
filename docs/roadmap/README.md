@@ -20,23 +20,18 @@ consumes [10](10-talent-planner.md)'s deterministic core, which is now `done`.
 [22](22-seed-spells.md) and [23](23-seed-imbuements.md) are independent of all of it and unblock
 07 and 09 as well as their own AI sections.
 
-[34](34-capture-recording-hygiene.md) is `done`. That unblocks
-[32](32-controlled-respec-ab-runs.md), whose A/B runs are now recordable: a run carries a snapshot
-at both ends and a label saying which arm it is. Its `## As built` is worth reading before 32 —
-snapshot rows are spans, not instants, and that changed how every capture resolves its start link.
-[35](35-party-wipes-and-death-history.md) came out of that breakdown and needs a grilling first —
-starting with reading the game's own wipe history, which nothing here has looked at yet.
+**[32](32-controlled-respec-ab-runs.md) is `done`.** Six stats are measured
+(`measurements/2026-08-01-ab-stat-weights.md`) and `stat_calibration` carries them into the planner,
+which unblocks [33](33-talent-planner-revamp.md). It shipped **without**
+`special_gift_of_life`: that weight was scoped as a death-frequency read and no party death is
+recorded anywhere, so the scope moved out rather than waiting.
 
-**[32](32-controlled-respec-ab-runs.md) is `in-progress`, not done.** Tasks 01–03 shipped: six stats
-are measured (`measurements/2026-08-01-ab-stat-weights.md`) and `stat_calibration` carries them into
-the planner. Task 04 is **blocked** — its premise turned out to be false and no party death is
-recorded anywhere — so the folder stays live until [39](39-collect-death-measurement.md) lands.
-
-[39](39-collect-death-measurement.md) is the blocker under both 35 and 32's task 04: **no party
-death is recorded anywhere**, and the `hp = 0` signal both were written against turns out to be a
-mana shield absorbing a hit, not a character dropping. Its first open question costs one recording
-session and no code. [38](38-capture-data-collection-gaps.md) is what was left after 39 split off —
-two measured numbers that reproduce cleanly and make no sense. Both need a grilling first.
+[35](35-party-wipes-and-death-history.md) now owns everything death-shaped end to end — **39 was
+merged into it on 2026-08-02** and its number is retired. The `hp = 0` signal it was all written
+against is a mana shield absorbing a hit, not a character dropping, so 35 starts at collection: its
+first open question costs one recording session and no code. It needs a grilling before a breakdown.
+[38](38-capture-data-collection-gaps.md) is what was left after the death signal split off — two
+measured numbers that reproduce cleanly and make no sense. Both need a grilling first.
 
 Still queued: [20](20-capture-refresh-button.md) capture refresh button, which needs re-planning
 first — it was written against `CAPTURE_SOURCE_ROOT` and a folder of unloaded `.ndjson` files, and 19
@@ -51,15 +46,14 @@ before `/roadmap-task-breakdown`.
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
 | [24](24-ai-build-suggestion-foundation.md) | AI build suggestion: foundation | 9 | 03, 05, 06, 16 | not-started |
+| [33](33-talent-planner-revamp.md) | Talent planner revamp: node graph, worth-it filters, import | 9 | 10, 32 | in-progress |
 | [08](08-gear-planner.md) | Gear planner | 8 | 02, 03, 06 | not-started |
 | [11](11-hunt-selector.md) | Hunt selector | 7 | 02, 03, 06 | not-started |
-| [32](32-controlled-respec-ab-runs.md) | Controlled respec A/B runs | 7 | 04, 05, 34 | in-progress |
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
+| [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
 | [22](22-seed-spells.md) | Seed spells | 5 | — | not-started |
 | [23](23-seed-imbuements.md) | Seed imbuements | 5 | — | not-started |
-| [35](35-party-wipes-and-death-history.md) | Party wipes and death history | 4 | 04 | not-started |
-| [39](39-collect-death-measurement.md) | Collect death measurement | 4 | 19 | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [30](30-docs-and-ci-revamp.md) | Documentation and CI revamp | 3 | — | not-started |
 | [38](38-capture-data-collection-gaps.md) | Capture data collection gaps | 3 | 19 | not-started |
@@ -69,7 +63,6 @@ before `/roadmap-task-breakdown`.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
-| [33](33-talent-planner-revamp.md) | Talent planner revamp: node graph, worth-it filters, import | 9 | 10, 32 | not-started |
 | [07](07-rotation-analysis.md) | Rotation analysis | 8 | 02, 04, 06, 22 | not-started |
 | [09](09-imbuement-planner.md) | Imbuement planner | 7 | 02, 03, 06, 08, 23 | not-started |
 | [25](25-ai-build-suggestion-talents.md) | AI build suggestion: talents | 6 | 10, 24 | not-started |
@@ -101,6 +94,7 @@ before `/roadmap-task-breakdown`.
 | [18](18-character-sync-button.md) | Character sync button | 2 | 03, 16 | done |
 | [19](19-recorder-control.md) | Recorder control from the game page | 8 | 04 | done |
 | [21](21-hunt-name-on-every-capture.md) | Hunt name on every capture | 3 | 19 | done |
+| [32](32-controlled-respec-ab-runs.md) | Controlled respec A/B runs | 7 | 04, 05, 34 | done |
 | [34](34-capture-recording-hygiene.md) | Capture recording hygiene: snapshots, naming, deletion | 5 | 19 | done |
 | [36](36-userscript-auto-update.md) | Userscript auto-update and a local edit loop | 3 | 19 | done |
 | [37](37-boss-catalog.md) | Boss catalog | 4 | 02, 16 | done |

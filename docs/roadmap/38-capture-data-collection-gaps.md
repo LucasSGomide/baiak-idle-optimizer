@@ -11,10 +11,10 @@
 - Roadmap 32's A/B runs work. Four stats now carry measured weights
   (`measurements/2026-08-01-ab-stat-weights.md`). The exercise also found that the limiting factor is
   no longer analysis but **what the capture stream records at all**.
-- **The death signal split off into [39](39-collect-death-measurement.md)** — that one needs a
-  recording change and blocks two items. What is left here are two numbers that reproduce cleanly and
-  make no sense, and which may well be answerable from frames already arriving. Treat them as
-  investigations, not features, until one proves otherwise.
+- **The death signal split off into [35](35-party-wipes-and-death-history.md)** — that one needs a
+  recording change, and 35 now owns it end to end. What is left here are two numbers that reproduce
+  cleanly and make no sense, and which may well be answerable from frames already arriving. Treat
+  them as investigations, not features, until one proves otherwise.
 
 ### Gap A — `attackSpeedPct` moves attacks and not damage
 
@@ -82,7 +82,8 @@ spread is load-bearing.
   would be checked against.
 - `docs/roadmap/33-talent-planner-revamp.md` — carries the other half of gap A's consequence: an
   allocator that cannot walk past a zero-weighted gateway node.
-- `docs/roadmap/39-collect-death-measurement.md` — the death signal, split out of here.
+- `docs/roadmap/35-party-wipes-and-death-history.md` — the death signal, split out of here and since
+  merged into 35 (item 39 is retired).
 
 ## Open questions:
 
