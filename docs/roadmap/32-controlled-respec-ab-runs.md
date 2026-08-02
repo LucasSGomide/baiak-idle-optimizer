@@ -62,6 +62,38 @@
 - Respec projection already exists (`project-respec.use-case.ts`), so the point accounting for a
   pair is a solved problem.
 
+## As built
+- **A respec is invisible to `characters.list` until the game tab is hard-reloaded.** The game holds
+  the talent tree in the live session and only writes it back on reconnect; this is not an HTTP cache.
+  Captures 5–10 were all lost to it — four carry labels asserting a `p_tactics` difference no
+  snapshot backs. The order that works: respec → hard-reload → `make character-snapshot` → confirm a
+  new `character_snapshot` row was **created** → start recording.
+- **`character_snapshot.captured_at` is overwritten on dedupe**, so a snapshot's timestamp drifts
+  later than the captures naming it as their start. Comparability keys on `created_at`; `captured_at`
+  ordering is not usable for it.
+- **The party levels faster than an experiment runs** — three levels in three hours. Requiring equal
+  level at both start snapshots rejects sound pairs, so the pairing rule is a tolerance.
+- **A weight comes from a set of runs, not a pair.** Every usable experiment is 3–5 captures a side,
+  and the pair comparison's `ratioInterval` is counting noise — about **half** the real between-run
+  width. The uncertainty on a calibrated weight is the between-run spread, not that interval.
+- **The measure is per stat, not universally damage rate.** Damage rate resolved one of the four
+  stats; `critChance` needed crit rate, `attackSpeedPct` needed `attack_tick.interval_ms`, and
+  `dmg_holy` needed damage **per hit** (1.2% CV against 7.7% for the same element's dps). A
+  calibration row records which observable it came from or it cannot be audited.
+- **A weight can depend on who holds the stat.** `special_tactics` is +3.9% on the knight and null on
+  the paladin, so the table is keyed on `(statKey, objective, vocation)` with `vocation` nullable.
+- **`atkPct` is not a plain multiplier and `dmg_holy` is.** Fitting `damage ∝ (1 + k · stat)` gives
+  k ≈ 1.0 for `dmg_holy` and **k ≈ 1.79** for `atkPct` — so one point of `atkPct` is worth about 1.8
+  points of `dmg_holy`, where the retired `FLAT_WEIGHTS` scored them equal.
+- **`attackSpeedPct` measures 0, and that is an anomaly rather than a result.** The stat provably
+  works (+12.8% attacks, near-zero variance) and provably buys no damage, so it keeps its row *and*
+  stays in `UNVERIFIED_STAT_KEYS` — the two lists are not complements.
+- **The calibration severs the Paladin tree's greedy frontier.** With `attackSpeedPct` at 0 a greedy
+  DPS walk stalls dead at Rapid Fire, a gateway node the tier above depends on; the old flat table
+  only got past it by scoring it 1 without evidence. `stat-calibration-sanity.integration.test.ts`
+  asserts the stall **on purpose**, so it fails the day roadmap 38 gap A explains the stat.
+  [33](33-talent-planner-revamp.md) owns the other half — an allocator needs lookahead or a path cost.
+
 ## Blockers:
 - **Respec has a real in-game cost.** `docs/roadmap/10-talent-planner.md` ships a respec projection
   but nothing in the repo records what a reset charges. If it is gold- or store-gated, the number of
