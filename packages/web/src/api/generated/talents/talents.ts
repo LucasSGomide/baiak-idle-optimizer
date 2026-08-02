@@ -22,6 +22,7 @@ import type {
 
 import type {
   EvaluateTalentAllocationDto,
+  FilterPresetListResponseDto,
   MarginalLadderRequestDto,
   MarginalLadderResponseDto,
   ProjectRespecDto,
@@ -33,6 +34,132 @@ import type {
 } from '.././model';
 
 import { apiFetch } from '../../client';
+
+/**
+ * A filter narrows an objective to what one player cares about — holy damage rather than `dps`. `emphasis` is a selector: a stat key absent from it is worth nothing under that filter, and one present is worth its objective weight — measured calibration and target resistance included — times the multiplier. The five bare objectives are always present. None of it is calibrated: a filter says what counts, never what a point is worth.
+ * @summary The named filters a vocation’s tree can be ranked under
+ */
+export const talentControllerFilters = (vocation: Vocation, signal?: AbortSignal) => {
+  return apiFetch<FilterPresetListResponseDto>({
+    url: `/talents/filters/${vocation}`,
+    method: 'GET',
+    ...(signal ? { signal } : {}),
+  });
+};
+
+export const getTalentControllerFiltersQueryKey = (vocation?: Vocation) => {
+  return [`/talents/filters/${vocation}`] as const;
+};
+
+export const getTalentControllerFiltersQueryOptions = <
+  TData = Awaited<ReturnType<typeof talentControllerFilters>>,
+  TError = void,
+>(
+  vocation: Vocation,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof talentControllerFilters>>, TError, TData>
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getTalentControllerFiltersQueryKey(vocation);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof talentControllerFilters>>> = ({
+    signal,
+  }) => talentControllerFilters(vocation, signal);
+
+  return { queryKey, queryFn, enabled: !!vocation, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof talentControllerFilters>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type TalentControllerFiltersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof talentControllerFilters>>
+>;
+export type TalentControllerFiltersQueryError = void;
+
+export function useTalentControllerFilters<
+  TData = Awaited<ReturnType<typeof talentControllerFilters>>,
+  TError = void,
+>(
+  vocation: Vocation,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof talentControllerFilters>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof talentControllerFilters>>,
+          TError,
+          Awaited<ReturnType<typeof talentControllerFilters>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useTalentControllerFilters<
+  TData = Awaited<ReturnType<typeof talentControllerFilters>>,
+  TError = void,
+>(
+  vocation: Vocation,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof talentControllerFilters>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof talentControllerFilters>>,
+          TError,
+          Awaited<ReturnType<typeof talentControllerFilters>>
+        >,
+        'initialData'
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useTalentControllerFilters<
+  TData = Awaited<ReturnType<typeof talentControllerFilters>>,
+  TError = void,
+>(
+  vocation: Vocation,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof talentControllerFilters>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary The named filters a vocation’s tree can be ranked under
+ */
+
+export function useTalentControllerFilters<
+  TData = Awaited<ReturnType<typeof talentControllerFilters>>,
+  TError = void,
+>(
+  vocation: Vocation,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof talentControllerFilters>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getTalentControllerFiltersQueryOptions(vocation, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  query.queryKey = queryOptions.queryKey;
+
+  return query;
+}
 
 /**
  * Enough to render and price a tree without the client holding game data of its own. `requires` is ANY-of: one ranked entry unlocks the node.

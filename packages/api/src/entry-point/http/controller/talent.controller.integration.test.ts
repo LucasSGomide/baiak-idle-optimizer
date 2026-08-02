@@ -18,6 +18,7 @@ import type {
 } from '../dto/talent-evaluation-response.dto';
 import type { MarginalLadderResponseDto } from '../dto/marginal-ladder-response.dto';
 import type { RespecProjectionResponseDto } from '../dto/respec-projection-response.dto';
+import type { FilterPresetListResponseDto } from '../dto/filter-preset-response.dto';
 import type { TalentTreeResponseDto } from '../dto/talent-tree-response.dto';
 import { GlobalExceptionFilter } from '../filters/global-exception.filter';
 
@@ -78,6 +79,72 @@ describe('TalentController', () => {
   afterAll(async () => {
     const { harness } = await makeSut();
     await harness.truncateAll();
+  });
+
+  describe('GET /talents/filters/:vocation', () => {
+    it.each(Object.values(Vocation))(
+      'should offer %s its own seeded filters plus the five bare objectives',
+      async (vocation) => {
+        const { app } = await makeSut();
+
+        const response = await app.inject({ method: 'GET', url: `/talents/filters/${vocation}` });
+
+        expect(response.statusCode).toBe(200);
+        const { presets } = response.json<FilterPresetListResponseDto>();
+
+        expect(presets.some((preset) => preset.isVocationSpecific)).toBe(true);
+
+        for (const objective of Object.values(PlannerObjective)) {
+          const bare = presets.find((preset) => preset.key === objective);
+          expect(bare?.isPassThrough).toBe(true);
+          expect(bare?.emphasis).toEqual({});
+        }
+
+        await app.close();
+      },
+    );
+
+    it('should never offer one vocation another vocation’s filters', async () => {
+      const { app } = await makeSut();
+
+      const paladin = await app.inject({ method: 'GET', url: '/talents/filters/paladin' });
+      const knight = await app.inject({ method: 'GET', url: '/talents/filters/knight' });
+
+      const paladinKeys = paladin.json<FilterPresetListResponseDto>().presets.map((p) => p.key);
+      const knightKeys = knight.json<FilterPresetListResponseDto>().presets.map((p) => p.key);
+
+      expect(paladinKeys).toContain('paladin_holy');
+      expect(paladinKeys).not.toContain('knight_tank');
+      expect(knightKeys).toContain('knight_tank');
+      expect(knightKeys).not.toContain('paladin_holy');
+
+      await app.close();
+    });
+
+    it('should carry the emphasis map and its objective, so a client can show what a filter asks for', async () => {
+      const { app } = await makeSut();
+
+      const response = await app.inject({ method: 'GET', url: '/talents/filters/paladin' });
+      const { presets } = response.json<FilterPresetListResponseDto>();
+      const holy = presets.find((preset) => preset.key === 'paladin_holy');
+
+      expect(holy?.objective).toBe(PlannerObjective.DPS);
+      expect(holy?.emphasis['dmg_holy']).toBeGreaterThan(0);
+      expect(holy?.name.length).toBeGreaterThan(0);
+      expect(holy?.description.length).toBeGreaterThan(0);
+
+      await app.close();
+    });
+
+    it('should reject a vocation the game does not declare', async () => {
+      const { app } = await makeSut();
+
+      const response = await app.inject({ method: 'GET', url: '/talents/filters/necromancer' });
+
+      expect(response.statusCode).toBe(400);
+
+      await app.close();
+    });
   });
 
   describe('GET /talents/trees/:vocation', () => {

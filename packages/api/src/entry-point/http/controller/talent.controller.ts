@@ -12,9 +12,11 @@ import {
 import { BuildMarginalLadderUseCase } from '../../../application/read/build-marginal-ladder.use-case';
 import { EvaluateTalentAllocationUseCase } from '../../../application/read/evaluate-talent-allocation.use-case';
 import { GetTalentTreeUseCase } from '../../../application/read/get-talent-tree.use-case';
+import { ListFilterPresetsUseCase } from '../../../application/read/list-filter-presets.use-case';
 import { ProjectRespecUseCase } from '../../../application/read/project-respec.use-case';
 import { Vocation } from '../../../domain/value-object/vocation.enum';
 import { EvaluateTalentAllocationDto } from '../dto/evaluate-talent-allocation.dto';
+import { FilterPresetListResponseDto } from '../dto/filter-preset-response.dto';
 import {
   MarginalLadderRequestDto,
   MarginalLadderResponseDto,
@@ -29,6 +31,7 @@ import {
 } from '../dto/talent-evaluation-response.dto';
 import { TalentTreeResponseDto } from '../dto/talent-tree-response.dto';
 import {
+  toFilterPresetListResponse,
   toMarginalLadderResponse,
   toRespecProjectionResponse,
   toTalentEvaluationResponse,
@@ -53,7 +56,28 @@ export class TalentController {
     @Inject(BuildMarginalLadderUseCase)
     private readonly buildMarginalLadderUseCase: BuildMarginalLadderUseCase,
     @Inject(ProjectRespecUseCase) private readonly projectRespecUseCase: ProjectRespecUseCase,
+    @Inject(ListFilterPresetsUseCase)
+    private readonly listFilterPresetsUseCase: ListFilterPresetsUseCase,
   ) {}
+
+  @Get('filters/:vocation')
+  @ApiOperation({
+    summary: 'The named filters a vocation’s tree can be ranked under',
+    description:
+      'A filter narrows an objective to what one player cares about — holy damage rather than ' +
+      '`dps`. `emphasis` is a selector: a stat key absent from it is worth nothing under that ' +
+      'filter, and one present is worth its objective weight — measured calibration and target ' +
+      'resistance included — times the multiplier. The five bare objectives are always present. ' +
+      'None of it is calibrated: a filter says what counts, never what a point is worth.',
+  })
+  @ApiParam({ name: 'vocation', enum: Vocation, enumName: 'Vocation' })
+  @ApiOkResponse({ type: FilterPresetListResponseDto })
+  @ApiBadRequestResponse({ description: 'The vocation is not one the game declares' })
+  async filters(
+    @Param('vocation', new ParseEnumPipe(Vocation)) vocation: Vocation,
+  ): Promise<FilterPresetListResponseDto> {
+    return toFilterPresetListResponse(await this.listFilterPresetsUseCase.execute(vocation));
+  }
 
   @Get('trees/:vocation')
   @ApiOperation({

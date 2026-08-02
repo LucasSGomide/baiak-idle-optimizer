@@ -6,6 +6,7 @@ import * as boss from './schemas/boss.schema';
 import * as capture from './schemas/capture.schema';
 import * as character from './schemas/character.schema';
 import * as enums from './schemas/enums.schema';
+import * as filterPreset from './schemas/filter-preset.schema';
 import * as gameSnapshot from './schemas/game-snapshot.schema';
 import * as hunt from './schemas/hunt.schema';
 import * as imbuement from './schemas/imbuement.schema';
@@ -23,6 +24,7 @@ export const databaseSchema = {
   ...capture,
   ...character,
   ...enums,
+  ...filterPreset,
   ...gameSnapshot,
   ...hunt,
   ...imbuement,

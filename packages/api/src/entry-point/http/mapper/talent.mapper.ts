@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 
 import type { MarginalLadderResultType } from '../../../application/read/build-marginal-ladder.use-case';
+import type { FilterPresetSummaryType } from '../../../application/read/list-filter-presets.use-case';
 import type { TalentEvaluationType } from '../../../application/read/evaluate-talent-allocation.use-case';
 import type { TalentTreeCatalogType } from '../../../application/read/get-talent-tree.use-case';
 import type { RespecProjection } from '../../../domain/value-object/respec-projection.vo';
@@ -13,6 +14,10 @@ import {
   MarginalLadderEntryResponseDto,
   MarginalLadderResponseDto,
 } from '../dto/marginal-ladder-response.dto';
+import {
+  FilterPresetListResponseDto,
+  FilterPresetResponseDto,
+} from '../dto/filter-preset-response.dto';
 import { RespecProjectionResponseDto } from '../dto/respec-projection-response.dto';
 import { TalentEvaluationResponseDto } from '../dto/talent-evaluation-response.dto';
 import {
@@ -157,6 +162,29 @@ export function toRespecProjectionResponse(
   dto.statDelta = toStatDtos(projection.statDelta);
   dto.unverifiedFields = [...projection.unverifiedFields];
   dto.isUncertain = projection.isUncertain;
+
+  return dto;
+}
+
+/**
+ * The filters a vocation's tree can be ranked under. Wrapped in an object rather than returned as a
+ * bare array so the response can gain a field without breaking the generated client.
+ */
+export function toFilterPresetListResponse(
+  presets: ReadonlyArray<FilterPresetSummaryType>,
+): FilterPresetListResponseDto {
+  const dto = new FilterPresetListResponseDto();
+  dto.presets = presets.map((preset) => {
+    const presetDto = new FilterPresetResponseDto();
+    presetDto.key = preset.key;
+    presetDto.name = preset.name;
+    presetDto.description = preset.description;
+    presetDto.objective = preset.objective;
+    presetDto.emphasis = preset.emphasis;
+    presetDto.isPassThrough = preset.isPassThrough;
+    presetDto.isVocationSpecific = preset.isVocationSpecific;
+    return presetDto;
+  });
 
   return dto;
 }

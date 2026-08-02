@@ -566,6 +566,41 @@
         ]
       }
     },
+    "/talents/filters/{vocation}": {
+      "get": {
+        "description": "A filter narrows an objective to what one player cares about — holy damage rather than `dps`. `emphasis` is a selector: a stat key absent from it is worth nothing under that filter, and one present is worth its objective weight — measured calibration and target resistance included — times the multiplier. The five bare objectives are always present. None of it is calibrated: a filter says what counts, never what a point is worth.",
+        "operationId": "TalentController_filters",
+        "parameters": [
+          {
+            "name": "vocation",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Vocation"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilterPresetListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The vocation is not one the game declares"
+          }
+        },
+        "summary": "The named filters a vocation’s tree can be ranked under",
+        "tags": [
+          "talents"
+        ]
+      }
+    },
     "/talents/trees/{vocation}": {
       "get": {
         "description": "Enough to render and price a tree without the client holding game data of its own. `requires` is ANY-of: one ranked entry unlocks the node.",
@@ -2431,6 +2466,77 @@
           "unverifiedFields",
           "snapshotId",
           "hash"
+        ]
+      },
+      "FilterPresetResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "paladin_holy",
+            "description": "What to send back to rank a tree under this filter"
+          },
+          "name": {
+            "type": "string",
+            "example": "Holy damage"
+          },
+          "description": {
+            "type": "string",
+            "example": "Holy damage and the spell power behind it"
+          },
+          "objective": {
+            "description": "What the ranking optimises for",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlannerObjective"
+              }
+            ]
+          },
+          "emphasis": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "dmg_holy": 1,
+              "spellDmgPct": 0.8,
+              "atkPct": 0.6
+            },
+            "description": "Stat key → relative emphasis. A **selector, not a weight**: a key absent here is worth nothing under this filter, and a key present is worth its objective weight — measured calibration and target resistance included — times this multiplier. Empty for a bare objective"
+          },
+          "isPassThrough": {
+            "type": "boolean",
+            "example": false,
+            "description": "True for the five bare objectives: every stat the objective admits, narrowed by nothing"
+          },
+          "isVocationSpecific": {
+            "type": "boolean",
+            "example": true,
+            "description": "False when the filter is offered to every vocation rather than seeded for this one"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "description",
+          "objective",
+          "emphasis",
+          "isPassThrough",
+          "isVocationSpecific"
+        ]
+      },
+      "FilterPresetListResponseDto": {
+        "type": "object",
+        "properties": {
+          "presets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FilterPresetResponseDto"
+            }
+          }
+        },
+        "required": [
+          "presets"
         ]
       },
       "TalentNodeKind": {

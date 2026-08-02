@@ -27,7 +27,7 @@ roadmap 10 already left `packages/web/e2e` open as its own decision. No task her
 
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
-| [01](01-filter-presets.md) | Filter presets | back-end | — | 0/8 | not-started |
+| [01](01-filter-presets.md) | Filter presets | back-end | — | 8/8 | done |
 | [02](02-path-cost-node-scoring.md) | Path-cost node scoring on the green scale | back-end | 01 | 0/10 | not-started |
 | [03](03-special-effect-scoring.md) | Special-effect scoring on the blue scale | back-end | 02 | 0/9 | not-started |
 | [04](04-tree-score-endpoint.md) | Tree score endpoint with an optional target | back-end | 02, 03 | 0/10 | not-started |

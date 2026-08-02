@@ -40,20 +40,20 @@
 
 ## Acceptance criteria
 
-- [ ] `(integration)` the seeder is idempotent — running it twice leaves the same rows and no
+- [x] `(integration)` the seeder is idempotent — running it twice leaves the same rows and no
       duplicates, including for a preset with a null vocation
-- [ ] `(integration)` every one of the five vocations resolves at least one vocation-specific preset,
+- [x] `(integration)` every one of the five vocations resolves at least one vocation-specific preset,
       and all five `PlannerObjective` values resolve for every vocation
-- [ ] `(unit)` the domain preset is built from rows by a mapper that does not import the Drizzle
+- [x] `(unit)` the domain preset is built from rows by a mapper that does not import the Drizzle
       schema (non-negotiable 1, gotcha #3)
-- [ ] `(unit)` a stat key absent from a preset's weight map scores zero under that preset
-- [ ] `(unit)` an offensive element stat under a preset is still scaled by the target's resistance,
+- [x] `(unit)` a stat key absent from a preset's weight map scores zero under that preset
+- [x] `(unit)` an offensive element stat under a preset is still scaled by the target's resistance,
       and a defensive one by the incoming damage mix — the preset changes the flat term only
-- [ ] `(unit)` a measured calibration still governs a stat key the preset also names — the preset
+- [x] `(unit)` a measured calibration still governs a stat key the preset also names — the preset
       sets relative emphasis, it does not overwrite `stat_calibration`
-- [ ] `(unit)` a preset with an empty weight map, or a duplicate `(vocation, key)`, is refused at
+- [x] `(unit)` a preset with an empty weight map, or a duplicate `(vocation, key)`, is refused at
       construction
-- [ ] `(integration)` listing presets for a vocation returns that vocation's presets plus the
+- [x] `(integration)` listing presets for a vocation returns that vocation's presets plus the
       null-vocation ones, and never another vocation's
 
 ## References

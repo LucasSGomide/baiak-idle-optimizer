@@ -8,6 +8,7 @@ import { seedItems } from './reference/items.seeder';
 import { seedMonsters } from './reference/monsters.seeder';
 import { seedServerConfig } from './reference/server-config.seeder';
 import { seedTalentNodes } from './reference/talent-nodes.seeder';
+import { seedFilterPresets } from './filter-preset.seeder';
 import { seedStatCalibrations } from './stat-calibration.seeder';
 
 /**
@@ -44,6 +45,9 @@ const seeders: Seeder[] = [
   // Not game reference data — our own A/B measurements. It ignores `sources` and `snapshotId`, and
   // rides here so one command loads everything a planner needs to rank.
   seedStatCalibrations,
+  // Also ours rather than the game's: the named filters the talent planner ranks under. Seeded so
+  // that adding one never touches `packages/web`.
+  seedFilterPresets,
 ];
 
 export async function runSeeders(context: SeederContext): Promise<void> {

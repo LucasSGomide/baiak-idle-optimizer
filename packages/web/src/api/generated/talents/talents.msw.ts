@@ -11,11 +11,35 @@ import type { RequestHandlerOptions } from 'msw';
 
 import { PlannerObjective, StatSource, TalentNodeKind, Vocation } from '.././model';
 import type {
+  FilterPresetListResponseDto,
   MarginalLadderResponseDto,
   RespecProjectionResponseDto,
   TalentEvaluationResponseDto,
   TalentTreeResponseDto,
 } from '.././model';
+
+export const getTalentControllerFiltersResponseMock = (
+  overrideResponse: Partial<FilterPresetListResponseDto> = {},
+): FilterPresetListResponseDto => ({
+  presets: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      key: faker.string.alpha({ length: { min: 1, max: 20 } }),
+      name: faker.string.alpha({ length: { min: 1, max: 20 } }),
+      description: faker.string.alpha({ length: { min: 1, max: 20 } }),
+      objective: faker.helpers.arrayElement(Object.values(PlannerObjective)),
+      emphasis: {
+        [faker.string.alphanumeric(5)]: faker.number.float({
+          min: 0,
+          max: 1000,
+          fractionDigits: 2,
+        }),
+      },
+      isPassThrough: faker.datatype.boolean(),
+      isVocationSpecific: faker.datatype.boolean(),
+    }),
+  ),
+  ...overrideResponse,
+});
 
 export const getTalentControllerTreeResponseMock = (
   overrideResponse: Partial<TalentTreeResponseDto> = {},
@@ -122,6 +146,32 @@ export const getTalentControllerRespecResponseMock = (
   ...overrideResponse,
 });
 
+export const getTalentControllerFiltersMockHandler = (
+  overrideResponse?:
+    | FilterPresetListResponseDto
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<FilterPresetListResponseDto> | FilterPresetListResponseDto),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    '*/talents/filters/:vocation',
+    async (info) => {
+      return new HttpResponse(
+        JSON.stringify(
+          overrideResponse !== undefined
+            ? typeof overrideResponse === 'function'
+              ? await overrideResponse(info)
+              : overrideResponse
+            : getTalentControllerFiltersResponseMock(),
+        ),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+    options,
+  );
+};
+
 export const getTalentControllerTreeMockHandler = (
   overrideResponse?:
     | TalentTreeResponseDto
@@ -226,6 +276,7 @@ export const getTalentControllerRespecMockHandler = (
   );
 };
 export const getTalentsMock = () => [
+  getTalentControllerFiltersMockHandler(),
   getTalentControllerTreeMockHandler(),
   getTalentControllerEvaluateMockHandler(),
   getTalentControllerLadderMockHandler(),
