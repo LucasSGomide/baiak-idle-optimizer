@@ -27,6 +27,12 @@ snapshot rows are spans, not instants, and that changed how every capture resolv
 [35](35-party-wipes-and-death-history.md) came out of that breakdown and needs a grilling first —
 starting with reading the game's own wipe history, which nothing here has looked at yet.
 
+[39](39-collect-death-measurement.md) is the blocker under both 35 and 32's task 04: **no party
+death is recorded anywhere**, and the `hp = 0` signal both were written against turns out to be a
+mana shield absorbing a hit, not a character dropping. Its first open question costs one recording
+session and no code. [38](38-capture-data-collection-gaps.md) is what was left after 39 split off —
+two measured numbers that reproduce cleanly and make no sense. Both need a grilling first.
+
 Still queued: [20](20-capture-refresh-button.md) capture refresh button, which needs re-planning
 first — it was written against `CAPTURE_SOURCE_ROOT` and a folder of unloaded `.ndjson` files, and 19
 deleted both. The table sorts by estimate; the sort is not a priority, these lines are.
@@ -48,8 +54,10 @@ before `/roadmap-task-breakdown`.
 | [22](22-seed-spells.md) | Seed spells | 5 | — | not-started |
 | [23](23-seed-imbuements.md) | Seed imbuements | 5 | — | not-started |
 | [35](35-party-wipes-and-death-history.md) | Party wipes and death history | 4 | 04 | not-started |
+| [39](39-collect-death-measurement.md) | Collect death measurement | 4 | 19 | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [30](30-docs-and-ci-revamp.md) | Documentation and CI revamp | 3 | — | not-started |
+| [38](38-capture-data-collection-gaps.md) | Capture data collection gaps | 3 | 19 | not-started |
 | [31](31-remove-resist-conflict-audit-table.md) | Remove the resist-conflict audit table | 2 | — | not-started |
 
 ## Blocked

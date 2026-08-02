@@ -90,6 +90,12 @@
   first Paladin notable at level 371 against `builds/rp-183-divine-hybrid-spear-shield.md:95`'s
   ~300. Until 32 lands, filter presets should be sanity-checked against the three docs in `builds/`
   rather than trusted.
+- **A greedy allocator cannot stay naive once weights are measured.** 32's task 03 shipped the
+  calibration, and `attackSpeedPct` measured **0** — so a walk ranking purely on score now **stalls
+  at Rapid Fire**, a gateway node the tier above depends on
+  (`stat-calibration-sanity.integration.test.ts` asserts this). The flat table only got past it by
+  scoring it 1 without evidence. Whatever this item builds needs lookahead or a path cost: a node
+  worth nothing on its own but required to reach something valuable must still be reachable.
 - **`special_execute` cannot be measured, only assumed.** `combat-event.entity.ts:21` records
   `killed` but never the target's remaining HP, so time-in-execute-window is unrecoverable from any
   capture, existing or future. The flat-damage assumption is permanent unless the capture shape

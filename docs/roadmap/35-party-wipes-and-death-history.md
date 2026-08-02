@@ -24,6 +24,11 @@
   across captures 5 and 6 anyway. The `fx` `death` subtype is an animation the userscript's v1.3.0
   `fxDrop` denylist removes before the frame is written.
 
+> **Blocked by [39](39-collect-death-measurement.md).** Measured 2026-08-02: the `hp = 0` signal
+> this item's context leans on is **not** a knock-down — it is a mana shield absorbing a hit, and
+> every one of the 1,502 such events also carries `mana > 0`. No party death is recorded anywhere.
+> Item 39 owns collecting the signal; this item still owns wipes, gold lost and the naming.
+
 ## Technical Details:
 - **Back-end** — find the game's wipe history first. `characters.list` is a tRPC read
   (`baiak-game.http.adapter.ts:80`); the wipe history is presumably a sibling procedure, and reading
