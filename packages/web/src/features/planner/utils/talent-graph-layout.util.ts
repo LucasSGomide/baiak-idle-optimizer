@@ -12,14 +12,25 @@ import type { TalentNode } from '../types/talent-planner.type';
  * prerequisite. No graph library is involved there and none is involved here.
  */
 
-/** Diameter in pixels, by node kind. Straight off the scraped simulator. */
+/**
+ * Diameter in pixels, by node kind — the simulator's 25/45 at **1.5×**.
+ *
+ * Scaling the nodes *and* the spacing together would be invisible: the graph is fitted to its
+ * container, so a uniformly larger canvas comes back to the same on-screen size. Only the ratio of
+ * node to gap is real, and this is that ratio deliberately traded away from the simulator's — its
+ * nodes are small enough that a rank counter inside one is hard to read at fit scale.
+ *
+ * The cost is air: two stacked notables now sit ~10px apart rather than ~33px. That is the ceiling —
+ * a further step would have them touching, and past that the spacing has to grow too, which buys
+ * nothing back.
+ */
 export const NODE_DIAMETER: Readonly<Record<string, number>> = {
-  small: 25,
-  notable: 45,
-  capstone: 45,
+  small: 38,
+  notable: 68,
+  capstone: 68,
 };
 
-const DEFAULT_DIAMETER = 25;
+const DEFAULT_DIAMETER = 38;
 
 /**
  * Distance between adjacent grid columns and tiers, centre to centre — **derived from the

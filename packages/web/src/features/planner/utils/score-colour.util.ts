@@ -12,20 +12,31 @@ import type { NodeScore } from '../types/talent-planner.type';
  * and gets no fill at all — dark green means "bad pick", and unrated is a different claim.
  */
 
+/**
+ * The two ramps run **light to dark across the whole scale**, not across four neighbouring shades.
+ *
+ * `emerald-600 … emerald-950` were five steps of one dark green: on a dark background the bottom
+ * three were indistinguishable from each other and from an uncoloured node, so a tree where most
+ * nodes band low read as a tree with no gradient at all. Starting at `-300` and ending at `-950`
+ * spends the full lightness range, which is the only axis available once hue is spoken for.
+ *
+ * Text colour flips with the fill rather than being white throughout — white on `emerald-300` is
+ * the unreadable half of the old problem.
+ */
 const STAT_TIER_CLASS: Readonly<Record<string, string>> = {
-  excellent: 'bg-emerald-600 text-white',
-  strong: 'bg-emerald-700 text-white',
-  fair: 'bg-emerald-800 text-white',
-  weak: 'bg-emerald-900 text-white',
-  negligible: 'bg-emerald-950 text-white',
+  excellent: 'bg-emerald-300 text-emerald-950',
+  strong: 'bg-emerald-400 text-emerald-950',
+  fair: 'bg-emerald-600 text-white',
+  weak: 'bg-emerald-800 text-emerald-100',
+  negligible: 'bg-emerald-950 text-emerald-400',
 };
 
 const SPECIAL_TIER_CLASS: Readonly<Record<string, string>> = {
-  excellent: 'bg-sky-600 text-white',
-  strong: 'bg-sky-700 text-white',
-  fair: 'bg-sky-800 text-white',
-  weak: 'bg-sky-900 text-white',
-  negligible: 'bg-sky-950 text-white',
+  excellent: 'bg-sky-300 text-sky-950',
+  strong: 'bg-sky-400 text-sky-950',
+  fair: 'bg-sky-600 text-white',
+  weak: 'bg-sky-800 text-sky-100',
+  negligible: 'bg-sky-950 text-sky-400',
 };
 
 /** No fill: the node is unrated, or nothing has been scored yet. */
