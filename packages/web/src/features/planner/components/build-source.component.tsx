@@ -45,7 +45,7 @@ export function BuildSource({
   const withSnapshots = characters.filter((character) => character.snapshot !== null);
 
   return (
-    <div className="grid gap-4 sm:grid-cols-[auto_1fr_auto]">
+    <>
       <fieldset
         className="border-input flex h-9 items-center gap-0 self-end rounded-md border p-0.5"
         aria-label="Build source"
@@ -131,6 +131,6 @@ export function BuildSource({
           onChange={(event) => onLevelChange(Math.max(1, Number(event.target.value)))}
         />
       </label>
-    </div>
+    </>
   );
 }

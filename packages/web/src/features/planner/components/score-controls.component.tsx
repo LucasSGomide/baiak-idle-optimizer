@@ -34,7 +34,7 @@ export function ScoreControls({
   const selected = filters.find((filter) => filter.key === filterKey);
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <>
       <div className="flex flex-col gap-1 text-sm">
         <span className="text-muted-foreground">Filter</span>
         <Select value={filterKey} onValueChange={onFilterChange}>
@@ -85,6 +85,6 @@ export function ScoreControls({
           </SelectContent>
         </Select>
       </div>
-    </div>
+    </>
   );
 }

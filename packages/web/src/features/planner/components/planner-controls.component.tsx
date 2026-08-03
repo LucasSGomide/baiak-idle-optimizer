@@ -29,14 +29,19 @@ interface PlannerControlsProps {
 }
 
 /**
- * Every input the tree is drawn from, in one card.
+ * Every input the tree is drawn from, in one card and one row.
  *
  * These were two stacked cards — "Start from" and "What are you optimising for?" — which read as two
- * decisions when they are one: nothing on the screen means anything until all four are set, and
- * splitting them pushed the tree itself below the fold. One card, two rows, one divider.
+ * decisions when they are one: nothing on the screen means anything until all of them are set, and
+ * splitting them pushed the tree itself below the fold.
  *
- * It composes rather than absorbs: the two halves stay separate components because they answer
- * genuinely different questions and are separately testable. Only the card is shared.
+ * The grid lives here rather than in either half, so the five controls share one set of column
+ * widths. That is what stops the vocation picker sprawling: on its own it was the only flexible
+ * column in a three-column row, so it took everything left over.
+ *
+ * It composes rather than absorbs — the two halves stay separate components because they answer
+ * genuinely different questions and are separately testable. Each returns a fragment, so its fields
+ * land as direct children of this grid.
  */
 export function PlannerControls({
   source,
@@ -61,7 +66,12 @@ export function PlannerControls({
       <CardHeader>
         <CardTitle>Build</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent
+        className={
+          // Toggle and level size to their content; the three pickers share what is left evenly.
+          'grid gap-4 md:grid-cols-[auto_minmax(7rem,1fr)_5.5rem_minmax(7rem,1fr)_minmax(7rem,1fr)] md:items-end'
+        }
+      >
         <BuildSource
           source={source}
           vocation={vocation}
@@ -75,16 +85,14 @@ export function PlannerControls({
           onLevelChange={onLevelChange}
         />
 
-        <div className="border-border border-t pt-4">
-          <ScoreControls
-            filters={filters}
-            targets={targets}
-            filterKey={filterKey}
-            target={target}
-            onFilterChange={onFilterChange}
-            onTargetChange={onTargetChange}
-          />
-        </div>
+        <ScoreControls
+          filters={filters}
+          targets={targets}
+          filterKey={filterKey}
+          target={target}
+          onFilterChange={onFilterChange}
+          onTargetChange={onTargetChange}
+        />
       </CardContent>
     </Card>
   );
