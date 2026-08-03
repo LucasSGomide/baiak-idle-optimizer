@@ -49,16 +49,26 @@ export function toRankList(allocation: Allocation): { nodeGameKey: string; rank:
  * be a second, drifting copy of the rule.
  */
 export function messageFrom(error: unknown): string {
-  if (error instanceof ApiError) {
-    const body = error.body;
+  return apiMessage(error) ?? 'That build code could not be loaded.';
+}
 
-    if (typeof body === 'object' && body !== null && 'message' in body) {
-      const { message } = body as { message: unknown };
+/**
+ * The API's message, or undefined when the failure never reached the API.
+ *
+ * Separate from {@link messageFrom} because its fallback names the import specifically, and a
+ * caller reporting a different failure needs to write its own sentence rather than borrow that one.
+ */
+export function apiMessage(error: unknown): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
 
-      if (typeof message === 'string') return message;
-      if (Array.isArray(message)) return message.join('; ');
-    }
+  const body = error.body;
+
+  if (typeof body === 'object' && body !== null && 'message' in body) {
+    const { message } = body as { message: unknown };
+
+    if (typeof message === 'string') return message;
+    if (Array.isArray(message)) return message.join('; ');
   }
 
-  return 'That build code could not be loaded.';
+  return undefined;
 }

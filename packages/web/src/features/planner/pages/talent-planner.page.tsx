@@ -23,6 +23,7 @@ import type { Allocation, PlannerCharacter } from '../types/talent-planner.type'
 import { toScoreTargetRequest, type ScoreTarget } from '../utils/score-target.util';
 import {
   allocationViolations,
+  apiMessage,
   messageFrom,
   toRankList,
   violationsFrom,
@@ -140,7 +141,9 @@ export function TalentPlannerPage() {
         filterKey,
         ...toScoreTargetRequest(target),
       }),
-    enabled: evaluation.isSuccess,
+    // Deliberately *not* gated on the evaluation succeeding. An illegal build still has a gradient —
+    // the API scores one — and a build loaded from a real character can be illegal through no fault
+    // of the user, so the violation banner and the colours have to be able to show at once.
     placeholderData: keepPreviousData,
     retry: false,
   });
@@ -191,9 +194,12 @@ export function TalentPlannerPage() {
           usually a failed request — the scoring endpoint refuses an allocation it considers
           illegal, which a build loaded from a real character can be — and swallowing that left the
           screen silently lying about why it was blank. */}
-      {scores.isError && (
+      {/* Only once the tree itself is up: with no tree there is nothing to colour, and stacking a
+          second alert under the first one just says the same failure twice. */}
+      {scores.isError && tree.data !== undefined && (
         <p role="alert" className="text-destructive mt-6">
-          Could not score the tree, so no node is coloured: {messageFrom(scores.error)}
+          Could not score the tree, so no node is coloured.{' '}
+          {apiMessage(scores.error) ?? 'The scoring request failed.'}
         </p>
       )}
 

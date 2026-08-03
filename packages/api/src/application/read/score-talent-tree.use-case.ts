@@ -79,14 +79,22 @@ export class ScoreTalentTreeUseCase {
     const allocation = TalentAllocation.create(input.ranks);
     const validation = allocation.validateAgainst(tree, tree.budgetForLevel(input.level));
 
-    // The same refusal the ladder makes: there is no sensible ranking from a build the game would
-    // not accept, and scoring one anyway would hide the real problem behind a coloured tree.
-    if (!validation.isLegal) {
-      throw new NotFoundException(
-        'Cannot score a tree from an illegal allocation — evaluate it first',
-      );
-    }
-
+    /**
+     * **An illegal allocation is scored, not refused** — unlike the ladder, which still refuses.
+     *
+     * The two reads want different things from legality. "What is the best next point" is
+     * meaningless from a base the game would reject, so `BuildMarginalLadderUseCase` stops. A colour
+     * gradient is a description of the tree, and every term in it — the stat delta one rank buys,
+     * the incremental rank cost, the cheapest unmet prerequisite chain — is well defined whether or
+     * not the build as a whole is legal.
+     *
+     * Refusing cost a real user their screen: a Paladin loaded from their own character holds
+     * `p_blessed` with no `p_ward`, which the client's own node data says is impossible. Whether
+     * that is a lossy capture, a respec the game allowed, or a `req` the game does not enforce, the
+     * planner cannot be the thing that decides — and a build you imported from yourself must still
+     * be readable. The violation is reported by `/evaluation`, which is where it belongs; hiding the
+     * gradient as well told the user nothing and looked like the filter had no opinion.
+     */
     const filter = await this.resolveFilter(input);
     const context = await this.resolveContext(input);
     const effects = await this.statReferenceDao.findTalentEffects(rows.map((node) => node.gameKey));

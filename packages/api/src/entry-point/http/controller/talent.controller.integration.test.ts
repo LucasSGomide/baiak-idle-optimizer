@@ -656,6 +656,32 @@ describe('TalentController', () => {
       await app.close();
     });
 
+    it('should score a build the game would reject rather than refusing it', async () => {
+      const { app } = await makeSut();
+
+      // The real build that exposed this: a level 286 Paladin, captured from their own character,
+      // holding Blessed Ammunition with no Holy Ward — which the client's own node data says cannot
+      // happen. `/evaluation` reports the violation; the gradient is still well defined, because
+      // every term in it is per node rather than per build. Refusing here left the planner blank
+      // and made it look like the filter had no opinion about the tree.
+      const illegal = { level: 286, ranks: [{ nodeGameKey: 'p_blessed', rank: 2 }] };
+
+      const evaluation = await app.inject({
+        method: 'POST',
+        url: '/talents/trees/paladin/evaluation',
+        payload: illegal,
+      });
+      const response = await score(app, illegal);
+
+      expect(evaluation.statusCode).toBe(400);
+      expect(response.statusCode).toBe(201);
+      expect(
+        response.json<TreeScoreResponseDto>().nodes.some((node) => node.statTier !== null),
+      ).toBe(true);
+
+      await app.close();
+    });
+
     it('should keep the two scales in separate fields and never merge them', async () => {
       const { app } = await makeSut();
 
@@ -704,16 +730,24 @@ describe('TalentController', () => {
       await app.close();
     });
 
-    it('should refuse an allocation that is illegal for the level rather than scoring it', async () => {
+    it('should score an over-budget allocation and report the budget as overspent', async () => {
       const { app } = await makeSut();
 
-      // Far more points than level 1 affords.
+      // Far more points than level 1 affords. This used to be a 404 — see the use case for why
+      // scoring an illegal build is right and refusing one is the ladder's job, not this endpoint's.
       const response = await score(app, {
         level: 1,
         ranks: [{ nodeGameKey: 'p_might', rank: 10 }],
       });
 
-      expect(response.statusCode).toBe(404);
+      expect(response.statusCode).toBe(201);
+      const body = response.json<TreeScoreResponseDto>();
+
+      // Nothing is affordable on a budget already blown, and the gradient still ranks the tree.
+      expect(body.nodes.every((node) => node.affordability !== NodeAffordability.AFFORDABLE)).toBe(
+        true,
+      );
+      expect(body.nodes.some((node) => node.statScore !== null)).toBe(true);
 
       await app.close();
     });

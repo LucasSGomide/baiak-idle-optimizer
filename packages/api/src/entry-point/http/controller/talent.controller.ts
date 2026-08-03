@@ -101,7 +101,10 @@ export class TalentController {
       '**Two scales that are never comparable**: `statScore` for additive stats, `specialScore` for ' +
       '`special_*` effects, each banded against its own best. Nothing measured converts one into ' +
       'the other, so no field carries their sum. A null score means *unrated*, not zero. The target ' +
-      'is optional: with none, element weights go flat.',
+      'is optional: with none, element weights go flat. ' +
+      '**An illegal allocation is scored, not refused** — every term in the gradient is per node, ' +
+      'so it stays well defined for a build the game would reject. Ask `/evaluation` whether the ' +
+      'build is legal; that is the endpoint that answers it.',
   })
   @ApiParam({ name: 'vocation', enum: Vocation, enumName: 'Vocation' })
   @ApiBody({ type: TreeScoreRequestDto })
@@ -112,9 +115,7 @@ export class TalentController {
       'offered, or both a hunt and a monster were named',
   })
   @ApiNotFoundResponse({
-    description:
-      'No tree is seeded for that vocation, no such hunt or monster, or the allocation is illegal ' +
-      'for the level',
+    description: 'No tree is seeded for that vocation, or no such hunt or monster',
   })
   async scores(
     @Param('vocation', new ParseEnumPipe(Vocation)) vocation: Vocation,
