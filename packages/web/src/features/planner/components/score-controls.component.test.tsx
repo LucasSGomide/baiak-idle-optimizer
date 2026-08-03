@@ -3,16 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { aFilterPreset } from '../mocks/talent-planner.mock';
-import { aTargetCatalog } from '../mocks/target-context.mock';
 import type { FilterPreset } from '../types/talent-planner.type';
-import type { ScoreTarget } from '../utils/score-target.util';
 import { ScoreControls } from './score-controls.component';
 
-function renderControls(
-  overrides: { filters?: FilterPreset[]; filterKey?: string; target?: ScoreTarget } = {},
-) {
+function renderControls(overrides: { filters?: FilterPreset[]; filterKey?: string } = {}) {
   const onFilterChange = vi.fn();
-  const onTargetChange = vi.fn();
 
   render(
     <ScoreControls
@@ -26,15 +21,12 @@ function renderControls(
           aFilterPreset({ key: 'dps', name: 'Damage', description: 'Every offensive stat' }),
         ]
       }
-      targets={aTargetCatalog().targets}
       filterKey={overrides.filterKey ?? 'knight_sustain'}
-      target={overrides.target ?? { kind: 'none' }}
       onFilterChange={onFilterChange}
-      onTargetChange={onTargetChange}
     />,
   );
 
-  return { onFilterChange, onTargetChange };
+  return { onFilterChange };
 }
 
 describe('ScoreControls', () => {
@@ -67,24 +59,13 @@ describe('ScoreControls', () => {
     expect(onFilterChange).toHaveBeenCalledWith('dps');
   });
 
-  it('should default the target to none and emit a hunt when one is picked', async () => {
-    const { onTargetChange } = renderControls();
+  // Roadmap 33 was amended after this screen shipped one: element weights stay flat until doc 44
+  // puts a picker beside a damage prediction that makes a resistance-scaled number readable.
+  it('should offer no target control at all', () => {
+    renderControls();
 
-    expect(screen.getByRole('combobox', { name: 'Target' })).toHaveTextContent('No target');
-
-    await userEvent.click(screen.getByRole('combobox', { name: 'Target' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Troll Cave' }));
-
-    expect(onTargetChange).toHaveBeenCalledWith({ kind: 'hunt', huntId: 1 });
-  });
-
-  it('should offer a stage boss as a monster target, not a hunt one', async () => {
-    const { onTargetChange } = renderControls();
-
-    await userEvent.click(screen.getByRole('combobox', { name: 'Target' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Elf Scout (stage boss)' }));
-
-    expect(onTargetChange).toHaveBeenCalledWith({ kind: 'monster', monsterId: 42 });
+    expect(screen.queryByRole('combobox', { name: 'Target' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/target/i)).not.toBeInTheDocument();
   });
 
   it('should let a clipped description be finished by hovering it', async () => {

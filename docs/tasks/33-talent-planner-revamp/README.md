@@ -22,6 +22,11 @@ Three things the tasks are written to protect, all inherited from the roadmap's 
 - **Notable pricing is uncalibrated even within the green scale.** Sanity-check filter presets
   against the three docs in `builds/` rather than trusting the numbers they produce.
 
+**09 is an amendment, added after 07 shipped.** 07 built a target picker; the roadmap doc was
+amended to say there should not be one on this screen, so 09 takes it back out. The endpoint keeps
+its target argument — only the planner stops sending one, until doc 44 reinstates a picker beside a
+damage prediction that makes a resistance-scaled number readable.
+
 **No Playwright.** A positioned graph with clipboard import is exactly what jsdom covers worst, and
 roadmap 10 already left `packages/web/e2e` open as its own decision. No task here scaffolds it.
 
@@ -35,3 +40,4 @@ roadmap 10 already left `packages/web/e2e` open as its own decision. No task her
 | [06](06-positioned-graph-tree.md) | Positioned graph tree screen | front-end | — | 7/7 | done |
 | [07](07-worth-it-colouring.md) | Worth-it colouring, filter and target pickers | front-end | 04, 06 | 9/9 | done |
 | [08](08-import-ui.md) | Import: paste a code, or load from my character | front-end | 05, 06 | 6/6 | done |
+| [09](09-drop-target-picker.md) | Drop the target picker from the planner | front-end | 07 | 6/6 | done |

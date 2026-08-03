@@ -30,6 +30,16 @@ describe('ScoreLegend', () => {
     expect(screen.getByText(/does not predict dps/i)).toBeInTheDocument();
   });
 
+  // There is no target picker on this screen, so the reader has no other way to learn that the
+  // ranking ignores resistance — and `explorations/07` measured resistance moving real damage by an
+  // order of magnitude, which is far too large to leave unsaid.
+  it('should say the ranking is target-agnostic, and how much resistance swings it', () => {
+    render(<ScoreLegend score={aTreeScore()} />);
+
+    expect(screen.getByText(/nothing here is scored against a target/i)).toBeInTheDocument();
+    expect(screen.getByText(/a tenth of what a 0%-resistant one does/i)).toBeInTheDocument();
+  });
+
   it('should surface what the ranking leans on rather than dropping it', () => {
     render(<ScoreLegend score={aTreeScore({ unverifiedFields: ['damageModel', 'atkPct'] })} />);
 

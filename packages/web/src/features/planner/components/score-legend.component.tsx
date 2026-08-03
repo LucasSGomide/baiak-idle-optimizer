@@ -58,6 +58,13 @@ export function ScoreLegend({ score }: ScoreLegendProps) {
           do not hold. It says which node to buy next; it does not predict dps.
         </p>
 
+        <p>
+          <strong>Nothing here is scored against a target.</strong> Element weights are flat, so a
+          fire node and a holy node rank the same whatever you fight. Resistance moves real damage
+          by up to an order of magnitude — a 90%-resistant monster takes a tenth of what a
+          0%-resistant one does — so treat this as a general ranking, not advice for one hunt.
+        </p>
+
         {score !== undefined && score.unverifiedFields.length > 0 && (
           <p className="text-muted-foreground text-xs">
             This ranking leans on{' '}

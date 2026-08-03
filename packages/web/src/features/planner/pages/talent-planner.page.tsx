@@ -12,7 +12,6 @@ import {
   useTalentControllerFilters,
   useTalentControllerTree,
 } from '@/api/generated/talents/talents';
-import { useTargetContextControllerTargets } from '@/api/generated/target-contexts/target-contexts';
 import { AllocationSummary } from '../components/allocation-summary.component';
 import { BuildImport } from '../components/build-import.component';
 import type { BuildSourceType } from '../components/build-source.component';
@@ -20,7 +19,6 @@ import { PlannerControls } from '../components/planner-controls.component';
 import { ScoreLegend } from '../components/score-legend.component';
 import { TalentTree } from '../components/talent-tree.component';
 import type { Allocation, PlannerCharacter } from '../types/talent-planner.type';
-import { toScoreTargetRequest, type ScoreTarget } from '../utils/score-target.util';
 import {
   allocationViolations,
   apiMessage,
@@ -48,10 +46,12 @@ export function TalentPlannerPage() {
   const [vocation, setVocation] = useState<Vocation>(Vocation.paladin);
   const [level, setLevel] = useState(100);
   const [allocation, setAllocation] = useState<Allocation>({});
-  // The two questions the gradient is computed from, both explicit. `dps` is the unnarrowed
+  // The one question the gradient is computed from, made explicit. `dps` is the unnarrowed
   // objective every vocation is offered, so it is a safe default rather than an arbitrary one.
+  //
+  // There is deliberately no target: the scoring endpoint still takes one, but nothing here sets
+  // it, so element weights stay flat. See `score-controls.component.tsx` and roadmap 44.
   const [filterKey, setFilterKey] = useState('dps');
-  const [target, setTarget] = useState<ScoreTarget>({ kind: 'none' });
 
   const [importError, setImportError] = useState<string | undefined>(undefined);
   const [isImporting, setIsImporting] = useState(false);
@@ -60,7 +60,6 @@ export function TalentPlannerPage() {
 
   const tree = useTalentControllerTree(vocation);
   const characters = useCharacterControllerList();
-  const targets = useTargetContextControllerTargets();
   const filters = useTalentControllerFilters(vocation);
 
   const ranks = toRankList(allocation);
@@ -133,14 +132,8 @@ export function TalentPlannerPage() {
   // The scored tree, recomputed on every click. Lock state and affordability come from here rather
   // than from an ANY-of check over `requires` — that is a game rule, and the API owns it.
   const scores = useQuery({
-    queryKey: ['talent-scores', vocation, level, ranks, filterKey, target],
-    queryFn: () =>
-      talentControllerScores(vocation, {
-        level,
-        ranks,
-        filterKey,
-        ...toScoreTargetRequest(target),
-      }),
+    queryKey: ['talent-scores', vocation, level, ranks, filterKey],
+    queryFn: () => talentControllerScores(vocation, { level, ranks, filterKey }),
     // Deliberately *not* gated on the evaluation succeeding. An illegal build still has a gradient —
     // the API scores one — and a build loaded from a real character can be illegal through no fault
     // of the user, so the violation banner and the colours have to be able to show at once.
@@ -171,9 +164,7 @@ export function TalentPlannerPage() {
           characterId={characterId}
           level={level}
           filters={filters.data?.presets ?? []}
-          targets={targets.data?.targets ?? []}
           filterKey={filterKey}
-          target={target}
           onSourceChange={setSource}
           onVocationChange={(next) => {
             setVocation(next);
@@ -186,7 +177,6 @@ export function TalentPlannerPage() {
           onCharacterChange={importCharacter}
           onLevelChange={setLevel}
           onFilterChange={setFilterKey}
-          onTargetChange={setTarget}
         />
       </div>
 

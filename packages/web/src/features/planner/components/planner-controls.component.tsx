@@ -1,11 +1,5 @@
 import { Card, CardContent } from '@/shared/ui/card';
-import type {
-  FilterPreset,
-  PlannerCharacter,
-  PlannerVocation,
-  TargetOption,
-} from '../types/talent-planner.type';
-import type { ScoreTarget } from '../utils/score-target.util';
+import type { FilterPreset, PlannerCharacter, PlannerVocation } from '../types/talent-planner.type';
 import { BuildSource, type BuildSourceType } from './build-source.component';
 import { ScoreControls } from './score-controls.component';
 
@@ -17,15 +11,12 @@ interface PlannerControlsProps {
   characterId: string | undefined;
   level: number;
   filters: FilterPreset[];
-  targets: TargetOption[];
   filterKey: string;
-  target: ScoreTarget;
   onSourceChange: (source: BuildSourceType) => void;
   onVocationChange: (vocation: PlannerVocation) => void;
   onCharacterChange: (character: PlannerCharacter) => void;
   onLevelChange: (level: number) => void;
   onFilterChange: (filterKey: string) => void;
-  onTargetChange: (target: ScoreTarget) => void;
 }
 
 /**
@@ -35,7 +26,7 @@ interface PlannerControlsProps {
  * decisions when they are one: nothing on the screen means anything until all of them are set, and
  * splitting them pushed the tree itself below the fold.
  *
- * The grid lives here rather than in either half, so the five controls share one set of column
+ * The grid lives here rather than in either half, so the four controls share one set of column
  * widths. That is what stops the vocation picker sprawling: on its own it was the only flexible
  * column in a three-column row, so it took everything left over.
  *
@@ -43,7 +34,7 @@ interface PlannerControlsProps {
  * genuinely different questions and are separately testable. Each returns a fragment, so its fields
  * land as direct children of this grid.
  *
- * There is no card title. Five labelled controls already say what they are, and a heading above
+ * There is no card title. Four labelled controls already say what they are, and a heading above
  * them only pushed the tree further down.
  */
 export function PlannerControls({
@@ -54,15 +45,12 @@ export function PlannerControls({
   characterId,
   level,
   filters,
-  targets,
   filterKey,
-  target,
   onSourceChange,
   onVocationChange,
   onCharacterChange,
   onLevelChange,
   onFilterChange,
-  onTargetChange,
 }: PlannerControlsProps) {
   return (
     // `py-3` over the card's default `py-4`: this is a control strip, not a panel, and every row it
@@ -70,8 +58,8 @@ export function PlannerControls({
     <Card className="py-3">
       <CardContent
         className={
-          // Toggle and level size to their content; the three pickers share what is left evenly.
-          'grid gap-4 md:grid-cols-[auto_minmax(7rem,1fr)_5.5rem_minmax(7rem,1fr)_minmax(7rem,1fr)] md:items-end'
+          // Toggle and level size to their content; the two pickers share what is left evenly.
+          'grid gap-4 md:grid-cols-[auto_minmax(7rem,1fr)_5.5rem_minmax(7rem,1fr)] md:items-end'
         }
       >
         <BuildSource
@@ -87,14 +75,7 @@ export function PlannerControls({
           onLevelChange={onLevelChange}
         />
 
-        <ScoreControls
-          filters={filters}
-          targets={targets}
-          filterKey={filterKey}
-          target={target}
-          onFilterChange={onFilterChange}
-          onTargetChange={onTargetChange}
-        />
+        <ScoreControls filters={filters} filterKey={filterKey} onFilterChange={onFilterChange} />
       </CardContent>
     </Card>
   );

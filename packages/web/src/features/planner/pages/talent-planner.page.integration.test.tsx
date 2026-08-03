@@ -1,10 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithQuery } from '@/test/render.setup';
 import { server } from '../../../../vitest.setup';
-import { aTargetCatalog, targetsHandler } from '../mocks/target-context.mock';
+import { aTargetCatalog } from '../mocks/target-context.mock';
 import {
   aFilterCatalog,
   aNodeScore,
@@ -38,7 +39,6 @@ async function pick(picker: string, option: string | RegExp) {
 
 function serveHappyPath() {
   server.use(
-    targetsHandler(aTargetCatalog()),
     talentTreeHandler(aTalentTree()),
     evaluationHandler(aTalentEvaluation()),
     scoresHandler(aTreeScore()),
@@ -106,11 +106,7 @@ describe('TalentPlannerPage', () => {
   });
 
   it('updates the counters when the allocation changes', async () => {
-    server.use(
-      targetsHandler(aTargetCatalog()),
-      talentTreeHandler(aTalentTree()),
-      evaluationHandler(aTalentEvaluation()),
-    );
+    server.use(talentTreeHandler(aTalentTree()), evaluationHandler(aTalentEvaluation()));
 
     renderWithQuery(<TalentPlannerPage />);
 
@@ -140,11 +136,7 @@ describe('TalentPlannerPage', () => {
   });
 
   it('surfaces the API’s violation against the offending node', async () => {
-    server.use(
-      targetsHandler(aTargetCatalog()),
-      talentTreeHandler(aTalentTree()),
-      evaluationErrorHandler(anEvaluationError()),
-    );
+    server.use(talentTreeHandler(aTalentTree()), evaluationErrorHandler(anEvaluationError()));
 
     renderWithQuery(<TalentPlannerPage />);
 
@@ -157,7 +149,6 @@ describe('TalentPlannerPage', () => {
 
   it('reports an over-budget allocation against the whole build, not a node', async () => {
     server.use(
-      targetsHandler(aTargetCatalog()),
       talentTreeHandler(aTalentTree()),
       evaluationErrorHandler(
         anEvaluationError({
@@ -179,7 +170,7 @@ describe('TalentPlannerPage', () => {
   });
 
   it('reports a vocation whose tree is not seeded', async () => {
-    server.use(targetsHandler(aTargetCatalog()), talentTreeErrorHandler());
+    server.use(talentTreeErrorHandler());
 
     renderWithQuery(<TalentPlannerPage />);
 
@@ -215,48 +206,51 @@ describe('TalentPlannerPage', () => {
       expect(screen.queryByRole('option', { name: 'Tank' })).not.toBeInTheDocument();
     });
 
-    it('defaults to no target and offers each hunt plus its stage boss', async () => {
+    // Roadmap 33 was amended after task 07 shipped a target picker. The endpoint still takes a
+    // target; this screen stopped sending one, so element weights stay flat until doc 44 puts a
+    // picker beside a damage prediction that makes a resistance-scaled number readable.
+    it('scores against no target at all — filter only, no hunt and no monster', async () => {
+      const bodies: unknown[] = [];
+
       serveHappyPath();
+      server.use(
+        http.post('*/talents/trees/:vocation/scores', async ({ request }) => {
+          bodies.push(await request.json());
+
+          return HttpResponse.json(aTreeScore());
+        }),
+      );
 
       renderWithQuery(<TalentPlannerPage />);
 
-      // No target is the default and a real answer, not a placeholder.
-      expect(await screen.findByRole('combobox', { name: 'Target' })).toHaveTextContent(
-        'No target',
-      );
+      await screen.findByTestId('node-p_might');
 
-      await userEvent.click(screen.getByRole('combobox', { name: 'Target' }));
-
-      expect(await screen.findByRole('option', { name: 'Troll Cave' })).toBeInTheDocument();
-      // Only the hunt that declares one contributes a stage boss option.
-      expect(screen.getByRole('option', { name: 'Elf Scout (stage boss)' })).toBeInTheDocument();
-      expect(
-        screen.queryByRole('option', { name: /Troll Cave \(stage boss\)/ }),
-      ).not.toBeInTheDocument();
+      await waitFor(() => expect(bodies.length).toBeGreaterThan(0));
+      for (const body of bodies) {
+        expect(body).toMatchObject({ filterKey: 'dps' });
+        expect(body).not.toHaveProperty('huntId');
+        expect(body).not.toHaveProperty('monsterId');
+      }
     });
 
-    it('refetches against the target that was picked', async () => {
+    it('never asks the API for the target catalogue', async () => {
+      const targetRequests = vi.fn();
+
       serveHappyPath();
+      server.use(
+        http.get('*/target-contexts/targets', () => {
+          targetRequests();
+
+          return HttpResponse.json(aTargetCatalog());
+        }),
+      );
 
       renderWithQuery(<TalentPlannerPage />);
 
-      await screen.findByRole('combobox', { name: 'Target' });
+      await screen.findByTestId('node-p_might');
+      await pick('Filter', 'Holy damage');
 
-      // The next score response is only reachable if the picker actually re-asked.
-      server.use(
-        scoresHandler(
-          aTreeScore({
-            targetName: 'Elf Scout',
-            nodes: [aNodeScore({ statTier: 'weak' })],
-          }),
-        ),
-      );
-
-      await pick('Target', 'Elf Scout (stage boss)');
-
-      await waitFor(() =>
-        expect(screen.getByTestId('node-p_might')).toHaveAttribute('data-tier', 'weak'),
-      );
+      expect(targetRequests).not.toHaveBeenCalled();
     });
 
     it('repaints the tree on every click, keyed on the allocation', async () => {
@@ -305,7 +299,6 @@ describe('TalentPlannerPage', () => {
 
     it('marks an unaffordable node even when it carries a top colour tier', async () => {
       server.use(
-        targetsHandler(aTargetCatalog()),
         talentTreeHandler(aTalentTree()),
         evaluationHandler(aTalentEvaluation()),
         filtersHandler(aFilterCatalog()),
@@ -331,7 +324,6 @@ describe('TalentPlannerPage', () => {
       // colourless tree that read as "the filter values nothing here". Changing filter or target
       // reissued the same failing request, so nothing ever moved.
       server.use(
-        targetsHandler(aTargetCatalog()),
         talentTreeHandler(aTalentTree()),
         evaluationHandler(aTalentEvaluation()),
         filtersHandler(aFilterCatalog()),
@@ -409,7 +401,6 @@ describe('TalentPlannerPage', () => {
 
     it('says so when a character has no snapshot rather than seeding an empty tree', async () => {
       server.use(
-        targetsHandler(aTargetCatalog()),
         talentTreeHandler(aTalentTree()),
         evaluationHandler(aTalentEvaluation()),
         scoresHandler(aTreeScore()),
@@ -426,7 +417,6 @@ describe('TalentPlannerPage', () => {
 
     it('says so when no character has been synced at all', async () => {
       server.use(
-        targetsHandler(aTargetCatalog()),
         talentTreeHandler(aTalentTree()),
         evaluationHandler(aTalentEvaluation()),
         scoresHandler(aTreeScore()),

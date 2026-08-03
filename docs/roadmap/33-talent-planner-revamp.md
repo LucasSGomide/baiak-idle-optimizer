@@ -29,10 +29,14 @@
   earth / ice / spell power / healing / farming · Monk physical / holy / crit / tank / avoidance.
   The five existing `PlannerObjective` values stay available to every vocation. Adding a filter must
   never touch `packages/web`.
-- **Back-end** — the target is **optional and explicit**. With no target, element weights are flat;
-  with one, `weightFor` scales them by measured resistance as it does today. The picker offers a
-  hunt or that hunt's declared stage boss — `listTargets` already returns `stageBossMonsterId` and
-  `BuildMonsterContextUseCase` already builds a single-monster context, so no seeding is needed.
+- **Back-end** — the target is **optional and explicit**, and the endpoint keeps taking one. With no
+  target, element weights are flat; with one, `weightFor` scales them by measured resistance as it
+  does today.
+- **Front-end** — **no target picker on this screen.** Scoring runs flat: the API's target argument
+  stays, but nothing on the planner sets it, so element weights are unscaled until doc 44 reinstates
+  a picker where a resistance-scaled number actually means something. `/planner/target` is untouched
+  and remains its own route. The screen must say the scoring is target-agnostic, since
+  `explorations/07` shows a 90%-resist monster takes a tenth of the damage a 0%-resist one does.
 - **Back-end** — **two scales, never merged before 32 lands.** Additive stat nodes score on the
   green scale, `special_*` nodes on a separate blue one. Doc 32 exists because there is no measured
   conversion between them; painting both green would be the confidently-wrong ranking doc 10 rejects.

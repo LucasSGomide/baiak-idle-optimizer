@@ -8,7 +8,6 @@ import type {
   CharacterResponseDto,
   FilterPresetResponseDto,
   ImportedBuildResponseDto,
-  TargetOptionResponseDto,
   TalentNodeResponseDto,
   TalentTreeResponseDto,
   TreeScoreResponseDto,
@@ -32,7 +31,6 @@ export type StatEntry = SnapshotStatResponseDto;
 export type TreeScore = TreeScoreResponseDto;
 export type NodeScore = NodeScoreResponseDto;
 export type FilterPreset = FilterPresetResponseDto;
-export type TargetOption = TargetOptionResponseDto;
 export type ImportedBuild = ImportedBuildResponseDto;
 export type PlannerCharacter = CharacterResponseDto;
 export type PlannerVocation = Vocation;
