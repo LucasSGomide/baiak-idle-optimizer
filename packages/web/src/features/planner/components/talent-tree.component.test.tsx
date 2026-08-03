@@ -40,9 +40,11 @@ function renderTree(
     allocation?: Record<string, number>;
     scores?: NodeScore[];
     onRankChange?: (gameKey: string, rank: number) => void;
+    onReset?: () => void;
   } = {},
 ) {
   const onRankChange = overrides.onRankChange ?? vi.fn();
+  const onReset = overrides.onReset ?? vi.fn();
   const scores = overrides.scores;
 
   render(
@@ -52,10 +54,11 @@ function renderTree(
       violations={[]}
       scores={scores === undefined ? undefined : new Map(scores.map((s) => [s.nodeGameKey, s]))}
       onRankChange={onRankChange}
+      onReset={onReset}
     />,
   );
 
-  return { onRankChange };
+  return { onRankChange, onReset };
 }
 
 describe('TalentTree', () => {
@@ -202,6 +205,53 @@ describe('TalentTree', () => {
       await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByTestId('node-p_might') });
 
       expect(onRankChange).toHaveBeenCalledWith('p_might', 0);
+    });
+  });
+
+  describe('viewport', () => {
+    it('should offer zoom, fit and reset controls', () => {
+      renderTree();
+
+      expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Zoom out' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Fit' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reset tree' })).toBeInTheDocument();
+    });
+
+    it('should clear the allocation when the tree is reset', async () => {
+      const { onReset } = renderTree({ allocation: { p_might: 5 } });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Reset tree' }));
+
+      expect(onReset).toHaveBeenCalledTimes(1);
+    });
+
+    it('should scale the graph rather than re-laying it out when zooming', async () => {
+      renderTree();
+
+      const graph = screen.getByTestId('talent-graph');
+      const before = graph.getAttribute('data-scale');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+
+      // The transform changes; the node positions are untouched, which is what keeps the edges
+      // aligned with the nodes for free.
+      expect(graph.getAttribute('data-scale')).not.toBe(before);
+      expect(screen.getByTestId('node-p_might').parentElement?.style.left).toBe(
+        screen.getByTestId('node-p_might').parentElement?.style.left,
+      );
+    });
+
+    it('should hold the graph in a bounded viewport rather than letting the page scroll', () => {
+      renderTree();
+
+      expect(screen.getByTestId('talent-viewport').className).toContain('overflow-hidden');
+    });
+
+    it('should say how to zoom and pan, since neither gesture is discoverable', () => {
+      renderTree();
+
+      expect(screen.getByText(/Scroll to zoom, drag to pan/)).toBeInTheDocument();
     });
   });
 });

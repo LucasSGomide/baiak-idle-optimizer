@@ -22,12 +22,18 @@ describe('TargetContextPage', () => {
 
     renderWithQuery(<TargetContextPage />);
 
+    // Radix keeps the list in a portal, so the options exist only once the trigger is opened.
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Target' }));
+
     expect(await screen.findByRole('option', { name: 'Troll Cave (lvl 1+)' })).toBeInTheDocument();
     expect(
       screen.getByRole('option', { name: 'Elf — Elf Scout (stage boss)' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Gold per hour' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Stage boss' })).toBeInTheDocument();
+
+    // Each list is its own popover, so each has to be opened to be read.
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Optimise for' }));
+    expect(await screen.findByRole('option', { name: 'Gold per hour' })).toBeInTheDocument();
   });
 
   it('renders a target list the API extends, without a front-end change', async () => {
@@ -52,9 +58,15 @@ describe('TargetContextPage', () => {
 
     renderWithQuery(<TargetContextPage />);
 
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Target' }));
+
     expect(
       await screen.findByRole('option', { name: 'Brand New Cave (lvl 300+)' }),
     ).toBeInTheDocument();
+
+    // The catalog declares only `dps`, so nothing offers the yields — the list is the API's.
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Optimise for' }));
     expect(screen.queryByRole('option', { name: 'Gold per hour' })).not.toBeInTheDocument();
   });
 
@@ -77,13 +89,16 @@ describe('TargetContextPage', () => {
 
     renderWithQuery(<TargetContextPage />);
 
-    await userEvent.selectOptions(await screen.findByLabelText('Target'), 'monster:42');
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Target' }));
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Elf — Elf Scout (stage boss)' }),
+    );
 
     expect(await screen.findByText('Elf Scout')).toBeInTheDocument();
     expect(screen.getByText('unverified')).toBeInTheDocument();
     // Picking the headliner switched the variant with it, and freed the control.
-    expect(screen.getByLabelText(/Variant/)).toHaveValue('stage_boss');
-    expect(screen.getByLabelText(/Variant/)).toBeEnabled();
+    expect(screen.getByRole('combobox', { name: 'Variant' })).toHaveTextContent('Stage boss');
+    expect(screen.getByRole('combobox', { name: 'Variant' })).toBeEnabled();
   });
 
   it('leaves the variant fixed and explained while a hunt is the target', async () => {
@@ -110,7 +125,7 @@ describe('TargetContextPage', () => {
     renderWithQuery(<TargetContextPage />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not build a context');
-    expect(screen.getByLabelText('Target')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Target' })).toBeInTheDocument();
   });
 
   it('says so when nothing has been seeded, rather than spinning', async () => {

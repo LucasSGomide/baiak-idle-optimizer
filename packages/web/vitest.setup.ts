@@ -54,9 +54,22 @@ function stubResizeObserver(): void {
   };
 }
 
+/**
+ * Radix's `Select` drives its listbox with Pointer Events and scrolls the highlighted item into
+ * view. jsdom implements neither, so opening one throws before a test can assert on it. Same
+ * contract as the `ResizeObserver` stub above: exist, do nothing, never be asserted on.
+ */
+function stubPointerApis(): void {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.setPointerCapture ??= () => undefined;
+  Element.prototype.releasePointerCapture ??= () => undefined;
+  Element.prototype.scrollIntoView ??= () => undefined;
+}
+
 beforeAll(() => {
   stubScrollTo();
   stubResizeObserver();
+  stubPointerApis();
   server.listen({ onUnhandledRequest: 'error' });
   // After `listen`, so this wraps MSW's fetch rather than being replaced by it.
   dropAbortSignals();

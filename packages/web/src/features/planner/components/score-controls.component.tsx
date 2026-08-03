@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import type { FilterPreset, TargetOption } from '../types/talent-planner.type';
 import { decodeScoreTarget, encodeScoreTarget, NO_TARGET } from '../utils/score-target.util';
 import type { ScoreTarget } from '../utils/score-target.util';
@@ -39,53 +40,56 @@ export function ScoreControls({
         <CardTitle>What are you optimising for?</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">
+        <div className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">Filter</span>
-          <select
-            className="bg-background rounded border px-2 py-1"
-            aria-label="Filter"
-            value={filterKey}
-            onChange={(event) => onFilterChange(event.target.value)}
-          >
-            {filters.map((filter) => (
-              <option key={filter.key} value={filter.key}>
-                {filter.name}
-              </option>
-            ))}
-          </select>
+          <Select value={filterKey} onValueChange={onFilterChange}>
+            <SelectTrigger aria-label="Filter">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {filters.map((filter) => (
+                <SelectItem key={filter.key} value={filter.key}>
+                  {filter.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           {selected !== undefined && (
             <span className="text-muted-foreground text-xs">{selected.description}</span>
           )}
-        </label>
+        </div>
 
-        <label className="flex flex-col gap-1 text-sm">
+        <div className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">Target</span>
-          <select
-            className="bg-background rounded border px-2 py-1"
-            aria-label="Target"
+          <Select
             value={encodeScoreTarget(target)}
-            onChange={(event) => onTargetChange(decodeScoreTarget(event.target.value))}
+            onValueChange={(value) => onTargetChange(decodeScoreTarget(value))}
           >
-            {/* The default, and a real answer rather than a placeholder: with no target the
-                element weights go flat instead of favouring some hunt nobody chose. */}
-            <option value={NO_TARGET}>No target</option>
-            {targets.map((option) => (
-              <option key={`hunt:${option.huntId}`} value={`hunt:${option.huntId}`}>
-                {option.huntName}
-              </option>
-            ))}
-            {targets
-              .filter((option) => option.stageBossMonsterId !== null)
-              .map((option) => (
-                <option
-                  key={`monster:${option.stageBossMonsterId}`}
-                  value={`monster:${option.stageBossMonsterId}`}
-                >
-                  {option.stageBossName} (stage boss)
-                </option>
+            <SelectTrigger aria-label="Target">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {/* The default, and a real answer rather than a placeholder: with no target the
+                  element weights go flat instead of favouring some hunt nobody chose. */}
+              <SelectItem value={NO_TARGET}>No target</SelectItem>
+              {targets.map((option) => (
+                <SelectItem key={`hunt:${option.huntId}`} value={`hunt:${option.huntId}`}>
+                  {option.huntName}
+                </SelectItem>
               ))}
-          </select>
-        </label>
+              {targets
+                .filter((option) => option.stageBossMonsterId !== null)
+                .map((option) => (
+                  <SelectItem
+                    key={`monster:${option.stageBossMonsterId}`}
+                    value={`monster:${option.stageBossMonsterId}`}
+                  >
+                    {option.stageBossName} (stage boss)
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+        </div>
       </CardContent>
     </Card>
   );

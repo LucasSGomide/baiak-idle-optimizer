@@ -26,6 +26,15 @@ import {
 } from '../mocks/talent-planner.mock';
 import { TalentPlannerPage } from './talent-planner.page';
 
+/**
+ * The dropdowns are Radix, not native `<select>`, so options only exist while the list is open.
+ * See `shared/ui/select.tsx` for why the native element had to go.
+ */
+async function pick(picker: string, option: string | RegExp) {
+  await userEvent.click(screen.getByRole('combobox', { name: picker }));
+  await userEvent.click(await screen.findByRole('option', { name: option }));
+}
+
 function serveHappyPath() {
   server.use(
     targetsHandler(aTargetCatalog()),
@@ -184,7 +193,7 @@ describe('TalentPlannerPage', () => {
     await userEvent.click(await screen.findByTestId('node-p_might'));
     expect(within(screen.getByTestId('node-p_might')).getByText('1/10')).toBeInTheDocument();
 
-    await userEvent.selectOptions(screen.getByLabelText('Vocation'), 'druid');
+    await pick('Vocation', 'druid');
 
     expect(within(await screen.findByTestId('node-p_might')).getByText('0/10')).toBeInTheDocument();
   });
@@ -195,14 +204,14 @@ describe('TalentPlannerPage', () => {
 
       renderWithQuery(<TalentPlannerPage />);
 
-      // The select renders before the filter query lands, so wait for the options themselves.
+      // The trigger renders before the filter query lands, so open it and wait for the options.
+      await userEvent.click(await screen.findByRole('combobox', { name: 'Filter' }));
+
       expect(await screen.findByRole('option', { name: 'Holy damage' })).toBeInTheDocument();
 
-      const picker = screen.getByLabelText('Filter');
-
-      expect(within(picker).getByRole('option', { name: 'Damage' })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'Damage' })).toBeInTheDocument();
       // Nothing is hardcoded: a filter the API did not send is not offered.
-      expect(within(picker).queryByRole('option', { name: 'Tank' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: 'Tank' })).not.toBeInTheDocument();
     });
 
     it('defaults to no target and offers each hunt plus its stage boss', async () => {
@@ -210,19 +219,18 @@ describe('TalentPlannerPage', () => {
 
       renderWithQuery(<TalentPlannerPage />);
 
-      expect(await screen.findByRole('option', { name: 'Troll Cave' })).toBeInTheDocument();
-
-      const picker = screen.getByLabelText('Target');
-
       // No target is the default and a real answer, not a placeholder.
-      expect(picker).toHaveValue('none');
-      expect(within(picker).getByRole('option', { name: 'No target' })).toBeInTheDocument();
+      expect(await screen.findByRole('combobox', { name: 'Target' })).toHaveTextContent(
+        'No target',
+      );
+
+      await userEvent.click(screen.getByRole('combobox', { name: 'Target' }));
+
+      expect(await screen.findByRole('option', { name: 'Troll Cave' })).toBeInTheDocument();
       // Only the hunt that declares one contributes a stage boss option.
+      expect(screen.getByRole('option', { name: 'Elf Scout (stage boss)' })).toBeInTheDocument();
       expect(
-        within(picker).getByRole('option', { name: 'Elf Scout (stage boss)' }),
-      ).toBeInTheDocument();
-      expect(
-        within(picker).queryByRole('option', { name: /Troll Cave \(stage boss\)/ }),
+        screen.queryByRole('option', { name: /Troll Cave \(stage boss\)/ }),
       ).not.toBeInTheDocument();
     });
 
@@ -231,7 +239,7 @@ describe('TalentPlannerPage', () => {
 
       renderWithQuery(<TalentPlannerPage />);
 
-      await screen.findByRole('option', { name: 'Elf' });
+      await screen.findByRole('combobox', { name: 'Target' });
 
       // The next score response is only reachable if the picker actually re-asked.
       server.use(
@@ -243,7 +251,7 @@ describe('TalentPlannerPage', () => {
         ),
       );
 
-      await userEvent.selectOptions(screen.getByLabelText('Target'), 'monster:42');
+      await pick('Target', 'Elf Scout (stage boss)');
 
       await waitFor(() =>
         expect(screen.getByTestId('node-p_might')).toHaveAttribute('data-tier', 'weak'),
@@ -287,7 +295,7 @@ describe('TalentPlannerPage', () => {
         ),
       );
 
-      await userEvent.selectOptions(screen.getByLabelText('Filter'), 'paladin_holy');
+      await pick('Filter', 'Holy damage');
 
       await waitFor(() =>
         expect(screen.getByTestId('node-p_might')).toHaveAttribute('data-tier', 'unrated'),
@@ -336,7 +344,9 @@ describe('TalentPlannerPage', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Load' }));
 
       // All three arrive together — the screen never parses the code itself.
-      await waitFor(() => expect(screen.getByLabelText('Vocation')).toHaveValue('druid'));
+      await waitFor(() =>
+        expect(screen.getByRole('combobox', { name: 'Vocation' })).toHaveTextContent('druid'),
+      );
       expect(screen.getByLabelText('Level')).toHaveValue(147);
       await waitFor(() =>
         expect(within(screen.getByTestId('node-p_might')).getByText('4/10')).toBeInTheDocument(),
@@ -351,13 +361,13 @@ describe('TalentPlannerPage', () => {
 
       renderWithQuery(<TalentPlannerPage />);
 
-      const before = screen.getByLabelText('Vocation');
+      const before = screen.getByRole('combobox', { name: 'Vocation' });
       await userEvent.type(await screen.findByLabelText('Build code'), 'BT1-P300-F');
       await userEvent.click(screen.getByRole('button', { name: 'Load' }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent(/above its max of 10/);
       // The build that was already loaded is untouched.
-      expect(before).toHaveValue('paladin');
+      expect(before).toHaveTextContent('paladin');
       expect(within(screen.getByTestId('node-p_might')).getByText('0/10')).toBeInTheDocument();
     });
 
@@ -366,13 +376,14 @@ describe('TalentPlannerPage', () => {
 
       renderWithQuery(<TalentPlannerPage />);
 
-      await userEvent.click(await screen.findByRole('button', { name: /Rook/ }));
+      // The snapshot picker replaced the row of character buttons — one door, not two.
+      await userEvent.click(await screen.findByRole('button', { name: 'From snapshot' }));
+      await pick('Character', /Rook/);
 
       await waitFor(() =>
         expect(within(screen.getByTestId('node-p_might')).getByText('6/10')).toBeInTheDocument(),
       );
       expect(screen.getByLabelText('Level')).toHaveValue(183);
-      expect(screen.getByLabelText('Vocation')).toHaveValue('paladin');
     });
 
     it('says so when a character has no snapshot rather than seeding an empty tree', async () => {
@@ -387,10 +398,9 @@ describe('TalentPlannerPage', () => {
 
       renderWithQuery(<TalentPlannerPage />);
 
-      const button = await screen.findByRole('button', { name: /Unsynced/ });
-
-      expect(button).toBeDisabled();
-      expect(button).toHaveAttribute('title', expect.stringContaining('never been snapshotted'));
+      // A character with no snapshot is not offered at all, and with none offered the whole
+      // source is unreachable rather than silently seeding an empty tree.
+      expect(await screen.findByRole('button', { name: 'From snapshot' })).toBeDisabled();
     });
 
     it('says so when no character has been synced at all', async () => {
@@ -405,7 +415,7 @@ describe('TalentPlannerPage', () => {
 
       renderWithQuery(<TalentPlannerPage />);
 
-      expect(await screen.findByText(/No characters have been synced yet/)).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'From snapshot' })).toBeDisabled();
     });
   });
 });

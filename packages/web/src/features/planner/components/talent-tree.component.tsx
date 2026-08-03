@@ -1,4 +1,7 @@
+import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
+import { useGraphViewport } from '../hooks/use-graph-viewport.hook';
 import type {
   Allocation,
   NodeScore,
@@ -8,6 +11,7 @@ import type {
 import { nodeFillClass, nodeScaleOf, unratedReasonText } from '../utils/score-colour.util';
 import { layoutGraph, type NodePositionType } from '../utils/talent-graph-layout.util';
 import { violationsForNode } from '../utils/talent-violation.util';
+import { NodeTooltip } from './node-tooltip.component';
 
 interface TalentTreeProps {
   /** Straight from the API — the tree never holds node data of its own. */
@@ -17,6 +21,7 @@ interface TalentTreeProps {
   /** Per-node scoring, keyed by game key. Absent while the score query is in flight. */
   scores?: ReadonlyMap<string, NodeScore> | undefined;
   onRankChange: (nodeGameKey: string, rank: number) => void;
+  onReset: () => void;
 }
 
 /**
@@ -31,6 +36,9 @@ interface TalentTreeProps {
  * (`baiakidle.com/#/build`: 616×936 wrapper, one svg, 66 edges, 43 buttons) and it involves **no
  * graph library**.
  *
+ * The whole thing is drawn once at its natural size and moved by a CSS transform, so it fits the
+ * viewport on load and zooms without the layout being recomputed — see `use-graph-viewport.hook.ts`.
+ *
  * **It still computes nothing.** Position comes from `col`/`tier`, which the API labels presentation
  * data; cost, legality, the ranking and lock state are all API answers (non-negotiable 9), and
  * `planner-calculation.architecture.test.ts` fails the build for a slip. In particular *"are this
@@ -43,18 +51,67 @@ export function TalentTree({
   violations,
   scores,
   onRankChange,
+  onReset,
 }: TalentTreeProps) {
   const { width, height, positions, edges } = layoutGraph(nodes);
   const nodesByGameKey = new Map(nodes.map((node) => [node.gameKey, node]));
+  const nameOf = (gameKey: string) => nodesByGameKey.get(gameKey)?.name ?? gameKey;
+
+  const {
+    containerRef,
+    viewport,
+    isPanning,
+    fit,
+    zoomIn,
+    zoomOut,
+    onWheel,
+    onPointerDown,
+    onPointerMove,
+    endPan,
+  } = useGraphViewport({ width, height });
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
         <CardTitle>Tree</CardTitle>
+        <div className="flex items-center gap-1">
+          <Button type="button" size="sm" variant="outline" aria-label="Zoom out" onClick={zoomOut}>
+            −
+          </Button>
+          <Button type="button" size="sm" variant="outline" aria-label="Zoom in" onClick={zoomIn}>
+            +
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={fit}>
+            Fit
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={onReset}>
+            Reset tree
+          </Button>
+        </div>
       </CardHeader>
       <CardContent>
-        <div className="overflow-x-auto">
-          <div className="relative" style={{ width, height }} data-testid="talent-graph">
+        <div
+          ref={containerRef}
+          data-testid="talent-viewport"
+          className={`relative h-[60vh] min-h-80 overflow-hidden rounded-md border ${
+            isPanning ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+          onWheel={onWheel}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endPan}
+          onPointerCancel={endPan}
+        >
+          <div
+            className="absolute origin-top-left"
+            style={{
+              width,
+              height,
+              transform: `translate(${viewport.offsetX}px, ${viewport.offsetY}px) scale(${viewport.scale})`,
+            }}
+            data-testid="talent-graph"
+            data-scale={viewport.scale}
+          >
             <svg
               className="absolute inset-0"
               width={width}
@@ -89,12 +146,17 @@ export function TalentTree({
                   rank={allocation[node.gameKey] ?? 0}
                   score={scores?.get(node.gameKey)}
                   violations={violationsForNode(violations, node.gameKey)}
+                  nameOf={nameOf}
                   onRankChange={onRankChange}
                 />
               );
             })}
           </div>
         </div>
+
+        <p className="text-muted-foreground mt-2 text-xs">
+          Click a node to add a rank, right-click to remove one. Scroll to zoom, drag to pan.
+        </p>
       </CardContent>
     </Card>
   );
@@ -106,6 +168,7 @@ interface TalentNodeButtonProps {
   rank: number;
   score: NodeScore | undefined;
   violations: TalentViolation[];
+  nameOf: (gameKey: string) => string;
   onRankChange: (nodeGameKey: string, rank: number) => void;
 }
 
@@ -115,6 +178,7 @@ function TalentNodeButton({
   rank,
   score,
   violations,
+  nameOf,
   onRankChange,
 }: TalentNodeButtonProps) {
   const isBroken = violations.length > 0;
@@ -134,57 +198,59 @@ function TalentNodeButton({
         top: position.centreY - position.diameter / 2,
       }}
     >
-      <button
-        type="button"
-        data-testid={`node-${node.gameKey}`}
-        data-kind={node.kind}
-        data-locked={isLocked}
-        data-affordability={score?.affordability ?? 'unknown'}
-        data-scale={scale}
-        data-tier={score?.statTier ?? score?.specialTier ?? 'unrated'}
-        // The class vocabulary the simulator uses, kept as data attributes plus utilities so a
-        // test can assert on state without depending on which Tailwind classes are in fashion.
-        className={[
-          'flex items-center justify-center rounded-full border-2 text-[10px] font-medium transition',
-          isBroken ? 'border-destructive' : 'border-border',
-          isLocked ? 'opacity-50' : '',
-          // Affordability is shown independently of colour: the cheap smalls never run out, so a
-          // top-tier node the budget cannot reach still has to read as out of reach.
-          isUnaffordable ? 'border-dashed opacity-70' : '',
-          rank > 0 ? 'ring-primary ring-2' : '',
-          fill,
-        ].join(' ')}
-        style={{ width: position.diameter, height: position.diameter }}
-        title={[
-          `${node.name} — ${node.kind}, ${node.cost}/rank`,
-          unratedReason,
-          ...violations.map((violation) => violation.message),
-        ]
-          .filter((line) => line !== undefined)
-          .join('\n')}
-        aria-label={`${node.name}, rank ${rank} of ${node.maxRank}`}
-        onClick={() => onRankChange(node.gameKey, Math.min(rank + 1, node.maxRank))}
-        onContextMenu={(event) => {
-          // Right-click removes a rank; there is no room for a −/+ pair inside a 25px node.
-          event.preventDefault();
-          onRankChange(node.gameKey, Math.max(rank - 1, 0));
-        }}
-      >
-        <span data-testid={`rank-${node.gameKey}`}>
-          {rank}/{node.maxRank}
-        </span>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            data-testid={`node-${node.gameKey}`}
+            data-kind={node.kind}
+            data-locked={isLocked}
+            data-affordability={score?.affordability ?? 'unknown'}
+            data-scale={scale}
+            data-tier={score?.statTier ?? score?.specialTier ?? 'unrated'}
+            className={[
+              'flex items-center justify-center rounded-full border-2 text-[10px] font-medium transition',
+              isBroken ? 'border-destructive' : 'border-border',
+              isLocked ? 'opacity-50' : '',
+              // Affordability is shown independently of colour: the cheap smalls never run out, so a
+              // top-tier node the budget cannot reach still has to read as out of reach.
+              isUnaffordable ? 'border-dashed opacity-70' : '',
+              rank > 0 ? 'ring-primary ring-2' : '',
+              fill,
+            ].join(' ')}
+            style={{ width: position.diameter, height: position.diameter }}
+            aria-label={`${node.name}, rank ${rank} of ${node.maxRank}`}
+            onClick={() => onRankChange(node.gameKey, Math.min(rank + 1, node.maxRank))}
+            onContextMenu={(event) => {
+              // Right-click removes a rank; there is no room for a −/+ pair inside a 25px node.
+              event.preventDefault();
+              onRankChange(node.gameKey, Math.max(rank - 1, 0));
+            }}
+          >
+            <span data-testid={`rank-${node.gameKey}`}>
+              {rank}/{node.maxRank}
+            </span>
 
-        {/*
-          A 25px circle has no room for a message, so the text lives in the tooltip and here for
-          screen readers. The page-level summary is what announces violations out loud — an
-          `alert` inside a button would fight the button's own label.
-        */}
-        {violations.map((violation) => (
-          <span key={violation.rule} className="sr-only">
-            {violation.message}
-          </span>
-        ))}
-      </button>
+            {/* The tooltip is where the detail lives, but it is hover/focus only — a screen reader
+                on the button itself still needs the reason it cannot be bought. */}
+            {unratedReason !== undefined && <span className="sr-only">{unratedReason}</span>}
+            {violations.map((violation) => (
+              <span key={violation.rule} className="sr-only">
+                {violation.message}
+              </span>
+            ))}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right">
+          <NodeTooltip
+            node={node}
+            rank={rank}
+            score={score}
+            violations={violations}
+            nameOf={nameOf}
+          />
+        </TooltipContent>
+      </Tooltip>
     </div>
   );
 }

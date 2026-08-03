@@ -15,6 +15,7 @@ import {
 import { useTargetContextControllerTargets } from '@/api/generated/target-contexts/target-contexts';
 import { AllocationSummary } from '../components/allocation-summary.component';
 import { BuildImport } from '../components/build-import.component';
+import { BuildSource, type BuildSourceType } from '../components/build-source.component';
 import { ScoreControls } from '../components/score-controls.component';
 import { ScoreLegend } from '../components/score-legend.component';
 import { TalentTree } from '../components/talent-tree.component';
@@ -53,6 +54,8 @@ export function TalentPlannerPage() {
 
   const [importError, setImportError] = useState<string | undefined>(undefined);
   const [isImporting, setIsImporting] = useState(false);
+  const [source, setSource] = useState<BuildSourceType>('new');
+  const [characterId, setCharacterId] = useState<string | undefined>(undefined);
 
   const tree = useTalentControllerTree(vocation);
   const characters = useCharacterControllerList();
@@ -72,6 +75,8 @@ export function TalentPlannerPage() {
     try {
       const build = await talentControllerImport({ code });
 
+      setSource('new');
+      setCharacterId(undefined);
       setVocation(build.vocation);
       // `level` is a string because the code's field may be the literal `F`; `budget` is the number
       // the tree resolved, and it is what the planner spends against.
@@ -95,6 +100,7 @@ export function TalentPlannerPage() {
     if (snapshot === null) return;
 
     setImportError(undefined);
+    setCharacterId(character.gameId);
     setVocation(character.vocation);
     setLevel(snapshot.level);
     setAllocation(
@@ -143,40 +149,26 @@ export function TalentPlannerPage() {
         screen only picks and renders.
       </p>
 
-      <div className="mt-6 flex flex-wrap items-end gap-4">
-        <label className="text-sm">
-          <span className="text-muted-foreground block text-xs">Vocation</span>
-          <select
-            className="border-border mt-1 rounded-md border p-2"
-            value={vocation}
-            aria-label="Vocation"
-            onChange={(event) => {
-              setVocation(event.target.value as Vocation);
-              // A build is per vocation; carrying ranks across would propose another tree's nodes.
-              setAllocation({});
-              // Filters are per vocation too — `paladin_holy` means nothing to a knight.
-              setFilterKey('dps');
-            }}
-          >
-            {VOCATIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="text-sm">
-          <span className="text-muted-foreground block text-xs">Level</span>
-          <input
-            type="number"
-            min={1}
-            className="border-border mt-1 w-24 rounded-md border p-2"
-            value={level}
-            aria-label="Level"
-            onChange={(event) => setLevel(Math.max(1, Number(event.target.value)))}
-          />
-        </label>
+      <div className="mt-6">
+        <BuildSource
+          source={source}
+          vocation={vocation}
+          vocations={VOCATIONS}
+          characters={characters.data ?? []}
+          characterId={characterId}
+          level={level}
+          onSourceChange={setSource}
+          onVocationChange={(next) => {
+            setVocation(next);
+            // A build is per vocation; carrying ranks across would propose another tree's nodes.
+            setAllocation({});
+            // Filters are per vocation too — `paladin_holy` means nothing to a knight.
+            setFilterKey('dps');
+            setCharacterId(undefined);
+          }}
+          onCharacterChange={importCharacter}
+          onLevelChange={setLevel}
+        />
       </div>
 
       {tree.isPending && <p className="text-muted-foreground mt-6">Loading the tree…</p>}
@@ -186,16 +178,6 @@ export function TalentPlannerPage() {
           Could not load the {vocation} tree. It may not be seeded yet.
         </p>
       )}
-
-      <div className="mt-6">
-        <BuildImport
-          characters={characters.data ?? []}
-          isImporting={isImporting}
-          importError={importError}
-          onImportCode={(code) => void importCode(code)}
-          onImportCharacter={importCharacter}
-        />
-      </div>
 
       <div className="mt-4">
         <ScoreControls
@@ -218,6 +200,7 @@ export function TalentPlannerPage() {
             onRankChange={(nodeGameKey, rank) =>
               setAllocation((current) => ({ ...current, [nodeGameKey]: Math.max(rank, 0) }))
             }
+            onReset={() => setAllocation({})}
           />
 
           <div className="space-y-4">
@@ -230,6 +213,15 @@ export function TalentPlannerPage() {
           </div>
         </div>
       )}
+
+      {/* Loading and exporting sit under the tree: they bookend a session rather than running it. */}
+      <div className="mt-4">
+        <BuildImport
+          isImporting={isImporting}
+          importError={importError}
+          onImportCode={(code) => void importCode(code)}
+        />
+      </div>
     </section>
   );
 }

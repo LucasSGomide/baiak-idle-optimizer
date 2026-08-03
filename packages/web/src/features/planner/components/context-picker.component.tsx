@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import type {
   ContextSelection,
   Objective,
@@ -46,13 +47,12 @@ export function ContextPicker({
         <CardTitle>What are you fighting?</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-3">
-        <label className="flex flex-col gap-1 text-sm">
+        <div className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">Target</span>
-          <select
-            className="bg-background rounded border px-2 py-1"
+          <Select
             value={encodeTarget(selection.target)}
-            onChange={(event) => {
-              const target = decodeTarget(event.target.value);
+            onValueChange={(value) => {
+              const target = decodeTarget(value);
 
               // Every monster option in this list *is* a hunt's stage boss, so picking one picks
               // its variant too. Leaving it on `monster` would scale the headliner as trash.
@@ -65,50 +65,59 @@ export function ContextPicker({
               }
             }}
           >
-            {targets.map((target) => (
-              <TargetOptions key={target.huntId} target={target} />
-            ))}
-          </select>
-        </label>
+            <SelectTrigger aria-label="Target">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {targets.map((target) => (
+                <TargetOptions key={target.huntId} target={target} />
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-        <label className="flex flex-col gap-1 text-sm">
+        <div className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">Variant</span>
-          <select
-            className="bg-background rounded border px-2 py-1 disabled:opacity-50"
+          <Select
             value={selection.variant}
             disabled={!variantApplies}
-            onChange={(event) => {
-              onChange({ ...selection, variant: event.target.value as Variant });
-            }}
+            onValueChange={(value) => onChange({ ...selection, variant: value as Variant })}
           >
-            {variants.map((variant) => (
-              <option key={variant} value={variant}>
-                {variantLabel(variant)}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger aria-label="Variant">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {variants.map((variant) => (
+                <SelectItem key={variant} value={variant}>
+                  {variantLabel(variant)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <span className="text-muted-foreground text-xs">
             {variantApplies
               ? 'Which multiplier table this creature is fought under.'
               : 'A hunt is scaled as trash by definition — pick a stage boss to change this.'}
           </span>
-        </label>
+        </div>
 
-        <label className="flex flex-col gap-1 text-sm">
+        <div className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">Optimise for</span>
-          <select
-            className="bg-background rounded border px-2 py-1"
+          <Select
             value={selection.objective}
-            onChange={(event) => {
-              onChange({ ...selection, objective: event.target.value as Objective });
-            }}
+            onValueChange={(value) => onChange({ ...selection, objective: value as Objective })}
           >
-            {objectives.map((objective) => (
-              <option key={objective} value={objective}>
-                {objectiveLabel(objective)}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger aria-label="Optimise for">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {objectives.map((objective) => (
+                <SelectItem key={objective} value={objective}>
+                  {objectiveLabel(objective)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <span className="text-muted-foreground text-xs">
             {/*
               Said out loud rather than left to be discovered: the objective is on the contract so a
@@ -116,7 +125,7 @@ export function ContextPicker({
             */}
             Carried on the selection, but no planner reads it yet — the context does not change.
           </span>
-        </label>
+        </div>
       </CardContent>
     </Card>
   );
@@ -129,13 +138,13 @@ export function ContextPicker({
 function TargetOptions({ target }: { target: TargetOption }) {
   return (
     <>
-      <option value={encodeTarget({ kind: 'hunt', huntId: target.huntId })}>
+      <SelectItem value={encodeTarget({ kind: 'hunt', huntId: target.huntId })}>
         {target.huntName} (lvl {target.minLevel}+)
-      </option>
+      </SelectItem>
       {target.stageBossMonsterId !== null && (
-        <option value={encodeTarget({ kind: 'monster', monsterId: target.stageBossMonsterId })}>
+        <SelectItem value={encodeTarget({ kind: 'monster', monsterId: target.stageBossMonsterId })}>
           {target.huntName} — {target.stageBossName} (stage boss)
-        </option>
+        </SelectItem>
       )}
     </>
   );
