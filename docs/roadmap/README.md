@@ -41,14 +41,24 @@ deleted both. The table sorts by estimate; the sort is not a priority, these lin
 `## Open questions:` section, and every one of them says the same thing: run `/roadmap-plan-item`
 before `/roadmap-task-breakdown`.
 
+**[40](40-build-model-and-stat-registry.md)–[44](44-damage-and-survivability-prediction.md) are the
+Path-of-Building line**, planned together on 2026-08-03. 40 builds the back-end (saved builds, a
+seeded stat-key registry with per-key combination rules, one stateless evaluate endpoint); 41 is the
+**Builds** tab that deletes `/characters` and folds it in; 42 adds hypothetical item rolls; 43 runs
+the already-written `docs/damage-formula-data-collection.md` protocol and fits the base roll; 44
+turns that into predicted damage and effective HP. The editor half deliberately ships no damage
+figure — see `explorations/07`. [23](23-seed-imbuements.md) is the hard gate on the whole line:
+imbuement effect values are unseeded, so every stat total is understated until it lands.
+[08](08-gear-planner.md) and [09](09-imbuement-planner.md) stay as the suggestion layer on top of 40.
+
 ## Ready
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
 | [24](24-ai-build-suggestion-foundation.md) | AI build suggestion: foundation | 9 | 03, 05, 06, 16 | not-started |
-| [33](33-talent-planner-revamp.md) | Talent planner revamp: node graph, worth-it filters, import | 9 | 10, 32 | in-progress |
 | [08](08-gear-planner.md) | Gear planner | 8 | 02, 03, 06 | not-started |
 | [11](11-hunt-selector.md) | Hunt selector | 7 | 02, 03, 06 | not-started |
+| [43](43-damage-formula-collection-and-fit.md) | Damage formula: collection and fit | 7 | 19, 34 | not-started |
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
@@ -63,12 +73,16 @@ before `/roadmap-task-breakdown`.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
+| [41](41-builds-tab.md) | The Builds tab: characters folded in, live totals | 9 | 33, 40 | not-started |
 | [07](07-rotation-analysis.md) | Rotation analysis | 8 | 02, 04, 06, 22 | not-started |
+| [40](40-build-model-and-stat-registry.md) | Build model, stat registry and the evaluate endpoint | 8 | 03, 23 | not-started |
 | [09](09-imbuement-planner.md) | Imbuement planner | 7 | 02, 03, 06, 08, 23 | not-started |
+| [44](44-damage-and-survivability-prediction.md) | Damage output and survivability prediction | 7 | 41, 43 | not-started |
 | [25](25-ai-build-suggestion-talents.md) | AI build suggestion: talents | 6 | 10, 24 | not-started |
 | [27](27-ai-build-suggestion-rotation.md) | AI build suggestion: spell rotation | 6 | 07, 24 | not-started |
 | [28](28-ai-build-suggestion-gear.md) | AI build suggestion: gear | 6 | 08, 24 | not-started |
 | [29](29-ai-build-suggestion-imbuements.md) | AI build suggestion: imbuements | 6 | 09, 24 | not-started |
+| [42](42-custom-item-roll-editor.md) | Custom item roll editor | 6 | 41 | not-started |
 | [26](26-ai-build-suggestion-resistances.md) | AI build suggestion: resistances | 5 | 24 | not-started |
 
 ## Parked
@@ -95,6 +109,7 @@ before `/roadmap-task-breakdown`.
 | [19](19-recorder-control.md) | Recorder control from the game page | 8 | 04 | done |
 | [21](21-hunt-name-on-every-capture.md) | Hunt name on every capture | 3 | 19 | done |
 | [32](32-controlled-respec-ab-runs.md) | Controlled respec A/B runs | 7 | 04, 05, 34 | done |
+| [33](33-talent-planner-revamp.md) | Talent planner revamp: node graph, worth-it filters, import | 9 | 10, 32 | done |
 | [34](34-capture-recording-hygiene.md) | Capture recording hygiene: snapshots, naming, deletion | 5 | 19 | done |
 | [36](36-userscript-auto-update.md) | Userscript auto-update and a local edit loop | 3 | 19 | done |
 | [37](37-boss-catalog.md) | Boss catalog | 4 | 02, 16 | done |
