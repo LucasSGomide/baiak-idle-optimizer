@@ -127,7 +127,7 @@ describe('TalentTree', () => {
       // Trimmed at both ends, so the span is shorter than the full centre-to-centre distance
       // between two tiers.
       expect(y2 - y1).toBeGreaterThan(0);
-      expect(y2 - y1).toBeLessThan(72);
+      expect(y2 - y1).toBeLessThan(78);
     });
   });
 

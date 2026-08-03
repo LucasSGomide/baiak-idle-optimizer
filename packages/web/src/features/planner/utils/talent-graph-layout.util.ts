@@ -21,9 +21,18 @@ export const NODE_DIAMETER: Readonly<Record<string, number>> = {
 
 const DEFAULT_DIAMETER = 25;
 
-/** Distance between adjacent grid columns and tiers, centre to centre. */
-const COL_SPACING = 68;
-const TIER_SPACING = 72;
+/**
+ * Distance between adjacent grid columns and tiers, centre to centre — **derived from the
+ * simulator, not chosen.**
+ *
+ * The scraped reference wrapper is 616×936 over a 7-column, 12-tier grid, which is 89px and 78px
+ * once the padding is taken off. Earlier values of 68 and 72 were guesses, and they made the canvas
+ * 488×872: the right height but **21% too narrow**. Because the graph is fitted to its container and
+ * the container is wider than it is tall, that narrowness is what decided the scale — every tree
+ * rendered smaller than it needed to, with dead space either side.
+ */
+const COL_SPACING = 89;
+const TIER_SPACING = 78;
 
 /** Breathing room so the largest node is not clipped at the edges of the wrapper. */
 const PADDING = 40;
