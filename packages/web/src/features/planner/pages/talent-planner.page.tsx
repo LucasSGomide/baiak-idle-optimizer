@@ -15,8 +15,8 @@ import {
 import { useTargetContextControllerTargets } from '@/api/generated/target-contexts/target-contexts';
 import { AllocationSummary } from '../components/allocation-summary.component';
 import { BuildImport } from '../components/build-import.component';
-import { BuildSource, type BuildSourceType } from '../components/build-source.component';
-import { ScoreControls } from '../components/score-controls.component';
+import type { BuildSourceType } from '../components/build-source.component';
+import { PlannerControls } from '../components/planner-controls.component';
 import { ScoreLegend } from '../components/score-legend.component';
 import { TalentTree } from '../components/talent-tree.component';
 import type { Allocation, PlannerCharacter } from '../types/talent-planner.type';
@@ -150,13 +150,17 @@ export function TalentPlannerPage() {
       </p>
 
       <div className="mt-6">
-        <BuildSource
+        <PlannerControls
           source={source}
           vocation={vocation}
           vocations={VOCATIONS}
           characters={characters.data ?? []}
           characterId={characterId}
           level={level}
+          filters={filters.data?.presets ?? []}
+          targets={targets.data?.targets ?? []}
+          filterKey={filterKey}
+          target={target}
           onSourceChange={setSource}
           onVocationChange={(next) => {
             setVocation(next);
@@ -168,6 +172,8 @@ export function TalentPlannerPage() {
           }}
           onCharacterChange={importCharacter}
           onLevelChange={setLevel}
+          onFilterChange={setFilterKey}
+          onTargetChange={setTarget}
         />
       </div>
 
@@ -178,17 +184,6 @@ export function TalentPlannerPage() {
           Could not load the {vocation} tree. It may not be seeded yet.
         </p>
       )}
-
-      <div className="mt-4">
-        <ScoreControls
-          filters={filters.data?.presets ?? []}
-          targets={targets.data?.targets ?? []}
-          filterKey={filterKey}
-          target={target}
-          onFilterChange={setFilterKey}
-          onTargetChange={setTarget}
-        />
-      </div>
 
       {tree.data !== undefined && (
         <div className="mt-6 grid gap-4 lg:grid-cols-[2fr_1fr]">

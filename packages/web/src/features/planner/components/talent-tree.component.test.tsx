@@ -124,9 +124,10 @@ describe('TalentTree', () => {
       const y1 = Number(edge?.getAttribute('y1'));
       const y2 = Number(edge?.getAttribute('y2'));
 
-      // Trimmed at both ends, so the span is shorter than the full centre-to-centre distance.
+      // Trimmed at both ends, so the span is shorter than the full centre-to-centre distance
+      // between two tiers.
       expect(y2 - y1).toBeGreaterThan(0);
-      expect(y2 - y1).toBeLessThan(104);
+      expect(y2 - y1).toBeLessThan(72);
     });
   });
 
@@ -246,6 +247,28 @@ describe('TalentTree', () => {
       renderTree();
 
       expect(screen.getByTestId('talent-viewport').className).toContain('overflow-hidden');
+    });
+
+    it('should let the viewport grow to whatever height its row gives it', () => {
+      renderTree();
+
+      // A fixed height left the tree box shorter than the panel beside it, which reads as a
+      // mistake. It flexes now, and the card is a full-height column so it can.
+      expect(screen.getByTestId('talent-viewport').className).toContain('flex-1');
+    });
+
+    it('should swallow the wheel event so the page does not scroll while zooming', () => {
+      renderTree();
+
+      const viewport = screen.getByTestId('talent-viewport');
+      const wheel = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
+
+      viewport.dispatchEvent(wheel);
+
+      // React attaches `onWheel` at the root as a *passive* listener, so `preventDefault()` in the
+      // JSX prop is silently ignored — the graph zoomed and the page scrolled at once. The fix is a
+      // hand-registered non-passive listener, and this is what proves it is still one.
+      expect(wheel.defaultPrevented).toBe(true);
     });
 
     it('should say how to zoom and pan, since neither gesture is discoverable', () => {

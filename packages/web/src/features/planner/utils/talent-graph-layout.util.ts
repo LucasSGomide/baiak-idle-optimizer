@@ -23,7 +23,7 @@ const DEFAULT_DIAMETER = 25;
 
 /** Distance between adjacent grid columns and tiers, centre to centre. */
 const COL_SPACING = 68;
-const TIER_SPACING = 104;
+const TIER_SPACING = 72;
 
 /** Breathing room so the largest node is not clipped at the edges of the wrapper. */
 const PADDING = 40;

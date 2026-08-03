@@ -102,20 +102,34 @@ export function useGraphViewport(content: { width: number; height: number }) {
   const zoomIn = useCallback(() => zoomBy(STEP), [zoomBy]);
   const zoomOut = useCallback(() => zoomBy(1 / STEP), [zoomBy]);
 
-  const onWheel = useCallback(
-    (event: React.WheelEvent<HTMLDivElement>) => {
-      // The graph is a bounded viewport with page content above and below it, so taking the wheel
-      // here does not trap the page — but it does mean the gesture has to be deliberate.
+  /**
+   * Wheel zoom, on a **native non-passive listener** rather than React's `onWheel`.
+   *
+   * React attaches its wheel handler at the root as a *passive* listener, so `preventDefault()`
+   * inside `onWheel` is ignored: the graph zoomed and the page scrolled at the same time. Passive
+   * cannot be opted out of through the JSX prop, so the listener is registered by hand.
+   */
+  useEffect(() => {
+    const container = containerRef.current;
+
+    if (container === null) return;
+
+    const onWheel = (event: WheelEvent) => {
       event.preventDefault();
 
-      const bounds = containerRef.current?.getBoundingClientRect();
-      const pointX = event.clientX - (bounds?.left ?? 0);
-      const pointY = event.clientY - (bounds?.top ?? 0);
+      const bounds = container.getBoundingClientRect();
 
-      zoomAbout(event.deltaY < 0 ? STEP : 1 / STEP, pointX, pointY);
-    },
-    [zoomAbout],
-  );
+      zoomAbout(
+        event.deltaY < 0 ? STEP : 1 / STEP,
+        event.clientX - bounds.left,
+        event.clientY - bounds.top,
+      );
+    };
+
+    container.addEventListener('wheel', onWheel, { passive: false });
+
+    return () => container.removeEventListener('wheel', onWheel);
+  }, [zoomAbout]);
 
   const onPointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
@@ -160,7 +174,6 @@ export function useGraphViewport(content: { width: number; height: number }) {
     fit,
     zoomIn,
     zoomOut,
-    onWheel,
     onPointerDown,
     onPointerMove,
     endPan,

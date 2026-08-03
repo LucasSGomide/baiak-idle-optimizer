@@ -64,14 +64,16 @@ export function TalentTree({
     fit,
     zoomIn,
     zoomOut,
-    onWheel,
     onPointerDown,
     onPointerMove,
     endPan,
   } = useGraphViewport({ width, height });
 
   return (
-    <Card>
+    // `h-full` + a flex column so the viewport can take whatever height the row gives it: the
+    // sidebar beside it is the taller column, and a short tree box next to a tall one reads as a
+    // mistake rather than a choice.
+    <Card className="flex h-full flex-col">
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
         <CardTitle>Tree</CardTitle>
         <div className="flex items-center gap-1">
@@ -89,14 +91,13 @@ export function TalentTree({
           </Button>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex min-h-0 flex-1 flex-col">
         <div
           ref={containerRef}
           data-testid="talent-viewport"
-          className={`relative h-[60vh] min-h-80 overflow-hidden rounded-md border ${
+          className={`relative min-h-80 flex-1 overflow-hidden rounded-md border ${
             isPanning ? 'cursor-grabbing' : 'cursor-grab'
           }`}
-          onWheel={onWheel}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endPan}
