@@ -1,5 +1,6 @@
 import type { NodeScore, TalentNode, TalentViolation } from '../types/talent-planner.type';
 import { unratedReasonText } from '../utils/score-colour.util';
+import { formatEffect } from '../utils/stat-label.util';
 
 interface NodeTooltipProps {
   node: TalentNode;
@@ -59,7 +60,7 @@ export function NodeTooltip({ node, rank, score, violations, nameOf }: NodeToolt
         <ul className="space-y-0.5">
           {node.effects.map((effect) => (
             <li key={effect.effectKey}>
-              {formatEffectValue(effect.value)} {effect.effectKey}
+              {formatEffect(effect.effectKey, effect.value)}
               {effect.isPerRank ? ' per rank' : ' (once)'}
             </li>
           ))}
@@ -103,9 +104,4 @@ export function NodeTooltip({ node, rank, score, violations, nameOf }: NodeToolt
       ))}
     </div>
   );
-}
-
-/** A leading `+` reads as a bonus; the API sends the magnitude and the sign it means. */
-function formatEffectValue(value: number): string {
-  return value > 0 ? `+${value}` : String(value);
 }

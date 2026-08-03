@@ -1,4 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
 import type { FilterPreset, TargetOption } from '../types/talent-planner.type';
 import { decodeScoreTarget, encodeScoreTarget, NO_TARGET } from '../utils/score-target.util';
 import type { ScoreTarget } from '../utils/score-target.util';
@@ -36,12 +37,28 @@ export function ScoreControls({
   return (
     <>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-muted-foreground truncate">
-          Filter
-          {/* Inline and parenthesised: as a line under the select it made this column taller than
-              the four beside it, which is what knocked the whole row out of alignment. */}
-          {selected !== undefined && <> ({selected.description})</>}
-        </span>
+        {/*
+          Inline and parenthesised: as a line under the select the description made this column
+          taller than the four beside it, which knocked the whole control row out of alignment.
+
+          It truncates rather than wrapping, for the same reason — and a truncated sentence you
+          cannot finish reading is worse than no sentence, so the whole label is also its own
+          tooltip. Radix opens on focus as well as hover, so it stays reachable by keyboard.
+        */}
+        <Tooltip>
+          {/*
+            `TooltipTrigger` renders a real button, which is the point: a clipped sentence that only
+            opens on hover cannot be read without a mouse. Styled as text because it is a label —
+            it just happens to be one that reveals the rest of itself.
+          */}
+          <TooltipTrigger className="text-muted-foreground w-fit max-w-full cursor-help truncate text-left">
+            Filter
+            {selected !== undefined && <> ({selected.description})</>}
+          </TooltipTrigger>
+          <TooltipContent>
+            {selected === undefined ? 'Filter' : `Filter — ${selected.description}`}
+          </TooltipContent>
+        </Tooltip>
         <Select value={filterKey} onValueChange={onFilterChange}>
           <SelectTrigger aria-label="Filter">
             <SelectValue />

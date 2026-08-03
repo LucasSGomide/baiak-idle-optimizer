@@ -86,4 +86,28 @@ describe('ScoreControls', () => {
 
     expect(onTargetChange).toHaveBeenCalledWith({ kind: 'monster', monsterId: 42 });
   });
+
+  it('should let a clipped description be finished by hovering it', async () => {
+    renderControls();
+
+    // It truncates rather than wrapping, to keep the control row aligned — so the whole label is
+    // also its own tooltip. A sentence you cannot finish reading is worse than no sentence.
+    await userEvent.hover(screen.getByText('Filter (Leech, regeneration and healing)'));
+
+    // Radix renders the content into a portal, and duplicates it for screen readers — the text
+    // being present at all is the assertion, not how many nodes carry it.
+    expect(
+      (await screen.findAllByText(/Filter .* Leech, regeneration and healing/)).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('should keep the clipped label reachable by keyboard, not hover alone', async () => {
+    renderControls();
+
+    await userEvent.tab();
+
+    expect(
+      (await screen.findAllByText(/Filter .* Leech, regeneration and healing/)).length,
+    ).toBeGreaterThan(0);
+  });
 });

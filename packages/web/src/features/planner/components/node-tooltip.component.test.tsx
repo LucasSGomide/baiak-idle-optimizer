@@ -53,7 +53,8 @@ describe('NodeTooltip', () => {
   it('should list what the node actually does, per rank', () => {
     renderTooltip();
 
-    expect(screen.getByText(/\+1\.5 dmg_holy per rank/)).toBeInTheDocument();
+    // The game's own name for the stat, not the save-data key.
+    expect(screen.getByText(/\+1\.5% Holy Damage per rank/)).toBeInTheDocument();
   });
 
   it('should mark a one-off effect as such rather than implying it scales', () => {
@@ -61,7 +62,7 @@ describe('NodeTooltip', () => {
       node: { effects: [{ effectKey: 'critChance', value: 5, isPerRank: false }] },
     });
 
-    expect(screen.getByText(/\+5 critChance \(once\)/)).toBeInTheDocument();
+    expect(screen.getByText(/\+5% Crit Chance \(once\)/)).toBeInTheDocument();
   });
 
   it('should name prerequisites by their display name, not their game key', () => {
@@ -108,6 +109,7 @@ describe('NodeTooltip', () => {
     renderTooltip({ score: undefined });
 
     expect(screen.getByText('Crusader')).toBeInTheDocument();
-    expect(screen.getByText(/\+1\.5 dmg_holy per rank/)).toBeInTheDocument();
+    // The game's own name for the stat, not the save-data key.
+    expect(screen.getByText(/\+1\.5% Holy Damage per rank/)).toBeInTheDocument();
   });
 });

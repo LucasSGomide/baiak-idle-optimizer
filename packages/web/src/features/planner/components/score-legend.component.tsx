@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import type { TreeScore } from '../types/talent-planner.type';
+import { statLabel, uncertaintyLabel } from '../utils/stat-label.util';
 
 interface ScoreLegendProps {
   score: TreeScore | undefined;
@@ -48,13 +49,16 @@ export function ScoreLegend({ score }: ScoreLegendProps) {
 
         {score !== undefined && score.unverifiedFields.length > 0 && (
           <p className="text-muted-foreground text-xs">
-            This ranking leans on {score.unverifiedFields.join(', ')} — terms nothing has measured.
+            This ranking leans on{' '}
+            {score.unverifiedFields.map((field) => uncertaintyLabel(field)).join(', ')} — nothing
+            has measured those.
           </p>
         )}
 
         {score !== undefined && score.calibratedFields.length > 0 && (
           <p className="text-muted-foreground text-xs">
-            Priced from measured weights: {score.calibratedFields.join(', ')}.
+            Priced from measured weights:{' '}
+            {score.calibratedFields.map((field) => statLabel(field)).join(', ')}.
           </p>
         )}
       </CardContent>

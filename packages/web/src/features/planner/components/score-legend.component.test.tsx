@@ -33,7 +33,8 @@ describe('ScoreLegend', () => {
   it('should surface what the ranking leans on rather than dropping it', () => {
     render(<ScoreLegend score={aTreeScore({ unverifiedFields: ['damageModel', 'atkPct'] })} />);
 
-    expect(screen.getByText(/damageModel, atkPct/)).toBeInTheDocument();
+    // `damageModel` is not a stat — it is the name of a gap in the model, so it reads as prose.
+    expect(screen.getByText(/how stats turn into damage, Weapon Attack/)).toBeInTheDocument();
   });
 
   it('should still explain the colours before any score has arrived', () => {
