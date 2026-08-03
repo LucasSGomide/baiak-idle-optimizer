@@ -24,12 +24,24 @@ export enum ScoreTier {
  * Banding on the ratio rather than on rank position keeps the tier **monotonic in the score** — two
  * nodes cannot swap bands because of where they landed in a sort — and keeps a tree where one node
  * dominates from painting a quintile of also-rans as excellent.
+ *
+ * **The floors halve rather than step evenly, because path-cost scores are spread geometrically.**
+ * Evenly-spaced floors (0.8/0.6/0.4/0.2) look reasonable and are not: on the seeded Paladin tree at
+ * level 100 under `dps`, an empty build scores Might at 2.34 and *every other node in the tree*
+ * under 0.64, so the whole tree except one node banded `negligible` and the gradient said nothing.
+ * That is what a ratio scale does when the best node is several times the runner-up — which is the
+ * normal case, not an edge case, since the cheapest rank of the best small is the best buy by
+ * construction.
+ *
+ * Halving floors keep the top band exclusive (a node still has to be within 20% of the best to read
+ * as excellent) while giving the rest of the tree somewhere to land: the same tree now spreads
+ * across `fair`, `weak` and `negligible` instead of collapsing into one.
  */
 const TIER_FLOORS: ReadonlyArray<readonly [ScoreTier, number]> = [
   [ScoreTier.EXCELLENT, 0.8],
-  [ScoreTier.STRONG, 0.6],
-  [ScoreTier.FAIR, 0.4],
-  [ScoreTier.WEAK, 0.2],
+  [ScoreTier.STRONG, 0.5],
+  [ScoreTier.FAIR, 0.25],
+  [ScoreTier.WEAK, 0.1],
   [ScoreTier.NEGLIGIBLE, 0],
 ];
 
