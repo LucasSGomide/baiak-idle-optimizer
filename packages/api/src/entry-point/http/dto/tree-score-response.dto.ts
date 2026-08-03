@@ -104,6 +104,21 @@ export class NodeScoreResponseDto {
   statTier!: ScoreTier | null;
 
   @ApiProperty({
+    example: 0.62,
+    nullable: true,
+    type: Number,
+    minimum: 0,
+    maximum: 1,
+    description:
+      'How brightly to paint the node on the stat scale, `0`–`1`. A continuous companion to ' +
+      '`statTier`, not a replacement: five bands are the right unit for words and the wrong one ' +
+      'for colour. The curve is `min(sqrt(score / best × 1.5), 1)` — the square root keeps a tree ' +
+      'with one dominant node from going uniformly black below the winner, and the ×1.5 saturates ' +
+      'genuine contenders together. Null exactly when `statScore` is',
+  })
+  statIntensity!: number | null;
+
+  @ApiProperty({
     example: 1.2,
     nullable: true,
     type: Number,
@@ -116,6 +131,18 @@ export class NodeScoreResponseDto {
 
   @ApiScoreTierProperty()
   specialTier!: ScoreTier | null;
+
+  @ApiProperty({
+    example: 0.44,
+    nullable: true,
+    type: Number,
+    minimum: 0,
+    maximum: 1,
+    description:
+      '`statIntensity`’s counterpart, curved against the best score on the special scale. Null ' +
+      'exactly when `specialScore` is',
+  })
+  specialIntensity!: number | null;
 
   @ApiSpecialUnratedReasonProperty()
   specialUnratedReason!: SpecialUnratedReason | null;

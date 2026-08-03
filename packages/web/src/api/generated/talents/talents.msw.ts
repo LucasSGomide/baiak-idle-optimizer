@@ -65,11 +65,19 @@ export const getTalentControllerScoresResponseMock = (
       null,
     ]),
     statTier: faker.helpers.arrayElement(Object.values(ScoreTier)),
+    statIntensity: faker.helpers.arrayElement([
+      faker.number.float({ min: 0, max: 1, fractionDigits: 2 }),
+      null,
+    ]),
     specialScore: faker.helpers.arrayElement([
       faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
       null,
     ]),
     specialTier: faker.helpers.arrayElement(Object.values(ScoreTier)),
+    specialIntensity: faker.helpers.arrayElement([
+      faker.number.float({ min: 0, max: 1, fractionDigits: 2 }),
+      null,
+    ]),
     specialUnratedReason: faker.helpers.arrayElement(Object.values(SpecialUnratedReason)),
     affordability: faker.helpers.arrayElement(Object.values(NodeAffordability)),
   })),

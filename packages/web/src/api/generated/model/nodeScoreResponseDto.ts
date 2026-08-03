@@ -35,6 +35,13 @@ export interface NodeScoreResponseDto {
    */
   statTier: NodeScoreResponseDtoStatTier;
   /**
+   * How brightly to paint the node on the stat scale, `0`–`1`. A continuous companion to `statTier`, not a replacement: five bands are the right unit for words and the wrong one for colour. The curve is `min(sqrt(score / best × 1.5), 1)` — the square root keeps a tree with one dominant node from going uniformly black below the winner, and the ×1.5 saturates genuine contenders together. Null exactly when `statScore` is
+   * @minimum 0
+   * @maximum 1
+   * @nullable
+   */
+  statIntensity: number | null;
+  /**
    * The same division on the **special (blue)** scale — a percentage gain in what the filter’s objective measures. **Not comparable to `statScore` and never summed with it**: nothing measured converts a special effect into a stat point
    * @nullable
    */
@@ -44,6 +51,13 @@ export interface NodeScoreResponseDto {
    * @nullable
    */
   specialTier: NodeScoreResponseDtoSpecialTier;
+  /**
+   * `statIntensity`’s counterpart, curved against the best score on the special scale. Null exactly when `specialScore` is
+   * @minimum 0
+   * @maximum 1
+   * @nullable
+   */
+  specialIntensity: number | null;
   /**
    * Each value is a refusal to guess, and each has a different fix
    * @nullable

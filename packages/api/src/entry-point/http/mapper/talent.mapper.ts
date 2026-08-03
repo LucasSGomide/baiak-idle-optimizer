@@ -223,8 +223,10 @@ export function toTreeScoreResponse(result: TreeScoreResultType): TreeScoreRespo
     nodeDto.pathCost = node.pathCost;
     nodeDto.statScore = node.statScore ?? null;
     nodeDto.statTier = node.statTier ?? null;
+    nodeDto.statIntensity = node.statIntensity ?? null;
     nodeDto.specialScore = node.specialScore ?? null;
     nodeDto.specialTier = node.specialTier ?? null;
+    nodeDto.specialIntensity = node.specialIntensity ?? null;
     nodeDto.specialUnratedReason = node.specialUnratedReason ?? null;
     nodeDto.affordability = node.affordability;
     return nodeDto;

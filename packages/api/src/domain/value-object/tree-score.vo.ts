@@ -4,7 +4,7 @@ import type { FilterPreset } from './filter-preset.vo';
 import { NodeAffordability } from './node-affordability.enum';
 import { DAMAGE_MODEL, UNVERIFIED_STAT_KEYS } from './objective-weighting.vo';
 import type { ScoreTier } from './score-tier.enum';
-import { tierFor } from './score-tier.enum';
+import { intensityFor, tierFor } from './score-tier.enum';
 import { scoreSpecialEffect } from './special-effect-scoring.vo';
 import type { SpecialUnratedReason } from './special-unrated-reason.enum';
 import { StatSource } from './stat-source.enum';
@@ -38,6 +38,11 @@ export type NodeScoreType = {
   /** The colour band for {@link statScore}. Undefined exactly when the score is. */
   statTier: ScoreTier | undefined;
   /**
+   * How brightly to paint {@link statScore}, `0`–`1`, on a curve the eye reads better than five
+   * bands do. Undefined exactly when the score is. See `intensityFor`.
+   */
+  statIntensity: number | undefined;
+  /**
    * Weighted value ÷ {@link pathCost}, on the **special (blue) scale** — a percentage gain in what
    * the filter's objective measures. **Never comparable to {@link statScore} and never summed with
    * it**: nothing measured converts a special effect into a stat point.
@@ -45,6 +50,8 @@ export type NodeScoreType = {
   specialScore: number | undefined;
   /** The colour band for {@link specialScore}. Undefined exactly when that score is. */
   specialTier: ScoreTier | undefined;
+  /** {@link statIntensity}'s counterpart, banded against the best score on the special scale. */
+  specialIntensity: number | undefined;
   /** Why a `special_*` node carries no score. Undefined when it carries one, or has no special. */
   specialUnratedReason: SpecialUnratedReason | undefined;
   affordability: NodeAffordability;
@@ -208,11 +215,13 @@ export class TreeScore {
             ? undefined
             : value / pathCost,
         statTier: undefined,
+        statIntensity: undefined,
         specialScore:
           specialValue === 0 || !Number.isFinite(pathCost) || pathCost === 0
             ? undefined
             : specialValue / pathCost,
         specialTier: undefined,
+        specialIntensity: undefined,
         // A node with no special at all is not "unrated" — there is nothing to rate. Only a node
         // that carries one and came back without a number owes a reason.
         specialUnratedReason: hasSpecial && specialValue === 0 ? specialUnratedReason : undefined,
@@ -323,8 +332,12 @@ function withTiers(nodes: ReadonlyArray<NodeScoreType>): NodeScoreType[] {
   return nodes.map((node) => ({
     ...node,
     statTier: node.statScore === undefined ? undefined : tierFor(node.statScore, bestStat),
+    statIntensity:
+      node.statScore === undefined ? undefined : intensityFor(node.statScore, bestStat),
     specialTier:
       node.specialScore === undefined ? undefined : tierFor(node.specialScore, bestSpecial),
+    specialIntensity:
+      node.specialScore === undefined ? undefined : intensityFor(node.specialScore, bestSpecial),
   }));
 }
 

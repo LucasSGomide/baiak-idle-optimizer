@@ -58,3 +58,33 @@ export function tierFor(score: number, bestScore: number): ScoreTier | undefined
 
   return TIER_FLOORS.find(([, floor]) => ratio >= floor)?.[0];
 }
+
+/**
+ * How brightly to paint a node: `0` for the faintest scored node, `1` for the strongest.
+ *
+ * **A continuous companion to {@link tierFor}, not a replacement.** Five bands are the right unit
+ * for *words* — a tooltip says "strong on the stat scale" — and the wrong unit for *colour*, where
+ * the eye reads a smooth ramp far better than it discriminates between two adjacent swatches.
+ *
+ * The curve is Path of Building's, from `PassiveTreeView.lua:881`:
+ *
+ * ```lua
+ * local statCol = (stat / build.calcsTab.powerMax.singleStat * 1.5) ^ 0.5
+ * ```
+ *
+ * Two things it does, both deliberate. The **square root** lifts the low end, so a tree where one
+ * node scores several times the runner-up still shows structure below the winner instead of going
+ * uniformly black — the same failure the halving tier floors above exist to soften, solved properly
+ * rather than in five steps. The **× 1.5** saturates everything at or above ⅔ of the best, so the
+ * genuine contenders read as equally bright rather than the single winner standing alone.
+ *
+ * Undefined on the same input {@link tierFor} refuses, so a caller cannot end up with a colour for a
+ * node that has no band.
+ */
+const SATURATION_HEADROOM = 1.5;
+
+export function intensityFor(score: number, bestScore: number): number | undefined {
+  if (bestScore <= 0 || score <= 0) return undefined;
+
+  return Math.min(Math.sqrt((score / bestScore) * SATURATION_HEADROOM), 1);
+}
