@@ -187,6 +187,16 @@ export function TalentPlannerPage() {
         />
       </div>
 
+      {/* A tree with no colours on it looks like a tree the filter had nothing to say about. It is
+          usually a failed request — the scoring endpoint refuses an allocation it considers
+          illegal, which a build loaded from a real character can be — and swallowing that left the
+          screen silently lying about why it was blank. */}
+      {scores.isError && (
+        <p role="alert" className="text-destructive mt-6">
+          Could not score the tree, so no node is coloured: {messageFrom(scores.error)}
+        </p>
+      )}
+
       {tree.isPending && <p className="text-muted-foreground mt-6">Loading the tree…</p>}
 
       {tree.isError && (

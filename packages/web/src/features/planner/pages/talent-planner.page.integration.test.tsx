@@ -20,6 +20,7 @@ import {
   filtersHandler,
   importErrorHandler,
   importHandler,
+  scoresErrorHandler,
   scoresHandler,
   talentTreeErrorHandler,
   talentTreeHandler,
@@ -322,6 +323,26 @@ describe('TalentPlannerPage', () => {
       await waitFor(() => expect(node).toHaveAttribute('data-affordability', 'unaffordable'));
       // Colour says "buy this"; affordability says "you cannot". Both have to be legible.
       expect(node).toHaveAttribute('data-tier', 'excellent');
+    });
+
+    it('says the tree could not be scored rather than showing an uncoloured one', async () => {
+      // The failure this caught in the wild: a Paladin loaded from a real snapshot holds a node the
+      // client's own prerequisite data says it cannot, so `/scores` 404s — and the screen rendered a
+      // colourless tree that read as "the filter values nothing here". Changing filter or target
+      // reissued the same failing request, so nothing ever moved.
+      server.use(
+        targetsHandler(aTargetCatalog()),
+        talentTreeHandler(aTalentTree()),
+        evaluationHandler(aTalentEvaluation()),
+        filtersHandler(aFilterCatalog()),
+        charactersHandler([aPlannerCharacter()]),
+        scoresErrorHandler('Cannot score a tree from an illegal allocation — evaluate it first'),
+      );
+
+      renderWithQuery(<TalentPlannerPage />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/Could not score the tree/);
+      expect(screen.getByRole('alert')).toHaveTextContent(/illegal allocation/);
     });
 
     it('explains the two scales next to the tree', async () => {

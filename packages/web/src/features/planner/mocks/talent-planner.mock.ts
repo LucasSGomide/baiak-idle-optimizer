@@ -234,6 +234,9 @@ export const evaluationErrorHandler = (error: TalentEvaluationError) =>
 export const scoresHandler = (score: TreeScore) =>
   http.post(`${BASE}/:vocation/scores`, () => HttpResponse.json(score));
 
+export const scoresErrorHandler = (message: string, status = 404) =>
+  http.post(`${BASE}/:vocation/scores`, () => HttpResponse.json({ message }, { status }));
+
 export const filtersHandler = (catalog: ReturnType<typeof aFilterCatalog>) =>
   http.get('*/talents/filters/:vocation', () => HttpResponse.json(catalog));
 
