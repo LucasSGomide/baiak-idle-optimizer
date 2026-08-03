@@ -186,6 +186,17 @@ function TalentNodeButton({
   // Lock state is the API's word, never a local ANY-of check over `requires`.
   const isLocked = score?.affordability === 'locked';
   const isUnaffordable = score?.affordability === 'unaffordable';
+  const isMaxed = rank >= node.maxRank;
+  /**
+   * A locked node cannot be bought — its prerequisites are unmet, and the API said so. Blocking the
+   * click here is enforcing an answer, not deriving one: without it the screen happily allocated a
+   * rank the evaluation endpoint then rejected, so the build broke on a click the tree had invited.
+   *
+   * `aria-disabled` rather than `disabled`: a disabled button takes no pointer events, which would
+   * take the tooltip with it — and the tooltip is the only place the unlock cost is written down,
+   * which is exactly what someone clicking a locked node wants to know.
+   */
+  const isBuyable = !isLocked && !isMaxed;
   // The API decides the band; this only maps band → class (non-negotiable 9).
   const fill = nodeFillClass(score);
   const scale = nodeScaleOf(score);
@@ -209,10 +220,14 @@ function TalentNodeButton({
             data-affordability={score?.affordability ?? 'unknown'}
             data-scale={scale}
             data-tier={score?.statTier ?? score?.specialTier ?? 'unrated'}
+            aria-disabled={!isBuyable}
             className={[
-              'flex items-center justify-center rounded-full border-2 text-[10px] font-medium transition',
+              'flex items-center justify-center rounded-full border-2 text-xs font-semibold transition',
               isBroken ? 'border-destructive' : 'border-border',
-              isLocked ? 'opacity-50' : '',
+              // A locked node keeps its colour: it is the thing you are working *towards*, and
+              // dimming it hid the one signal that says whether the detour is worth taking. The
+              // dotted edge and the cursor carry "not yet" instead.
+              isLocked ? 'cursor-not-allowed border-dotted' : '',
               // Affordability is shown independently of colour: the cheap smalls never run out, so a
               // top-tier node the budget cannot reach still has to read as out of reach.
               isUnaffordable ? 'border-dashed opacity-70' : '',
@@ -221,7 +236,11 @@ function TalentNodeButton({
             ].join(' ')}
             style={{ width: position.diameter, height: position.diameter }}
             aria-label={`${node.name}, rank ${rank} of ${node.maxRank}`}
-            onClick={() => onRankChange(node.gameKey, Math.min(rank + 1, node.maxRank))}
+            onClick={() => {
+              if (!isBuyable) return;
+
+              onRankChange(node.gameKey, rank + 1);
+            }}
             onContextMenu={(event) => {
               // Right-click removes a rank; there is no room for a −/+ pair inside a 25px node.
               event.preventDefault();

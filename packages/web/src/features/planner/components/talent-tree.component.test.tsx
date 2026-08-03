@@ -197,7 +197,39 @@ describe('TalentTree', () => {
 
       await userEvent.click(screen.getByTestId('node-p_zealot'));
 
-      expect(onRankChange).toHaveBeenCalledWith('p_zealot', 1);
+      expect(onRankChange).not.toHaveBeenCalled();
+    });
+
+    it('should refuse a click on a node whose prerequisites the API says are unmet', async () => {
+      // Without this the screen allocated a rank the evaluation endpoint then rejected, so a click
+      // the tree had invited broke the build. Lock state is the API's word — see `node state`.
+      const { onRankChange } = renderTree({
+        scores: [aNodeScore({ nodeGameKey: 'p_rapid', affordability: 'locked' })],
+      });
+
+      await userEvent.click(screen.getByTestId('node-p_rapid'));
+
+      expect(onRankChange).not.toHaveBeenCalled();
+    });
+
+    it('should still rank a node the budget cannot reach, since that is the user’s call', async () => {
+      // Unaffordable is a warning, not a rule: the allocation is legal and the points might come
+      // from a level the planner has not been told about yet.
+      const { onRankChange } = renderTree({
+        scores: [aNodeScore({ nodeGameKey: 'p_might', affordability: 'unaffordable' })],
+      });
+
+      await userEvent.click(screen.getByTestId('node-p_might'));
+
+      expect(onRankChange).toHaveBeenCalledWith('p_might', 1);
+    });
+
+    it('should say a locked node is unavailable rather than only looking it', async () => {
+      renderTree({
+        scores: [aNodeScore({ nodeGameKey: 'p_rapid', affordability: 'locked' })],
+      });
+
+      expect(screen.getByTestId('node-p_rapid')).toHaveAttribute('aria-disabled', 'true');
     });
 
     it('should lower a rank on right-click, stopping at zero', async () => {
