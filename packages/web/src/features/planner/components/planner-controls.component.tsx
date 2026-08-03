@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent } from '@/shared/ui/card';
 import type {
   FilterPreset,
   PlannerCharacter,
@@ -42,6 +42,9 @@ interface PlannerControlsProps {
  * It composes rather than absorbs — the two halves stay separate components because they answer
  * genuinely different questions and are separately testable. Each returns a fragment, so its fields
  * land as direct children of this grid.
+ *
+ * There is no card title. Five labelled controls already say what they are, and a heading above
+ * them only pushed the tree further down.
  */
 export function PlannerControls({
   source,
@@ -62,10 +65,9 @@ export function PlannerControls({
   onTargetChange,
 }: PlannerControlsProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Build</CardTitle>
-      </CardHeader>
+    // `py-3` over the card's default `py-4`: this is a control strip, not a panel, and every row it
+    // costs is a row the tree does not get.
+    <Card className="py-3">
       <CardContent
         className={
           // Toggle and level size to their content; the three pickers share what is left evenly.

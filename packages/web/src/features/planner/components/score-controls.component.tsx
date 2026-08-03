@@ -36,7 +36,12 @@ export function ScoreControls({
   return (
     <>
       <div className="flex flex-col gap-1 text-sm">
-        <span className="text-muted-foreground">Filter</span>
+        <span className="text-muted-foreground truncate">
+          Filter
+          {/* Inline and parenthesised: as a line under the select it made this column taller than
+              the four beside it, which is what knocked the whole row out of alignment. */}
+          {selected !== undefined && <> ({selected.description})</>}
+        </span>
         <Select value={filterKey} onValueChange={onFilterChange}>
           <SelectTrigger aria-label="Filter">
             <SelectValue />
@@ -49,9 +54,6 @@ export function ScoreControls({
             ))}
           </SelectContent>
         </Select>
-        {selected !== undefined && (
-          <span className="text-muted-foreground text-xs">{selected.description}</span>
-        )}
       </div>
 
       <div className="flex flex-col gap-1 text-sm">
