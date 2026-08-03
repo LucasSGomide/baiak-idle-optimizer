@@ -1,6 +1,6 @@
 # 33 — Talent planner revamp: node graph, worth-it filters, import
 
-**Depends on:** 10, 32 · **Status:** in-progress · **Estimate:** 9
+**Depends on:** 10, 32 · **Status:** done · **Estimate:** 9
 
 ## Context
 - Doc 10 shipped the planner's engine and a placeholder screen. The screen renders every node as a
@@ -85,6 +85,28 @@
   smalls never run out, which is why affordability has to be shown rather than inferred from colour.
 - `.claude/skills/tibia-idle-build/scripts/nodes.json` — 40 distinct effect keys across all five
   trees, 26 nodes carrying a `special_*`.
+
+## As built
+- **The target picker shipped and was then removed.** Task 07 built it as planned; using it showed
+  the problem — a resistance-scaled ranking silently drives every colour on screen, and this screen
+  has no way to show what that bought. `explorations/07`'s order-of-magnitude swing is too large to
+  leave implicit. Task 09 took it back out and the legend now says the score is target-agnostic. The
+  endpoint kept its target argument, so reinstating a picker in 44 is a front-end change only.
+- **The score endpoint had to score an illegal allocation.** It was written to refuse one, mirroring
+  the marginal ladder. That cost a real user their whole screen: a Paladin loaded from their own
+  character holds `p_blessed` with no `p_ward`, which the client's own node data calls impossible.
+  Lossy capture, a respec the game allowed, or a `req` the game does not enforce — the planner
+  cannot be what decides. Every term in the gradient is per node and stays well defined, so it
+  scores; `/evaluation` remains the one endpoint that answers legality.
+- **Five tier bands are the wrong unit for colour.** They are right for words — a tooltip says
+  "strong on the stat scale" — but the eye reads a smooth ramp far better than it discriminates
+  between adjacent swatches. `intensityFor` was added *alongside* `tierFor` rather than replacing
+  it, on Path of Building's `sqrt(score/best × 1.5)` curve.
+- **Geometric tier floors were needed before that.** Linear floors let one dominant node flatten
+  everything below it into the bottom band, which read as "the filter values nothing here".
+- **`stat_calibration` measuring `attackSpeedPct` at 0 was the whole justification for path cost.**
+  The greedy walk stalls at Rapid Fire, a gateway node; the integration test asserts the stall on
+  purpose so the path-cost answer cannot silently regress.
 
 ## Blockers:
 - **Doc 32 is the hard gate for one green scale.** Until the A/B runs calibrate `atkPct` against
