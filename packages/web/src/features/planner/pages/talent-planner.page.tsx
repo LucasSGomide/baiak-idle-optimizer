@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Vocation } from '@/api/generated/model';
@@ -114,9 +114,18 @@ export function TalentPlannerPage() {
     setFilterKey('dps');
   }
 
+  /**
+   * `keepPreviousData` on both reads, because every click changes the key.
+   *
+   * Without it the summary and the legend emptied to their pending states between clicks, the
+   * sidebar collapsed to a fraction of its height, and the tree — which is `h-full` in the same
+   * grid row — resized with it and then resized back. Holding the last answer while the next one
+   * lands keeps the page still, and a one-click-stale counter is a better read than a blank one.
+   */
   const evaluation = useQuery({
     queryKey: ['talent-evaluation', vocation, level, ranks],
     queryFn: () => talentControllerEvaluate(vocation, { level, ranks }),
+    placeholderData: keepPreviousData,
     retry: false,
   });
 
@@ -132,6 +141,7 @@ export function TalentPlannerPage() {
         ...toScoreTargetRequest(target),
       }),
     enabled: evaluation.isSuccess,
+    placeholderData: keepPreviousData,
     retry: false,
   });
 

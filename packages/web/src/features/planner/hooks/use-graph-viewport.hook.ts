@@ -33,6 +33,18 @@ export function useGraphViewport(content: { width: number; height: number }) {
   const [viewport, setViewport] = useState<ViewportType>({ scale: 1, offsetX: 0, offsetY: 0 });
   const panOrigin = useRef<{ x: number; y: number; offsetX: number; offsetY: number } | null>(null);
   const [isPanning, setIsPanning] = useState(false);
+  /**
+   * Whether the user has moved the viewport themselves since the last fit.
+   *
+   * **This is what stops the tree jumping on every click.** The container is a flex child of a grid
+   * row whose height is set by the sidebar beside it, and that sidebar changes height whenever a
+   * query goes pending — so clicking a node resized the container twice, and each resize refitted,
+   * which read on screen as a zoom out followed by a zoom back in. Refitting a viewport the user
+   * chose is wrong regardless of what triggered it: a window resize should keep you where you were.
+   *
+   * A ref, not state: re-rendering on it would change nothing that is drawn.
+   */
+  const isUserPlaced = useRef(false);
 
   /** Scales the content to the container and centres it. */
   const fit = useCallback(() => {
@@ -52,6 +64,8 @@ export function useGraphViewport(content: { width: number; height: number }) {
       MAX_FIT_SCALE,
     );
 
+    isUserPlaced.current = false;
+
     setViewport({
       scale,
       offsetX: (clientWidth - content.width * scale) / 2,
@@ -59,7 +73,9 @@ export function useGraphViewport(content: { width: number; height: number }) {
     });
   }, [content.width, content.height]);
 
-  // Fit on mount, when the tree changes size (a different vocation), and when the container does.
+  // Fit on mount and when the tree changes size (a different vocation) — a new tree is not the
+  // viewport the user placed. The observer then keeps an *unplaced* viewport centred as the
+  // container settles; once they zoom or pan, it stops touching it.
   useEffect(() => {
     fit();
 
@@ -67,7 +83,11 @@ export function useGraphViewport(content: { width: number; height: number }) {
 
     if (container === null || typeof ResizeObserver === 'undefined') return;
 
-    const observer = new ResizeObserver(() => fit());
+    const observer = new ResizeObserver(() => {
+      if (isUserPlaced.current) return;
+
+      fit();
+    });
     observer.observe(container);
 
     return () => observer.disconnect();
@@ -75,6 +95,8 @@ export function useGraphViewport(content: { width: number; height: number }) {
 
   /** Zooms by `factor` about a point in container coordinates, keeping that point put. */
   const zoomAbout = useCallback((factor: number, pointX: number, pointY: number) => {
+    isUserPlaced.current = true;
+
     setViewport((current) => {
       const scale = clamp(current.scale * factor, MIN_SCALE, MAX_SCALE);
       const applied = scale / current.scale;
@@ -154,6 +176,8 @@ export function useGraphViewport(content: { width: number; height: number }) {
     const origin = panOrigin.current;
 
     if (origin === null) return;
+
+    isUserPlaced.current = true;
 
     setViewport((current) => ({
       ...current,
