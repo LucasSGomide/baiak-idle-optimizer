@@ -20,10 +20,14 @@
   `packages/web/.env.example`, `BAIAK_TOKEN` from DevTools > Local Storage > `baiak-idle-token`,
   Docker for Postgres, and installing `tools/socket-capture/baiak-socket-capture.user.js` — the
   least discoverable step, since capture is dead without it.
-- **Docs** — testing section restates the two notes rescued from the deleted workflow:
-  `make codegen-check` needs a dummy `DATABASE_URL` to boot Nest far enough to emit the spec, and
-  `make test-integration` needs no service container because `@testcontainers/postgresql` boots its
-  own Postgres (it does need Docker).
+- **Docs** — testing section restates the two notes rescued from the deleted workflow, verbatim
+  from `.github/workflows/ci.yml:48` and `:79`:
+  - "The spec and the Orval client are committed; re-deriving them must be a no-op. `pg` connects
+    lazily, so emitting the spec needs a `DATABASE_URL` to validate but never a database." — i.e.
+    `make codegen-check` runs with a dummy URL such as
+    `postgres://unused:unused@localhost:5432/unused`.
+  - "Testcontainers boots its own Postgres — no service container and no `DATABASE_URL` needed."
+    `make test-integration` does need Docker running.
 - **Docs** — feature list covers what is **actually shipped**, verified against the code:
   characters (`characters.page.tsx`, sync button), captures (list, report, diff), the target
   context planner, and recorder control via the userscript. The talent planner is named as in

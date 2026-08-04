@@ -1,5 +1,5 @@
-# Local quality gate. The authoritative gate is `make check` in CI — this is the fast subset that
-# catches the common mistakes before they leave the machine.
+# The automated quality gate. Nothing else runs on its own: there is no pipeline, so what these
+# hooks catch is what gets caught without someone remembering to run `make check` by hand.
 #
 # Install after cloning:  pnpm install  (the root `prepare` script wires the git hooks)
 # Bypass in an emergency: git commit --no-verify

@@ -1,6 +1,6 @@
 # 30 — Documentation and CI revamp
 
-**Depends on:** — · **Status:** not-started · **Estimate:** 3
+**Depends on:** — · **Status:** in-progress · **Estimate:** 3
 
 ## Context
 - The root `README.md` predates the application. It describes only the knowledge base, never

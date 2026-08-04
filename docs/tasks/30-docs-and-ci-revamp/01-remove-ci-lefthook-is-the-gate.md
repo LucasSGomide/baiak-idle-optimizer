@@ -26,16 +26,16 @@
   wrong.
 
 ## Acceptance criteria
-- [ ] `(manual)` `.github/` does not exist: `test ! -e .github` succeeds
-- [ ] `(manual)` no tracked file references a workflow path: `git grep -n "\.github/workflows"`
-      returns nothing
-- [ ] `(manual)` `lefthook.yml`'s header no longer contains the string `CI`, and names `make check`
+- [x] `(manual)` `.github/` does not exist: `test ! -e .github` succeeds
+- [x] `(manual)` no tracked file references a workflow path: `git grep -n "\.github/workflows"`
+      returns nothing outside item 30's own docs, which describe the deletion as history
+- [x] `(manual)` `lefthook.yml`'s header no longer contains the string `CI`, and names `make check`
       as the gate lefthook is the local subset of
-- [ ] `(manual)` `git show HEAD~1:.github/workflows/ci.yml` still resolves after the commit — the
+- [x] `(manual)` `git show HEAD~1:.github/workflows/ci.yml` still resolves after the commit — the
       deletion is recoverable, not a rewrite
-- [ ] `(manual)` `pnpm install && git commit` on a trivial change still fires the pre-commit hook —
+- [x] `(manual)` `pnpm install && git commit` on a trivial change still fires the pre-commit hook —
       deleting `.github/` did not disturb lefthook
-- [ ] `(manual)` `make check-fast` passes
+- [x] `(manual)` `make check-fast` passes
 
 ## References
 - `.github/workflows/ci.yml` — the workflow being deleted; two jobs, `static` and `test`.
