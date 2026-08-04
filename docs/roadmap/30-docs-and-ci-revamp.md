@@ -56,5 +56,26 @@
 - `measurements/README.md`, `docs/gotchas.md`, `docs/naming.md` — existing docs the new README links
   rather than restates.
 
+## As built
+- **The CI surface was twice what this doc counted.** The plan named six files; grep found sixteen.
+  The eight extra were not docs — they were `.prettierignore`, `docker-compose.yml`,
+  `vite.config.ts`, `emit-openapi.cli.ts`, the `roadmap-sync` skill and two test headers, all
+  asserting CI as a live mechanism in a code comment. Auditing a claim by reading the docs that
+  make it misses where it has leaked into config and source.
+- **Most of those said "CI" when they meant "the automated gate".** The rationale was sound and only
+  the name was wrong, so they were reworded to `make check`, not deleted. The distinction worth
+  keeping: a line that *explains* something and a line that *asserts a mechanism exists* fail
+  differently, and only the second was a lie.
+- **This doc's own feature list was already stale when the work started.** It said to name the
+  talent planner as in progress; 10 and 33 had both landed since, and `/bosses` shipped without
+  being mentioned at all. The README's list was written from `app.router.ts` and the feature
+  folders instead. A roadmap doc that enumerates shipped features dates as fast as the table it is
+  forbidden from copying.
+- **`README.md` keeps one CI mention on purpose** — "there is no CI pipeline". The absence is the
+  surprising fact for anyone who pushes and expects a run; saying nothing reads as an omission.
+- **The quickstart was verified short of a clean clone.** `make db-up`, `make db-migrate` and
+  `make dev` were run end to end, but `make setup`'s `pnpm install` aborts without a TTY rather
+  than purge `node_modules`, so the install step is still untested from scratch.
+
 ## Blockers:
 - None. No code changes, no schema, no dependency on an unfinished item.
