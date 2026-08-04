@@ -24,4 +24,6 @@ Items 01–06, 10, 15–19, 21–23, 32–34, 36 and 37 are `done`; each folder 
 the breakdown learned lives in an `## As built` section on the roadmap doc — see
 [../roadmap/](../roadmap/).
 
-_No breakdown is open. Create one with `/roadmap-task-breakdown NN`._
+| # | Roadmap item | Tasks | Progress | Status |
+|---|---|---|---|---|
+| [30](30-docs-and-ci-revamp/) | Documentation and CI revamp | 4 | 0/4 | not-started |
