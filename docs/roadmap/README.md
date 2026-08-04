@@ -17,8 +17,11 @@ renumbered**. Ordering lives in this table only.
 **Next up:** [24](24-ai-build-suggestion-foundation.md), the AI build suggester's foundation — 25–29 each add
 one section on top of it, in the order talents → resistances → rotation → gear → imbuements. It
 consumes [10](10-talent-planner.md)'s deterministic core, which is now `done`.
-[22](22-seed-spells.md) and [23](23-seed-imbuements.md) are independent of all of it and unblock
-07 and 09 as well as their own AI sections.
+**[22](22-seed-spells.md) and [23](23-seed-imbuements.md) are both `done`.** 107 spells and 22
+imbuements × 3 tiers are extracted from the bundle and seeded, so 07 can resolve
+`cast_event.words`, 09 has effect values to plan against, and 40 is unblocked. 23's breakdown had
+assumed the bundle carried no imbuement table and planned a hand transcription; it does carry one,
+and its keys are what the character API already reports — see 23's `## As built`.
 
 **[32](32-controlled-respec-ab-runs.md) is `done`.** Six stats are measured
 (`measurements/2026-08-01-ab-stat-weights.md`) and `stat_calibration` carries them into the planner,
@@ -39,16 +42,19 @@ deleted both. The table sorts by estimate; the sort is not a priority, these lin
 
 **Items 22–29 were written from a design conversation, not a grilling.** Each carries an
 `## Open questions:` section, and every one of them says the same thing: run `/roadmap-plan-item`
-before `/roadmap-task-breakdown`.
+before `/roadmap-task-breakdown`. **22 and 23 are the exceptions** — their open questions were
+answered during their breakdowns on 2026-08-03 and each section is now `## Resolved at breakdown`.
 
 **[40](40-build-model-and-stat-registry.md)–[44](44-damage-and-survivability-prediction.md) are the
 Path-of-Building line**, planned together on 2026-08-03. 40 builds the back-end (saved builds, a
 seeded stat-key registry with per-key combination rules, one stateless evaluate endpoint); 41 is the
 **Builds** tab that deletes `/characters` and folds it in; 42 adds hypothetical item rolls; 43 runs
 the already-written `docs/damage-formula-data-collection.md` protocol and fits the base roll; 44
-turns that into predicted damage and effective HP. The editor half deliberately ships no damage
-figure — see `explorations/07`. [23](23-seed-imbuements.md) is the hard gate on the whole line:
-imbuement effect values are unseeded, so every stat total is understated until it lands.
+turns that into predicted damage and effective HP. **22's breakdown found the per-spell `dmg` and
+`heal` formulas inline in the bundle as arrow functions** — 43 and 44 should read them before fitting
+anything from measurements alone. The editor half deliberately ships no damage
+figure — see `explorations/07`. [23](23-seed-imbuements.md) was the hard gate on the whole line and
+is now `done`, so imbuement effect values are seeded and 40 is ready to start.
 [08](08-gear-planner.md) and [09](09-imbuement-planner.md) stay as the suggestion layer on top of 40.
 
 ## Ready
@@ -57,13 +63,12 @@ imbuement effect values are unseeded, so every stat total is understated until i
 |---|---|---|---|---|
 | [24](24-ai-build-suggestion-foundation.md) | AI build suggestion: foundation | 9 | 03, 05, 06, 16 | not-started |
 | [08](08-gear-planner.md) | Gear planner | 8 | 02, 03, 06 | not-started |
+| [40](40-build-model-and-stat-registry.md) | Build model, stat registry and the evaluate endpoint | 8 | 03, 23 | not-started |
 | [11](11-hunt-selector.md) | Hunt selector | 7 | 02, 03, 06 | not-started |
 | [43](43-damage-formula-collection-and-fit.md) | Damage formula: collection and fit | 7 | 19, 34 | not-started |
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
-| [22](22-seed-spells.md) | Seed spells | 5 | — | not-started |
-| [23](23-seed-imbuements.md) | Seed imbuements | 5 | — | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [30](30-docs-and-ci-revamp.md) | Documentation and CI revamp | 3 | — | not-started |
 | [38](38-capture-data-collection-gaps.md) | Capture data collection gaps | 3 | 19 | not-started |
@@ -75,7 +80,6 @@ imbuement effect values are unseeded, so every stat total is understated until i
 |---|---|---|---|---|
 | [41](41-builds-tab.md) | The Builds tab: characters folded in, live totals | 9 | 33, 40 | not-started |
 | [07](07-rotation-analysis.md) | Rotation analysis | 8 | 02, 04, 06, 22 | not-started |
-| [40](40-build-model-and-stat-registry.md) | Build model, stat registry and the evaluate endpoint | 8 | 03, 23 | not-started |
 | [09](09-imbuement-planner.md) | Imbuement planner | 7 | 02, 03, 06, 08, 23 | not-started |
 | [44](44-damage-and-survivability-prediction.md) | Damage output and survivability prediction | 7 | 41, 43 | not-started |
 | [25](25-ai-build-suggestion-talents.md) | AI build suggestion: talents | 6 | 10, 24 | not-started |
@@ -108,6 +112,8 @@ imbuement effect values are unseeded, so every stat total is understated until i
 | [18](18-character-sync-button.md) | Character sync button | 2 | 03, 16 | done |
 | [19](19-recorder-control.md) | Recorder control from the game page | 8 | 04 | done |
 | [21](21-hunt-name-on-every-capture.md) | Hunt name on every capture | 3 | 19 | done |
+| [22](22-seed-spells.md) | Seed spells | 5 | — | done |
+| [23](23-seed-imbuements.md) | Seed imbuements | 5 | — | done |
 | [32](32-controlled-respec-ab-runs.md) | Controlled respec A/B runs | 7 | 04, 05, 34 | done |
 | [33](33-talent-planner-revamp.md) | Talent planner revamp: node graph, worth-it filters, import | 9 | 10, 32 | done |
 | [34](34-capture-recording-hygiene.md) | Capture recording hygiene: snapshots, naming, deletion | 5 | 19 | done |

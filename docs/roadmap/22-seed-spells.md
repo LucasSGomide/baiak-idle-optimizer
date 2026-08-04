@@ -1,6 +1,6 @@
 # 22 — Seed spells
 
-**Depends on:** — · **Status:** not-started · **Estimate:** 5
+**Depends on:** — · **Status:** done · **Estimate:** 5
 
 ## Context
 - Doc 02 shipped eleven reference tables and left two blockers open. This is the first: **spells are
@@ -49,14 +49,50 @@
 - `docs/gotchas.md` #2 — every exposed enum has an explicit `enumName`; `group` and `element` are
   candidates.
 
-## Open questions:
-- **Grill this with `/roadmap-plan-item` before `/roadmap-task-breakdown`.** It was split out of doc
-  02's blocker list from a working session, not stress-tested on its own.
-- Whether the bundle actually carries spells in an extractable table is **unconfirmed** — doc 02 said
-  only that they are "not extracted yet", not that extraction is possible. If it is not, the fallback
-  is hand-transcribing `wiki/07-magias.md`, which changes the shape and the estimate.
-- Doc 02's open decision applies here: whether extraction stays in Python or is ported to TypeScript.
+## Resolved at breakdown (2026-08-03):
+- **The bundle carries spells, confirmed against the live client.** `/jogar/assets/index-*.js` holds
+  one contiguous array of **107 spells** — 107 `{words:"…",name:"…"` literals in a ~20 KB span, largest
+  inter-row gap 252 bytes. Verified at `index-CiEO_ICq.js`; the hash changes every deploy, so the
+  locator goes by code shape like every other one in `extract_catalog.py`. This closes the
+  extraction-feasibility blocker.
+- **The wiki fallback is off the table.** `wiki/07-magias.md` lists ~25 "highlights" out of 107 and
+  carries no mana and no cooldown, so transcription could never have produced the table. Good thing
+  extraction works.
+- **Extraction stays in Python**, in the existing `scripts/extract_catalog.py`. Doc 02's open
+  Python-vs-TypeScript decision is settled for this item by following the path already there.
+- **Row shape:** `{words, name, imageId, vocs[], level, mana, cd, type, effect}` plus `range`,
+  `missile`, `radius`, `targeted`, `chain`, `promo`, `goldCost` where they apply.
+- **`goldCost` is present on 21 rows** — the runes. Doc 07's per-cast gold cost is extractable, and
+  `spell.schema.ts` gains the column it currently lacks.
+- **There is no `group` and no `gcd` on a spell row**, so `group_name` and `group_cooldown_ms` are
+  **derived** from `type` against the global 2s / 1s / 2s cooldowns. `cast_event.group_name` is
+  captured ground truth, so the derivation is checked against real rows rather than asserted.
+- **`element` is derived too**, by fragment match on the words in `wiki/07`'s fixed order — including
+  the `exori con` / `exori gran con` = **physical** case.
+- **`spell.group_name` is `text` while `cast_event.group_name` is the `SpellGroup` enum.** They join,
+  so the migration aligns them on the enum (gotcha #2).
+- **`dmg` and `heal` are arrow functions inline in the bundle** — the real damage and healing
+  formulas. Not JSON-serializable and out of scope here, but they exist and are readable as source
+  text: **docs 43 and 44 should not fit curves blind without looking at them first.**
+- The pre-breakdown note to grill this with `/roadmap-plan-item` is discharged: the three open
+  questions it was written for are answered above.
 
-## Blockers:
-- Extraction feasibility is unverified (see Open questions). Confirm the bundle exposes spells before
-  breaking this down.
+## As built
+
+- **The breakdown's `goldCost` count was wrong.** It said 21 runes; the bundle prices **16**
+  (`adori*` / `adura*`). Nothing downstream cared, but the acceptance criterion asserted the number.
+- **There is no support-typed spell.** `type` only ever takes `heal` / `strike` / `area`, and
+  `utamo vita` does not exist in this game, so the `support` group is reachable in code and never in
+  data. The branch is unit-tested and will never see a real row until the game adds one.
+- **`element` needed its own enum.** The derivation returns `healing` for `exura*`, which is not a
+  damage element: adding it to `ELEMENT_VALUES` would have given every monster a healing resistance
+  row and every item a healing absorb, because `monster.mapper.ts` iterates that list. `SpellElement`
+  is composed as `[...ELEMENT_VALUES, 'healing']` — extended, never re-listed.
+- **The client's own element chain is the ground truth, and it is not the wiki's order.** It reads
+  `flam`, `frigo`, `\bvis\b`, `tera`, `mort`, `san`, `exura`. Both orders were checked against all
+  107 spells and agree on every one, but only the client's carries the `vis` word boundary.
+- **`game_key` was dropped.** `words` is the natural key and the two would have held the identical
+  string, so the upsert targets `spell_words_key` rather than the `spell_game_key_key` the breakdown
+  assumed.
+- **`drizzle-kit generate` prompts interactively** when one table both gains and loses a column, and
+  fails outright without a TTY. Splitting into two migrations is the way through.

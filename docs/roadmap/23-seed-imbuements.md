@@ -1,6 +1,6 @@
 # 23 — Seed imbuements
 
-**Depends on:** — · **Status:** not-started · **Estimate:** 5
+**Depends on:** — · **Status:** done · **Estimate:** 5
 
 ## Context
 - The second of doc 02's two open blockers: **imbuements are not extracted.** `wiki/03-imbuements.md`
@@ -39,14 +39,49 @@
 - `packages/api/src/config/database/seeders/reference/` — the existing seeders and the shape to follow.
 - `docs/roadmap/09-imbuement-planner.md` — the consumer this unblocks.
 
-## Open questions:
-- **Grill this with `/roadmap-plan-item` before `/roadmap-task-breakdown`.** It was split out of doc
-  02's blocker list from a working session, not stress-tested on its own.
-- Whether imbuement effects are extractable from the bundle is **unconfirmed**, same as doc 22. The
-  fallback is hand-transcribing `wiki/03-imbuements.md`.
-- Whether `imbuement_tier` needs cost/materials at all, or only the effect. Doc 09 will want the cost
-  to rank what is worth applying; doc 08 only needs the effect.
+## Resolved at breakdown (2026-08-03):
+- **Bundle extraction is not needed and is not attempted.** `wiki/03-imbuements.md` already carries
+  the complete table — 22 imbuements × 3 tiers with effect, value and gold cost — so the fallback
+  *is* the plan: transcribe into `data/imbuements.json`, on the same committed-JSON path the other
+  six reference sources take. This closes the extraction-feasibility blocker.
+- **The two-table plan is superseded.** `imbuement.schema.ts` already exists as a single flat table,
+  one row per (imbuement, tier), `game_key` unique. A separate `imbuement_tier` buys nothing when
+  the ladder is three fixed rows, so the work is tightening nullability and seeding, not creating.
+- **Cost is kept.** Tier costs are uniform across every imbuement (7,500 / 60,000 / 250,000), so
+  storing them costs nothing and doc 09 gets what it needs to rank.
+- **The join surface checks out.** `items.json` has exactly 18 distinct `imb.cats` strings and the 22
+  imbuements cover all 18 — five elemental-damage imbuements share one category, the six protections
+  map to `elemental protection <element>`. Asserted by test, since a mismatch fails silently.
+- **`Strike` has two effects.** Per-tier crit damage *plus* a flat +5% crit chance at every tier. One
+  row cannot hold both with a single `effect_key`/`value`, so nullable `bonus_effect_key` /
+  `bonus_value` columns are added, used by that one imbuement.
+- The pre-breakdown note to grill this with `/roadmap-plan-item` is discharged: the three open
+  questions it was written for are answered above.
 
-## Blockers:
-- Extraction feasibility is unverified (see Open questions). Confirm the bundle exposes imbuement
-  effects before breaking this down.
+## As built
+
+- **The extraction blocker was resolved backwards: the bundle *does* carry the imbuement table.**
+  The breakdown concluded no bundle extraction was possible and planned a transcription of
+  `wiki/03-imbuements.md`. There is a 22-row array — `{key, name, cat, kind, values, element?,
+  skill?}` — beside the tier costs and the flat crit-chance bonus. Every value matches the wiki, so
+  the wiki was right; it just is not what re-extracts on a game deploy.
+- **That mattered, because the natural key is the game's `key` and nothing else.** The character API
+  reports an applied imbuement's id as exactly that key, and `toImbuementGameKey` has always built
+  `<id>:<tier>` from it. The planned `<category>:<tier>` would have seeded 66 rows that no observed
+  imbuement could ever join — and the keys are not sluggable from the display name either
+  (`dragonhide`, `quarascale`).
+- **`game_id` had to join `game_key`.** They are different: one identifies the row, the other the
+  imbuement across all three tiers. The read path served `imbuementGameId` from `imbuement.name`,
+  correct only while `name` held the game's id rather than `Dragon Hide`.
+- **Tightening the columns broke a live write path.** `resolveImbuementIds` get-or-created a
+  name+tier row with null effect values for every imbuement it observed; with the columns `NOT NULL`
+  that fails outright. It is a pure lookup now, and three integration suites had to stop deleting
+  the `imbuement` table between tests — those rows are seeded reference data, not leftovers.
+- **A migration over a populated database needs a backfill.** Any database that has taken a
+  character snapshot already holds those get-or-created rows, and `snapshot_imbuement` references
+  them, so they are filled in place rather than dropped.
+- **`convert_<element>` is a new effect key with no consumer.** An elemental damage imbuement
+  converts a slice of the basic hit rather than adding damage, so `dmg_<element>` would let
+  `weightFor` price a conversion as a gain. It scores 0 today — **docs 08 and 09 must add the rule.**
+- **`duration_ms` is the one field the bundle does not carry.** The server reports `msRemaining` per
+  applied imbuement; the 24h of hunt time comes from the wiki.
