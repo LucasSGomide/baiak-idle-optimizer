@@ -1,4 +1,4 @@
-# 03 — Per-hunt loot tier list
+# 03 — Per-hunt ranking of what to skip, keep and sell
 
 **Depends on:** R11 · **Verdict:** viable, not yet spiked · **Estimate:** 3
 

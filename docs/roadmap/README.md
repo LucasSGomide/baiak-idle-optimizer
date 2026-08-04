@@ -5,29 +5,26 @@ renumbered**. Ordering lives in this table only.
 
 **Rules**
 
-- Table is regenerated from the docs' metadata header (`Depends on` / `Status` / `Estimate`) on
-  every add. Edit the doc, not the table.
+- Every table below is generated from the docs' metadata headers (`Depends on` / `Status` /
+  `Estimate`) by `make roadmap-sync`. **Edit the doc, not the table** — `make check-fast` fails on a
+  stale or hand-edited row.
 - Sections: **Ready** (every dependency `done`, not yet finished) first, then **Blocked**, each by
   estimate desc, ties by number asc. Then **Parked**. **Done** last — a shipped log, sorted by
   number asc, and the only place `done` items appear.
 - `Depends on` is roadmap numbers only. `—` means nothing blocks it.
-- Status: `not-started` · `in-progress` · `parked` · `done`. Blocked is derived, never stored.
-- Add items with `/roadmap-plan-item`.
+- Status: `not-started` · `in-progress` · `parked` · `done`. It is derived from the item's task
+  checkboxes whenever a breakdown is open. Blocked is always derived, never stored.
+- Add items with `/roadmap-plan-item`. Refresh everything derived with `/roadmap-sync`.
+- The prose above is hand-written and says **why** the next item is next. The table sorts by
+  estimate; that sort is not a priority.
 
 **Next up:** [24](24-ai-build-suggestion-foundation.md), the AI build suggester's foundation — 25–29 each add
 one section on top of it, in the order talents → resistances → rotation → gear → imbuements. It
 consumes [10](10-talent-planner.md)'s deterministic core, which is now `done`.
-**[22](22-seed-spells.md) and [23](23-seed-imbuements.md) are both `done`.** 107 spells and 22
-imbuements × 3 tiers are extracted from the bundle and seeded, so 07 can resolve
-`cast_event.words`, 09 has effect values to plan against, and 40 is unblocked. 23's breakdown had
-assumed the bundle carried no imbuement table and planned a hand transcription; it does carry one,
-and its keys are what the character API already reports — see 23's `## As built`.
 
-**[32](32-controlled-respec-ab-runs.md) is `done`.** Six stats are measured
-(`measurements/2026-08-01-ab-stat-weights.md`) and `stat_calibration` carries them into the planner,
-which unblocks [33](33-talent-planner-revamp.md). It shipped **without**
-`special_gift_of_life`: that weight was scoped as a death-frequency read and no party death is
-recorded anywhere, so the scope moved out rather than waiting.
+**No breakdown is open.** [22](22-seed-spells.md) and [23](23-seed-imbuements.md) seeded 107 spells
+and 22 imbuements × 3 tiers from the bundle, which is what made [07](07-rotation-analysis.md) and
+[40](40-build-model-and-stat-registry.md) startable.
 
 [35](35-party-wipes-and-death-history.md) now owns everything death-shaped end to end — **39 was
 merged into it on 2026-08-02** and its number is retired. The `hp = 0` signal it was all written
@@ -53,15 +50,15 @@ the already-written `docs/damage-formula-data-collection.md` protocol and fits t
 turns that into predicted damage and effective HP. **22's breakdown found the per-spell `dmg` and
 `heal` formulas inline in the bundle as arrow functions** — 43 and 44 should read them before fitting
 anything from measurements alone. The editor half deliberately ships no damage
-figure — see `explorations/07`. [23](23-seed-imbuements.md) was the hard gate on the whole line and
-is now `done`, so imbuement effect values are seeded and 40 is ready to start.
-[08](08-gear-planner.md) and [09](09-imbuement-planner.md) stay as the suggestion layer on top of 40.
+figure — see `explorations/07`. [08](08-gear-planner.md) and [09](09-imbuement-planner.md) stay as
+the suggestion layer on top of 40.
 
 ## Ready
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
 | [24](24-ai-build-suggestion-foundation.md) | AI build suggestion: foundation | 9 | 03, 05, 06, 16 | not-started |
+| [07](07-rotation-analysis.md) | Rotation analysis | 8 | 02, 04, 06, 22 | not-started |
 | [08](08-gear-planner.md) | Gear planner | 8 | 02, 03, 06 | not-started |
 | [40](40-build-model-and-stat-registry.md) | Build model, stat registry and the evaluate endpoint | 8 | 03, 23 | not-started |
 | [11](11-hunt-selector.md) | Hunt selector | 7 | 02, 03, 06 | not-started |
@@ -79,7 +76,6 @@ is now `done`, so imbuement effect values are seeded and 40 is ready to start.
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
 | [41](41-builds-tab.md) | The Builds tab: characters folded in, live totals | 9 | 33, 40 | not-started |
-| [07](07-rotation-analysis.md) | Rotation analysis | 8 | 02, 04, 06, 22 | not-started |
 | [09](09-imbuement-planner.md) | Imbuement planner | 7 | 02, 03, 06, 08, 23 | not-started |
 | [44](44-damage-and-survivability-prediction.md) | Damage output and survivability prediction | 7 | 41, 43 | not-started |
 | [25](25-ai-build-suggestion-talents.md) | AI build suggestion: talents | 6 | 10, 24 | not-started |

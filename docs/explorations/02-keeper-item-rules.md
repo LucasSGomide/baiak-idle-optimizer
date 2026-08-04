@@ -1,4 +1,4 @@
-# 02 — Keeper item rules
+# 02 — Alert when an item with wanted rolled attributes lands in the pouch
 
 **Depends on:** R14 · **Verdict:** viable, verified · **Estimate:** 6
 

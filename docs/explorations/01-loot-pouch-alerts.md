@@ -1,4 +1,4 @@
-# 01 — Loot Pouch alerts
+# 01 — Sound alert when the Loot Pouch nears full / before auto-sell fires
 
 **Depends on:** 02 · **Verdict:** viable, verified · **Estimate:** 5
 

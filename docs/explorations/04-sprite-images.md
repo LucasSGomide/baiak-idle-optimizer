@@ -1,4 +1,4 @@
-# 04 — Item and monster sprites
+# 04 — Item and monster sprites from the game's asset endpoint
 
 **Depends on:** R02 · **Estimate:** 3 · **Verdict:** viable, not yet spiked
 
