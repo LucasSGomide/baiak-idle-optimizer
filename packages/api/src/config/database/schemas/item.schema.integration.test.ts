@@ -45,7 +45,19 @@ async function makeSut() {
     groupName: 'attack' as const,
   };
 
-  return { sut: harness.db, harness, mockItem, mockSpell };
+  const mockImbuement = {
+    gameKey: 'strike:powerful',
+    gameId: 'strike',
+    name: 'Strike',
+    category: 'critical hit',
+    tier: 'powerful' as const,
+    effectKey: 'critDmg',
+    value: 40,
+    goldCost: 250_000,
+    durationMs: 86_400_000,
+  };
+
+  return { sut: harness.db, harness, mockItem, mockSpell, mockImbuement };
 }
 
 describe('item, talent, spell and imbuement schema', () => {
@@ -56,7 +68,7 @@ describe('item, talent, spell and imbuement schema', () => {
 
   describe('natural keys', () => {
     it('should constrain every catalog table to a unique game key', async () => {
-      const { sut, mockItem, mockSpell } = await makeSut();
+      const { sut, mockItem, mockSpell, mockImbuement } = await makeSut();
       const { seedSnapshotId } = await seedGameSnapshotFactory(sut);
       const provenance = {
         firstSeenSnapshotId: seedSnapshotId,
@@ -76,12 +88,7 @@ describe('item, talent, spell and imbuement schema', () => {
         ...provenance,
       });
       await sut.insert(spell).values({ ...mockSpell, ...provenance });
-      await sut.insert(imbuement).values({
-        gameKey: 'critical hit:powerful',
-        name: 'Critical Hit',
-        tier: 'powerful',
-        ...provenance,
-      });
+      await sut.insert(imbuement).values({ ...mockImbuement, ...provenance });
 
       const violations = [
         await rejectedDatabaseError(sut.insert(item).values({ ...mockItem, ...provenance })),
@@ -101,9 +108,7 @@ describe('item, talent, spell and imbuement schema', () => {
         await rejectedDatabaseError(sut.insert(spell).values({ ...mockSpell, ...provenance })),
         await rejectedDatabaseError(
           sut.insert(imbuement).values({
-            gameKey: 'critical hit:powerful',
-            name: 'Critical Hit',
-            tier: 'powerful',
+            ...mockImbuement,
             ...provenance,
           }),
         ),

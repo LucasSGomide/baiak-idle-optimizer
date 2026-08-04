@@ -8,6 +8,7 @@ describe('seederNames', () => {
       'seedHunts',
       'seedBosses',
       'seedItems',
+      'seedImbuements',
       'seedTalentNodes',
       'seedSpells',
       'seedStatCalibrations',

@@ -134,6 +134,20 @@
       "when": 1785794113758,
       "tag": "0018_spell_gold_cost",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1785803062733,
+      "tag": "0019_imbuement_values",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1785804785485,
+      "tag": "0020_imbuement_game_id",
+      "breakpoints": true
     }
   ]
 }

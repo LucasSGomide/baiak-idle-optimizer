@@ -149,6 +149,43 @@ export interface SourceItems extends SourceProvenance {
   items: Record<string, SourceItem>;
 }
 
+/**
+ * One imbuement, carried verbatim from the bundle — 22 rows, not 66. The tier ladder is three
+ * parallel arrays beside them, so the cross-product is the mapper's job, not the extractor's.
+ */
+export interface SourceImbuement {
+  /**
+   * The natural key, and what the character API reports as an applied imbuement's id — so
+   * `<key>:<tier>` joins a seeded row to an observed one. Note `dragonhide`, not `dragon hide`:
+   * the display `name` is never the key.
+   */
+  key: string;
+  name: string;
+  /** Matches an `item.imb.cats` entry exactly; the join is on the raw string. */
+  cat: string;
+  /** `leech-life` | `leech-mana` | `crit` | `elemdmg` | `protect` | `skill` | `speed`. */
+  kind: string;
+  /** Indexed by tier — `[basic, intricate, powerful]`. */
+  values: number[];
+  /** On `elemdmg` and `protect` only: which element is converted to, or absorbed. */
+  element?: string;
+  /** On `skill` only: `melee` | `distance` | `fist` | `shielding` | `magic`. */
+  skill?: string;
+  icons?: number[];
+}
+
+export interface SourceImbuements extends SourceProvenance {
+  /** `['basic', 'intricate', 'powerful']` — parallel to every row's `values`. */
+  tiers: string[];
+  /** Parallel to `tiers`: 7,500 / 60,000 / 250,000 gold. */
+  tier_costs: number[];
+  /** Strike's crit chance, flat across every tier — the one effect `values` does not express. */
+  crit_chance_bonus: number;
+  /** Not a bundle field: 24h of hunt time, from `wiki/03-imbuements.md`. */
+  duration_ms: number;
+  imbuements: SourceImbuement[];
+}
+
 export interface SourceTalentNode {
   name: string;
   tier: number;
@@ -220,5 +257,6 @@ export interface ReferenceSources {
   resistConflicts: SourceResistConflicts;
   items: SourceItems;
   spells: SourceSpells;
+  imbuements: SourceImbuements;
   talentTrees: SourceTalentTrees;
 }

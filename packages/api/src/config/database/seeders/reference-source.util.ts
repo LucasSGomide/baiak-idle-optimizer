@@ -5,6 +5,7 @@ import type {
   ReferenceSources,
   SourceBosses,
   SourceHunts,
+  SourceImbuements,
   SourceItems,
   SourceMonsters,
   SourceResistConflicts,
@@ -41,6 +42,7 @@ export function loadReferenceSources(): ReferenceSources {
     ),
     items: readJson<SourceItems>(resolve(DATA_ROOT, 'items.json')),
     spells: readJson<SourceSpells>(resolve(DATA_ROOT, 'spells.json')),
+    imbuements: readJson<SourceImbuements>(resolve(DATA_ROOT, 'imbuements.json')),
     talentTrees: readJson<SourceTalentTrees>(NODES_PATH),
   };
 }

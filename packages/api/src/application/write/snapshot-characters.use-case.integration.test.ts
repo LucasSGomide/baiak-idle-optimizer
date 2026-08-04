@@ -11,7 +11,6 @@ import {
   snapshotTalent,
 } from '../../config/database/schemas/character.schema';
 import { gameSnapshot } from '../../config/database/schemas/game-snapshot.schema';
-import { imbuement } from '../../config/database/schemas/imbuement.schema';
 import { firstRow, IntegrationTestSetup } from '../../config/database/integration-test.setup';
 import { DATABASE } from '../../config/modules/database.module';
 import { CHARACTER_SNAPSHOT_REPOSITORY } from '../../domain/repository/character-snapshot.repository';
@@ -51,7 +50,6 @@ describe('SnapshotCharactersUseCase (integration)', () => {
   afterEach(async () => {
     const { db } = await makeSut();
     await db.delete(character);
-    await db.delete(imbuement);
   });
 
   afterAll(async () => {

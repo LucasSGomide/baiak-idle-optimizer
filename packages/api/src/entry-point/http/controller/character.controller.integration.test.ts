@@ -6,7 +6,6 @@ import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 
 import { character, characterSnapshot } from '../../../config/database/schemas/character.schema';
-import { imbuement } from '../../../config/database/schemas/imbuement.schema';
 import { IntegrationTestSetup } from '../../../config/database/integration-test.setup';
 import { CharacterModule } from '../../../config/modules/character.module';
 import { DatabaseModule } from '../../../config/modules/database.module';
@@ -116,7 +115,6 @@ describe('CharacterController', () => {
     jest.restoreAllMocks();
     const { db } = await makeSut();
     await db.delete(character);
-    await db.delete(imbuement);
   });
 
   afterAll(async () => {

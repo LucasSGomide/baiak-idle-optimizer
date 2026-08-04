@@ -212,7 +212,7 @@ export class DrizzleCharacterDao implements CharacterDao {
     const imbuementRows = await this.handle
       .select({
         snapshotEquipmentId: snapshotImbuement.snapshotEquipmentId,
-        imbuementGameId: imbuement.name,
+        imbuementGameId: imbuement.gameId,
         tier: snapshotImbuement.tier,
         msRemaining: snapshotImbuement.msRemaining,
       })

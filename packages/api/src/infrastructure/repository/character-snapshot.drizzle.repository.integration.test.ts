@@ -21,6 +21,9 @@ import {
   mockCharacterSnapshotAggregateFactory,
   mockFlattenedCharacterSnapshotFactory,
 } from '../../domain/aggregate/character-snapshot.aggregate.mock';
+import { EquipSlot } from '../../domain/value-object/equip-slot.enum';
+import { ImbuementTier } from '../../domain/value-object/imbuement-tier.enum';
+import { Tier } from '../../domain/value-object/tier.enum';
 import { DrizzleCharacterSnapshotRepository } from './character-snapshot.drizzle.repository';
 
 async function makeSut() {
@@ -33,8 +36,9 @@ async function makeSut() {
 
 describe('DrizzleCharacterSnapshotRepository', () => {
   // The reference catalog is seeded once — tests only write snapshot-owned tables, so cleaning
-  // `character` (cascading to every snapshot child) and the observed imbuement rows between tests
-  // keeps them independent without paying the full seed per test.
+  // `character` (which cascades to every snapshot child) between tests keeps them independent
+  // without paying the full seed per test. The catalog itself must survive: imbuements are seeded
+  // reference rows now, not per-test leftovers.
   beforeAll(async () => {
     const { harness } = await makeSut();
     await harness.truncateAll();
@@ -44,7 +48,6 @@ describe('DrizzleCharacterSnapshotRepository', () => {
   afterEach(async () => {
     const { db } = await makeSut();
     await db.delete(character);
-    await db.delete(imbuement);
   });
 
   afterAll(async () => {
@@ -156,17 +159,53 @@ describe('DrizzleCharacterSnapshotRepository', () => {
       expect(await db.select().from(characterSnapshot)).toHaveLength(1);
     });
 
-    it('should get-or-create imbuement reference rows for observed imbuements', async () => {
+    /**
+     * Observed imbuements resolve against the seeded catalog and create nothing: `<key>:<tier>` is
+     * the same string on both sides. This used to get-or-create a row with null effect values,
+     * because no imbuement seeder existed (roadmap 23).
+     */
+    it('should resolve observed imbuements to seeded catalog rows without adding any', async () => {
       const { sut, db } = await makeSut();
       const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
+      const before = await db.select().from(imbuement);
 
       await sut.save(mockCharacterSnapshot);
 
-      const imbuementRows = await db.select().from(imbuement);
-      expect(imbuementRows.map((row) => row.gameKey).sort()).toEqual([
+      const linked = await db
+        .select({ gameKey: imbuement.gameKey, value: imbuement.value })
+        .from(snapshotImbuement)
+        .innerJoin(imbuement, eq(imbuement.id, snapshotImbuement.imbuementId));
+
+      expect(await db.select().from(imbuement)).toHaveLength(before.length);
+      expect(linked.map((row) => row.gameKey).sort()).toEqual([
         'strike:powerful',
         'vampirism:intricate',
       ]);
+      // The seeded row carries the effect value the get-or-create row never could.
+      expect(linked.every((row) => row.value > 0)).toBe(true);
+    });
+
+    it('should reject an imbuement the catalog does not have, naming the reseed', async () => {
+      const { sut } = await makeSut();
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory({
+        equipment: [
+          {
+            slot: EquipSlot.WEAPON,
+            itemGameKey: 'falcon bow',
+            tier: Tier.EPIC,
+            attributes: [],
+            imbuements: [
+              {
+                imbuementGameId: 'telepathy',
+                tier: ImbuementTier.BASIC,
+                msRemaining: 1_000,
+              },
+            ],
+          },
+        ],
+      });
+
+      await expect(sut.save(mockCharacterSnapshot)).rejects.toThrow(/db:seed:reference/);
     });
   });
 

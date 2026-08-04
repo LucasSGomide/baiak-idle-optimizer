@@ -4,6 +4,7 @@ import type { databaseSchema } from '../database.schema';
 import type { ReferenceSources } from './reference-source.type';
 import { seedBosses } from './reference/bosses.seeder';
 import { seedHunts } from './reference/hunts.seeder';
+import { seedImbuements } from './reference/imbuements.seeder';
 import { seedItems } from './reference/items.seeder';
 import { seedMonsters } from './reference/monsters.seeder';
 import { seedServerConfig } from './reference/server-config.seeder';
@@ -42,6 +43,7 @@ const seeders: Seeder[] = [
   seedHunts,
   seedBosses,
   seedItems,
+  seedImbuements,
   seedTalentNodes,
   seedSpells,
   // Not game reference data — our own A/B measurements. It ignores `sources` and `snapshotId`, and

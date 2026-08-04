@@ -38,6 +38,21 @@ function makeSut() {
         },
       ],
     },
+    imbuements: {
+      tiers: ['basic', 'intricate', 'powerful'],
+      tier_costs: [7500, 60000, 250000],
+      crit_chance_bonus: 5,
+      duration_ms: 86400000,
+      imbuements: [
+        {
+          key: 'vampirism',
+          name: 'Vampirism',
+          cat: 'life leech',
+          kind: 'leech-life',
+          values: [5, 10, 25],
+        },
+      ],
+    },
     talentTrees: { K: { name: 'Knight', full_tree_cost: 100, nodes: {} } },
   } satisfies ReferenceSources;
 

@@ -164,7 +164,7 @@ export class DrizzleCharacterSnapshotRepository implements CharacterSnapshotRepo
       .where(eq(snapshotEquipment.snapshotId, snapshotId));
     const equipmentIdBySlot = new Map(equipmentRows.map((row) => [row.slot as string, row.id]));
 
-    const imbuementIdByGameKey = await this.resolveImbuementIds(tx, snapshot, null);
+    const imbuementIdByGameKey = await this.resolveImbuementIds(tx, snapshot);
 
     for (const piece of snapshot.equipment) {
       const snapshotEquipmentId = equipmentIdBySlot.get(piece.slot);
@@ -212,7 +212,7 @@ export class DrizzleCharacterSnapshotRepository implements CharacterSnapshotRepo
 
     const itemIdByGameKey = await this.resolveItemIds(tx, snapshot);
     const attributeIdByGameId = await this.resolveRarityAttributeIds(tx, snapshot);
-    const imbuementIdByGameKey = await this.resolveImbuementIds(tx, snapshot, gameSnapshotId);
+    const imbuementIdByGameKey = await this.resolveImbuementIds(tx, snapshot);
 
     for (const piece of snapshot.equipment) {
       const equipmentRows = await tx
@@ -287,41 +287,22 @@ export class DrizzleCharacterSnapshotRepository implements CharacterSnapshotRepo
   }
 
   /**
-   * Imbuement reference rows are get-or-created here: the catalog has no imbuement seeder yet
-   * (roadmap 02 gap — effect values are not extracted), but an imbuement observed on a character
-   * provably exists, so a name+tier row with null effect values keeps the FK honest without
-   * inventing data. When `gameSnapshotId` is null (dedupe path) nothing is created — the rows
-   * already exist from the original insert.
+   * A pure lookup against the seeded catalog. `imbuement.game_key` is `<key>:<tier>` and the
+   * character API reports that same `key` as an applied imbuement's id, so the two join directly.
+   *
+   * This used to get-or-create a name+tier row with null effect values, because no imbuement
+   * seeder existed (roadmap 23). One does now, and the reference columns are `NOT NULL`, so an
+   * unresolvable imbuement is a real failure — the catalog is behind the game. `resolve()` in
+   * `character-snapshot.mapper.ts` says exactly that, and says to run `db:seed:reference`.
    */
   private async resolveImbuementIds(
     tx: TransactionType,
     snapshot: CharacterSnapshot,
-    gameSnapshotId: number | null,
   ): Promise<Map<string, number>> {
     const applied = snapshot.equipment.flatMap((piece) => piece.imbuements);
     if (applied.length === 0) return new Map();
 
     const gameKeys = [...new Set(applied.map((entry) => toImbuementGameKey(entry)))];
-
-    if (gameSnapshotId !== null) {
-      const seen = new Set<string>();
-      const values = applied
-        .filter((entry) => {
-          const key = toImbuementGameKey(entry);
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        })
-        .map((entry) => ({
-          gameKey: toImbuementGameKey(entry),
-          name: entry.imbuementGameId,
-          tier: entry.tier as 'basic' | 'intricate' | 'powerful',
-          firstSeenSnapshotId: gameSnapshotId,
-          lastSeenSnapshotId: gameSnapshotId,
-        }));
-
-      await tx.insert(imbuement).values(values).onConflictDoNothing({ target: imbuement.gameKey });
-    }
 
     const rows = await tx
       .select({ id: imbuement.id, gameKey: imbuement.gameKey })
