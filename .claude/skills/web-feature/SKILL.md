@@ -64,3 +64,7 @@ decision, not a step.
 - [ ] Generated client and MSW handlers untouched; regenerated if the contract moved.
 - [ ] Server state in Query, UI state local or in the URL, no new state library.
 - [ ] `make check-fast` is green — report real output.
+- [ ] **If this came from a `docs/tasks/` file: tick every acceptance criterion you actually
+      proved, and only those. A criterion with no passing test behind it stays unticked — say
+      which and why.** Then run `/roadmap-sync`, which turns those ticks into statuses and
+      ordering. `make check-fast` fails if you skip it.

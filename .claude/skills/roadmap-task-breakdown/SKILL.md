@@ -1,6 +1,6 @@
 ---
 name: roadmap-task-breakdown
-description: Break a docs/roadmap/ item into implementable task files under docs/tasks/, and sync task progress back into the roadmap. Use when the user is about to start a roadmap item, says "break this down", "split into tasks", asks what to work on next, or has finished a task and wants statuses refreshed.
+description: Break a docs/roadmap/ item into implementable task files under docs/tasks/. Use when the user is about to start a roadmap item, says "break this down", "split into tasks", or asks how to slice an item into commits.
 ---
 
 # Break a roadmap item into tasks
@@ -12,19 +12,12 @@ compaction. One task, one commit.
 The task file is the whole brief. An agent implementing it should never need to open the roadmap
 doc.
 
-## Two modes
+Invocation: `/roadmap-task-breakdown 03`. Bare, ask which item.
 
-| Invocation | Does |
-|---|---|
-| `/roadmap-task-breakdown 03` | Break roadmap item 03 into tasks |
-| `/roadmap-task-breakdown sync` | Recount checkboxes, rebuild every table and status |
-| `/roadmap-task-breakdown` (bare) | Ask which. Default to `sync` if any task folder exists |
+**This skill writes plans, never status.** Statuses, tables and ordering are derived — see
+`/roadmap-sync`, which is the only thing that writes them.
 
----
-
-## Mode 1 — breakdown
-
-### Flow
+## Flow
 
 1. **Guard.** If `docs/tasks/NN-slug/` already exists, **stop**. Print the existing task list with
    progress counts and say the folder must be deleted to redo the breakdown. Never overwrite a task
@@ -46,11 +39,21 @@ doc.
 
    Approve, or tell me what to merge / split / reorder.
    ```
-5. **On approval, write everything in one pass**: the task files, the folder README, and the
-   `docs/tasks/README.md` row. Set the roadmap doc's `**Status:**` to `in-progress` and rebuild
-   `docs/roadmap/README.md`.
+5. **On approval, write the task files and the folder README in one pass.** The README is prose
+   plus an empty table — heading row and separator only:
 
-### Slicing rules
+   ```markdown
+   # NN — Roadmap item title
+
+   One or two lines on how this item was sliced. Hand-written; sync never touches it.
+
+   | # | Task | Scope | Depends on | Criteria | Status |
+   |---|---|---|---|---|---|
+   ```
+6. **Run `/roadmap-sync`.** It fills that table, adds the `docs/tasks/README.md` row, and moves the
+   roadmap item to `in-progress` once a box is ticked. Never write a status or a table row by hand.
+
+## Slicing rules
 
 Slice **vertically**, never by architectural layer. "All Drizzle schemas" is not a task; "reference
 tables, migration and mappers" is. A slice that cannot be described without the word "and" three
@@ -147,74 +150,11 @@ touches — a slice that maps rows to domain objects gets a criterion asserting 
 
 ---
 
-## Mode 2 — sync
+## Who ticks the boxes
 
-Nothing in markdown computes. Sync is what makes derived status real. Run it after finishing a
-task.
-
-1. Count `- [x]` vs total checkboxes in every `docs/tasks/*/[0-9]*.md`.
-2. Derive each task's status: `0 ticked` = not-started · `some` = in-progress · `all` = done.
-3. Rebuild every `docs/tasks/NN-slug/README.md` table.
-4. Rebuild `docs/tasks/README.md`.
-5. For each roadmap item whose tasks are **all** done, set its doc's `**Status:**` to `done`.
-   An item with at least one ticked box and not all done is `in-progress`.
-6. Rebuild `docs/roadmap/README.md` — this is what moves newly-unblocked items into **Ready**, and
-   an item that just flipped to `done` out of **Ready** and into the **Done** section (sorted by
-   number asc). `done` items never stay in **Ready**.
-7. **Retire the breakdown of every item that is now `done`** — see below. A `done` item never keeps
-   a live task folder.
-
-Sync never edits a task file. It only reads checkboxes and writes tables and roadmap statuses — the
-one exception is step 7, which deletes them.
-
-Report what changed: which tasks advanced, which roadmap items flipped, which items became Ready,
-and which breakdowns were retired.
-
-### Retiring a finished breakdown
-
-A task folder is scaffolding for work in flight. Once the item is `done` it is a second, staler copy
-of what the code already says — so it goes, and the part worth keeping moves onto the roadmap doc.
-
-For each roadmap item whose status is `done` and which still has a `docs/tasks/NN-slug/` folder:
-
-1. Add or extend `## As built` on the roadmap doc, **above `## Blockers:`** when one exists. Bullets
-   only, same rules as everywhere else.
-2. `git rm -r docs/tasks/NN-slug/`.
-3. Rebuild `docs/tasks/README.md`. When no breakdown is left, the table is replaced by
-   `_No breakdown is open. Create one with `/roadmap-task-breakdown NN`._`
-4. Add the item's number to the "Items … are `done`" sentence in that file's prose. That prose is
-   the only hand-written line sync is allowed to touch.
-
-**`## As built` is what the breakdown learned that the plan did not** — a decision that came out
-differently, a constraint nobody saw, a test that had to be shaped a certain way. It is not a
-summary of the item and it is not a list of files. If a bullet would still be true had the work
-never happened, cut it. An item that taught nothing gets one line saying so.
-
-Never retire a breakdown whose item is not `done`. Ticked checkboxes are sacred, and so is an open
-folder.
-
-### Table formats
-
-`docs/tasks/README.md` — one row per roadmap item with a breakdown, ordered by roadmap number:
-
-```markdown
-| # | Roadmap item | Tasks | Progress | Status |
-|---|---|---|---|---|
-| [01](01-database-foundation/) | Database foundation | 5 | 2/5 | in-progress |
-```
-
-`docs/tasks/NN-slug/README.md` — one row per task, ordered by task number:
-
-```markdown
-| # | Task | Scope | Depends on | Criteria | Status |
-|---|---|---|---|---|---|
-| [01](01-api-package-scaffold.md) | API package scaffold | back-end | — | 3/3 | done |
-| [03](03-reference-tables.md) | Reference tables | back-end | 02 | 3/5 | in-progress |
-```
-
-Prose above a table is hand-written — regenerate the table, leave the prose alone.
-
----
+Not this skill. Acceptance criteria are ticked by whoever implements the task — `/api-feature`,
+`/web-feature`, or the agent that did the work. Then `/roadmap-sync` counts them and everything
+derived follows. Ticked checkboxes are the only state in `docs/` that cannot be reconstructed.
 
 ## Rules
 
@@ -222,4 +162,5 @@ Prose above a table is hand-written — regenerate the table, leave the prose al
 - Never duplicate a roadmap dependency into a task's `Depends on`.
 - Never write a task that spans two roadmap items.
 - A criterion with no test level is not a criterion.
-- Ticked checkboxes are sacred. No mode of this skill removes one.
+- Ticked checkboxes are sacred. No path through this skill removes one.
+- Never write a status, a table row, or a section ordering. That is `/roadmap-sync`'s job.

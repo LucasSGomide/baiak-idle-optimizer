@@ -99,3 +99,7 @@ Report the real output. Never claim a gate passed without having run it.
 - [ ] Every enum crossing the API boundary has a shared `enumName`.
 - [ ] Migration generated and committed; seeder updated if the new table needs baseline data.
 - [ ] `make check-fast` is green (or `make check` — see above), with the output shown.
+- [ ] **If this came from a `docs/tasks/` file: tick every acceptance criterion you actually
+      proved, and only those. A criterion with no passing test behind it stays unticked — say
+      which and why.** Then run `/roadmap-sync`, which turns those ticks into statuses and
+      ordering. `make check-fast` fails if you skip it.

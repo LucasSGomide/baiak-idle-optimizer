@@ -92,10 +92,9 @@ Something the roadmap item commits to that no task covers.
 
 ## After applying
 
-1. Rebuild `docs/tasks/NN-slug/README.md` and the `docs/tasks/README.md` row — new tasks and new
-   criteria change the counts. Same table formats as `/roadmap-task-breakdown` sync mode; leave
-   hand-written prose above the tables alone.
-2. Do not touch roadmap statuses. Review changes no checkbox, so no status moves.
+1. Run `/roadmap-sync` — new tasks and new criteria change the counts, and it is the only thing that
+   writes those tables.
+2. Do not touch roadmap statuses yourself. Review changes no checkbox, so no status moves.
 
 ## Report
 

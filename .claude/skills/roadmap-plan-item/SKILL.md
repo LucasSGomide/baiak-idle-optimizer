@@ -34,7 +34,7 @@ Aim for a third of what feels natural. When a section runs long, delete — don'
    conflicts (notably the read-only rule in `docs/explorations/README.md`, and `CLAUDE.md`
    non-negotiables) and let the user decide.
 4. **Ask the outcome**, with a recommendation: **roadmap** · **exploration** · **ditch**.
-5. **Write** per the template below, then regenerate the affected README table.
+5. **Write** per the template below, then run `/roadmap-sync` to regenerate the affected table.
 
 Read only what the grill actually touches. `grep` the metadata headers to learn the number space
 and dependency graph; open full docs on demand. Do not preload `architecture-api.md`,
@@ -114,17 +114,20 @@ No `Depends on`, no Status. Ditched items have no queue position.
 
 ## README regeneration
 
-Rebuild the whole table from the docs' metadata headers — one `grep` over the headers, never
-hand-patched. The prose above each table is hand-written; leave it alone.
+**Run `/roadmap-sync`.** Never hand-patch a table — every one of them is derived from the docs'
+metadata headers, and a hand-edited row is drift that `make check-fast` will fail on.
 
-- `docs/roadmap/README.md` — four sections: **Ready** (every dependency `done`, itself not `done`),
-  **Blocked**, **Parked**, then **Done**. Ready and Blocked sort by estimate desc, ties by number
-  asc; **Done** sorts by number asc. A `done` item appears only under **Done** — never in Ready.
-- `docs/explorations/README.md` — one table sorted by estimate desc.
-- `docs/ditched/README.md` — `# | Idea | Ditched | Why not` (one line), newest first.
+Two consequences for how the doc is written, because the table is generated from it:
+
+- The `# NN — Title` line **is** the table's Idea/Item cell. Write it as the line you want to read
+  in the table, not as a filename.
+- `Depends on`, `Status`/`Verdict` and `Estimate` in the header are the only inputs. A dependency
+  that is not a real number, or an estimate that is not a number, fails the check.
+
+Then update the prose above the table if the new item changes what to pick up next.
 
 ## Revival
 
-If an idea in `docs/ditched/` is picked up again and the user proceeds, **delete the ditched doc and
-its README row** once the roadmap or exploration doc is written. Do not leave a pointer behind and
-do not renumber the remaining ditched docs.
+If an idea in `docs/ditched/` is picked up again and the user proceeds, **delete the ditched doc**
+once the roadmap or exploration doc is written, then run `/roadmap-sync` — the row goes with it. Do
+not leave a pointer behind and do not renumber the remaining ditched docs.
