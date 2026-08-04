@@ -31,6 +31,13 @@ pre-commit:
       glob: '*.user.js'
       run: tools/socket-capture/version-guard.sh {staged_files}
 
+    # Refuses only — no `stage_fixed`. Sync rewrites `**Status:**` headers as well as tables, and
+    # auto-staging that would slip a status change into a commit that never asked for one. Clear it
+    # with `make roadmap-sync`, or `/roadmap-sync` when a breakdown needs retiring.
+    - name: roadmap tables
+      glob: 'docs/**/*.md'
+      run: make roadmap-check
+
     # Not scoped to staged files on purpose: a type error usually surfaces in a file you did not touch.
     - name: typecheck api
       glob: 'packages/api/**/*.ts'

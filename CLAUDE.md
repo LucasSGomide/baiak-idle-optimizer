@@ -32,6 +32,8 @@ tests, `/web-feature` scaffolds a front-end feature,
 `/roadmap-plan-item` grills an idea into `docs/roadmap/`, `docs/explorations/` or `docs/ditched/`,
 `/roadmap-task-breakdown` splits a roadmap item into implementable tasks under `docs/tasks/`,
 `/roadmap-task-review` audits an existing breakdown for gaps and fixes them in place,
+`/roadmap-sync` recomputes every derived status and table under `docs/` and retires finished
+breakdowns,
 `/branch` opens a working branch for an item and fast-forwards it into `main` when it is done,
 `/commit` checks work in as small semantic commits.
 
@@ -53,9 +55,13 @@ runs the fast subset locally (`pnpm install` wires it, `--no-verify` bypasses it
 
 | Command | Runs |
 | --- | --- |
-| `make check-fast` | format, lint, typecheck, both packages' fast tests, the capture userscript's self-test — no Docker |
+| `make check-fast` | format, lint, typecheck, both packages' fast tests, the capture userscript's self-test, the roadmap freshness check — no Docker |
 | `make check` | the above + both builds + codegen drift check + API integration tests |
 | `make api-lint-fix`, `make web-lint-fix`, `make api-format` | clear what the gate reports |
+
+`make roadmap-sync` is what clears a `roadmap-check` failure. Nothing under `docs/` that looks like
+a table is hand-written: statuses come from task checkboxes, ordering comes from dependencies, and
+`scripts/roadmap_sync.py` writes both. Hand-patching a row is drift the gate will catch.
 
 Two things that look redundant and are not:
 

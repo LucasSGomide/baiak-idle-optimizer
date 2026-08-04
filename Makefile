@@ -8,7 +8,7 @@ WEB := $(PNPM) --filter web
 	character-snapshot \
 	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check api-openapi \
 	web-dev web-build web-lint web-lint-fix web-typecheck web-codegen codegen codegen-check \
-	capture-selftest \
+	capture-selftest roadmap-sync roadmap-check \
 	check check-fast test test-unit test-integration test-coverage \
 	test-web-unit test-web-integration
 
@@ -149,8 +149,16 @@ capture-selftest:  ## run the capture userscript's self-test (no Docker, no data
 	@# no review step, so this is the only thing standing between the two.
 	node tools/socket-capture/selftest.mjs
 
+roadmap-sync:  ## recompute every derived status and table under docs/ from the docs themselves
+	python3 scripts/roadmap_sync.py
+
+roadmap-check:  ## fail if any docs/ table is stale or a dependency does not add up
+	@# In the gate for the same reason as codegen-check: the roadmap README is the source of truth
+	@# for what to pick up next, and a stale one is worse than no table at all.
+	python3 scripts/roadmap_sync.py --check
+
 test: test-unit test-integration test-web-unit test-web-integration  ## run every test suite
 
-check-fast: api-format-check api-lint api-typecheck web-lint web-typecheck test-unit test-web-unit test-web-integration capture-selftest  ## every gate that does not need Docker
+check-fast: api-format-check api-lint api-typecheck web-lint web-typecheck test-unit test-web-unit test-web-integration capture-selftest roadmap-check  ## every gate that does not need Docker
 
 check: check-fast api-build web-build codegen-check test-integration  ## the full gate — what CI runs
