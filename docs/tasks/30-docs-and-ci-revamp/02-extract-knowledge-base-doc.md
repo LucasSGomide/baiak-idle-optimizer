@@ -27,14 +27,14 @@
   valid; task 03 rewrites it. Do not leave a dangling half-document.
 
 ## Acceptance criteria
-- [ ] `(manual)` `docs/knowledge-base.md` exists and contains all six ground rules, the Layout
+- [x] `(manual)` `docs/knowledge-base.md` exists and contains all six ground rules, the Layout
       table and every python command from the old README
-- [ ] `(manual)` no `roadmap.md` row survives in the Layout table, and `git grep -n "roadmap\.md"`
+- [x] `(manual)` no `roadmap.md` row survives in the Layout table, and `git grep -n "roadmap\.md"`
       returns no reference to the deleted root file
-- [ ] `(manual)` every relative link in `docs/knowledge-base.md` resolves from `docs/` — check each
+- [x] `(manual)` every relative link in `docs/knowledge-base.md` resolves from `docs/` — check each
       with `test -e`
-- [ ] `(manual)` `wiki/README.md` does not exist
-- [ ] `(manual)` `make check-fast` passes (`api-format-check` covers markdown formatting)
+- [x] `(manual)` `wiki/README.md` does not exist
+- [x] `(manual)` `make check-fast` passes (`api-format-check` covers markdown formatting)
 
 ## References
 - `README.md` — the source of the content being moved; lines 9–85.

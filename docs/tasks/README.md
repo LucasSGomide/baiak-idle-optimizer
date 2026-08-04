@@ -26,4 +26,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [30](30-docs-and-ci-revamp/) | Documentation and CI revamp | 4 | 1/4 | in-progress |
+| [30](30-docs-and-ci-revamp/) | Documentation and CI revamp | 4 | 2/4 | in-progress |
