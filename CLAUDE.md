@@ -44,14 +44,16 @@ breakdowns,
   `@testcontainers/postgresql` against a real Postgres); `packages/web` runs Vitest + jsdom, with
   its integration tier on MSW. Playwright E2E in `packages/web/e2e` is not scaffolded yet.
 - The web API client is **generated**: `make codegen` re-emits `packages/api/openapi.json` and
-  regenerates `packages/web/src/api/generated`. Both are committed and CI fails if they are stale.
+  regenerates `packages/web/src/api/generated`. Both are committed and `make codegen-check`, part
+  of `make check`, fails if they are stale.
 - Deploy: **SST v3**, Lambda entry-point via `@fastify/aws-lambda`. See gotcha #1 — the Lambda
   handler points at the *built* Nest output, never at TypeScript source.
 
 ## Quality gate
 
-`make check` is the gate. GitHub Actions runs it on every push and PR; a lefthook pre-commit hook
-runs the fast subset locally (`pnpm install` wires it, `--no-verify` bypasses it).
+`make check` is the gate, and it is run by hand. There is no pipeline: a lefthook pre-commit hook
+runs the fast subset locally (`pnpm install` wires it, `--no-verify` bypasses it), and nothing else
+runs on its own.
 
 | Command | Runs |
 | --- | --- |

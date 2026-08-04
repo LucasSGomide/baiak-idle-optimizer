@@ -18,8 +18,8 @@ export const OPENAPI_FILE_PATH = resolve(__dirname, '../../../openapi.json');
  * generates the web client from (architecture-web.md, Codegen pipeline).
  *
  * The app is created but never listens and never queries: `pg` opens connections lazily, so this
- * runs in CI with no database. The spec and the generated client are committed, and CI fails the
- * build if re-running this leaves a diff.
+ * runs with no database — `DATABASE_URL` is validated but never connected to. The spec and the
+ * generated client are committed, and `make codegen-check` fails if re-running this leaves a diff.
  */
 export async function emitOpenApi(): Promise<string> {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter(), {

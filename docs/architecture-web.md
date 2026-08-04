@@ -98,9 +98,9 @@ The OpenAPI document is a build artifact, not a live endpoint:
 1. `make api-openapi` boots Nest without listening and writes `packages/api/openapi.json`.
 2. `make web-codegen` runs Orval against that file into `src/api/generated` — the client **and** the
    MSW handlers. (`make codegen` does both.)
-3. Both the spec and the generated client are **committed**. CI re-runs both and fails on
-   `git diff --exit-code` — that is the drift check. Nothing in the pipeline needs a running server
-   or a database.
+3. Both the spec and the generated client are **committed**. `make codegen-check` re-runs both and
+   fails if the output moved — that is the drift check. Neither step needs a running server or a
+   database.
 
 Regenerating is therefore part of any API contract change, in the same commit.
 
@@ -159,7 +159,7 @@ never adding an override.
    rule. Same gate, less elegance.
 
 `make check-fast` runs both packages' lint and typecheck plus every non-Docker test;
-`make codegen-check` proves the committed spec and client are current. All three gates are in CI.
+`make codegen-check` proves the committed spec and client are current. All three are in `make check`.
 
 ## Styling
 

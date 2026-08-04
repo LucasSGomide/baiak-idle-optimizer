@@ -12,7 +12,7 @@ function makeSut() {
 
 /**
  * The gate is a **migration check, not a permanent invariant**. Its expected numbers are frozen in
- * a committed fixture precisely so CI never runs Python — and so the script can be deleted.
+ * a committed fixture precisely so the gate never runs Python — and so the script can be deleted.
  *
  * `sink.py` followed it out with roadmap 19: the API holds the recording window now. The userscript
  * is the last thing in this folder, and it is Node and a browser away from Python entirely.

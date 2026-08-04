@@ -70,7 +70,8 @@ orchestrating two aggregates, and nothing else.
 
 **Run `make check-fast` before you report the slice as done, and `make check` if you touched
 anything under `infrastructure/`, `config/database/` or a controller.** These are not optional and
-not a formality — CI runs the same targets, and the pre-commit hook runs a subset.
+not a formality — there is no pipeline to catch it later, and the pre-commit hook runs only a
+subset.
 
 | Target | Runs | When |
 | --- | --- | --- |

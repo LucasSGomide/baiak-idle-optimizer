@@ -84,7 +84,7 @@ The dependency rule is not a convention — `packages/api/.oxlintrc.json` encode
 The one rule oxlint cannot express is gotcha #3's *mapping* requirement, which is why
 `domain/persistence-isolation.architecture.test.ts` exists alongside it.
 
-`make check` runs this plus format, typecheck, build and both test suites; CI runs the same target.
+`make check` runs this plus format, typecheck, build and both test suites.
 
 ## The canonical request flow
 

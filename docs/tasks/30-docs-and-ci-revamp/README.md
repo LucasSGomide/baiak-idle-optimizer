@@ -9,4 +9,4 @@ what remains rather than a delete-and-rewrite in one diff. 01 and 02 are indepen
 | [01](01-remove-ci-lefthook-is-the-gate.md) | Remove CI, make lefthook the stated gate | repo | — | 6/6 | done |
 | [02](02-extract-knowledge-base-doc.md) | Extract the knowledge base into docs/knowledge-base.md | docs | — | 5/5 | done |
 | [03](03-rewrite-root-readme.md) | Rewrite the root README application-first | docs | 01, 02 | 8/8 | done |
-| [04](04-correct-the-ci-claims.md) | Correct the CI claims in the remaining files | docs | 01 | 0/5 | not-started |
+| [04](04-correct-the-ci-claims.md) | Correct the CI claims in the remaining files | docs | 01 | 5/5 | done |

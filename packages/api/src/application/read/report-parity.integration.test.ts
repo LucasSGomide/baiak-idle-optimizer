@@ -29,7 +29,7 @@ import { MOCK_REPORT_PARITY, type ParityFixtureType } from './report-parity.mock
  *
  * The expected numbers were frozen **once, by hand**, from `report.py -o` against the two committed
  * captures, and live in `report-parity.mock.ts`. This spec asserts against those constants and
- * **never shells out to Python** — pinning the interpreter into CI is exactly what deleting the
+ * **never shells out to Python** — pinning the interpreter into the gate is exactly what deleting the
  * script removes. The fixture is trimmed to the numbers that carry meaning: the two documents are
  * structured differently, and a shape-level diff would be noise.
  *

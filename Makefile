@@ -110,7 +110,7 @@ codegen:  ## re-emit the spec and regenerate the client — run after any API co
 	$(MAKE) api-openapi
 	$(MAKE) web-codegen
 
-codegen-check:  ## fail if the checked-in spec or client is stale (what CI runs)
+codegen-check:  ## fail if the checked-in spec or client is stale (part of `make check`)
 	@# Compares the files before and after regenerating, rather than against git: the question is
 	@# "is the checked-in output current?", which must be answerable with other work uncommitted.
 	@rm -rf .codegen-check && mkdir -p .codegen-check/generated
@@ -161,4 +161,4 @@ test: test-unit test-integration test-web-unit test-web-integration  ## run ever
 
 check-fast: api-format-check api-lint api-typecheck web-lint web-typecheck test-unit test-web-unit test-web-integration capture-selftest roadmap-check  ## every gate that does not need Docker
 
-check: check-fast api-build web-build codegen-check test-integration  ## the full gate — what CI runs
+check: check-fast api-build web-build codegen-check test-integration  ## the full gate — run it by hand before you call work done

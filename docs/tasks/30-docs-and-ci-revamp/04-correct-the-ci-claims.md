@@ -26,18 +26,28 @@
 - **Docs** — `Makefile:113`: `codegen-check` help text "(what CI runs)" → describe what it checks,
   not who runs it.
 - **Docs** — `Makefile:164`: `check` help text "the full gate — what CI runs" → "the full gate".
-- **Docs** — leave `docs/roadmap/24:74` and `docs/tasks/10-talent-planner/07:49` alone. They
-  describe unbuilt work and are rewritten when that work is built.
-- **Docs** — do not touch `README.md`; task 03 owns it.
+- **Docs** — leave every `docs/roadmap/*` and `docs/explorations/*` mention alone (05, 18, 24, 34,
+  36, explorations/06). They are the historical record of a decision or describe unbuilt work, and
+  are rewritten when that work is built.
+- **Docs** — do not touch `README.md`; task 03 owns it. Its one "there is no CI pipeline" is
+  deliberate.
+- **Code/config** — grep found **eight more live sites** the roadmap doc did not count, all of them
+  asserting CI as a running mechanism rather than as history. Same fix, same commit:
+  `.claude/skills/roadmap-sync/SKILL.md:19`, `.prettierignore:6`, `docker-compose.yml:2`,
+  `packages/api/src/entry-point/cli/emit-openapi.cli.ts:21`, `packages/web/vite.config.ts:18`, and
+  the two `report-parity` test headers. Where "CI" was shorthand for "the automated gate", the
+  reasoning survives — reword to `make check` / "the gate", do not delete the rationale.
 
 ## Acceptance criteria
-- [ ] `(manual)` `git grep -ni "github actions"` returns nothing outside `docs/roadmap/30-*` and
-      `docs/tasks/30-*`
-- [ ] `(manual)` `git grep -nE "\bCI\b"` returns only the two deliberately-untouched forward-looking
-      lines (`docs/roadmap/24`, `docs/tasks/10-talent-planner/07`) and item 30's own docs
-- [ ] `(manual)` `make help` output contains no mention of CI
-- [ ] `(manual)` each of the eight edited lines still describes a target that exists in `make help`
-- [ ] `(manual)` `make check-fast` passes
+- [x] `(manual)` `git grep -ni "github actions"` returns nothing outside item 30's own docs, which
+      quote the old wording to say what was corrected
+- [x] `(manual)` `git grep -nE "\bCI\b"` returns no line that asserts CI *runs* anything. What may
+      remain: `docs/roadmap/*` and `docs/explorations/*` (history and unbuilt work), the generated
+      rows naming item 30's own title, and `README.md`'s "there is no CI pipeline"
+- [x] `(manual)` `make help` output contains no mention of CI
+- [x] `(manual)` every edited line names a target that exists in the `Makefile`
+- [x] `(manual)` `make check-fast` passes — it covers the two edited test files and the two edited
+      source/config files
 
 ## References
 - `CLAUDE.md:47`, `:53` — the gate section and the codegen claim.

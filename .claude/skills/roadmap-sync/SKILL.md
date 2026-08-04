@@ -16,7 +16,7 @@ update the hand-written prose.
 
 ```
 make roadmap-sync     # write
-make roadmap-check    # verify freshness — in `make check-fast`, so CI fails on drift
+make roadmap-check    # verify freshness — in `make check-fast`, and in the pre-commit hook
 ```
 
 ## What the script derives

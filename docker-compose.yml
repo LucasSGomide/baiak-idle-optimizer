@@ -1,5 +1,5 @@
 # Pinned to the same major the integration test harness boots (postgres:16-alpine),
-# so local runs and CI target the same server version.
+# so a `make dev` database and a test run target the same server version.
 services:
   postgres:
     image: postgres:16-alpine

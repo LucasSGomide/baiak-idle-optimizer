@@ -67,7 +67,6 @@ the suggestion layer on top of 40.
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
-| [30](30-docs-and-ci-revamp.md) | Documentation and CI revamp | 3 | — | in-progress |
 | [38](38-capture-data-collection-gaps.md) | Capture data collection gaps | 3 | 19 | not-started |
 | [31](31-remove-resist-conflict-audit-table.md) | Remove the resist-conflict audit table | 2 | — | not-started |
 
@@ -110,6 +109,7 @@ the suggestion layer on top of 40.
 | [21](21-hunt-name-on-every-capture.md) | Hunt name on every capture | 3 | 19 | done |
 | [22](22-seed-spells.md) | Seed spells | 5 | — | done |
 | [23](23-seed-imbuements.md) | Seed imbuements | 5 | — | done |
+| [30](30-docs-and-ci-revamp.md) | Documentation and CI revamp | 3 | — | done |
 | [32](32-controlled-respec-ab-runs.md) | Controlled respec A/B runs | 7 | 04, 05, 34 | done |
 | [33](33-talent-planner-revamp.md) | Talent planner revamp: node graph, worth-it filters, import | 9 | 10, 32 | done |
 | [34](34-capture-recording-hygiene.md) | Capture recording hygiene: snapshots, naming, deletion | 5 | 19 | done |
