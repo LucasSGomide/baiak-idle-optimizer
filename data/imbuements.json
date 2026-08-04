@@ -1,0 +1,388 @@
+{
+ "_source": "https://baiakidle.com/jogar/assets/index-CiEO_ICq.js",
+ "_note": "extracted by scripts/extract_catalog.py",
+ "tiers": [
+  "basic",
+  "intricate",
+  "powerful"
+ ],
+ "tier_costs": [
+  7500,
+  60000,
+  250000
+ ],
+ "crit_chance_bonus": 5,
+ "duration_ms": 86400000,
+ "imbuements": [
+  {
+   "key": "vampirism",
+   "name": "Vampirism",
+   "cat": "life leech",
+   "kind": "leech-life",
+   "values": [
+    5,
+    10,
+    25
+   ],
+   "icons": [
+    46,
+    47,
+    48
+   ]
+  },
+  {
+   "key": "void",
+   "name": "Void",
+   "cat": "mana leech",
+   "kind": "leech-mana",
+   "values": [
+    3,
+    5,
+    8
+   ],
+   "icons": [
+    49,
+    50,
+    51
+   ]
+  },
+  {
+   "key": "strike",
+   "name": "Strike",
+   "cat": "critical hit",
+   "kind": "crit",
+   "values": [
+    5,
+    15,
+    40
+   ],
+   "icons": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "scorch",
+   "name": "Scorch",
+   "cat": "elemental damage",
+   "kind": "elemdmg",
+   "element": "fire",
+   "values": [
+    10,
+    25,
+    50
+   ],
+   "icons": [
+    13,
+    14,
+    15
+   ]
+  },
+  {
+   "key": "frost",
+   "name": "Frost",
+   "cat": "elemental damage",
+   "kind": "elemdmg",
+   "element": "ice",
+   "values": [
+    10,
+    25,
+    50
+   ],
+   "icons": [
+    19,
+    20,
+    21
+   ]
+  },
+  {
+   "key": "electrify",
+   "name": "Electrify",
+   "cat": "elemental damage",
+   "kind": "elemdmg",
+   "element": "energy",
+   "values": [
+    10,
+    25,
+    50
+   ],
+   "icons": [
+    10,
+    11,
+    12
+   ]
+  },
+  {
+   "key": "venom",
+   "name": "Venom",
+   "cat": "elemental damage",
+   "kind": "elemdmg",
+   "element": "earth",
+   "values": [
+    10,
+    25,
+    50
+   ],
+   "icons": [
+    7,
+    8,
+    9
+   ]
+  },
+  {
+   "key": "reap",
+   "name": "Reap",
+   "cat": "elemental damage",
+   "kind": "elemdmg",
+   "element": "death",
+   "values": [
+    10,
+    25,
+    50
+   ],
+   "icons": [
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "key": "dragonhide",
+   "name": "Dragon Hide",
+   "cat": "elemental protection fire",
+   "kind": "protect",
+   "element": "fire",
+   "values": [
+    3,
+    8,
+    15
+   ],
+   "icons": [
+    34,
+    35,
+    36
+   ]
+  },
+  {
+   "key": "quarascale",
+   "name": "Quara Scale",
+   "cat": "elemental protection ice",
+   "kind": "protect",
+   "element": "ice",
+   "values": [
+    3,
+    8,
+    15
+   ],
+   "icons": [
+    40,
+    41,
+    42
+   ]
+  },
+  {
+   "key": "cloudfabric",
+   "name": "Cloud Fabric",
+   "cat": "elemental protection energy",
+   "kind": "protect",
+   "element": "energy",
+   "values": [
+    3,
+    8,
+    15
+   ],
+   "icons": [
+    31,
+    32,
+    33
+   ]
+  },
+  {
+   "key": "snakeskin",
+   "name": "Snake Skin",
+   "cat": "elemental protection earth",
+   "kind": "protect",
+   "element": "earth",
+   "values": [
+    3,
+    8,
+    15
+   ],
+   "icons": [
+    28,
+    29,
+    30
+   ]
+  },
+  {
+   "key": "demonpresence",
+   "name": "Demon Presence",
+   "cat": "elemental protection holy",
+   "kind": "protect",
+   "element": "holy",
+   "values": [
+    3,
+    8,
+    15
+   ],
+   "icons": [
+    37,
+    38,
+    39
+   ]
+  },
+  {
+   "key": "lichshroud",
+   "name": "Lich Shroud",
+   "cat": "elemental protection death",
+   "kind": "protect",
+   "element": "death",
+   "values": [
+    2,
+    5,
+    10
+   ],
+   "icons": [
+    25,
+    26,
+    27
+   ]
+  },
+  {
+   "key": "slash",
+   "name": "Slash",
+   "cat": "skillboost sword",
+   "kind": "skill",
+   "skill": "melee",
+   "values": [
+    1,
+    2,
+    4
+   ],
+   "icons": [
+    70,
+    71,
+    72
+   ]
+  },
+  {
+   "key": "chop",
+   "name": "Chop",
+   "cat": "skillboost axe",
+   "kind": "skill",
+   "skill": "melee",
+   "values": [
+    1,
+    2,
+    4
+   ],
+   "icons": [
+    52,
+    53,
+    54
+   ]
+  },
+  {
+   "key": "bash",
+   "name": "Bash",
+   "cat": "skillboost club",
+   "kind": "skill",
+   "skill": "melee",
+   "values": [
+    1,
+    2,
+    4
+   ],
+   "icons": [
+    55,
+    56,
+    57
+   ]
+  },
+  {
+   "key": "precision",
+   "name": "Precision",
+   "cat": "skillboost distance",
+   "kind": "skill",
+   "skill": "distance",
+   "values": [
+    1,
+    2,
+    4
+   ],
+   "icons": [
+    58,
+    59,
+    60
+   ]
+  },
+  {
+   "key": "punch",
+   "name": "Punch",
+   "cat": "skillboost fist",
+   "kind": "skill",
+   "skill": "fist",
+   "values": [
+    1,
+    2,
+    4
+   ],
+   "icons": [
+    61,
+    62,
+    63
+   ]
+  },
+  {
+   "key": "blockade",
+   "name": "Blockade",
+   "cat": "skillboost shielding",
+   "kind": "skill",
+   "skill": "shielding",
+   "values": [
+    1,
+    2,
+    4
+   ],
+   "icons": [
+    67,
+    68,
+    69
+   ]
+  },
+  {
+   "key": "epiphany",
+   "name": "Epiphany",
+   "cat": "skillboost magic level",
+   "kind": "skill",
+   "skill": "magic",
+   "values": [
+    1,
+    2,
+    4
+   ],
+   "icons": [
+    64,
+    65,
+    66
+   ]
+  },
+  {
+   "key": "swiftness",
+   "name": "Swiftness",
+   "cat": "increase speed",
+   "kind": "speed",
+   "values": [
+    10,
+    15,
+    30
+   ],
+   "icons": [
+    73,
+    74,
+    75
+   ]
+  }
+ ]
+}

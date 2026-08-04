@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Extract the hunt list, monster table, runtime item table and boss roster from
-the Baiak Idle client bundle into data/{hunts,monsters,items,bosses}.json.
+Extract the hunt list, monster table, runtime item table, boss roster and spell
+book from the Baiak Idle client bundle into
+data/{hunts,monsters,items,bosses,spells}.json.
 
 The bundle is minified and its hash changes on every deploy, so nothing here is
 allowed to depend on a filename, a byte offset, or a minified variable name.
@@ -248,7 +249,70 @@ def locate_items(s):
     return catalog, values, prices, s[start.start() : end.end()]
 
 
-def eval_js(base, override, hunts, items, bosses):
+def locate_spells(s):
+    """
+    The spell book: one contiguous array of 107 rows, largest inter-row gap 252
+    bytes, spanning ~20 KB.
+
+    Located by the shape of its first row rather than by the minified name it is
+    assigned to, because `words` + `name` + `imageId` in that order is unique to
+    a spell literal:
+
+        const vi = [{words:"exura",name:"Light Healing",imageId:6,vocs:[...],
+                     level:8,mana:20,cd:1e3,type:"heal",effect:13,
+                     heal:(e,t)=>[...]}, ...]
+
+    `dmg` and `heal` are arrow functions, not data. They are dropped rather than
+    stringified - the damage formula belongs to roadmap 43/44, and JSON.stringify
+    discards them for free when the literal is evaluated.
+
+    There is no `group` and no `gcd` on a row: group cooldowns are global, and
+    the client derives the group from `type` at read time. Deriving it is the
+    seeder's job, so what lands in the file is `type` verbatim.
+    """
+    m = re.search(r'=(\[\{words:"[^"]+",name:"[^"]+",imageId:)', s)
+    if not m:
+        raise SystemExit("spell array not found - bundle shape changed")
+    return literal_after(s, m.start(1))
+
+
+def locate_imbuements(s):
+    """
+    The 22 imbuements, their categories and their per-tier values:
+
+        const Ig = ["Basic","Intricate","Powerful"], rb = [7500,6e4,25e4], sI = 5,
+              lI = [{key:"vampirism",name:"Vampirism",cat:"life leech",
+                     kind:"leech-life",values:[5,10,25],icons:[46,47,48]}, ...]
+
+    `key` is the natural key: it is exactly what the character API reports as an
+    applied imbuement's id, so `<key>:<tier>` joins a seeded row to an observed
+    one. Note `dragonhide`, not `dragon hide` - the display name is not the key.
+
+    `cat` is the string an item's `imb.cats` lists, and `values` is indexed by
+    tier. The tier ladder, its gold costs and Strike's flat crit-chance bonus sit
+    beside the array as three consts and are recovered from the same expression.
+
+    Duration is *not* in the bundle - it is server-side, reported per applied
+    imbuement as `msRemaining`. wiki/03-imbuements.md documents 24h of hunt time
+    at every tier, which is what the caller stamps on.
+    """
+    m = re.search(
+        r'=\[("Basic","Intricate","Powerful")\],(\w+)=(\[[\d.e,]+\]),(\w+)=(\d+),'
+        r'(\w+)=(\[\{key:"[^"]+",name:"[^"]+",cat:)',
+        s,
+    )
+    if not m:
+        raise SystemExit("imbuement table not found - bundle shape changed")
+
+    return {
+        "tiers": ["basic", "intricate", "powerful"],
+        "tier_costs": m.group(3),
+        "crit_chance_bonus": int(m.group(5)),
+        "literal": match_literal(s, m.start(7)),
+    }
+
+
+def eval_js(base, override, hunts, items, bosses, spells, imbuements):
     """Evaluate the literals in node and emit plain JSON."""
     catalog_name, values_name, price_names, merge_src, literals = items
     decls = "\n".join(f"const {n} = {lit};" for n, lit in literals.items())
@@ -260,6 +324,10 @@ const OVERRIDE = {override};
 const HUNTS = {hunts};
 const BOSSES = {boss_lit};
 {boss_src}
+// `dmg` / `heal` are closures; JSON.stringify drops them, which is what we want.
+const SPELLS = {spells};
+const IMBUEMENTS = {imbuements["literal"]};
+const IMBUEMENT_TIER_COSTS = {imbuements["tier_costs"]};
 
 // The two item layers plus the price-fallback tables, declared under their
 // own minified names so the merge below can run verbatim.
@@ -287,6 +355,9 @@ process.stdout.write(JSON.stringify({{
   hunts: HUNTS,
   items: ITEMS,
   bosses,
+  spells: SPELLS,
+  imbuements: IMBUEMENTS,
+  imbuement_tier_costs: IMBUEMENT_TIER_COSTS,
   _catalog_size: CATALOG_SIZE,
   _base_only: Object.fromEntries(Object.entries(BASE).map(([k, a]) => [k, a.resist ?? null])),
 }}));
@@ -322,6 +393,7 @@ def main():
     base, override = locate_monster_tables(src)
     hunts = locate_hunts(src)
 
+    imbuements = locate_imbuements(src)
     catalog_name, values_name, price_names, merge_src = locate_items(src)
     literals = {
         name: biggest_literal(src, name)
@@ -333,7 +405,14 @@ def main():
         hunts,
         (catalog_name, values_name, price_names, merge_src, literals),
         locate_bosses(src),
+        locate_spells(src),
+        imbuements,
     )
+
+    # The spell book is one contiguous array; a count far from 107 means the
+    # locator matched a fragment rather than the table.
+    if not 100 <= len(data["spells"]) <= 130:
+        raise SystemExit(f"spells={len(data['spells'])} - locator found a fragment, not the table")
 
     DATA.mkdir(exist_ok=True)
     meta = {"_source": origin, "_note": "extracted by scripts/extract_catalog.py"}
@@ -362,6 +441,27 @@ def main():
     (DATA / "bosses.json").write_text(
         json.dumps({**meta, "bosses": data["bosses"]}, indent=1, ensure_ascii=False)
     )
+    (DATA / "spells.json").write_text(
+        json.dumps({**meta, "spells": data["spells"]}, indent=1, ensure_ascii=False)
+    )
+    (DATA / "imbuements.json").write_text(
+        json.dumps(
+            {
+                **meta,
+                "tiers": imbuements["tiers"],
+                "tier_costs": data["imbuement_tier_costs"],
+                # Strike's crit chance, flat across every tier - the one effect the
+                # per-tier `values` array does not express.
+                "crit_chance_bonus": imbuements["crit_chance_bonus"],
+                # Not in the bundle: the server reports `msRemaining` per applied
+                # imbuement. 24h of hunt time, per wiki/03-imbuements.md.
+                "duration_ms": 24 * 60 * 60 * 1000,
+                "imbuements": data["imbuements"],
+            },
+            indent=1,
+            ensure_ascii=False,
+        )
+    )
     (DATA / "resist-table-conflicts.json").write_text(
         json.dumps({**meta, "conflicts": disagree}, indent=1, ensure_ascii=False)
     )
@@ -369,7 +469,9 @@ def main():
     print(
         f"monsters={len(data['monsters'])} hunts={len(data['hunts'])} "
         f"items={len(data['items'])} (catalog={data['_catalog_size']}) "
-        f"bosses={len(data['bosses'])} resist_conflicts={len(disagree)}",
+        f"bosses={len(data['bosses'])} spells={len(data['spells'])} "
+        f"imbuements={len(data['imbuements'])} "
+        f"resist_conflicts={len(disagree)}",
         file=sys.stderr,
     )
 
