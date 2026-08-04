@@ -7,6 +7,7 @@ import { seedHunts } from './reference/hunts.seeder';
 import { seedItems } from './reference/items.seeder';
 import { seedMonsters } from './reference/monsters.seeder';
 import { seedServerConfig } from './reference/server-config.seeder';
+import { seedSpells } from './reference/spells.seeder';
 import { seedTalentNodes } from './reference/talent-nodes.seeder';
 import { seedFilterPresets } from './filter-preset.seeder';
 import { seedStatCalibrations } from './stat-calibration.seeder';
@@ -42,6 +43,7 @@ const seeders: Seeder[] = [
   seedBosses,
   seedItems,
   seedTalentNodes,
+  seedSpells,
   // Not game reference data — our own A/B measurements. It ignores `sources` and `snapshotId`, and
   // rides here so one command loads everything a planner needs to rank.
   seedStatCalibrations,

@@ -18,6 +18,14 @@ export const ELEMENT_VALUES = [
   'death',
 ] as const;
 
+/**
+ * What a spell's words resolve to. A superset of `ELEMENT_VALUES`, composed from it rather than
+ * re-listed, plus `healing` — the client's own derivation returns it for `exura*` and it is not a
+ * damage element, so it cannot join `ELEMENT_VALUES` without inventing a healing resistance on
+ * every monster and a healing absorb on every item.
+ */
+export const SPELL_ELEMENT_VALUES = [...ELEMENT_VALUES, 'healing'] as const;
+
 export const EQUIP_SLOT_VALUES = [
   'weapon',
   'ammo',
@@ -107,6 +115,7 @@ export const CALIBRATION_OBSERVABLE_VALUES = [
 
 export const vocationEnum = pgEnum('Vocation', VOCATION_VALUES);
 export const elementEnum = pgEnum('Element', ELEMENT_VALUES);
+export const spellElementEnum = pgEnum('SpellElement', SPELL_ELEMENT_VALUES);
 export const equipSlotEnum = pgEnum('EquipSlot', EQUIP_SLOT_VALUES);
 export const combatEventKindEnum = pgEnum('CombatEventKind', COMBAT_EVENT_KIND_VALUES);
 export const tierEnum = pgEnum('Tier', TIER_VALUES);

@@ -11,6 +11,8 @@ import {
   ELEMENT_VALUES,
   EQUIP_SLOT_VALUES,
   IMBUEMENT_TIER_VALUES,
+  SPELL_ELEMENT_VALUES,
+  SPELL_GROUP_VALUES,
   TIER_VALUES,
   VOCATION_VALUES,
 } from './enums.schema';
@@ -59,6 +61,8 @@ describe('game_snapshot schema', () => {
       ['CombatEventKind', COMBAT_EVENT_KIND_VALUES],
       ['Tier', TIER_VALUES],
       ['ImbuementTier', IMBUEMENT_TIER_VALUES],
+      ['SpellGroup', SPELL_GROUP_VALUES],
+      ['SpellElement', SPELL_ELEMENT_VALUES],
     ])('should create the %s type with exactly its declared value set', async (name, values) => {
       const { sut } = await makeSut();
 

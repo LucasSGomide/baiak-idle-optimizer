@@ -9,6 +9,7 @@ import type {
   SourceMonsters,
   SourceResistConflicts,
   SourceServerConfig,
+  SourceSpells,
   SourceTalentTrees,
 } from './reference-source.type';
 
@@ -39,6 +40,7 @@ export function loadReferenceSources(): ReferenceSources {
       resolve(DATA_ROOT, 'resist-table-conflicts.json'),
     ),
     items: readJson<SourceItems>(resolve(DATA_ROOT, 'items.json')),
+    spells: readJson<SourceSpells>(resolve(DATA_ROOT, 'spells.json')),
     talentTrees: readJson<SourceTalentTrees>(NODES_PATH),
   };
 }

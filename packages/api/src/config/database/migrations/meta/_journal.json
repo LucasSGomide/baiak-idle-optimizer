@@ -120,6 +120,20 @@
       "when": 1785689594400,
       "tag": "0016_filter_preset",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1785794101965,
+      "tag": "0017_spell_natural_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1785794113758,
+      "tag": "0018_spell_gold_cost",
+      "breakpoints": true
     }
   ]
 }

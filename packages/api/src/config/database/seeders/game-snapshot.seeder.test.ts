@@ -25,6 +25,19 @@ function makeSut() {
     },
     resistConflicts: { conflicts: [{ monster: 'dragon', dropped_from_base: { fire: 100 } }] },
     items: { items: { 'gold coin': { value: 1, abbr: 'GP' } } },
+    spells: {
+      spells: [
+        {
+          words: 'exori dir san',
+          name: 'Divine Empowerment',
+          vocs: ['paladin'],
+          level: 100,
+          mana: 200,
+          cd: 6000,
+          type: 'strike',
+        },
+      ],
+    },
     talentTrees: { K: { name: 'Knight', full_tree_cost: 100, nodes: {} } },
   } satisfies ReferenceSources;
 

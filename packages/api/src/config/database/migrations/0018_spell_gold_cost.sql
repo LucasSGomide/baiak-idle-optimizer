@@ -1,0 +1,1 @@
+ALTER TABLE "spell" ADD COLUMN "gold_cost" integer;

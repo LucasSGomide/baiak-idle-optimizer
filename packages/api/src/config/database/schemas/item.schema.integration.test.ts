@@ -33,7 +33,19 @@ async function makeSut() {
     augments: [{ spell: 'eternal winter', kind: 'dmg', value: 6 }],
   };
 
-  return { sut: harness.db, harness, mockItem };
+  const mockSpell = {
+    words: 'exori dir san',
+    name: 'Divine Empowerment',
+    vocs: ['paladin' as const],
+    element: 'holy' as const,
+    level: 100,
+    manaCost: 200,
+    cooldownMs: 6_000,
+    groupCooldownMs: 2_000,
+    groupName: 'attack' as const,
+  };
+
+  return { sut: harness.db, harness, mockItem, mockSpell };
 }
 
 describe('item, talent, spell and imbuement schema', () => {
@@ -44,7 +56,7 @@ describe('item, talent, spell and imbuement schema', () => {
 
   describe('natural keys', () => {
     it('should constrain every catalog table to a unique game key', async () => {
-      const { sut, mockItem } = await makeSut();
+      const { sut, mockItem, mockSpell } = await makeSut();
       const { seedSnapshotId } = await seedGameSnapshotFactory(sut);
       const provenance = {
         firstSeenSnapshotId: seedSnapshotId,
@@ -63,7 +75,7 @@ describe('item, talent, spell and imbuement schema', () => {
         maxRank: 10,
         ...provenance,
       });
-      await sut.insert(spell).values({ gameKey: 'exori dir san', ...provenance });
+      await sut.insert(spell).values({ ...mockSpell, ...provenance });
       await sut.insert(imbuement).values({
         gameKey: 'critical hit:powerful',
         name: 'Critical Hit',
@@ -86,9 +98,7 @@ describe('item, talent, spell and imbuement schema', () => {
             ...provenance,
           }),
         ),
-        await rejectedDatabaseError(
-          sut.insert(spell).values({ gameKey: 'exori dir san', ...provenance }),
-        ),
+        await rejectedDatabaseError(sut.insert(spell).values({ ...mockSpell, ...provenance })),
         await rejectedDatabaseError(
           sut.insert(imbuement).values({
             gameKey: 'critical hit:powerful',
@@ -102,7 +112,8 @@ describe('item, talent, spell and imbuement schema', () => {
       expect(violations.map((error) => error.constraint)).toEqual([
         'item_game_key_key',
         'talent_node_game_key_key',
-        'spell_game_key_key',
+        // Spells have no game key — the incantation is the natural key `cast_event.words` joins on.
+        'spell_words_key',
         'imbuement_game_key_key',
       ]);
       expect(violations.every((error) => error.code === PG_ERROR.UNIQUE_VIOLATION)).toBe(true);

@@ -118,6 +118,7 @@ export async function rejectedDatabaseError(promise: Promise<unknown>): Promise<
 export const PG_ERROR = {
   UNIQUE_VIOLATION: '23505',
   FOREIGN_KEY_VIOLATION: '23503',
+  NOT_NULL_VIOLATION: '23502',
   INVALID_TEXT_REPRESENTATION: '22P02',
 } as const;
 

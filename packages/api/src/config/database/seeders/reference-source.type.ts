@@ -173,6 +173,45 @@ export interface SourceTalentTree {
 /** Keyed by vocation letter — `K P S D M`, mapped onto the `Vocation` enum at ingest. */
 export type SourceTalentTrees = SourceProvenance & Record<string, unknown>;
 
+export interface SourceSpell {
+  /**
+   * The incantation, and the natural key: `cast_event.words` joins on it verbatim. Never trimmed,
+   * title-cased or accent-stripped — a normalised value silently fails to join and reads as "the
+   * character never cast anything".
+   */
+  words: string;
+  name: string;
+  imageId?: number;
+  /** Every entry is a `Vocation` value; runes list all five. */
+  vocs: string[];
+  level: number;
+  /** Maps onto `mana_cost`. */
+  mana: number;
+  /** The spell's own cooldown in ms — maps onto `cooldown_ms`. The group cooldown is derived. */
+  cd: number;
+  /** `heal` | `strike` | `area`. The group and its cooldown are derived from it, not carried. */
+  type: string;
+  effect?: number;
+  healTarget?: string;
+  range?: number;
+  missile?: number;
+  radius?: number;
+  targeted?: boolean;
+  chain?: number;
+  echo?: number;
+  promo?: boolean;
+  /** Gold per cast, on the 16 runes only. Doc 07 wants it for supply cost. */
+  goldCost?: number;
+}
+
+/**
+ * `dmg` and `heal` are arrow functions on the bundle row, so they are absent here by construction —
+ * `JSON.stringify` drops them. The damage formula belongs to roadmap 43/44.
+ */
+export interface SourceSpells extends SourceProvenance {
+  spells: SourceSpell[];
+}
+
 export interface ReferenceSources {
   serverConfig: SourceServerConfig;
   monsters: SourceMonsters;
@@ -180,5 +219,6 @@ export interface ReferenceSources {
   bosses: SourceBosses;
   resistConflicts: SourceResistConflicts;
   items: SourceItems;
+  spells: SourceSpells;
   talentTrees: SourceTalentTrees;
 }
