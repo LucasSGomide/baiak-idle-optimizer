@@ -4,14 +4,21 @@ import { cleanup } from '@testing-library/react';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
+import { spriteManifestHandler } from './src/shared/hooks/sprite-manifest.mock';
+
 /**
- * The one MSW server every test shares. Handlers are colocated with their feature as
- * `<feature>.msw.mock.ts`; an integration test opts in with `server.use(...handlers)`.
+ * The one MSW server every test shares. Handlers are colocated with their feature; an integration
+ * test opts in with `server.use(...handlers)`.
  *
  * `onUnhandledRequest: 'error'` is deliberate — a request nobody stubbed is a test that would
  * silently pass against a hole in the contract.
+ *
+ * The sprite manifest is the one **default**, not an opt-in. `<Sprite>` is a shared primitive that
+ * any page may mount, and its request says nothing about the feature under test — making twenty
+ * unrelated tests stub the game's asset host would be noise. A test that cares about manifest
+ * content still overrides it with `server.use(spriteManifestHandler(...))`.
  */
-export const server = setupServer();
+export const server = setupServer(spriteManifestHandler());
 
 /**
  * jsdom installs its own `AbortController`/`AbortSignal` over Node's, but `fetch` stays Node's —

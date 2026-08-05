@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Sprite } from '@/shared/ui/sprite.component';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
 import type { Boss, BossElement } from '../types/boss.type';
@@ -38,6 +39,11 @@ export function BossCard({ boss, highlightedElement }: BossCardProps) {
   return (
     <Card>
       <CardHeader className="flex flex-wrap items-center gap-3">
+        {/*
+          Keyed on `gameKey`, never `name` — the manifest says `grand_master_oberon` and the heading
+          beside it says `Grand Master Oberon`. At its natural 64px it reads as the card's portrait.
+        */}
+        <Sprite kind="monster" name={boss.gameKey} />
         <CardTitle>
           {/* A real heading, so the grid is navigable and a test can name one card among 96. */}
           <h2>{boss.name}</h2>
@@ -112,7 +118,11 @@ export function BossCard({ boss, highlightedElement }: BossCardProps) {
             </h3>
             <ul className="mt-1 flex flex-wrap gap-2 text-sm">
               {boss.summons.map((summon) => (
-                <li key={summon.monsterId}>{summon.name}</li>
+                <li key={summon.monsterId} className="flex items-center gap-1">
+                  {/* Half the portrait size: a summon is a footnote to the boss, not a second one. */}
+                  <Sprite kind="monster" name={summon.gameKey} size={32} />
+                  {summon.name}
+                </li>
               ))}
             </ul>
           </div>

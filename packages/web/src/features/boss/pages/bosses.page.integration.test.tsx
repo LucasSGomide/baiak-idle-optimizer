@@ -1,7 +1,12 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import {
+  aMonsterSprite,
+  aSpriteManifest,
+  spriteManifestHandler,
+} from '@/shared/hooks/sprite-manifest.mock';
 import { renderWithQuery } from '@/test/render.setup';
 import { server } from '../../../../vitest.setup';
 import {
@@ -21,6 +26,20 @@ async function cardFor(name: string): Promise<HTMLElement> {
   if (card === null) throw new Error(`No card rendered for ${name}`);
 
   return card;
+}
+
+const SPRITE_HOST = 'https://baiakidle.com/api/things';
+
+/** jsdom re-serialises `background-image` with the URL quoted. */
+function SPRITE(path: string): string {
+  return `url("${SPRITE_HOST}/${path}")`;
+}
+
+/** The sprite backgrounds rendered inside one card — decorative, so not reachable by role. */
+function spritesIn(card: HTMLElement): string[] {
+  return [...card.querySelectorAll('span[aria-hidden="true"]')]
+    .map((element) => (element as HTMLElement).style.backgroundImage)
+    .filter((background) => background !== '');
 }
 
 describe('BossesPage', () => {
@@ -263,5 +282,55 @@ describe('BossesPage controls', () => {
 
     expect(screen.getByText('No boss matches that search.')).toBeInTheDocument();
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  });
+});
+
+describe('BossesPage sprites', () => {
+  it('renders a sprite per boss and per summon, fetching the manifest once for the whole grid', async () => {
+    let manifestRequests = 0;
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.endsWith('/manifest.json')) manifestRequests += 1;
+    });
+    server.use(
+      bossesHandler(aBossCatalog()),
+      spriteManifestHandler(
+        aSpriteManifest({
+          monsters: {
+            grand_master_oberon: aMonsterSprite({ file: 'outfit/1043.png?v=4' }),
+            falcon_knight: aMonsterSprite({ file: 'outfit/1044.png?v=4' }),
+            falcon_paladin: aMonsterSprite({ file: 'outfit/1045.png?v=4' }),
+            shadowpelt: aMonsterSprite({ file: 'outfit/1200.png?v=4' }),
+          },
+        }),
+      ),
+    );
+
+    renderWithQuery(<BossesPage />);
+
+    const oberon = await cardFor('Grand Master Oberon');
+    const shadowpelt = await cardFor('Shadowpelt');
+
+    await waitFor(() => expect(spritesIn(oberon)).toContain(SPRITE('outfit/1043.png?v=4')));
+    // The boss plus its two summons — the summon list is sprited too.
+    expect(spritesIn(oberon)).toContain(SPRITE('outfit/1044.png?v=4'));
+    expect(spritesIn(oberon)).toContain(SPRITE('outfit/1045.png?v=4'));
+    expect(spritesIn(shadowpelt)).toContain(SPRITE('outfit/1200.png?v=4'));
+
+    // 96 cards would otherwise be 96 identical requests to the game's host.
+    expect(manifestRequests).toBe(1);
+  });
+
+  it('renders a card whose monster the manifest has never heard of, with no sprite', async () => {
+    server.use(bossesHandler(aBossCatalog()), spriteManifestHandler(aSpriteManifest()));
+
+    renderWithQuery(<BossesPage />);
+
+    const oberon = await cardFor('Grand Master Oberon');
+
+    expect(spritesIn(oberon)).toHaveLength(0);
+    expect(
+      within(oberon).getByRole('heading', { name: 'Grand Master Oberon' }),
+    ).toBeInTheDocument();
+    expect(within(oberon).getByText('Falcon Knight')).toBeInTheDocument();
   });
 });

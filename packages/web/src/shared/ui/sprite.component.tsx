@@ -35,6 +35,13 @@ interface SpriteProps {
    * never `Grand Master Oberon`.
    */
   name: string;
+  /**
+   * Rendered edge, in px. Defaults to the sprite's own size — 32 for an item, whatever the manifest
+   * states for a monster. A call site sets this rather than reaching for a Tailwind size class: a
+   * monster is a crop out of a sheet, so its display size has to scale the sheet with it, which a
+   * class on the outside cannot do.
+   */
+  size?: number;
   className?: string;
 }
 
@@ -50,16 +57,17 @@ interface SpriteProps {
  * It reads the manifest itself rather than taking it as a prop. Tanstack Query dedupes every mount
  * onto one request, and the alternative is threading one dictionary through four features.
  */
-export function Sprite({ kind, name, className }: SpriteProps) {
+export function Sprite({ kind, name, size, className }: SpriteProps) {
   const { data: manifest } = useSpriteManifest();
 
   const entry = kind === 'item' ? manifest?.items[name] : manifest?.monsters[name];
 
   if (kind === 'item') {
     const path = typeof entry === 'string' ? entry : undefined;
+    const edge = size ?? ITEM_SPRITE_PX;
 
     if (path === undefined) {
-      return <EmptySlot size={ITEM_SPRITE_PX} className={className} />;
+      return <EmptySlot width={edge} height={edge} className={className} />;
     }
 
     return (
@@ -68,8 +76,8 @@ export function Sprite({ kind, name, className }: SpriteProps) {
         // Decorative: the name this sprite illustrates is rendered as text beside it at every call
         // site, so announcing it again is duplication rather than description.
         alt=""
-        width={ITEM_SPRITE_PX}
-        height={ITEM_SPRITE_PX}
+        width={edge}
+        height={edge}
         className={cn('inline-block shrink-0 [image-rendering:pixelated]', className)}
       />
     );
@@ -78,7 +86,9 @@ export function Sprite({ kind, name, className }: SpriteProps) {
   const sheet = typeof entry === 'string' ? undefined : entry;
 
   if (sheet === undefined) {
-    return <EmptySlot size={FALLBACK_MONSTER_PX} className={className} />;
+    const edge = size ?? FALLBACK_MONSTER_PX;
+
+    return <EmptySlot width={edge} height={edge} className={className} />;
   }
 
   /**
@@ -87,15 +97,24 @@ export function Sprite({ kind, name, className }: SpriteProps) {
    */
   const row = Math.min(SOUTH_FACING_ROW, sheet.directions - 1);
 
+  const width = size ?? sheet.frameW;
+  const height = size ?? sheet.frameH;
+
   /**
    * Geometry comes from the manifest, so it cannot be a Tailwind class — `frameW`/`frameH` vary per
    * monster and Tailwind's arbitrary values are resolved at build time, not from a runtime number.
+   *
+   * `backgroundSize` is what makes `size` work at all: the visible window is one frame, so shrinking
+   * it has to shrink the whole sheet behind it by the same factor, or the crop lands on a different
+   * frame. Stated as `frames × width` rather than a scale factor because that *is* the sheet's size
+   * once a frame measures `width` — and at the natural size it comes out as the sheet's own pixels.
    */
   const style: CSSProperties = {
-    width: `${sheet.frameW}px`,
-    height: `${sheet.frameH}px`,
+    width: `${width}px`,
+    height: `${height}px`,
     backgroundImage: `url(${environment.spriteBaseUrl}/${sheet.file})`,
-    backgroundPosition: `${-(IDLE_FRAME * sheet.frameW)}px ${-(row * sheet.frameH)}px`,
+    backgroundSize: `${sheet.frames * width}px ${sheet.directions * height}px`,
+    backgroundPosition: `${-(IDLE_FRAME * width)}px ${-(row * height)}px`,
   };
 
   return (
@@ -109,11 +128,19 @@ export function Sprite({ kind, name, className }: SpriteProps) {
 }
 
 /** Holds the space a sprite would take, so a missing or not-yet-loaded one never reflows a row. */
-function EmptySlot({ size, className }: { size: number; className: string | undefined }) {
+function EmptySlot({
+  width,
+  height,
+  className,
+}: {
+  width: number;
+  height: number;
+  className: string | undefined;
+}) {
   return (
     <span
       aria-hidden="true"
-      style={{ width: `${size}px`, height: `${size}px` }}
+      style={{ width: `${width}px`, height: `${height}px` }}
       className={cn('inline-block shrink-0', className)}
     />
   );

@@ -34,13 +34,13 @@
   `cache-control: public, max-age=21600`, so the grid is 96 requests once and none thereafter.
 
 ## Acceptance criteria
-- [ ] `(unit)` a boss card renders a monster sprite resolved from `boss.gameKey`, not from `boss.name`
-- [ ] `(unit)` each summon in the list renders a monster sprite resolved from its `gameKey`
-- [ ] `(unit)` the boss name and every summon name still render as text alongside their sprites
-- [ ] `(unit)` a boss whose `gameKey` is absent from the manifest renders the card with its name and no sprite
-- [ ] `(unit)` a boss with an empty `summons` array renders no summon sprites and no empty summon list
-- [ ] `(integration)` the boss grid page renders sprites for its cards against an MSW-served manifest, issuing one manifest request for the whole grid
-- [ ] `(unit)` `boss.loot` renders unchanged — no item sprite is introduced by this task
+- [x] `(unit)` a boss card renders a monster sprite resolved from `boss.gameKey`, not from `boss.name`
+- [x] `(unit)` each summon in the list renders a monster sprite resolved from its `gameKey`
+- [x] `(unit)` the boss name and every summon name still render as text alongside their sprites
+- [x] `(unit)` a boss whose `gameKey` is absent from the manifest renders the card with its name and no sprite
+- [x] `(unit)` a boss with an empty `summons` array renders no summon sprites and no empty summon list
+- [x] `(integration)` the boss grid page renders sprites for its cards against an MSW-served manifest, issuing one manifest request for the whole grid
+- [x] `(unit)` `boss.loot` renders unchanged — no item sprite is introduced by this task
 
 ## References
 - `packages/web/src/features/boss/components/boss-card.component.tsx:43` (boss name), `:115`
