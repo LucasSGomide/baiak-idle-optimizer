@@ -1,6 +1,6 @@
 # 47 — Boss filter controls and grid polish
 
-**Depends on:** 37 · **Status:** in-progress · **Estimate:** 3
+**Depends on:** 37 · **Status:** done · **Estimate:** 3
 
 ## Context
 - The bosses tab shipped with the filter bar 37 built and nothing has revisited it. Six defects,
@@ -51,6 +51,25 @@
   dropdown is wired in this codebase.
 - `packages/web/src/features/planner/components/context-picker.component.test.tsx:9-16` — the
   open-then-assert pattern a portal-rendered list forces on tests.
+
+## As built
+- **`h-full` was the wrong tool and is not in the result.** It equalises a card to its grid *row*,
+  so a row holding one expanded card would drag its collapsed siblings up to 1527px — the exact
+  staggering the rule forbids. What holds it is `items-start` on the grid plus `min-h-[50rem]` on
+  the collapsed card only.
+- The collapsed height was measured against the seeded 96, not estimated: 629px to 797px across the
+  three-column range, stable from 960px to 1080px of grid width. 800px clears it. Verified after
+  the fact — all 96 render at exactly 800, and expanding one takes it to 1527 while its neighbours
+  stay put.
+- **Radix `DropdownMenu` is modal by default**, which marks everything behind the open list
+  `aria-hidden` and inert. For a filter that is a bug, not a default: the grid updates on every tick
+  and the user has to see it. `modal={false}` is load-bearing, and its absence first showed up as
+  two integration tests unable to find a single heading.
+- `BossCard.highlightedElements` ended up optional with a default rather than required — nine sprite
+  tests have no opinion on highlighting. The default has to be a hoisted constant;
+  `react/no-object-type-as-default-prop` rejects an inline `[]`.
+- The integration case pairing a sort with the level cap was deleted, not converted. Once the cap
+  is gone the case asserts nothing the sort cases do not already cover.
 
 ## Blockers:
 - The collapsed `min-h` is a hardcoded number with no natural source — the tallest collapsed card is
