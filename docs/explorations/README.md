@@ -17,7 +17,6 @@ with `/roadmap-plan-item`.
 | [05](05-deployed-capture-ingestion.md) | Capture ingestion when the API is not on your machine | 5 | R20 | viable, not yet spiked |
 | [07](07-damage-formula.md) | The damage formula | 5 | R10, R08 | partly solved — resistance proven exactly, base roll blocked on data |
 | [03](03-loot-tier-list.md) | Per-hunt ranking of what to skip, keep and sell | 3 | R11 | viable, not yet spiked |
-| [04](04-sprite-images.md) | Item and monster sprites from the game's asset endpoint | 3 | R02 | viable, not yet spiked |
 
 ## The rule boundary — read this before building any of it
 
