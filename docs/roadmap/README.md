@@ -33,7 +33,9 @@ first open question costs one recording session and no code. It needs a grilling
 [38](38-capture-data-collection-gaps.md) is what was left after the death signal split off — two
 measured numbers that reproduce cleanly and make no sense. Both need a grilling first.
 
-Still queued: [45](45-knowledge-base-folder-consolidation.md) knowledge-base consolidation, and
+Still queued: [47](47-boss-filter-and-grid-polish.md) is the cheapest thing on the board — six
+front-end defects on the bosses tab, no API work, and the themed dropdown it needs already exists.
+Then [45](45-knowledge-base-folder-consolidation.md) knowledge-base consolidation, and
 [20](20-capture-refresh-button.md) capture refresh button, which needs re-planning
 first — it was written against `CAPTURE_SOURCE_ROOT` and a folder of unloaded `.ndjson` files, and 19
 deleted both. The table sorts by estimate; the sort is not a priority, these lines are.
@@ -70,6 +72,7 @@ the suggestion layer on top of 40.
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [38](38-capture-data-collection-gaps.md) | Capture data collection gaps | 3 | 19 | not-started |
 | [45](45-knowledge-base-folder-consolidation.md) | Consolidate the knowledge base under docs/ | 3 | — | not-started |
+| [47](47-boss-filter-and-grid-polish.md) | Boss filter controls and grid polish | 3 | 37 | in-progress |
 | [31](31-remove-resist-conflict-audit-table.md) | Remove the resist-conflict audit table | 2 | — | not-started |
 
 ## Blocked

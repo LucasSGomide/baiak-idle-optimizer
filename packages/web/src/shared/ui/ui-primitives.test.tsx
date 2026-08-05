@@ -4,12 +4,13 @@ import { join } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ColumnDef } from '@tanstack/react-table';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Badge } from '@/shared/ui/badge';
 import { Card, CardContent, CardTitle } from '@/shared/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
 import { DataTable } from '@/shared/ui/data-table.component';
+import { MultiSelect } from '@/shared/ui/multi-select';
 import { Table, TableBody, TableCell, TableRow } from '@/shared/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
 
@@ -118,6 +119,113 @@ describe('Tooltip', () => {
 
     expect(screen.getByRole('button', { name: 'ML' })).toHaveFocus();
     expect(await screen.findAllByText('Magic level')).not.toHaveLength(0);
+  });
+});
+
+/**
+ * Radix renders the list in a portal and only while open, so nothing about an option can be
+ * asserted until the trigger is clicked — the same shape `context-picker.component.test.tsx` works
+ * in. `MultiSelect` is controlled, so every case here asserts on `onChange`, never on a re-render:
+ * the component holds no selection of its own to observe.
+ */
+const ELEMENT_OPTIONS = [
+  { value: 'fire', label: 'fire' },
+  { value: 'ice', label: 'ice' },
+  { value: 'holy', label: 'holy' },
+];
+
+function renderMultiSelect(value: string[]) {
+  const onChange = vi.fn();
+
+  render(
+    <MultiSelect
+      options={ELEMENT_OPTIONS}
+      value={value}
+      onChange={onChange}
+      placeholder="Any element"
+      label="Deals"
+    />,
+  );
+
+  return onChange;
+}
+
+async function openMultiSelect(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Deals' }));
+}
+
+describe('MultiSelect', () => {
+  it('shows the placeholder while nothing is selected', () => {
+    renderMultiSelect([]);
+
+    expect(screen.getByRole('button', { name: 'Deals' })).toHaveTextContent('Any element');
+  });
+
+  it("shows the single option's label when exactly one is selected", () => {
+    renderMultiSelect(['ice']);
+
+    expect(screen.getByRole('button', { name: 'Deals' })).toHaveTextContent('ice');
+  });
+
+  it('shows a count rather than a joined list beyond one selection', () => {
+    renderMultiSelect(['ice', 'fire']);
+
+    const trigger = screen.getByRole('button', { name: 'Deals' });
+
+    expect(trigger).toHaveTextContent('2 selected');
+    expect(trigger).not.toHaveTextContent('ice');
+  });
+
+  it('is findable by the accessible name a caller gives it', () => {
+    renderMultiSelect([]);
+
+    expect(screen.getByRole('button', { name: 'Deals' })).toBeInTheDocument();
+  });
+
+  it('appends an unselected option', async () => {
+    const user = userEvent.setup();
+    const onChange = renderMultiSelect(['fire']);
+
+    await openMultiSelect(user);
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'ice' }));
+
+    expect(onChange).toHaveBeenCalledWith(['fire', 'ice']);
+  });
+
+  it('removes an already selected option', async () => {
+    const user = userEvent.setup();
+    const onChange = renderMultiSelect(['fire', 'ice']);
+
+    await openMultiSelect(user);
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'fire' }));
+
+    expect(onChange).toHaveBeenCalledWith(['ice']);
+  });
+
+  it('exposes each option as a checkbox item carrying its checked state', async () => {
+    const user = userEvent.setup();
+
+    renderMultiSelect(['ice']);
+    await openMultiSelect(user);
+
+    expect(screen.getByRole('menuitemcheckbox', { name: 'ice' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getByRole('menuitemcheckbox', { name: 'fire' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+  });
+
+  it('clears the whole selection at once', async () => {
+    const user = userEvent.setup();
+    const onChange = renderMultiSelect(['fire', 'ice']);
+
+    await openMultiSelect(user);
+    await user.click(screen.getByRole('menuitem', { name: 'Clear' }));
+
+    expect(onChange).toHaveBeenCalledWith([]);
   });
 });
 
