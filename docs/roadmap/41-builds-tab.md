@@ -24,6 +24,12 @@
 - **Front-end** — equipment panel: one row per slot showing the worn item, its tier, upgrade level,
   rolled attributes and imbuements. Swapping an item is a catalog search filtered server-side by
   slot, vocation and level. Editing the *roll* is doc 42; this item swaps whole items only.
+- **Front-end** — **item detail on hover**, wherever an item is named: the equipment rows here, and
+  the boss drop tables doc 46 sprited. Base stats, vocation and level requirement, imbuement
+  capacity — the catalog fields, not the rolled ones. Rolled attributes, tier and imbuements are
+  already rendered as badges and stay badges; a tooltip that repeated them would move information
+  rather than add it. Uses the `Tooltip` primitive and the `<Sprite>` doc 46 built, so the front-end
+  half is assembly.
 - **Front-end** — totals panel grouped by the registry's `group`, each stat showing the combined
   total, the per-source breakdown, and the delta against the loaded baseline — green up, red down,
   with the arrow pointing at the change, not at "better". Nothing on this screen decides what better
@@ -38,7 +44,10 @@
   of it, keeping its graph, colour scoring and node tooltips as built.
 - **Back-end** — a catalog search endpoint for the swap picker: filter by slot, vocation and level,
   return base stats and imbuement capacity. `item` and `item_attr` are already seeded; this is a
-  DAO read, not a new ingest.
+  DAO read, not a new ingest. **The same read backs the hover tooltips**, which is why they live
+  here rather than as their own item — a second endpoint serving item detail would be a weaker copy
+  of this one. It needs a lookup by `game_key` alongside the filtered search, since a drop-table row
+  has a name and nothing else.
 - **Database** — none beyond doc 40.
 
 ### Technical References:
@@ -58,6 +67,15 @@
   hundred per slot (doc 08's measured figures).
 - `SnapshotTalentResponseDto` and `ImportBuildCodeUseCase` already exist for the talent half of
   loading.
+- `character-snapshot.aggregate.ts:243-258` — **per-item base stats do not reach the browser today.**
+  `addItemBaseContributions` sums them into the total vector under `StatSource.ITEM_BASE` and drops
+  the per-piece attribution, by design. A tooltip cannot be built from what the character endpoint
+  already sends.
+- `packages/api/src/entry-point/http/dto/boss-catalog-response.dto.ts` — `BossLootResponseDto.itemKey`
+  is "the raw display name the game ships — never joined to the item catalog". A drop-table row
+  carries no item id, which is what forces the lookup by `game_key`.
+- `packages/web/src/shared/ui/tooltip.tsx` and `sprite.component.tsx` — the two primitives the hover
+  is assembled from; `boss-card.component.tsx` already uses both.
 
 ## Blockers:
 - **Doc 33 is mid-flight on `feature/33-talent-planner-revamp` and its target picker is being cut.**
