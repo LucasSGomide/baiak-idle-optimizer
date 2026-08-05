@@ -2,6 +2,12 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import type { QueryClient } from '@tanstack/react-query';
+
+import { aSpriteManifest } from '@/shared/hooks/sprite-manifest.mock';
+import { SPRITE_MANIFEST_QUERY_KEY } from '@/shared/hooks/use-sprite-manifest.hook';
+import { renderWithQuery } from '@/test/render.setup';
+
 import { aCharacter, anEquipmentPiece, aSnapshot } from '../mocks/character.mock';
 import { CharacterStatePanel } from './character-state-panel.component';
 
@@ -37,7 +43,7 @@ describe('CharacterStatePanel', () => {
   });
 
   it('reveals equipment, imbuement and talent detail after its trigger is activated', async () => {
-    render(<CharacterStatePanel character={aCharacter()} />);
+    renderWithQuery(<CharacterStatePanel character={aCharacter()} />);
 
     await openDetail();
 
@@ -48,7 +54,7 @@ describe('CharacterStatePanel', () => {
   });
 
   it('says "none applied" for a piece with no imbuements — capacity is unknown here', async () => {
-    render(
+    renderWithQuery(
       <CharacterStatePanel
         character={aCharacter({
           snapshot: aSnapshot({ equipment: [anEquipmentPiece({ imbuements: [] })] }),
@@ -70,7 +76,7 @@ describe('CharacterStatePanel', () => {
   });
 
   it('groups the stat vector by source', async () => {
-    render(<CharacterStatePanel character={aCharacter()} />);
+    renderWithQuery(<CharacterStatePanel character={aCharacter()} />);
 
     await openDetail();
 
@@ -82,15 +88,63 @@ describe('CharacterStatePanel', () => {
   });
 
   it('keeps an abbreviated item key reachable by keyboard rather than truncating it silently', async () => {
-    render(<CharacterStatePanel character={aCharacter()} />);
+    renderWithQuery(<CharacterStatePanel character={aCharacter()} />);
 
     await openDetail();
 
-    const trigger = screen.getByRole('button', { name: 'crystal_sword' });
+    const trigger = screen.getByRole('button', { name: 'crystal sword' });
     act(() => {
       trigger.focus();
     });
 
-    expect(await screen.findAllByText('crystal_sword')).not.toHaveLength(0);
+    expect(await screen.findAllByText('crystal sword')).not.toHaveLength(0);
+  });
+});
+
+describe('CharacterStatePanel sprites', () => {
+  const SPRITE_HOST = 'https://baiakidle.com/api/things';
+
+  function withManifest(
+    manifest = aSpriteManifest({ items: { 'crystal sword': 'object/7449.png?v=4' } }),
+  ) {
+    return (client: QueryClient) => client.setQueryData(SPRITE_MANIFEST_QUERY_KEY, manifest);
+  }
+
+  function itemSprites(): HTMLImageElement[] {
+    return [...document.querySelectorAll<HTMLImageElement>('img[data-sprite="item"]')];
+  }
+
+  it('renders an item sprite beside each equipped piece, keyed on its itemGameKey', async () => {
+    renderWithQuery(<CharacterStatePanel character={aCharacter()} />, withManifest());
+    await openDetail();
+
+    expect(itemSprites().map((image) => image.getAttribute('src'))).toContain(
+      `${SPRITE_HOST}/object/7449.png?v=4`,
+    );
+  });
+
+  it('leaves the slot, name, tier and attributes of the piece untouched', async () => {
+    renderWithQuery(<CharacterStatePanel character={aCharacter()} />, withManifest());
+    await openDetail();
+
+    expect(screen.getByText('crystal sword')).toBeInTheDocument();
+    expect(screen.getByText('legendary')).toBeInTheDocument();
+    expect(screen.getByText('Crit Chance')).toBeInTheDocument();
+  });
+
+  it('renders no image for a piece the manifest does not carry, but keeps its slot', async () => {
+    // 1,069 of the 1,688 equippable items have no sprite, so this is the common case.
+    renderWithQuery(
+      <CharacterStatePanel character={aCharacter()} />,
+      withManifest(aSpriteManifest()),
+    );
+    await openDetail();
+
+    expect(itemSprites()).toHaveLength(0);
+    expect(screen.getByText('crystal sword')).toBeInTheDocument();
+    expect(document.querySelector('[data-sprite="item"][data-sprite-empty="true"]')).toHaveStyle({
+      width: '32px',
+      height: '32px',
+    });
   });
 });

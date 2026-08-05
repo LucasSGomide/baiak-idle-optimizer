@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { aMonsterSprite, aSpriteManifest } from '@/shared/hooks/sprite-manifest.mock';
@@ -13,6 +14,10 @@ const SPRITE_HOST = 'https://baiakidle.com/api/things';
 
 /** The three keys this card asks for, as the live manifest carries them. */
 const bossManifest = aSpriteManifest({
+  items: {
+    'falcon shield': 'object/25382.png?v=4',
+    'gold coin': 'object/3031.png?v=4',
+  },
   monsters: {
     grand_master_oberon: aMonsterSprite({ file: 'outfit/1043.png?v=4' }),
     falcon_knight: aMonsterSprite({ file: 'outfit/1044.png?v=4' }),
@@ -29,9 +34,16 @@ function backgroundUrl(path: string): string {
   return `url("${SPRITE_HOST}/${path}")`;
 }
 
-/** Sprites are decorative, so they are found by their background rather than by role. */
+/** Item sprites are `<img>`s; they are decorative, so they are read off the DOM rather than by role. */
+function itemSources(): string[] {
+  return [...document.querySelectorAll('img[data-sprite="item"]')].map(
+    (image) => image.getAttribute('src') ?? '',
+  );
+}
+
+/** Monster sprites are backgrounds on a span, so they are found the same structural way. */
 function spriteBackgrounds(container: HTMLElement): string[] {
-  return [...container.querySelectorAll('span[aria-hidden="true"]')]
+  return [...container.querySelectorAll('[data-sprite="monster"]')]
     .map((element) => (element as HTMLElement).style.backgroundImage)
     .filter((background) => background !== '');
 }
@@ -81,14 +93,43 @@ describe('BossCard', () => {
     );
 
     expect(screen.queryByText(/^Summons/)).not.toBeInTheDocument();
-    // Only the boss's own slot is rendered — the card asks for exactly one sprite.
-    expect(container.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(1);
+    // Only the boss's own slot is rendered — the card asks for exactly one monster sprite.
+    expect(container.querySelectorAll('[data-sprite="monster"]')).toHaveLength(1);
   });
 
-  it('leaves the loot table as text — item sprites are not this task’s', () => {
-    const { container } = renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
+  it('renders an item sprite on each loot row, beside the name it already showed', () => {
+    renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
 
     expect(screen.getByText('falcon shield')).toBeInTheDocument();
-    expect(container.querySelector('img')).toBeNull();
+    expect(itemSources()).toContain(`${SPRITE_HOST}/object/25382.png?v=4`);
+  });
+
+  it('sprites the rows revealed by expanding to the full drop table', async () => {
+    // `gold coin` is past the rarest-drops cut, so its sprite can only appear once expanded.
+    renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
+
+    expect(itemSources()).not.toContain(`${SPRITE_HOST}/object/3031.png?v=4`);
+
+    await userEvent.click(screen.getByRole('button', { name: /Show all/ }));
+
+    expect(itemSources()).toContain(`${SPRITE_HOST}/object/3031.png?v=4`);
+  });
+
+  it('leaves a loot row the manifest does not carry as text alone', () => {
+    const boss = aBoss({ loot: [{ itemKey: 'cursed wood', chance: 1_000, maxAmount: null }] });
+
+    renderWithQuery(<BossCard boss={boss} />, withManifest());
+
+    expect(screen.getByText('cursed wood')).toBeInTheDocument();
+    expect(itemSources()).toHaveLength(0);
+  });
+
+  it('renders no colour-and-abbr badge in place of a missing sprite', () => {
+    const boss = aBoss({ loot: [{ itemKey: 'cursed wood', chance: 1_000, maxAmount: null }] });
+
+    renderWithQuery(<BossCard boss={boss} />, withManifest());
+
+    // The game draws unsprited items as a coloured box with initials; this app draws nothing.
+    expect(screen.queryByText('CW')).not.toBeInTheDocument();
   });
 });

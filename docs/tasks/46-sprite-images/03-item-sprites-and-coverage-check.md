@@ -35,14 +35,32 @@
 - **Front-end** — `boss.gameKey` and `summon.gameKey` on the same component belong to 02. Do not
   wire them here.
 
+## Measured (2026-08-04)
+
+| Key set | Resolves against the manifest | Casing mismatches |
+|---|---|---|
+| Distinct `monster_loot.item_key` (1,235) | 1,231 — **99.7%** | 0 |
+| Equippable items, i.e. carry a `slot` (1,688) | 619 — **36.7%** | 0 |
+
+- **No normalisation is needed and none was written.** Not one key differs from a manifest key by
+  casing, spacing or punctuation, and every manifest key exists in `data/items.json`.
+- **The seeded table was not a separate risk.** `items.seeder.ts:16` maps
+  `Object.entries(items.json.items)` straight to `game_key`, so the table's keys *are* the JSON
+  keys — the roadmap blocker was answered by reading the seeder rather than by booting a database.
+- **The two call sites are not alike.** Drop tables are effectively fully sprited; equipment is not,
+  and the empty slot is the common case there rather than the exception.
+- A fixture bug fell out of this: `character.mock.ts` carried `itemGameKey: 'crystal_sword'`, which
+  cannot occur — no key in `data/items.json` contains an underscore, and
+  `character-snapshot.mapper.ts:88` resolves the value against `item.game_key` to get an id.
+
 ## Acceptance criteria
-- [ ] `(manual)` the real `itemGameKey` values from an equipment response and the real `itemKey` values from a boss's loot are compared against the manifest's `items` keys, and the hit rate for each is recorded on this task
-- [ ] `(unit)` an equipped piece renders an item sprite resolved from `piece.itemGameKey`, with its slot label, name, tier badge and attributes unchanged
-- [ ] `(unit)` a boss loot row renders an item sprite resolved from `itemKey` in the rarest-drops view
-- [ ] `(unit)` the same loot row renders its sprite in the expanded all-drops view
-- [ ] `(unit)` an item absent from the manifest renders its row with text only and no sprite, and the row keeps its height
-- [ ] `(unit)` no `color` or `abbr` fallback badge is rendered — absence of a sprite means absence of an image
-- [ ] `(integration)` the character page renders equipment sprites against an MSW-served manifest, with the equipment response and the manifest fetched independently
+- [x] `(manual)` the real `itemGameKey` values from an equipment response and the real `itemKey` values from a boss's loot are compared against the manifest's `items` keys, and the hit rate for each is recorded on this task
+- [x] `(unit)` an equipped piece renders an item sprite resolved from `piece.itemGameKey`, with its slot label, name, tier badge and attributes unchanged
+- [x] `(unit)` a boss loot row renders an item sprite resolved from `itemKey` in the rarest-drops view
+- [x] `(unit)` the same loot row renders its sprite in the expanded all-drops view
+- [x] `(unit)` an item absent from the manifest renders its row with text only and no sprite, and the row keeps its height
+- [x] `(unit)` no `color` or `abbr` fallback badge is rendered — absence of a sprite means absence of an image
+- [x] `(integration)` the character page renders equipment sprites against an MSW-served manifest, with the equipment response and the manifest fetched independently
 
 ## References
 - `packages/web/src/features/character/components/character-state-panel.component.tsx:159` — the

@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { aSpriteManifest, spriteManifestHandler } from '@/shared/hooks/sprite-manifest.mock';
+
 import { server } from '../../../../vitest.setup';
 import { aCharacter, anEquipmentPiece, aSnapshot, aSnapshotRun } from '../mocks/character.mock';
 import {
@@ -47,12 +49,12 @@ describe('CharactersPage', () => {
     expect(within(finorio).getByText('Knight')).toBeInTheDocument();
     expect(within(finorio).getByText('level 120')).toBeInTheDocument();
     // Equipment is detail — the summary counts it rather than listing it.
-    expect(within(finorio).queryByText('crystal_sword')).not.toBeInTheDocument();
+    expect(within(finorio).queryByText('crystal sword')).not.toBeInTheDocument();
     expect(within(finorio).getByText('1 equipped')).toBeInTheDocument();
 
     await openDetailOf(finorio);
 
-    expect(within(finorio).getByRole('button', { name: 'crystal_sword' })).toBeInTheDocument();
+    expect(within(finorio).getByRole('button', { name: 'crystal sword' })).toBeInTheDocument();
     expect(within(finorio).getByText('legendary')).toBeInTheDocument();
   });
 
@@ -186,5 +188,28 @@ describe('CharactersPage', () => {
       expect(alert).toHaveTextContent('The game API did not answer');
       expect(alert).not.toHaveTextContent('BAIAK_TOKEN');
     });
+  });
+});
+
+describe('CharactersPage sprites', () => {
+  const SPRITE_HOST = 'https://baiakidle.com/api/things';
+
+  it('renders equipment sprites from the manifest the game serves, fetched independently of the snapshot', async () => {
+    const requested: string[] = [];
+    server.events.on('request:start', ({ request }) => requested.push(request.url));
+    server.use(
+      charactersHandler([aCharacter()]),
+      spriteManifestHandler(aSpriteManifest({ items: { 'crystal sword': 'object/7449.png?v=4' } })),
+    );
+
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Show snapshot detail' }));
+
+    const sprite = await screen.findByAltText('', { exact: true });
+
+    expect(sprite).toHaveAttribute('src', `${SPRITE_HOST}/object/7449.png?v=4`);
+    // Two separate origins, two separate requests — the manifest is not proxied through our API.
+    expect(requested.some((url) => url.includes('/manifest.json'))).toBe(true);
+    expect(requested.some((url) => url.startsWith('http://localhost:3000'))).toBe(true);
   });
 });

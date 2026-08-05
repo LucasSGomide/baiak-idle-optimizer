@@ -1,6 +1,6 @@
 # 46 — Item and monster sprites on every screen that names one
 
-**Depends on:** 02, 16, 37 · **Status:** in-progress · **Estimate:** 3
+**Depends on:** 02, 16, 37 · **Status:** done · **Estimate:** 3
 
 ## Context
 - Every screen names things in text. The boss grid, its drop tables and the equipment list all read

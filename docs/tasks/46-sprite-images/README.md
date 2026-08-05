@@ -11,4 +11,4 @@ disjoint lines.
 |---|---|---|---|---|---|
 | [01](01-manifest-hook-and-sprite-component.md) | Sprite config, manifest hook and the `<Sprite>` component | front-end | — | 9/9 | done |
 | [02](02-monster-sprites-on-the-boss-card.md) | Monster sprites on the boss card | front-end | 01 | 7/7 | done |
-| [03](03-item-sprites-and-coverage-check.md) | Item sprites on equipment and boss loot, and the coverage check | front-end | 01 | 0/7 | not-started |
+| [03](03-item-sprites-and-coverage-check.md) | Item sprites on equipment and boss loot, and the coverage check | front-end | 01 | 7/7 | done |

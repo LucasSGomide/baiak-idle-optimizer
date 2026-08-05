@@ -67,11 +67,12 @@ export function Sprite({ kind, name, size, className }: SpriteProps) {
     const edge = size ?? ITEM_SPRITE_PX;
 
     if (path === undefined) {
-      return <EmptySlot width={edge} height={edge} className={className} />;
+      return <EmptySlot kind="item" width={edge} height={edge} className={className} />;
     }
 
     return (
       <img
+        data-sprite="item"
         src={`${environment.spriteBaseUrl}/${path}`}
         // Decorative: the name this sprite illustrates is rendered as text beside it at every call
         // site, so announcing it again is duplication rather than description.
@@ -88,7 +89,7 @@ export function Sprite({ kind, name, size, className }: SpriteProps) {
   if (sheet === undefined) {
     const edge = size ?? FALLBACK_MONSTER_PX;
 
-    return <EmptySlot width={edge} height={edge} className={className} />;
+    return <EmptySlot kind="monster" width={edge} height={edge} className={className} />;
   }
 
   /**
@@ -119,6 +120,7 @@ export function Sprite({ kind, name, size, className }: SpriteProps) {
 
   return (
     <span
+      data-sprite="monster"
       // Decorative, same reasoning as the item `<img>` above.
       aria-hidden="true"
       style={style}
@@ -129,16 +131,20 @@ export function Sprite({ kind, name, size, className }: SpriteProps) {
 
 /** Holds the space a sprite would take, so a missing or not-yet-loaded one never reflows a row. */
 function EmptySlot({
+  kind,
   width,
   height,
   className,
 }: {
+  kind: 'item' | 'monster';
   width: number;
   height: number;
   className: string | undefined;
 }) {
   return (
     <span
+      data-sprite={kind}
+      data-sprite-empty="true"
       aria-hidden="true"
       style={{ width: `${width}px`, height: `${height}px` }}
       className={cn('inline-block shrink-0', className)}

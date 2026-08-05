@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Badge } from '@/shared/ui/badge';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
+import { Sprite } from '@/shared/ui/sprite.component';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
 import type { Character, CharacterSnapshot, SnapshotEquipment } from '../types/character.type';
 import {
@@ -155,6 +156,12 @@ function EquipmentPiece({ piece }: { piece: SnapshotEquipment }) {
   return (
     <li className="rounded-md border p-3">
       <p className="flex flex-wrap items-center gap-2">
+        {/*
+          Only 619 of the 1,688 equippable items have a sprite, so an empty slot here is the common
+          case rather than the exception — it holds its width so a list of pieces stays aligned
+          whether or not the game ships art for each one.
+        */}
+        <Sprite kind="item" name={piece.itemGameKey} />
         <span className="text-muted-foreground">{humanizeKey(piece.slot)}</span>
         <Abbreviated full={piece.itemGameKey}>{piece.itemGameKey}</Abbreviated>
         <Badge variant="secondary">{piece.tier}</Badge>

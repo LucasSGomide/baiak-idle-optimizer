@@ -29,7 +29,9 @@ export function anImbuement(overrides: Partial<SnapshotImbuement> = {}): Snapsho
 export function anEquipmentPiece(overrides: Partial<SnapshotEquipment> = {}): SnapshotEquipment {
   return {
     slot: 'weapon',
-    itemGameKey: 'crystal_sword',
+    // Space-separated, like every key in the item catalogue — the read model returns
+    // `item.game_key` verbatim, and no key in `data/items.json` contains an underscore.
+    itemGameKey: 'crystal sword',
     tier: 'legendary',
     attributes: [{ attributeGameId: 5, name: 'Crit Chance', level: 3 }],
     imbuements: [anImbuement()],
