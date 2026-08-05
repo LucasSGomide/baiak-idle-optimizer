@@ -26,13 +26,13 @@
   `matchesDeals` already reads it (`boss-filter.util.ts:42-44`).
 
 ## Acceptance criteria
-- [ ] `(unit)` `selectBosses` no longer accepts or applies `maxLevel` — the type no longer carries
+- [x] `(unit)` `selectBosses` no longer accepts or applies `maxLevel` — the type no longer carries
       it and a level cap cannot be expressed
-- [ ] `(integration)` opening the Deals dropdown and checking one element narrows the grid to bosses
+- [x] `(integration)` opening the Deals dropdown and checking one element narrows the grid to bosses
       dealing it
-- [ ] `(integration)` checking a second element widens the grid back to bosses dealing either
-- [ ] `(integration)` unchecking every element restores the full list
-- [ ] `(integration)` the filter bar renders no "Level at most" control
+- [x] `(integration)` checking a second element widens the grid back to bosses dealing either
+- [x] `(integration)` unchecking every element restores the full list
+- [x] `(integration)` the filter bar renders no "Level at most" control
 
 ## References
 - `packages/web/src/features/boss/components/boss-filters.component.tsx` — the file being edited.

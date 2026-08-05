@@ -67,8 +67,11 @@ export function MultiSelect<T extends string>({
     );
   };
 
+  // Not modal. Radix's default marks everything behind the open list `aria-hidden` and inert, which
+  // for a filter would hide the very thing being filtered — the result updates on each tick and the
+  // user has to be able to see it happen.
   return (
-    <DropdownMenuPrimitive.Root>
+    <DropdownMenuPrimitive.Root modal={false}>
       <DropdownMenuPrimitive.Trigger
         data-slot="multi-select-trigger"
         aria-label={label}

@@ -9,6 +9,6 @@ wrapper, and is independent of all three.
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
 | [01](01-multi-select-primitive.md) | Shared multi-select primitive | front-end | — | 8/8 | done |
-| [02](02-deals-dropdown-drop-level-cap.md) | Deals as a dropdown, "Level at most" removed | front-end | 01 | 0/5 | not-started |
+| [02](02-deals-dropdown-drop-level-cap.md) | Deals as a dropdown, "Level at most" removed | front-end | 01 | 5/5 | done |
 | [03](03-softest-to-multi-select-sort.md) | "Softest to" as a multi-select sort | front-end | 02 | 0/8 | not-started |
 | [04](04-three-column-grid-equal-heights.md) | Three-column grid, equal collapsed card heights | front-end | — | 0/6 | not-started |

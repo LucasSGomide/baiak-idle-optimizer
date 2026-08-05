@@ -26,4 +26,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [47](47-boss-filter-and-grid-polish/) | Boss filter controls and grid polish | 4 | 1/4 | in-progress |
+| [47](47-boss-filter-and-grid-polish/) | Boss filter controls and grid polish | 4 | 2/4 | in-progress |

@@ -42,6 +42,19 @@ function spritesIn(card: HTMLElement): string[] {
     .filter((background) => background !== '');
 }
 
+/**
+ * Both filters are Radix dropdowns rendered in a portal and mounted only while open, so an option
+ * cannot be reached until the trigger is clicked — see `shared/ui/select.tsx` for why the native
+ * `<select>` they replaced had to go.
+ */
+async function openDeals(): Promise<void> {
+  await userEvent.click(await screen.findByRole('button', { name: 'Deals' }));
+}
+
+async function pickElement(element: string): Promise<void> {
+  await userEvent.click(screen.getByRole('menuitemcheckbox', { name: element }));
+}
+
 describe('BossesPage', () => {
   it('renders one card per boss, in the order the API returned them', async () => {
     server.use(bossesHandler(aBossCatalog()));
@@ -216,13 +229,38 @@ describe('BossesPage controls', () => {
     server.use(bossesHandler(aBossCatalog()));
 
     renderWithQuery(<BossesPage />);
-    await userEvent.click(await screen.findByLabelText('death'));
+    await openDeals();
+    await pickElement('death');
 
     expect(shownNames()).toEqual(['Shadowpelt']);
 
-    await userEvent.click(screen.getByLabelText('holy'));
+    // The list stays open across ticks, so the second element needs no second open.
+    await pickElement('holy');
 
     expect(shownNames()).toEqual(['Shadowpelt', 'Grand Master Oberon']);
+  });
+
+  it('drops an element filter when its option is unticked', async () => {
+    server.use(bossesHandler(aBossCatalog()));
+
+    renderWithQuery(<BossesPage />);
+    await openDeals();
+    await pickElement('death');
+
+    expect(shownNames()).toEqual(['Shadowpelt']);
+
+    await pickElement('death');
+
+    expect(shownNames()).toEqual(['Shadowpelt', 'Grand Master Oberon']);
+  });
+
+  it('offers no level cap', async () => {
+    server.use(bossesHandler(aBossCatalog()));
+
+    renderWithQuery(<BossesPage />);
+    await screen.findByLabelText('Search');
+
+    expect(screen.queryByLabelText('Level at most')).not.toBeInTheDocument();
   });
 
   it('reorders by resistance against the picked element, dropping nobody', async () => {
@@ -247,16 +285,6 @@ describe('BossesPage controls', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Least resistant first' }));
 
     expect(shownNames()).toEqual(['Grand Master Oberon', 'Shadowpelt']);
-  });
-
-  it('applies the level cap alongside an active element sort', async () => {
-    server.use(bossesHandler(aSortableCatalog()));
-
-    renderWithQuery(<BossesPage />);
-    await userEvent.selectOptions(await screen.findByLabelText('Softest to'), 'fire');
-    await userEvent.type(screen.getByLabelText('Level at most'), '50');
-
-    expect(shownNames()).toEqual(['Shadowpelt']);
   });
 
   it('restores level order when the element sort is cleared', async () => {

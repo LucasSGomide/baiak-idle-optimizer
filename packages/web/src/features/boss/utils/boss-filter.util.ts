@@ -20,8 +20,6 @@ export interface BossQuery {
   sortElement?: BossElement | undefined;
   /** Reverses the resist order to most-resistant first. Ignored with no `sortElement`. */
   isDescending: boolean;
-  /** `min_level ≤ maxLevel`. Undefined means no cap. Never read from the party's level. */
-  maxLevel?: number | undefined;
 }
 
 export const EMPTY_QUERY: BossQuery = { search: '', deals: [], isDescending: false };
@@ -53,10 +51,7 @@ function resistAgainst(boss: Boss, element: BossElement): number {
  */
 export function selectBosses(bosses: Boss[], query: BossQuery): Boss[] {
   const matched = bosses.filter(
-    (boss) =>
-      matchesSearch(boss, query.search) &&
-      matchesDeals(boss, query.deals) &&
-      (query.maxLevel === undefined || boss.minLevel <= query.maxLevel),
+    (boss) => matchesSearch(boss, query.search) && matchesDeals(boss, query.deals),
   );
 
   const sortElement = query.sortElement;

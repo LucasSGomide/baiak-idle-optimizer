@@ -1,4 +1,5 @@
 import { Button } from '@/shared/ui/button';
+import { MultiSelect } from '@/shared/ui/multi-select';
 import type { BossElement } from '../types/boss.type';
 import type { BossQuery } from '../utils/boss-filter.util';
 
@@ -9,25 +10,19 @@ import type { BossQuery } from '../utils/boss-filter.util';
  */
 const ELEMENTS: BossElement[] = ['physical', 'energy', 'earth', 'fire', 'ice', 'holy', 'death'];
 
+/** The element *is* its own label — there is nothing to prettify, so the map is mechanical. */
+const ELEMENT_OPTIONS = ELEMENTS.map((element) => ({ value: element, label: element }));
+
 interface BossFiltersProps {
   query: BossQuery;
   onChange: (query: BossQuery) => void;
 }
 
 /**
- * Search, the `deals` filter, the resist sort and the level cap. Every control is instant — the 96
- * bosses are already in memory, so there is nothing to refetch and nothing to debounce.
+ * Search, the `deals` filter and the resist sort. Every control is instant — the 96 bosses are
+ * already in memory, so there is nothing to refetch and nothing to debounce.
  */
 export function BossFilters({ query, onChange }: BossFiltersProps) {
-  const toggleDeals = (element: BossElement) => {
-    onChange({
-      ...query,
-      deals: query.deals.includes(element)
-        ? query.deals.filter((entry) => entry !== element)
-        : [...query.deals, element],
-    });
-  };
-
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-4">
@@ -42,21 +37,17 @@ export function BossFilters({ query, onChange }: BossFiltersProps) {
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted-foreground">Level at most</span>
-          <input
-            type="number"
-            value={query.maxLevel ?? ''}
-            placeholder="any"
-            onChange={(event) =>
-              onChange({
-                ...query,
-                maxLevel: event.target.value === '' ? undefined : Number(event.target.value),
-              })
-            }
-            className="w-24 rounded border border-neutral-700 bg-transparent px-2 py-1"
+        <div className="flex flex-col gap-1 text-sm">
+          <span className="text-muted-foreground">Deals</span>
+          <MultiSelect
+            options={ELEMENT_OPTIONS}
+            value={query.deals}
+            onChange={(deals) => onChange({ ...query, deals })}
+            placeholder="Any element"
+            label="Deals"
+            className="w-44"
           />
-        </label>
+        </div>
 
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">Softest to</span>
@@ -90,20 +81,6 @@ export function BossFilters({ query, onChange }: BossFiltersProps) {
           </Button>
         )}
       </div>
-
-      <fieldset className="flex flex-wrap items-center gap-3 text-sm">
-        <legend className="text-muted-foreground">Deals</legend>
-        {ELEMENTS.map((element) => (
-          <label key={element} className="flex items-center gap-1">
-            <input
-              type="checkbox"
-              checked={query.deals.includes(element)}
-              onChange={() => toggleDeals(element)}
-            />
-            {element}
-          </label>
-        ))}
-      </fieldset>
     </div>
   );
 }

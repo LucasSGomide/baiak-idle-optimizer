@@ -90,14 +90,6 @@ describe('selectBosses', () => {
     );
   });
 
-  it('caps by level independently of the sort', () => {
-    const { sut, bosses } = makeSut();
-
-    expect(names(sut(bosses, { ...EMPTY_QUERY, maxLevel: 50, sortElement: 'fire' }))).toEqual([
-      'Shadowpelt',
-    ]);
-  });
-
   it('breaks a resist tie by level ascending, whichever direction is picked', () => {
     const { sut, bosses } = makeSut();
 
