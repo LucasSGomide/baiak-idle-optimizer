@@ -51,6 +51,9 @@ function BossGrid({ catalog }: { catalog: BossCatalog }) {
 
   const shown = selectBosses(catalog.bosses, query);
 
+  // `items-start` rather than the grid default: a stretched row would drag every collapsed card up
+  // to the height of an expanded sibling, which is exactly the staggering the fixed collapsed
+  // height exists to prevent.
   return (
     <div className="space-y-6">
       <BossFilters query={query} onChange={setQuery} />
@@ -58,7 +61,7 @@ function BossGrid({ catalog }: { catalog: BossCatalog }) {
       {shown.length === 0 ? (
         <p className="text-muted-foreground">No boss matches that search.</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <ul className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
           {shown.map((boss) => (
             <li key={boss.bossId}>
               <BossCard boss={boss} highlightedElements={query.sortElements} />

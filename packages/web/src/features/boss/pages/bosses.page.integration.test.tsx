@@ -337,6 +337,22 @@ describe('BossesPage controls', () => {
     expect(screen.queryByRole('button', { name: /resistant first/ })).not.toBeInTheDocument();
   });
 
+  it('lays the grid out one column deep at the base and three at the large breakpoint', async () => {
+    server.use(bossesHandler(aBossCatalog()));
+
+    renderWithQuery(<BossesPage />);
+    const card = await cardFor('Shadowpelt');
+    const grid = card.parentElement;
+
+    // jsdom applies no media queries, so the breakpoints are asserted as the contract they are:
+    // the classes that declare them. `items-start` is here for the same reason it is in the source
+    // — a stretched row would drag collapsed cards up to an expanded sibling's height.
+    expect(grid?.className).toContain('grid-cols-1');
+    expect(grid?.className).toContain('md:grid-cols-2');
+    expect(grid?.className).toContain('lg:grid-cols-3');
+    expect(grid?.className).toContain('items-start');
+  });
+
   it('states an empty result rather than rendering a blank grid', async () => {
     server.use(bossesHandler(aBossCatalog()));
 

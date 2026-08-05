@@ -133,3 +133,55 @@ describe('BossCard', () => {
     expect(screen.queryByText('CW')).not.toBeInTheDocument();
   });
 });
+
+/**
+ * jsdom has no layout, so none of this measures a pixel. What it can hold is the *contract* the
+ * equal-height rule is made of: the constraint is a property of the collapsed card rather than of
+ * the boss's data, it is lifted on expansion, and the classes that keep a wide drop table inside
+ * its own card are still on the elements that carry them.
+ */
+describe('BossCard height', () => {
+  function cardElement(container: HTMLElement): HTMLElement {
+    const card = container.querySelector('[data-slot="card"]');
+
+    if (card === null) throw new Error('No card rendered');
+
+    return card as HTMLElement;
+  }
+
+  it('constrains a sparse card and a summoning one to the same collapsed height', () => {
+    const withSummons = renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
+    const summoning = cardElement(withSummons.container).className;
+
+    withSummons.unmount();
+
+    const lonely = renderWithQuery(
+      <BossCard boss={aLonelyBoss({ summons: [], summonCount: null })} />,
+      withManifest(),
+    );
+
+    expect(cardElement(lonely.container).className).toContain('min-h-[50rem]');
+    expect(summoning).toContain('min-h-[50rem]');
+  });
+
+  it('lifts the constraint once the drop table is expanded', async () => {
+    const { container } = renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
+
+    expect(cardElement(container).className).toContain('min-h-[50rem]');
+
+    await userEvent.click(screen.getByRole('button', { name: /Show all \d+ drops/ }));
+
+    expect(cardElement(container).className).not.toContain('min-h-[50rem]');
+  });
+
+  it('keeps the card min-w-0 and the drop table inside its own scroll container', () => {
+    const { container } = renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
+
+    // Without `min-w-0` a grid item defaults to `min-width: auto`, and the widest drop table would
+    // push the card — and the page body — past the viewport instead of scrolling inside itself.
+    expect(cardElement(container).className).toContain('min-w-0');
+
+    const table = container.querySelector('table');
+    expect(table?.parentElement?.className).toContain('overflow-x-auto');
+  });
+});

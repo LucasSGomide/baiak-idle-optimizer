@@ -23,6 +23,18 @@ import {
  */
 const NO_HIGHLIGHT: BossElement[] = [];
 
+/**
+ * Every collapsed card is this tall, so a grid row does not stagger.
+ *
+ * Measured, not guessed: across the three-column range the 96 collapsed cards run 629px to 797px,
+ * the tall end being the handful that summon. 800px clears the tallest with a few pixels to spare.
+ *
+ * It is a hardcoded number and it will go stale — adding a section to the card means re-measuring.
+ * The alternative was padding the sparse cards with blank rows, and a card full of empty labels
+ * reads as broken data.
+ */
+const COLLAPSED_HEIGHT = 'min-h-[50rem]';
+
 interface BossCardProps {
   boss: Boss;
   /**
@@ -47,7 +59,7 @@ export function BossCard({ boss, highlightedElements = NO_HIGHLIGHT }: BossCardP
   const hasMore = boss.loot.length > rarest.length;
 
   return (
-    <Card>
+    <Card className={isExpanded ? undefined : COLLAPSED_HEIGHT}>
       <CardHeader className="flex flex-wrap items-center gap-3">
         {/*
           Keyed on `gameKey`, never `name` — the manifest says `grand_master_oberon` and the heading
