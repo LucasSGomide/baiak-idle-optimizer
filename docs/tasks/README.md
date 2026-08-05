@@ -24,6 +24,4 @@ Items 01–06, 10, 15–19, 21–23, 30, 32–34, 36, 37 and 46 are `done`; each
 the breakdown learned lives in an `## As built` section on the roadmap doc — see
 [../roadmap/](../roadmap/).
 
-| # | Roadmap item | Tasks | Progress | Status |
-|---|---|---|---|---|
-| [46](46-sprite-images/) | Item and monster sprites on every screen that names one | 3 | 3/3 | done |
+_No breakdown is open. Create one with `/roadmap-task-breakdown NN`._

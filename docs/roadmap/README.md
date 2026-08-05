@@ -33,11 +33,6 @@ first open question costs one recording session and no code. It needs a grilling
 [38](38-capture-data-collection-gaps.md) is what was left after the death signal split off — two
 measured numbers that reproduce cleanly and make no sense. Both need a grilling first.
 
-[46](46-sprite-images.md) is the cheapest thing on the board that changes what every screen looks
-like, and it is fully de-risked: exploration 04's two unknowns were spiked on 2026-08-04 and both
-came back easy — the sprite manifest is public, name-keyed, and covers all 276 monsters and all 96
-bosses. No API change, no migration. That exploration is deleted; 46 supersedes it.
-
 Still queued: [45](45-knowledge-base-folder-consolidation.md) knowledge-base consolidation, and
 [20](20-capture-refresh-button.md) capture refresh button, which needs re-planning
 first — it was written against `CAPTURE_SOURCE_ROOT` and a folder of unloaded `.ndjson` files, and 19

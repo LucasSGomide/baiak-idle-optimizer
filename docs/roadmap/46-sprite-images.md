@@ -56,6 +56,34 @@
 - `docs/explorations/README.md` — the read-only boundary. Fetching an image the game already serves
   to your own browser is on the safe side of it; nothing here originates a frame.
 
+## As built
+- **The plan's call-site list was wrong in both directions.** The capture report was never one —
+  `report-segment.component.tsx` renders `ReportCharacter` rows, which are party members with a
+  `kills` column, not monsters. And `boss.loot` was missed: `BossLootResponseDto.itemKey` is the raw
+  display name the game ships, so a drop table sprites for free.
+- **Coverage is two different problems, not one.** 1,231 of the 1,235 distinct `monster_loot`
+  item keys resolve — 99.7%. Only 619 of the 1,688 items that carry a `slot` do — 36.7%. So a drop
+  table is almost always fully sprited and an equipment list is mostly not. The "empty slot must
+  look deliberate" decision was load-bearing for equipment and nearly irrelevant for loot.
+- **No key needed normalising, anywhere.** Not one differs by casing, spacing or punctuation, and
+  every manifest key exists in `data/items.json`. The blocker about having measured the JSON rather
+  than the seeded table dissolved on reading `items.seeder.ts:16`, which maps `Object.entries` of
+  that same JSON straight to `game_key` — no database needed to settle it.
+- **`<Sprite>` reads the manifest itself rather than taking it as a prop.** Tanstack Query dedupes
+  every mount onto one request, so a 96-card grid fetches once; threading one dictionary through
+  four features would have cost every call site and bought nothing. The consequence is that any
+  component embedding a sprite now needs a `QueryClient` — the character panel's detail did not
+  have one, and its "renders from props alone" test only survived because the summary still does.
+- **A `size` prop was unavoidable.** A monster is a crop out of a sheet, so shrinking the window has
+  to shrink the sheet behind it by the same factor or the crop lands on a different frame. A
+  Tailwind size class on the outside cannot do that, which is why geometry is inline style.
+- **The sprite manifest became MSW's one default handler.** `onUnhandledRequest: 'error'` plus a
+  shared primitive any page may mount would otherwise have made twenty unrelated tests stub the
+  game's asset host to say nothing.
+- **A fixture bug surfaced:** `character.mock.ts` carried `itemGameKey: 'crystal_sword'`, which
+  cannot occur — `character-snapshot.mapper.ts:88` resolves that value against `item.game_key` to
+  get an id, and no key in `data/items.json` contains an underscore.
+
 ## Blockers:
 - **Every rendered sprite is a request to the game's host.** Accepted as a known cost, not a
   blocker: sprites are tiny (`object/3350.png` is 671 bytes) and carry
