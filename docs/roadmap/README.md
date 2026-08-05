@@ -75,7 +75,7 @@ the suggestion layer on top of 40.
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [38](38-capture-data-collection-gaps.md) | Capture data collection gaps | 3 | 19 | not-started |
 | [45](45-knowledge-base-folder-consolidation.md) | Consolidate the knowledge base under docs/ | 3 | — | not-started |
-| [46](46-sprite-images.md) | Item and monster sprites on every screen that names one | 3 | 02, 16, 37 | not-started |
+| [46](46-sprite-images.md) | Item and monster sprites on every screen that names one | 3 | 02, 16, 37 | in-progress |
 | [31](31-remove-resist-conflict-audit-table.md) | Remove the resist-conflict audit table | 2 | — | not-started |
 
 ## Blocked

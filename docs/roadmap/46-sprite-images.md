@@ -1,10 +1,10 @@
 # 46 — Item and monster sprites on every screen that names one
 
-**Depends on:** 02, 16, 37 · **Status:** not-started · **Estimate:** 3
+**Depends on:** 02, 16, 37 · **Status:** in-progress · **Estimate:** 3
 
 ## Context
-- Every screen names things in text. The boss grid, the equipment list and the capture report's
-  per-monster rows all read as walls of names, and the game itself shows a picture.
+- Every screen names things in text. The boss grid, its drop tables and the equipment list all read
+  as walls of names, and the game itself shows a picture.
 - Exploration 04 left two unknowns — what `<kind>` and `<id>` are, and whether the endpoint needs a
   token. Both were resolved on 2026-08-04 against the live game: there is no id to derive and no
   token to send. `/api/things/manifest.json` is public and keyed by display name, which is exactly

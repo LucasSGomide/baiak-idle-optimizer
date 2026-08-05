@@ -26,4 +26,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [46](46-sprite-images/) | Item and monster sprites on every screen that names one | 3 | 0/3 | not-started |
+| [46](46-sprite-images/) | Item and monster sprites on every screen that names one | 3 | 1/3 | in-progress |

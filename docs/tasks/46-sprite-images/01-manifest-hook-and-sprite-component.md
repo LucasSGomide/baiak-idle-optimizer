@@ -35,15 +35,15 @@
   loading renders no image. The slot keeps its size in both cases so rows do not jump.
 
 ## Acceptance criteria
-- [ ] `(unit)` `environment.config.ts` throws at module load when `VITE_SPRITE_BASE_URL` is missing or not a URL, matching how `VITE_API_URL` is validated
-- [ ] `(integration)` `useSpriteManifest` requests `${spriteBaseUrl}/manifest.json` and exposes the `items` and `monsters` maps, with MSW serving a fixture manifest
-- [ ] `(integration)` two components mounting `useSpriteManifest` in the same session produce one network request
-- [ ] `(unit)` `<Sprite kind="item" name="bow" />` renders an `<img>` whose `src` is `${spriteBaseUrl}/object/3350.png?v=4`
-- [ ] `(unit)` `<Sprite kind="monster" name="troll" />` renders a 64×64 element with `background-position: 0 -128px` — frame 0 of the south-facing row
-- [ ] `(unit)` a monster entry with `frameW`/`frameH` of 32 renders a 32×32 element and offsets by 32, not 64
-- [ ] `(unit)` a name absent from the manifest renders no `<img>` and no background image, and still occupies its slot
-- [ ] `(unit)` a monster carrying a `mask` renders from its base file only, ignoring the mask
-- [ ] `(unit)` `<Sprite>` renders nothing rather than throwing while the manifest query is still loading
+- [x] `(unit)` `environment.config.ts` throws at module load when `VITE_SPRITE_BASE_URL` is missing or not a URL, matching how `VITE_API_URL` is validated
+- [x] `(integration)` `useSpriteManifest` requests `${spriteBaseUrl}/manifest.json` and exposes the `items` and `monsters` maps, with MSW serving a fixture manifest
+- [x] `(integration)` two components mounting `useSpriteManifest` in the same session produce one network request
+- [x] `(unit)` `<Sprite kind="item" name="bow" />` renders an `<img>` whose `src` is `${spriteBaseUrl}/object/3350.png?v=4`
+- [x] `(unit)` `<Sprite kind="monster" name="troll" />` renders a 64×64 element with `background-position: 0 -128px` — frame 0 of the south-facing row
+- [x] `(unit)` a monster entry with `frameW`/`frameH` of 32 renders a 32×32 element and offsets by 32, not 64
+- [x] `(unit)` a name absent from the manifest renders no `<img>` and no background image, and still occupies its slot
+- [x] `(unit)` a monster carrying a `mask` renders from its base file only, ignoring the mask
+- [x] `(unit)` `<Sprite>` renders nothing rather than throwing while the manifest query is still loading
 
 ## References
 - `https://baiakidle.com/api/things/manifest.json` — 200 with no `Authorization` header. Five keys:

@@ -14,9 +14,19 @@ function makeQueryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
-/** For a page that renders standalone — no router, just server state. */
-export function renderWithQuery(ui: ReactElement) {
-  return render(<QueryClientProvider client={makeQueryClient()}>{ui}</QueryClientProvider>);
+/**
+ * For a page that renders standalone — no router, just server state.
+ *
+ * `seed` pre-populates the cache so a component reading a query can be unit-tested with data handed
+ * to it, no MSW and no network — the same contract as passing a prop, for the case where the data
+ * arrives through Tanstack Query instead. A test that wants the fetch itself uses MSW and belongs
+ * in the integration tier.
+ */
+export function renderWithQuery(ui: ReactElement, seed?: (client: QueryClient) => void) {
+  const client = makeQueryClient();
+  seed?.(client);
+
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
 /**

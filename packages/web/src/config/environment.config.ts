@@ -5,6 +5,12 @@
  */
 export interface Environment {
   readonly apiUrl: string;
+  /**
+   * The game's own asset host, not ours — sprites are referenced, never downloaded (roadmap 46).
+   * It is a variable rather than a constant because it is the one URL in the app pointing at a
+   * third party, and a moved endpoint should be a config change, not a code change.
+   */
+  readonly spriteBaseUrl: string;
 }
 
 function requireUrl(name: string, value: unknown): string {
@@ -22,4 +28,5 @@ function requireUrl(name: string, value: unknown): string {
 
 export const environment: Environment = {
   apiUrl: requireUrl('VITE_API_URL', import.meta.env.VITE_API_URL),
+  spriteBaseUrl: requireUrl('VITE_SPRITE_BASE_URL', import.meta.env.VITE_SPRITE_BASE_URL),
 };
