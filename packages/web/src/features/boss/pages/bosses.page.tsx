@@ -61,7 +61,7 @@ function BossGrid({ catalog }: { catalog: BossCatalog }) {
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {shown.map((boss) => (
             <li key={boss.bossId}>
-              <BossCard boss={boss} highlightedElement={query.sortElement} />
+              <BossCard boss={boss} highlightedElements={query.sortElements} />
             </li>
           ))}
         </ul>

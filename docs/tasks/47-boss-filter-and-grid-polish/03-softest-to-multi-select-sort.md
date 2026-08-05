@@ -37,15 +37,15 @@
   `:88-92` highlights every picked element, not one. `bosses.page.tsx:64` passes the array.
 
 ## Acceptance criteria
-- [ ] `(unit)` with one element picked, `selectBosses` orders least-resistant-to-it first —
+- [x] `(unit)` with one element picked, `selectBosses` orders least-resistant-to-it first —
       unchanged from today's single-element behaviour
-- [ ] `(unit)` with two elements picked, a boss is ranked by its lower resistance of the two
-- [ ] `(unit)` `minLevel` breaks ties ascending even when `isDescending` is set
-- [ ] `(unit)` an empty `sortElements` preserves the input order untouched
-- [ ] `(integration)` picking an element from the "Softest to" dropdown reorders the grid
-- [ ] `(integration)` picking a second element reorders again by the lower of the two resists
-- [ ] `(integration)` clearing the selection restores level order and hides the direction toggle
-- [ ] `(integration)` every picked element is highlighted in a card's resist row
+- [x] `(unit)` with two elements picked, a boss is ranked by its lower resistance of the two
+- [x] `(unit)` `minLevel` breaks ties ascending even when `isDescending` is set
+- [x] `(unit)` an empty `sortElements` preserves the input order untouched
+- [x] `(integration)` picking an element from the "Softest to" dropdown reorders the grid
+- [x] `(integration)` picking a second element reorders again by the lower of the two resists
+- [x] `(integration)` clearing the selection restores level order and hides the direction toggle
+- [x] `(integration)` every picked element is highlighted in a card's resist row
 
 ## References
 - `packages/web/src/features/boss/utils/boss-filter.util.ts:15-24,46-48,62-75` — the query field,

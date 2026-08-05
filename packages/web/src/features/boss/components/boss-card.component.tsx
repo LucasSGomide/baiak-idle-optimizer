@@ -17,10 +17,20 @@ import {
   rarityLabel,
 } from '../utils/boss-format.util';
 
+/**
+ * Hoisted rather than defaulted inline: a fresh `[]` on every render breaks referential equality
+ * and is what `react/no-object-type-as-default-prop` exists to catch.
+ */
+const NO_HIGHLIGHT: BossElement[] = [];
+
 interface BossCardProps {
   boss: Boss;
-  /** Highlighted in the resist row when the list is ordered by an element. */
-  highlightedElement?: BossElement | undefined;
+  /**
+   * Highlighted in the resist row — every element the list is currently ordered by. Defaulted
+   * rather than required: highlighting is decoration the card renders fine without, and a caller
+   * with no active sort should not have to say so.
+   */
+  highlightedElements?: BossElement[];
 }
 
 /**
@@ -30,7 +40,7 @@ interface BossCardProps {
  * Rows that have nothing to say are absent rather than empty: 93 of the 96 summon nothing and one
  * declares no abilities at all, and a card full of blank labels reads as broken data.
  */
-export function BossCard({ boss, highlightedElement }: BossCardProps) {
+export function BossCard({ boss, highlightedElements = NO_HIGHLIGHT }: BossCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const rarest = boss.loot.slice(0, RAREST_DROP_COUNT);
   const shown = isExpanded ? boss.loot : rarest;
@@ -86,7 +96,7 @@ export function BossCard({ boss, highlightedElement }: BossCardProps) {
                 key={resist.element}
                 aria-label={`${resist.element} resistance`}
                 className={
-                  resist.element === highlightedElement
+                  highlightedElements.includes(resist.element)
                     ? 'rounded bg-neutral-800 px-1 font-semibold'
                     : undefined
                 }

@@ -51,8 +51,17 @@ async function openDeals(): Promise<void> {
   await userEvent.click(await screen.findByRole('button', { name: 'Deals' }));
 }
 
+async function openSort(): Promise<void> {
+  await userEvent.click(await screen.findByRole('button', { name: 'Softest to' }));
+}
+
 async function pickElement(element: string): Promise<void> {
   await userEvent.click(screen.getByRole('menuitemcheckbox', { name: element }));
+}
+
+/** The list stays open across ticks, so anything outside it needs the menu dismissed first. */
+async function closeMenu(): Promise<void> {
+  await userEvent.keyboard('{Escape}');
 }
 
 describe('BossesPage', () => {
@@ -267,39 +276,65 @@ describe('BossesPage controls', () => {
     server.use(bossesHandler(aSortableCatalog()));
 
     renderWithQuery(<BossesPage />);
-    await userEvent.selectOptions(await screen.findByLabelText('Softest to'), 'ice');
+    await openSort();
+    await pickElement('ice');
 
     // Oberon resists ice at +30 and is still listed — after the boss that does not.
     expect(shownNames()).toEqual(['Shadowpelt', 'Grand Master Oberon']);
   });
 
-  it('reverses the order on the direction toggle and highlights the sorted element', async () => {
+  it('reorders again by the lower of two picked elements', async () => {
     server.use(bossesHandler(aSortableCatalog()));
 
     renderWithQuery(<BossesPage />);
-    await userEvent.selectOptions(await screen.findByLabelText('Softest to'), 'fire');
+    await openSort();
+    await pickElement('ice');
+
+    expect(shownNames()).toEqual(['Shadowpelt', 'Grand Master Oberon']);
+
+    // Adding fire makes Oberon's best case its neutral 0 and Shadowpelt's its −25, so the gap
+    // widens rather than closing — the order holds and the ranking key is the lower of the pair.
+    await pickElement('fire');
+
+    expect(shownNames()).toEqual(['Shadowpelt', 'Grand Master Oberon']);
+  });
+
+  it('reverses the order on the direction toggle and highlights every sorted element', async () => {
+    server.use(bossesHandler(aSortableCatalog()));
+
+    renderWithQuery(<BossesPage />);
+    await openSort();
+    await pickElement('fire');
+    await pickElement('ice');
+    await closeMenu();
 
     expect(shownNames()).toEqual(['Shadowpelt', 'Grand Master Oberon']);
     expect(screen.getAllByLabelText('fire resistance')[0]).toHaveClass('font-semibold');
+    expect(screen.getAllByLabelText('ice resistance')[0]).toHaveClass('font-semibold');
+    expect(screen.getAllByLabelText('holy resistance')[0]).not.toHaveClass('font-semibold');
 
     await userEvent.click(screen.getByRole('button', { name: 'Least resistant first' }));
 
     expect(shownNames()).toEqual(['Grand Master Oberon', 'Shadowpelt']);
   });
 
-  it('restores level order when the element sort is cleared', async () => {
+  it('restores level order and hides the direction toggle when the sort is cleared', async () => {
     server.use(bossesHandler(aSortableCatalog()));
 
     renderWithQuery(<BossesPage />);
-    const sort = await screen.findByLabelText('Softest to');
-    await userEvent.selectOptions(sort, 'fire');
+    await openSort();
+    await pickElement('fire');
+    await closeMenu();
     await userEvent.click(screen.getByRole('button', { name: 'Least resistant first' }));
 
     expect(shownNames()).toEqual(['Grand Master Oberon', 'Shadowpelt']);
 
-    await userEvent.selectOptions(sort, '');
+    await openSort();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Clear' }));
+    await closeMenu();
 
     expect(shownNames()).toEqual(['Shadowpelt', 'Grand Master Oberon']);
+    expect(screen.queryByRole('button', { name: /resistant first/ })).not.toBeInTheDocument();
   });
 
   it('states an empty result rather than rendering a blank grid', async () => {

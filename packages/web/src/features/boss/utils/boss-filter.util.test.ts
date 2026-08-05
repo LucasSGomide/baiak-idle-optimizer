@@ -67,7 +67,7 @@ describe('selectBosses', () => {
   it('orders by resistance least resistant first, keeping every boss', () => {
     const { sut, bosses } = makeSut();
 
-    const byFire = sut(bosses, { ...EMPTY_QUERY, sortElement: 'fire' });
+    const byFire = sut(bosses, { ...EMPTY_QUERY, sortElements: ['fire'] });
 
     expect(names(byFire)).toEqual(['Shadowpelt', 'Grand Master Oberon']);
     expect(byFire).toHaveLength(2);
@@ -76,7 +76,7 @@ describe('selectBosses', () => {
   it('keeps a boss that resists the sorted element, ordered after the soft ones', () => {
     const { sut, bosses } = makeSut();
 
-    expect(names(sut(bosses, { ...EMPTY_QUERY, sortElement: 'ice' }))).toEqual([
+    expect(names(sut(bosses, { ...EMPTY_QUERY, sortElements: ['ice'] }))).toEqual([
       'Shadowpelt',
       'Grand Master Oberon',
     ]);
@@ -85,21 +85,46 @@ describe('selectBosses', () => {
   it('reverses the order on the direction toggle', () => {
     const { sut, bosses } = makeSut();
 
-    expect(names(sut(bosses, { ...EMPTY_QUERY, sortElement: 'fire', isDescending: true }))).toEqual(
-      ['Grand Master Oberon', 'Shadowpelt'],
-    );
+    expect(
+      names(sut(bosses, { ...EMPTY_QUERY, sortElements: ['fire'], isDescending: true })),
+    ).toEqual(['Grand Master Oberon', 'Shadowpelt']);
   });
 
   it('breaks a resist tie by level ascending, whichever direction is picked', () => {
     const { sut, bosses } = makeSut();
 
-    expect(names(sut(bosses, { ...EMPTY_QUERY, sortElement: 'holy' }))).toEqual([
+    expect(names(sut(bosses, { ...EMPTY_QUERY, sortElements: ['holy'] }))).toEqual([
       'Shadowpelt',
       'Grand Master Oberon',
     ]);
-    expect(names(sut(bosses, { ...EMPTY_QUERY, sortElement: 'holy', isDescending: true }))).toEqual(
-      ['Shadowpelt', 'Grand Master Oberon'],
-    );
+    expect(
+      names(sut(bosses, { ...EMPTY_QUERY, sortElements: ['holy'], isDescending: true })),
+    ).toEqual(['Shadowpelt', 'Grand Master Oberon']);
+  });
+
+  it('ranks a boss by its lowest resist among several picked elements, not by their total', () => {
+    // Oberon is mildly soft to both; Shadowpelt is very soft to fire and resists ice hard. A sum
+    // would put Oberon first (−20 against +10); the lowest-resist rule puts Shadowpelt first,
+    // because −30 is the hit an attacker holding both elements would actually land.
+    const oberon = aBoss({
+      resists: [
+        { element: 'fire', value: -10 },
+        { element: 'ice', value: -10 },
+      ],
+    });
+    const shadowpelt = aLonelyBoss({
+      resists: [
+        { element: 'fire', value: -30 },
+        { element: 'ice', value: 40 },
+      ],
+    });
+
+    const ordered = selectBosses([oberon, shadowpelt], {
+      ...EMPTY_QUERY,
+      sortElements: ['fire', 'ice'],
+    });
+
+    expect(names(ordered)).toEqual(['Shadowpelt', 'Grand Master Oberon']);
   });
 
   it('returns nothing for a search that matches nothing, rather than everything', () => {

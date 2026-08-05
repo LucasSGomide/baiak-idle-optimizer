@@ -12,17 +12,23 @@ export interface BossQuery {
   /** A boss matches if it deals **any** of these. Empty means no `deals` filter at all. */
   deals: BossElement[];
   /**
-   * Order by resistance against this element, least resistant first. Undefined keeps level order.
+   * Order by resistance against these elements, least resistant first. Empty keeps level order.
    *
-   * Explicitly `| undefined` rather than only optional: `exactOptionalPropertyTypes` is on, and
-   * clearing the control has to be able to *set* the key back to undefined, not delete it.
+   * Several elements means "whichever of these I can deal" — a boss is ranked by its *lowest*
+   * resistance among them, not by their total. A sum would be a score, and a score is rule-shaped
+   * calculation that belongs to the API (non-negotiable 9).
    */
-  sortElement?: BossElement | undefined;
-  /** Reverses the resist order to most-resistant first. Ignored with no `sortElement`. */
+  sortElements: BossElement[];
+  /** Reverses the resist order to most-resistant first. Ignored with no `sortElements`. */
   isDescending: boolean;
 }
 
-export const EMPTY_QUERY: BossQuery = { search: '', deals: [], isDescending: false };
+export const EMPTY_QUERY: BossQuery = {
+  search: '',
+  deals: [],
+  sortElements: [],
+  isDescending: false,
+};
 
 /**
  * The search runs over the **full** loot list the endpoint returned, not the 3–4 drops the card
@@ -46,7 +52,16 @@ function resistAgainst(boss: Boss, element: BossElement): number {
 }
 
 /**
- * Filtered and ordered. With no `sortElement` the API's own `min_level asc, name asc` is preserved
+ * The softest the boss is to anything in `elements` — the resistance the attacker would pick if
+ * they could deal any of them. A min, never a sum: totalling several elements would rank a boss by
+ * damage it is not going to take.
+ */
+function softestAgainst(boss: Boss, elements: BossElement[]): number {
+  return Math.min(...elements.map((element) => resistAgainst(boss, element)));
+}
+
+/**
+ * Filtered and ordered. With no `sortElements` the API's own `min_level asc, name asc` is preserved
  * — the list arrives in that order, and a stable sort on an empty key would only risk disturbing it.
  */
 export function selectBosses(bosses: Boss[], query: BossQuery): Boss[] {
@@ -54,18 +69,18 @@ export function selectBosses(bosses: Boss[], query: BossQuery): Boss[] {
     (boss) => matchesSearch(boss, query.search) && matchesDeals(boss, query.deals),
   );
 
-  const sortElement = query.sortElement;
+  const sortElements = query.sortElements;
 
-  if (sortElement === undefined) return matched;
+  if (sortElements.length === 0) return matched;
 
   const direction = query.isDescending ? -1 : 1;
 
-  // Least resistant first: a −25 sorts above a 0, and a boss resisting the element sorts last
-  // rather than being dropped. Level is the tiebreak, always ascending — reversing it would put
-  // the highest-level of an equally-soft group first, which is never what was asked for.
+  // Least resistant first: a −25 sorts above a 0, and a boss resisting every picked element sorts
+  // last rather than being dropped. Level is the tiebreak, always ascending — reversing it would
+  // put the highest-level of an equally-soft group first, which is never what was asked for.
   return [...matched].sort(
     (left, right) =>
-      direction * (resistAgainst(left, sortElement) - resistAgainst(right, sortElement)) ||
+      direction * (softestAgainst(left, sortElements) - softestAgainst(right, sortElements)) ||
       left.minLevel - right.minLevel,
   );
 }

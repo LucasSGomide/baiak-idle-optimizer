@@ -24,63 +24,55 @@ interface BossFiltersProps {
  */
 export function BossFilters({ query, onChange }: BossFiltersProps) {
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-4">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted-foreground">Search</span>
-          <input
-            type="search"
-            value={query.search}
-            placeholder="Boss name or a drop"
-            onChange={(event) => onChange({ ...query, search: event.target.value })}
-            className="rounded border border-neutral-700 bg-transparent px-2 py-1"
-          />
-        </label>
+    <div className="flex flex-wrap items-end gap-4">
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-muted-foreground">Search</span>
+        <input
+          type="search"
+          value={query.search}
+          placeholder="Boss name or a drop"
+          onChange={(event) => onChange({ ...query, search: event.target.value })}
+          className="rounded border border-neutral-700 bg-transparent px-2 py-1"
+        />
+      </label>
 
-        <div className="flex flex-col gap-1 text-sm">
-          <span className="text-muted-foreground">Deals</span>
-          <MultiSelect
-            options={ELEMENT_OPTIONS}
-            value={query.deals}
-            onChange={(deals) => onChange({ ...query, deals })}
-            placeholder="Any element"
-            label="Deals"
-            className="w-44"
-          />
-        </div>
-
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted-foreground">Softest to</span>
-          <select
-            value={query.sortElement ?? ''}
-            onChange={(event) =>
-              onChange({
-                ...query,
-                sortElement:
-                  event.target.value === '' ? undefined : (event.target.value as BossElement),
-              })
-            }
-            className="rounded border border-neutral-700 bg-transparent px-2 py-1"
-          >
-            <option value="">Level order</option>
-            {ELEMENTS.map((element) => (
-              <option key={element} value={element}>
-                {element}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {query.sortElement !== undefined && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onChange({ ...query, isDescending: !query.isDescending })}
-          >
-            {query.isDescending ? 'Most resistant first' : 'Least resistant first'}
-          </Button>
-        )}
+      <div className="flex flex-col gap-1 text-sm">
+        <span className="text-muted-foreground">Deals</span>
+        <MultiSelect
+          options={ELEMENT_OPTIONS}
+          value={query.deals}
+          onChange={(deals) => onChange({ ...query, deals })}
+          placeholder="Any element"
+          label="Deals"
+          className="w-44"
+        />
       </div>
+
+      <div className="flex flex-col gap-1 text-sm">
+        <span className="text-muted-foreground">Softest to</span>
+        {/*
+            No "Level order" option any more — an empty selection is what clears the sort, and the
+            clear action inside the list is how you get back to it.
+          */}
+        <MultiSelect
+          options={ELEMENT_OPTIONS}
+          value={query.sortElements}
+          onChange={(sortElements) => onChange({ ...query, sortElements })}
+          placeholder="Level order"
+          label="Softest to"
+          className="w-44"
+        />
+      </div>
+
+      {query.sortElements.length > 0 && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onChange({ ...query, isDescending: !query.isDescending })}
+        >
+          {query.isDescending ? 'Most resistant first' : 'Least resistant first'}
+        </Button>
+      )}
     </div>
   );
 }
