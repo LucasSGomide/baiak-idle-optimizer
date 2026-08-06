@@ -1,0 +1,176 @@
+# 08 — The combat action model: what one action does, and what modifies it
+
+**Depends on:** 07 · **Verdict:** viable, not yet spiked · **Estimate:** 7
+
+> **Longer than the template allows, deliberately** (2026-08-06, at the user's instruction). The
+> caps in `/roadmap-plan-item` assume the reader has to be sold on an idea. This one exists to stop
+> the same investigation being run a third time from scratch, so every measured number that a future
+> session would otherwise re-derive is written down here.
+
+## Context
+
+- **[07](07-damage-formula.md) asks how big a hit is. This asks what produces hits at all, and how
+  many.** 07 proved resistance exactly and got blocked on the *base roll*. This is the other half:
+  given a character acts, how many `dealt` entries does one action generate, against how many
+  targets, and which stats multiply which part.
+- **Two roadmap 38 measurements produced numbers that reproduce and explanations that did not
+  survive review.** `attackSpeedPct` measured 0% damage per point while the stat provably works; the
+  crit multiplier measured 1.03×–2.39× across characters with nothing recorded to explain the
+  spread. Both were declared explained and both explanations were withdrawn.
+- **They failed the same way, and that is the finding.** Every per-action number available today is
+  a **ratio of two means over an unknown mixture of abilities**. "Damage per attack" mixes basic
+  hits with spell hits. "Crit damage ÷ non-crit damage" mixes them too, which is why it drifts
+  1.88×–2.75× by monster on one character with one weapon. Neither is a property of the build.
+- **The wire format does not carry the source.** Verified over 130,850 recorded `dealt` entries: a
+  `combatlog` entry has `k, voc, foe{kind,name}, amount, el, crit, fatal, killed, mana, hp, target`
+  and nothing that names the ability. So attribution can only ever be *inferred* from timing — and
+  the inference is what breaks.
+- **Timing inference breaks in a specific, reproducible way.** On the `p_rapid` 1 arm the paladin's
+  swing period is 1951 ms and its effective attack-spell cadence is ~2000 ms. The two beat against
+  each other, so a 300 ms cast window catches **82%** of physical hits on that arm and **49%** on
+  the `p_rapid` 10 arm — with identical cast counts. The window is measuring the period ratio, not
+  the source.
+- The user's objection is the right one and is unresolved: *"attack speed means I hit more times per
+  second, it should by default increase damage."* It does not, and no explanation on the table
+  accounts for the full size of the gap.
+
+## Technical Details:
+
+- **Capture design — the single-ability run.** The only reliable way to separate sources is to
+  remove the mixture at the source rather than model it. Slot exactly one attack spell and record;
+  then slot none and record. A no-rotation run is the clean read of the basic attack, which is
+  precisely the term `attackSpeedPct` and `critChance` are documented to scale.
+- **Capture design — the standalone boss.** Single target for minutes, so hits per action is not
+  confounded by how many monsters are alive, and the fight is long enough for two cadences to be
+  told apart by period. [R50](../roadmap/50-load-wave-less-boss-captures.md) must land first —
+  boss-mode captures currently load as zero combat events.
+- **Capture design — avoid period collisions.** Any A/B where the swing period lands near the cast
+  period is unreadable by timing. Check `1000/interval_ms` against the rotation's effective cadence
+  *before* recording, and pick ranks that keep them apart.
+- **Analysis — hits per action, not damage per action.** Damage per action is total damage over an
+  action count, which is an identity when the total is what is being tested. Count the discrete
+  `dealt` entries an action produces, and report damage per *hit* separately. Roadmap 38's withdrawn
+  conclusion is the worked example of getting this wrong.
+- **Analysis — burst grouping is biased by the thing under test.** Grouping hits at a fixed 400 ms
+  gap splits a fast arm's swings more often than a slow arm's (measured: 25th-percentile burst gap
+  1204 ms fast against 1807 ms slow). Any burst threshold must be validated against both arms or
+  derived from the arm's own period.
+- **Back-end** — if a source can be attributed reliably, `combat_event` gains a nullable
+  `source_kind` (`basic | spell | weapon_element`) and a nullable `cast_event_id`. Nullable because
+  attribution is inference: a hit that cannot be attributed must stay unattributed rather than be
+  guessed into a bucket, exactly as `character_id` already is.
+- **Back-end** — no attribution is written until a controlled run validates the rule against a
+  capture where the answer is known by construction (single-spell, or no-spell).
+- **Userscript** — read-only, as always, and there is **nothing to add**. Every frame needed is
+  already recorded: `combatlog`, `fx.atk`, `fx.cd`, `fx.say`. The gap is that the server does not
+  send an ability id, which no recording change can fix.
+- **Database** — none until a rule is validated.
+
+### Technical References:
+
+- [07](07-damage-formula.md) — resistance proven exactly (`dealt = floor(base × (1 − resist/100))`,
+  7,179 hits); the four damage sources; and its own note that the 400 ms cast window "is unreliable
+  in dense captures". This doc is that note, taken seriously.
+- `docs/knowledge-base/stat-weights.md` §4 and §4a — the `attackSpeedPct` measurement, the withdrawn
+  explanation, and what survived it.
+- `docs/knowledge-base/stat-weights.md`, *Crit damage multiplier* — the per-foe spread and the
+  multimodal non-crit distribution.
+- `docs/knowledge-base/wiki/01-tiers-raridade.md:160` — Crit / Attack Speed / Frenzy / Onslaught /
+  Execute scale **the basic hit**, "dead when the basic hit is a rounding error next to your
+  spells". The single most load-bearing sentence for this exploration, and it went unread through
+  two investigations.
+- `docs/knowledge-base/wiki/01-tiers-raridade.md:46` — a crit is **+50% base**, and `Crit Damage`
+  stacks on top.
+- `docs/knowledge-base/wiki/07-magias.md:132` — paladins run from the same rotation bar the casters
+  use; :14 caps it at **4 slots**. Five distinct spell words are recorded across the `p_rapid` runs,
+  so either the bar changed mid-session or heals sit outside it — unchecked, and it matters for any
+  run that claims a controlled rotation.
+- `packages/api/src/config/database/schemas/capture.schema.ts` — `combat_event` (no source column),
+  `cast_event` (`words`, `cd_ms`, `gcd_ms`), `attack_tick` (`interval_ms`).
+- `packages/api/src/entry-point/cli/reconcile-attack-ticks.cli.ts` — `make attack-reconcile`.
+- `packages/api/src/entry-point/cli/measure-crit-multiplier.cli.ts` — `make crit-multiplier`, with
+  its by-foe read, which is what exposed the mixture.
+- [R49](../roadmap/49-attack-speed-on-a-standalone-boss.md) — the measurement this would make
+  interpretable. [R50](../roadmap/50-load-wave-less-boss-captures.md) — the ingest both need.
+- [R07](../roadmap/07-rotation-analysis.md) — the same split approached from the rotation side.
+- [R43](../roadmap/43-damage-formula-collection-and-fit.md) — the designed-capture programme; these
+  runs should be recorded in the same session rather than as a separate errand.
+
+## Blockers:
+
+- **No ability id exists in the protocol.** Confirmed over 130,850 `dealt` entries across every
+  capture in `.captures/`. Attribution is inference or nothing, and this is the hard ceiling on the
+  whole exploration.
+- **`fatal` is never set.** 0 of 130,850 dealt hits carry it, so Onslaught — documented at +60%
+  damage and stacking with crit — is either not slotted, never procs, or never reported. Until that
+  is resolved, one documented damage source is entirely invisible, and any fit that ignores it is
+  fitting around a hole.
+- **The basic-attack share is unknown and the fit is fragile.** Solving two equations across the
+  `p_rapid` arms for hits-per-swing and hits-per-cast puts the basic attack near 40% of the
+  paladin's physical hits, predicting roughly +4–5% damage from 11% more swings against the −0.2%
+  measured. Two equations, two unknowns, one truncated capture: an order-of-magnitude hint, not a
+  result.
+- **Boss captures do not load** ([R50](../roadmap/50-load-wave-less-boss-captures.md)), which
+  removes the single-target case from the toolkit until it lands.
+- **Snapshot stats are incomplete in ways that matter here**
+  ([R48](../roadmap/48-stat-key-vocabulary-and-imbuement-flattening.md)): imbuements contribute
+  nothing to the flattened vector, and 14 of 32 rolled attributes land on keys nothing prices. Any
+  fit run before 48 is fitting against a modifier vector known to be missing terms — including
+  `strike:powerful`, worth +40% crit damage.
+
+## Findings
+
+Established so far, all re-runnable from the local database.
+
+**The stat works; the damage does not follow.** `p_rapid` 10 → 1 moves `attackSpeedPct` 15 → 1.5.
+
+| | `p_rapid` 10 | `p_rapid` 1 |
+|---|---|---|
+| declared interval (`attack_tick.interval_ms`, zero variance) | 1724.1 ms | 1951.2 ms |
+| median gap between `fx.atk` frames | 1805 ms | 2007 ms |
+| median gap between **damage bursts** (combat log only) | **1796 ms** | **1999 ms** |
+| physical hits per second | 1.547 | 1.512 |
+| damage per physical hit | 448 | 453 |
+| physical dps | 683.6 | 685.1 |
+
+The third row is the important one: it is derived from damage timing and touches no status frame,
+and it agrees with the frame to within 10 ms. **Swings really are ~11% more frequent.** Not a
+display bug, not a game bug, not a reporting gap — no `combat_event` kind appears on one arm and not
+the other, segments are 298 s on both, and wave counts (17–20) and durations (14.5 s / 14.6 s trash)
+are unmoved.
+
+Damage per hit is flat, so the shortfall is entirely in **hits per swing**, and that is unexplained.
+
+**Withdrawn, and worth not re-deriving.** "Damage per attack falls 12.2% as the rate rises 12.8%,
+product 0.990" is an arithmetic identity — damage per attack *is* total damage over attack count.
+"Empty attack intervals stay at ~1% so the swings do not whiff" is unusable — the interval is ~1.8 s
+wide and catches spell damage.
+
+**The rotation is identical across arms**, so it is a valid control, and it is large: per
+five-minute run the paladin casts `exori dir san` 60–65 (cd 4000 ms), `exori dir moe` 34–42
+(4000 ms), `exori gran con` 14–18 (8000 ms), plus `exura gran san` and `exevo mas san`. Against
+~120 swings, spells and swings are the same order of magnitude — the basic hit is *not* obviously a
+rounding error here, which is why the wiki's rule does not close the gap on its own.
+
+**Crit: the base is 1.50× and the recorded sources are real, but the measure is a mixture.**
+
+| | measured | crit hits | recorded crit-damage sources |
+|---|---|---|---|
+| paladin physical | 2.391× | 1,403 | talent `critDmg` 4.5 + rarity `critDamage` 1.5 + `strike:powerful` +40% |
+| paladin holy | 2.250× | 1,181 | same |
+| druid earth | 1.665× | 38 | talent `critDmg` 2.0 |
+| druid death | 1.552× | 59 | same |
+| druid ice | **1.518×** | 222 | same |
+| knight physical | 1.032× | 22 | none |
+
+The druid is exact: 1.50 + 0.02 predicted, 1.518 measured on 222 crits. The paladin is not:
+1.50 + 0.045 + 0.015 + 0.40 predicts 1.96 against 2.25–2.39 measured. And within the paladin's own
+physical hits the ratio runs **1.88× (Dread Intruder) to 2.75× (Lost Soul)**, which no stat can
+produce — resistance cancels in a ratio. The non-crit damage distribution against a single foe is
+visibly bimodal (a 300–500 cluster and a 600–900 one), which is the mixture showing through.
+
+Overall crit rate across every capture: **3,587 of 130,850** dealt hits, 2.74%.
+
+**Boss waves inside hunt captures cannot settle any of this**: 8 boss waves on one arm against 4 on
+the other, and damage-per-attack and dps disagree in sign (−6.0% and −2.2% boss, −10.2% and +3.5%
+trash). Standalone boss runs are the sample that would work.
