@@ -15,7 +15,7 @@ import type { SeederContext } from './static-data.seeder';
  * against the previous one; if a patch changes what a stat is worth, the runs get re-recorded and
  * these constants get edited, deliberately and visibly.
  *
- * **The source of truth is `measurements/2026-08-01-ab-stat-weights.md`**, which carries the method,
+ * **The source of truth is `docs/knowledge-base/stat-weights.md`**, which carries the method,
  * the disqualified runs and the noise floors. Do not edit a weight here without editing it there.
  */
 

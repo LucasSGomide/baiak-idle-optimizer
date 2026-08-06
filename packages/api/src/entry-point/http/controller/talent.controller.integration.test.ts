@@ -55,7 +55,7 @@ async function makeSut() {
   return { app, harness };
 }
 
-/** The real Druid build behind `builds/ed-147-damage-heal-duo.md`, at the level it was exported at. */
+/** The real Druid build behind `docs/knowledge-base/builds/ed-163-damage-heal-duo.md`, at the level it was exported at. */
 const KNOWN_GOOD_RANKS = [
   { nodeGameKey: 'd_nature', rank: 8 },
   { nodeGameKey: 'd_winterheart', rank: 3 },

@@ -7,7 +7,7 @@
  * dps. A weight whose observable is unrecorded cannot be audited, re-derived, or compared against a
  * later measurement of the same stat.
  *
- * See `measurements/2026-08-01-ab-stat-weights.md`, "Measure the direct observable".
+ * See `docs/knowledge-base/stat-weights.md`, "Measure the direct observable".
  */
 export enum CalibrationObservable {
   /** Damage per second for one character, over the capture's homogeneous segment. */

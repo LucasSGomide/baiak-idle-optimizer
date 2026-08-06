@@ -154,7 +154,7 @@ describe('toImbuementValues', () => {
   });
 
   /**
-   * Protection sources stack multiplicatively (`wiki/01-tiers-raridade.md`), so the mapper stores
+   * Protection sources stack multiplicatively (`docs/knowledge-base/wiki/01-tiers-raridade.md`), so the mapper stores
    * the imbuement's own percentage and combines nothing.
    */
   it('should store an absorb percentage as itself', () => {

@@ -33,7 +33,7 @@ import { calibrationObservableEnum, plannerObjectiveEnum, vocationEnum } from '.
  * The unique key uses `NULLS NOT DISTINCT` so the vocation-agnostic row for a stat key collides with
  * itself on re-seed instead of accumulating duplicates, exactly as `capture_stat` does.
  *
- * Full method and numbers: `measurements/2026-08-01-ab-stat-weights.md`.
+ * Full method and numbers: `docs/knowledge-base/stat-weights.md`.
  */
 export const statCalibration = pgTable(
   'stat_calibration',

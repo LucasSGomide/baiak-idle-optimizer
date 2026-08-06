@@ -1,6 +1,6 @@
 /**
  * A recorded-shape `characters.list` batch envelope, reduced to the fields the client parses. The
- * structure mirrors the live response documented in `wiki/09-api-trpc.md`.
+ * structure mirrors the live response documented in `docs/knowledge-base/wiki/09-api-trpc.md`.
  */
 export function mockCharactersListResponseFactory() {
   const mockCharactersListResponse = [

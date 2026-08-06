@@ -21,7 +21,7 @@ import type { Vocation } from './vocation.enum';
  * resisting none, and a −25 resistance is a real 1.25× that is never clamped away.
  *
  * The **base roll** is not modelled, and deliberately is not guessed. The client contains no damage
- * roll (combat is server-authoritative — `wiki/09-api-trpc.md`), and the captures on hand cannot
+ * roll (combat is server-authoritative — `docs/knowledge-base/wiki/09-api-trpc.md`), and the captures on hand cannot
  * separate the level term from the skill term. So how `atkPct`, `critChance`, `spellDmgPct` and
  * friends combine into a hit is **unknown**, and every stat below that depends on it is declared
  * {@link UNVERIFIED_STAT_KEYS}. A score built from them ranks; it does not predict damage, and

@@ -236,7 +236,7 @@ describe('path cost against the real Paladin tree', () => {
     });
 
     // Roadmap 32 measured its damage (+3.9% on the knight) and never explained the mechanism.
-    // `nodes.json` says "+100 tactics levels per rank" and nothing in `wiki/` says what that is.
+    // `nodes.json` says "+100 tactics levels per rank" and nothing in `docs/knowledge-base/wiki/` says what that is.
     const tactics = score.findNode('k_tactics');
 
     expect(tactics?.specialScore).toBeUndefined();

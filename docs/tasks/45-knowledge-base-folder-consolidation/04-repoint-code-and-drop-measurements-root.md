@@ -48,18 +48,18 @@
   citations are repointed. Exploration 06 routes the folder itself to `scripts/socket-capture/`.
 
 ## Acceptance criteria
-- [ ] `(unit)` the config module's environment schema has no `MEASUREMENTS_ROOT` key, and parsing a
+- [x] `(unit)` the config module's environment schema has no `MEASUREMENTS_ROOT` key, and parsing a
       valid environment without it succeeds
-- [ ] `(manual)` `git grep -n 'MEASUREMENTS_ROOT'` returns nothing, including `.env.example`
-- [ ] `(manual)` all four stat-calibration provenance comments
+- [x] `(manual)` `git grep -n 'MEASUREMENTS_ROOT'` returns nothing, including `.env.example`
+- [x] `(manual)` all four stat-calibration provenance comments
       (`stat-calibration.seeder.ts`, `stat-calibration.schema.ts`, `stat-calibration.vo.ts`,
       `calibration-observable.enum.ts`) name `docs/knowledge-base/stat-weights.md`, and that file
       exists
-- [ ] `(manual)` `git grep -nE '(^|[^./])(wiki|builds|measurements)/' -- packages scripts tools api`
+- [x] `(manual)` `git grep -nE '(^|[^./])(wiki|builds|measurements)/' -- packages scripts tools api`
       returns only opaque fixture path strings, no repo-layout reference
-- [ ] `(manual)` no surviving citation names `2026-07-25-glooth-baseline.md`
-- [ ] `(manual)` `packages/api/src/entry-point/cli/capture-report-markdown.util.ts` still exists
-- [ ] `(manual)` `make check` passes, including `test-integration` and both builds
+- [x] `(manual)` no surviving citation names `2026-07-25-glooth-baseline.md`
+- [x] `(manual)` `packages/api/src/entry-point/cli/capture-report-markdown.util.ts` still exists
+- [x] `(manual)` `make check` passes, including `test-integration` and both builds
 
 ## References
 - `packages/api/src/config/environment.config.ts:62` — `MEASUREMENTS_ROOT`, being deleted.

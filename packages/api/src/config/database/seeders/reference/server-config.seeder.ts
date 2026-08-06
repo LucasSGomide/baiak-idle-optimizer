@@ -12,7 +12,7 @@ import type { SeederContext } from '../static-data.seeder';
  * snapshot's attribute ids join straight onto `rarity_attribute`.
  */
 
-/** `wiki/04-vocacoes.md` — HP and mana gained per level. */
+/** `docs/knowledge-base/wiki/04-vocacoes.md` — HP and mana gained per level. */
 const VOCATION_GAINS = [
   { vocation: 'knight', hpPerLevel: 15, manaPerLevel: 5 },
   { vocation: 'paladin', hpPerLevel: 10, manaPerLevel: 15 },

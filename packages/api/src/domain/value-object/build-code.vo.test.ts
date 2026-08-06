@@ -10,7 +10,7 @@ import { Vocation } from './vocation.enum';
 
 /**
  * A code the simulator itself exported, from `buildcode.py`'s `KNOWN_GOOD` — it corresponds to
- * `builds/ed-147-damage-heal-duo.md`. This is the acceptance gate for the whole talent domain: node
+ * `docs/knowledge-base/builds/ed-163-damage-heal-duo.md`. This is the acceptance gate for the whole talent domain: node
  * ordering, the tree data and the encoder all have to be right for it to round-trip byte for byte,
  * and only a passing gate justifies retiring the Python.
  */

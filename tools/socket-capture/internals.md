@@ -184,7 +184,7 @@ split — the game derives a spell's element from its words, so `exori con` / `e
 **physical** and only the `san` spells are holy) · measured crit rate and `fatal`/Onslaught proc
 rate · healing and potion burn per actor · damage taken by element (which `Protect` to imbue) ·
 whether `crit` ever appears on a spell line · and whether an earth hit lands on a glooth mob for
-nonzero damage (the `wiki/10` immunity conflict — **closed as `OVERRIDE`** by the 2026-07-25 capture).
+nonzero damage (the `docs/knowledge-base/wiki/10` immunity conflict — **closed as `OVERRIDE`** by the 2026-07-25 capture).
 
 From `fx`: casts per spell per character with cooldown uptime (`casts × cd ÷ window` — a big
 cooldown sitting well under 100% is idling) · measured auto-attack interval vs the 2000 ms base ·
@@ -192,8 +192,8 @@ mana and HP actually restored per character · xp/h and gold/h · level-ups and 
 before/after `--diff` covers attack interval, per-spell casts/min and yield too, since a respec
 usually shows up there before it shows up in dps.
 
-Reports go in [`measurements/`](../../measurements/), which is the source of truth for every measured
-number quoted elsewhere in this repo.
+Reports worth keeping go in [`docs/knowledge-base/`](../../docs/knowledge-base/), which is the source
+of truth for every measured number quoted elsewhere in this repo.
 
 ## Safety rules
 

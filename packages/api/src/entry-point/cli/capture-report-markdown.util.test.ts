@@ -5,7 +5,7 @@ import { toMeasurementMarkdown } from './capture-report-markdown.util';
 
 /**
  * The rendering these assertions cover used to be exercised through `capture:report`. The command
- * is gone — recording writes straight into the API now — but `measurements/` is still the
+ * is gone — recording writes straight into the API now — but the rendered markdown is still the
  * human-readable record of every run, so the renderer that produces it keeps its own spec until
  * roadmap 20 puts it behind a screen.
  */

@@ -19,7 +19,7 @@ export type SpellGroupName = (typeof SPELL_GROUP_VALUES)[number];
 
 /**
  * Element comes from the **words**, by fragment match in a fixed order — the client pattern-matches,
- * it does not look up a table, so this mirrors its regex chain exactly (`wiki/07-magias.md`).
+ * it does not look up a table, so this mirrors its regex chain exactly (`docs/knowledge-base/wiki/07-magias.md`).
  *
  * The order is load-bearing and the `vis` word boundary is too. The trap worth knowing: `exori con`
  * and `exori gran con` (Ethereal Spear) contain no fragment at all, so they are **physical**, not
@@ -40,7 +40,7 @@ export function elementFromWords(words: string): SpellElement {
 }
 
 /**
- * Group cooldowns are global, not per-spell: attack 2s, heal 1s, support 2s (`wiki/07-magias.md`).
+ * Group cooldowns are global, not per-spell: attack 2s, heal 1s, support 2s (`docs/knowledge-base/wiki/07-magias.md`).
  * The bundle's own reader derives the group from `type` the same way — `heal` is the only type that
  * leaves the attack group.
  *

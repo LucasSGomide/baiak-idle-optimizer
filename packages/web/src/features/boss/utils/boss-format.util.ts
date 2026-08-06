@@ -48,7 +48,7 @@ export function formatResistance(value: number): string {
 
 /**
  * The raw source figure, lower being rarer. It is not turned into a percentage: the denominator
- * the game divides by is not documented anywhere in `wiki/`, and inventing one would print a
+ * the game divides by is not documented anywhere in `docs/knowledge-base/wiki/`, and inventing one would print a
  * number the API never claimed (non-negotiable 9).
  */
 export function formatChance(chance: number): string {

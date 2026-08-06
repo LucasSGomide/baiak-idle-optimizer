@@ -208,7 +208,7 @@ export class TalentAllocation {
 
   /**
    * Prerequisites are **ANY-of**: one ranked entry in `requires` unlocks the node. Verified against
-   * a real in-game Paladin build (2026-07-24); `wiki/05-arvore-de-talentos.md` claims all-of and is
+   * a real in-game Paladin build (2026-07-24); `docs/knowledge-base/wiki/05-arvore-de-talentos.md` claims all-of and is
    * wrong.
    */
   private prerequisiteViolations(tree: TalentTree): TalentViolationType[] {

@@ -189,7 +189,7 @@ describe('BuildHuntContextUseCase', () => {
   });
 
   /**
-   * Ground truth. `measurements/README.md` records Glooth Brigand as taking ~5,450 damage against
+   * Ground truth. `docs/knowledge-base/README.md` records Glooth Brigand as taking ~5,450 damage against
    * an **effective 4,800** — the overkill is the gap, the 4,800 is the measurement.
    *
    * **Assumption behind the comparison:** the measured figure is one *monster's* effective HP, and

@@ -12,7 +12,7 @@ in data/monsters.json is wrong by a constant factor.
 
 Only GET queries are issued, and only to procedures the client itself treats as
 public config. Nothing here is authenticated, so no mutation is reachable.
-See wiki/09: never replay authenticated tRPC calls.
+See docs/knowledge-base/wiki/09: never replay authenticated tRPC calls.
 """
 
 import json

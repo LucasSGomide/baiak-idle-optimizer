@@ -13,7 +13,7 @@
 export enum SpecialUnratedReason {
   /**
    * The mechanism is undocumented. `special_tactics` says "+100 tactics levels per rank" and nothing
-   * in `wiki/` says what a tactics level does — roadmap 32 measured its *damage* (+3.9% on the
+   * in `docs/knowledge-base/wiki/` says what a tactics level does — roadmap 32 measured its *damage* (+3.9% on the
    * knight, null on the paladin) without ever explaining it, so a tier would assert an understanding
    * nobody has.
    */

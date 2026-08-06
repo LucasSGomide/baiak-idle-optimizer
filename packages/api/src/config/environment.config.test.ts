@@ -37,6 +37,12 @@ describe('validateEnvironment', () => {
     ).toThrow(/WEB_ORIGIN/);
   });
 
+  it('should not expose MEASUREMENTS_ROOT, which no longer exists', () => {
+    const result = validateEnvironment({ DATABASE_URL: 'postgres://localhost:5432/db' });
+
+    expect(result).not.toHaveProperty('MEASUREMENTS_ROOT');
+  });
+
   it('should throw when DATABASE_URL is unset', () => {
     expect(() => validateEnvironment({})).toThrow(/DATABASE_URL/);
   });

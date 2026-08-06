@@ -20,7 +20,7 @@ import { toTalentTree } from './talent-tree.mapper';
  * The calibration against the real seeded Paladin tree, rather than a fixture.
  *
  * Roadmap 32 states that under the hand-written weights a greedy walk buys its first notable —
- * Positional Tactics — at level 371, while `builds/rp-183-divine-hybrid-spear-shield.md:95` puts
+ * Positional Tactics — at level 371, while `docs/knowledge-base/builds/rp-183-divine-hybrid-spear-shield.md:95` puts
  * Double Shot at ~300. This suite reproduces that walk, and records what the measured weights do to
  * it. The weights are an input to nothing here; this is a check, and it found something.
  */

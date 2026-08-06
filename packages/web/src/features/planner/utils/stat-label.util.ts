@@ -4,7 +4,7 @@
  * **Presentation, not a rule.** The API sends `atkPct` because that is what the game's own save data
  * calls it; naming it for a human is formatting, which is exactly what `packages/web` is for.
  *
- * The names are the **game's own**, taken from `wiki/01-tiers-raridade.md`, which documents the
+ * The names are the **game's own**, taken from `docs/knowledge-base/wiki/01-tiers-raridade.md`, which documents the
  * attribute tables the client displays. That is why absorption reads "Protect Fire" rather than
  * "Fire resistance" and experience reads "Exp": the planner and the game should not disagree about
  * what a thing is called, even where the game's wording is terse.

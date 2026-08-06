@@ -9,7 +9,7 @@ Run scripts/extract_catalog.py first.
     python3 scripts/rank_hunts.py --all                   # ignore the level gate
 
 The party's damage mix is DEFAULT_MIX below and is measured, not assumed.
-Conclusions for the current party live in party.md; the method is in wiki/10.
+Conclusions for the current party live in docs/knowledge-base/party.md; the method is in docs/knowledge-base/wiki/10.
 
 Resistance convention (confirmed against known Tibia monsters - dragons are
 ice:-10/earth:80, undead dragon holy:-25):
@@ -27,7 +27,7 @@ DATA = ROOT / "data"
 ELEMENTS = ["physical", "holy", "ice", "earth", "fire", "energy", "death"]
 
 # The party's damage mix: share of total party damage dealt in each element.
-# MEASURED, not assumed - measurements/2026-07-25-glooth-baseline.md, 11,598
+# MEASURED, not assumed - the 2026-07-25 Glooth baseline capture, 11,598
 # combat entries. The paladin is 34.2% of party damage, split holy 65 / physical
 # 35; the druid is the remaining 65.8% and its element is the --druid flag.
 #

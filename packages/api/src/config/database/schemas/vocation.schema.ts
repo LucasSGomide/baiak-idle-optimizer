@@ -5,7 +5,7 @@ import { gameSnapshot } from './game-snapshot.schema';
 
 /**
  * The per-level HP and mana gains, upserted on the vocation itself — a small, closed,
- * hand-maintained set with no extracted source yet (`wiki/04-vocacoes.md` is the record).
+ * hand-maintained set with no extracted source yet (`docs/knowledge-base/wiki/04-vocacoes.md` is the record).
  *
  * The `Vocation` enum is declared once in `enums.schema.ts` and reused here; a second declaration
  * would give the generated client two types for one concept (gotcha #2).

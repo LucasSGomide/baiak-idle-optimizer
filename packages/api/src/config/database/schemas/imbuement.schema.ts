@@ -17,7 +17,7 @@ import { gameSnapshot } from './game-snapshot.schema';
  * five elemental-damage imbuements share one category, so those are keyed by name instead
  * (`scorch:powerful`).
  *
- * Seeded from `data/imbuements.json`, which is transcribed from `wiki/03-imbuements.md` — the
+ * Seeded from `data/imbuements.json`, which is transcribed from `docs/knowledge-base/wiki/03-imbuements.md` — the
  * bundle carries no imbuement table.
  *
  * `category` is the join target for `item.imb_cats`, matched on the raw string.

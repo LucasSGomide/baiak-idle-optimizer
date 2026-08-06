@@ -1,6 +1,6 @@
 # 45 — Consolidate the knowledge base under docs/
 
-**Depends on:** — · **Status:** in-progress · **Estimate:** 3
+**Depends on:** — · **Status:** done · **Estimate:** 3
 
 ## Context
 - The repo root still carries the pre-application layout: `wiki/`, `builds/`, `measurements/` and

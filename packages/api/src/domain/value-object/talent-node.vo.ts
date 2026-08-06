@@ -26,7 +26,7 @@ export type TalentNodePropsType = {
  *   `cost × r(r+1)/2`. Notables are single-purchase and cost `cost` flat at any held rank.
  * - **Prerequisites are ANY-of.** Verified against a real in-game Paladin build (2026-07-24) that
  *   holds Marksman without Positional Tactics, Volley without Sharpshooter, Zealot without Divine
- *   Grace and Relentless without Crusader. `wiki/05-arvore-de-talentos.md` claims all-of; it is
+ *   Grace and Relentless without Crusader. `docs/knowledge-base/wiki/05-arvore-de-talentos.md` claims all-of; it is
  *   wrong, and believing it makes deep nodes look far more expensive than they are.
  *
  * The node prices ranks; it does not judge them. Whether a held rank is legal is

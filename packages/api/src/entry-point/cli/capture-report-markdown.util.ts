@@ -5,7 +5,7 @@ import type {
 } from '../../application/read/get-capture-report.use-case';
 
 /**
- * Renders a capture report as the markdown `measurements/` holds.
+ * Renders a capture report as the markdown a knowledge-base measurement record holds.
  *
  * This is the replacement for `report.py --measurement`: the roadmap commits to this feature
  * *generating* that folder, so deleting the script without it would drop the capability silently.

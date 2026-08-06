@@ -181,7 +181,7 @@ export interface SourceImbuements extends SourceProvenance {
   tier_costs: number[];
   /** Strike's crit chance, flat across every tier — the one effect `values` does not express. */
   crit_chance_bonus: number;
-  /** Not a bundle field: 24h of hunt time, from `wiki/03-imbuements.md`. */
+  /** Not a bundle field: 24h of hunt time, from `docs/knowledge-base/wiki/03-imbuements.md`. */
   duration_ms: number;
   imbuements: SourceImbuement[];
 }

@@ -42,7 +42,7 @@ export type StatCalibrationPropsType = {
  * going 22 → 8; nothing establishes that it holds at 60. {@link measuredFrom} and {@link measuredTo}
  * are stored so a caller can see how far it is extrapolating rather than discovering it later.
  *
- * Numbers and method: `measurements/2026-08-01-ab-stat-weights.md`.
+ * Numbers and method: `docs/knowledge-base/stat-weights.md`.
  */
 export class StatCalibration {
   private constructor(private readonly props: StatCalibrationPropsType) {}

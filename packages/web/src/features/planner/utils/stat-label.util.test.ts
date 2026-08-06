@@ -18,7 +18,7 @@ describe('statLabel', () => {
     ['lifeLeech', 'Life Leech'],
     ['expPct', 'Exp'],
   ])('should give %s the game’s own name', (statKey, expected) => {
-    // From `wiki/01-tiers-raridade.md`, which documents the tables the client displays. The planner
+    // From `docs/knowledge-base/wiki/01-tiers-raridade.md`, which documents the tables the client displays. The planner
     // and the game should not disagree about what a stat is called.
     expect(statLabel(statKey)).toBe(expected);
   });

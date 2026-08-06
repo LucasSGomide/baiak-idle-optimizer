@@ -18,7 +18,7 @@ import type { SeederContext } from './static-data.seeder';
  * **Every emphasis value is a proportion, not a measurement.** The multiplier says how much of this
  * filter's attention a stat gets; what a point of it is *worth* comes from `stat_calibration` and
  * the resistance law underneath. Nothing here is calibrated, and roadmap 33's second blocker stands:
- * sanity-check a preset against the three docs in `builds/` rather than trusting the ranking it
+ * sanity-check a preset against the three docs in `docs/knowledge-base/builds/` rather than trusting the ranking it
  * produces. The stat keys are exactly those the five trees emit — see
  * `.claude/skills/tibia-idle-build/scripts/nodes.json`; a key no tree carries is dead weight.
  *

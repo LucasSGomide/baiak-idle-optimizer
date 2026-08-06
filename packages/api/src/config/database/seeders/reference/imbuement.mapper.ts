@@ -10,7 +10,7 @@ import type { SourceImbuement, SourceImbuements } from '../reference-source.type
  * emits what the bundle says and derives nothing.
  *
  * **Values are stored as the imbuement's own number and never pre-combined.** Protection sources
- * stack multiplicatively (`wiki/01-tiers-raridade.md`), so folding two together at seed time would
+ * stack multiplicatively (`docs/knowledge-base/wiki/01-tiers-raridade.md`), so folding two together at seed time would
  * bake in a figure no consumer could unpick.
  */
 

@@ -293,7 +293,7 @@ def locate_imbuements(s):
     beside the array as three consts and are recovered from the same expression.
 
     Duration is *not* in the bundle - it is server-side, reported per applied
-    imbuement as `msRemaining`. wiki/03-imbuements.md documents 24h of hunt time
+    imbuement as `msRemaining`. docs/knowledge-base/wiki/03-imbuements.md documents 24h of hunt time
     at every tier, which is what the caller stamps on.
     """
     m = re.search(
@@ -454,7 +454,7 @@ def main():
                 # per-tier `values` array does not express.
                 "crit_chance_bonus": imbuements["crit_chance_bonus"],
                 # Not in the bundle: the server reports `msRemaining` per applied
-                # imbuement. 24h of hunt time, per wiki/03-imbuements.md.
+                # imbuement. 24h of hunt time, per docs/knowledge-base/wiki/03-imbuements.md.
                 "duration_ms": 24 * 60 * 60 * 1000,
                 "imbuements": data["imbuements"],
             },
