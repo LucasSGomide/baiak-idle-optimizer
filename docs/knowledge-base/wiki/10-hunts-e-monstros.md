@@ -22,7 +22,6 @@ Data files:
 | [`data/hunts.json`](../../../data/hunts.json) | 60 hunts |
 | [`data/monsters.json`](../../../data/monsters.json) | 276 monsters: hp, exp, armor, resistances, abilities, loot |
 | [`data/items.json`](../../../data/items.json) | 195 items with gold values (used for profit estimates) |
-| [`data/resist-table-conflicts.json`](../../../data/resist-table-conflicts.json) | the 60 immunity conflicts described below |
 
 ---
 

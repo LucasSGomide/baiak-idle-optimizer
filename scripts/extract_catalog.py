@@ -359,7 +359,6 @@ process.stdout.write(JSON.stringify({{
   imbuements: IMBUEMENTS,
   imbuement_tier_costs: IMBUEMENT_TIER_COSTS,
   _catalog_size: CATALOG_SIZE,
-  _base_only: Object.fromEntries(Object.entries(BASE).map(([k, a]) => [k, a.resist ?? null])),
 }}));
 """
     with tempfile.NamedTemporaryFile("w", suffix=".mjs", delete=False) as f:
@@ -417,18 +416,6 @@ def main():
     DATA.mkdir(exist_ok=True)
     meta = {"_source": origin, "_note": "extracted by scripts/extract_catalog.py"}
 
-    # Flag monsters whose resistances the override table silently replaced with a
-    # *different* set of keys - the base table is the one the wiki tends to quote.
-    disagree = []
-    for key, mon in data["monsters"].items():
-        base_resist = data["_base_only"].get(key)
-        if base_resist and mon.get("resist") != base_resist:
-            dropped = {
-                k: v for k, v in base_resist.items() if k not in (mon.get("resist") or {})
-            }
-            if dropped:
-                disagree.append({"monster": key, "dropped_from_base": dropped})
-
     (DATA / "monsters.json").write_text(
         json.dumps({**meta, "monsters": data["monsters"]}, indent=1, ensure_ascii=False)
     )
@@ -462,16 +449,12 @@ def main():
             ensure_ascii=False,
         )
     )
-    (DATA / "resist-table-conflicts.json").write_text(
-        json.dumps({**meta, "conflicts": disagree}, indent=1, ensure_ascii=False)
-    )
 
     print(
         f"monsters={len(data['monsters'])} hunts={len(data['hunts'])} "
         f"items={len(data['items'])} (catalog={data['_catalog_size']}) "
         f"bosses={len(data['bosses'])} spells={len(data['spells'])} "
-        f"imbuements={len(data['imbuements'])} "
-        f"resist_conflicts={len(disagree)}",
+        f"imbuements={len(data['imbuements'])}",
         file=sys.stderr,
     )
 
