@@ -18,8 +18,11 @@ renumbered**. Ordering lives in this table only.
 - The prose above is hand-written and says **why** the next item is next. The table sorts by
   estimate; that sort is not a priority.
 
-**Next up:** [24](24-ai-build-suggestion-foundation.md), the AI build suggester's foundation — 25–29 each add
-one section on top of it, in the order talents → resistances → rotation → gear → imbuements. It
+**Next up:** [50](50-load-wave-less-boss-captures.md), because it is the only item where waiting
+costs data. Four standalone boss runs are recorded and the loader throws away every hit on the boss
+— 4,515 of them — for want of a wave to file them under. Then
+[24](24-ai-build-suggestion-foundation.md), the AI build suggester's foundation: 25–29 each add one
+section on top of it, in the order talents → resistances → rotation → gear → imbuements, and it
 consumes [10](10-talent-planner.md)'s deterministic core, which is now `done`.
 
 **No breakdown is open.** [22](22-seed-spells.md) and [23](23-seed-imbuements.md) seeded 107 spells
@@ -30,8 +33,14 @@ and 22 imbuements × 3 tiers from the bundle, which is what made [07](07-rotatio
 merged into it on 2026-08-02** and its number is retired. The `hp = 0` signal it was all written
 against is a mana shield absorbing a hit, not a character dropping, so 35 starts at collection: its
 first open question costs one recording session and no code. It needs a grilling before a breakdown.
-[38](38-capture-data-collection-gaps.md) is what was left after the death signal split off — two
-measured numbers that reproduce cleanly and make no sense. Both need a grilling first.
+[38](38-capture-data-collection-gaps.md) is `done` and both its numbers now make sense.
+`attackSpeedPct` really is worth nothing while the party's damage is bound by what is alive to hit,
+and the crit multiplier was never a stat — it was a ratio over a multimodal ability mix. It left
+three items behind: [48](48-stat-key-vocabulary-and-imbuement-flattening.md) (14 of 32 rolled
+attributes priced at zero, imbuements never flattened),
+[50](50-load-wave-less-boss-captures.md) and [49](49-attack-speed-on-a-standalone-boss.md) (does the
+zero survive a fight where nothing runs out to hit). `make attack-reconcile` and
+`make crit-multiplier` re-run both measurements.
 
 [47](47-boss-filter-and-grid-polish.md) shipped the last native `<select>` out of the app and left
 `shared/ui/multi-select.tsx` behind — a checkbox dropdown any filter can now reuse.
@@ -75,7 +84,6 @@ the suggestion layer on top of 40.
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
 | [50](50-load-wave-less-boss-captures.md) | Load wave-less boss captures, and re-load one from its stored file | 4 | — | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
-| [38](38-capture-data-collection-gaps.md) | Capture data collection gaps | 3 | 19 | in-progress |
 | [48](48-stat-key-vocabulary-and-imbuement-flattening.md) | Reconcile the stat-key vocabulary and switch imbuement flattening on | 3 | — | not-started |
 
 ## Blocked
@@ -125,6 +133,7 @@ the suggestion layer on top of 40.
 | [34](34-capture-recording-hygiene.md) | Capture recording hygiene: snapshots, naming, deletion | 5 | 19 | done |
 | [36](36-userscript-auto-update.md) | Userscript auto-update and a local edit loop | 3 | 19 | done |
 | [37](37-boss-catalog.md) | Boss catalog | 4 | 02, 16 | done |
+| [38](38-capture-data-collection-gaps.md) | Capture data collection gaps | 3 | 19 | done |
 | [45](45-knowledge-base-folder-consolidation.md) | Consolidate the knowledge base under docs/ | 3 | — | done |
 | [46](46-sprite-images.md) | Item and monster sprites on every screen that names one | 3 | 02, 16, 37 | done |
 | [47](47-boss-filter-and-grid-polish.md) | Boss filter controls and grid polish | 3 | 37 | done |

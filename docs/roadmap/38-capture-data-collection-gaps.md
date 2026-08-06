@@ -1,10 +1,10 @@
 # 38 — Capture data collection gaps
 
-**Depends on:** 19 · **Status:** in-progress · **Estimate:** 3
+**Depends on:** 19 · **Status:** done · **Estimate:** 3
 
-> **Not yet refined.** Written on 2026-08-02 from measurements that disproved a premise rather than
-> from a design conversation. The list below is what is *missing*, not yet a plan for getting it.
-> Run `/roadmap-plan-item` on this before `/roadmap-task-breakdown`.
+> **Built 2026-08-06.** Written on 2026-08-02 from measurements that disproved a premise, and it
+> disproved two more of its own. Both gap paragraphs below are kept as the questions that were
+> asked; each carries a block saying what the measurement found. `## As built` is the summary.
 
 ## Context
 
@@ -32,6 +32,11 @@ unreachable without a rank — and the hand-written table only bought through it
 (`manaPct`), Rapid Fire and Vitality (`hpPct`) as the only legal points, none of which a DPS
 objective values. That test asserts the stall deliberately: **when this gap is closed it will fail,
 and that failure is the notification.**
+
+> **The notification never fired, and that is the result.** The gap closed and the stall survived:
+> the zero is real, so no weight lifts the walk through the gateway. The test still asserts the
+> stall, now as a permanent property rather than a pending signal, and the consequence belongs
+> wholly to [33](33-talent-planner-revamp.md).
 
 ### Gap B — the crit multiplier is not constant and nothing explains why
 
@@ -91,6 +96,32 @@ spread is load-bearing.
   allocator that cannot walk past a zero-weighted gateway node.
 - `docs/roadmap/35-party-wipes-and-death-history.md` — the death signal, split out of here and since
   merged into 35 (item 39 is retired).
+
+## As built
+
+- **Both gaps were investigations that ended by disproving their own framing**, not by finding what
+  they went looking for. Gap A's four candidate explanations assumed the recording was at fault; it
+  was not. Gap B's premise — "no snapshot carries a `critDmg` stat" — was simply false.
+- **An acceptance criterion was withdrawn rather than met**, agreed with the user: task 02 required
+  the greedy walk to buy through Rapid Fire, which was only achievable by seeding a weight the data
+  does not support. The lesson is that a task written *ahead* of a measurement can encode the
+  expected answer as a requirement, and that requirement has to be able to lose.
+- **`isExplained` earned its keep.** It was the only field that moved on `attackSpeedPct` — same
+  weight, same interval, same captures — and it is the difference between a parked anomaly and a
+  closed question. A calibration table without it would have had nothing to record here.
+- **Gap B's real output was two defects in code, not a number**: the `critDamage`/`critDmg` key
+  collision and imbuement flattening being switched off on a premise that expired. Both are
+  [48](48-stat-key-vocabulary-and-imbuement-flattening.md). The crit multiplier itself turned out
+  not to be measurable the way it was being measured — a ratio of two means over a multimodal
+  ability mix, swinging 1.88×–2.75× by foe.
+- **Both measurements had to become commands, not queries.** `make attack-reconcile` and
+  `make crit-multiplier` exist because a finding nobody can re-run is a claim, and both numbers are
+  load-bearing on a seeded weight. Neither has a controller; the DAOs are wired into `CaptureModule`
+  and read by a CLI only.
+- **Weights are context-scoped and the table cannot say so.** The zero holds for a three-character
+  party on wave-paced trash. Whether it holds against a standalone boss is
+  [49](49-attack-speed-on-a-standalone-boss.md), and answering it needs an encounter axis on
+  `stat_calibration` the way vocation was needed for `special_tactics`.
 
 ## Open questions:
 
