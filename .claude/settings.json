@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(make db-reset)",
+      "Bash(make db-reset *)",
+      "Bash(docker compose down -v)",
+      "Bash(docker compose down -v *)",
+      "Bash(docker compose down --volumes)",
+      "Bash(docker compose down --volumes *)",
+      "Bash(docker-compose down -v)",
+      "Bash(docker-compose down -v *)",
+      "Bash(docker-compose down --volumes)",
+      "Bash(docker-compose down --volumes *)"
+    ]
+  }
+}

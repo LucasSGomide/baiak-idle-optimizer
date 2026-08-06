@@ -76,6 +76,22 @@ Two things that look redundant and are not:
   the generated client. A violation names its gotcha in the error message. The fix is moving the
   code, never adding an override.
 
+## The local database holds irreplaceable data
+
+`make db-reset` drops the Postgres volume. **Never run it, and never run the `docker compose down
+-v` underneath it** — both are denied in `.claude/settings.json`, and the deny rule is not something
+to route around with a longer command line.
+
+The local database is the only copy of things nothing can regenerate: `character_snapshot` rows are
+point-in-time pulls from the game API, and the capture→snapshot links, filter presets, run pairs and
+stat calibrations all hang off them. `.captures/` keeps every loaded recording's raw NDJSON,
+content-addressed and outside the Docker volume, but it is **not** a backup — there is no re-load
+command, capture names are supplied at load time and not stored in the file, and files whose capture
+was deleted are still on disk, so a bulk re-load resurrects them.
+
+A schema change reaches the local database with `make db-migrate`, which applies the committed
+migrations in place. That is the answer to "how do I pick up a new migration" — a reset never is.
+
 ## Non-negotiables
 
 1. Domain objects never import Drizzle schemas — map between them (gotcha #3).
