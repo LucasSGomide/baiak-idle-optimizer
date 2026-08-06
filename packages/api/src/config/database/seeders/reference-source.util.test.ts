@@ -173,7 +173,6 @@ describe('loadReferenceSources', () => {
       'imbuements',
       'items',
       'monsters',
-      'resistConflicts',
       'serverConfig',
       'spells',
       'talentTrees',

@@ -62,7 +62,6 @@ export function sourcesSha256(sources: ReferenceSources): string {
     sources.monsters,
     sources.hunts,
     sources.bosses,
-    sources.resistConflicts,
     sources.items,
     sources.talentTrees,
   ].map((source) => canonicalJson(payloadOf(source)));

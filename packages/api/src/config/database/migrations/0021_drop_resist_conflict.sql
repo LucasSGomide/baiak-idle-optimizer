@@ -1,0 +1,1 @@
+DROP TABLE "resist_conflict" CASCADE;

@@ -23,7 +23,6 @@ function makeSut() {
         { id: 'oberon', name: 'Oberon', minLevel: 100, bossKey: 'oberon', rarity: 'archfoe' },
       ],
     },
-    resistConflicts: { conflicts: [{ monster: 'dragon', dropped_from_base: { fire: 100 } }] },
     items: { items: { 'gold coin': { value: 1, abbr: 'GP' } } },
     spells: {
       spells: [

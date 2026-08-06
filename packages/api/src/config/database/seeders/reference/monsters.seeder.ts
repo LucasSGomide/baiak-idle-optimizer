@@ -1,9 +1,8 @@
 import { sql } from 'drizzle-orm';
 
 import { monster, monsterLoot, monsterResist } from '../../schemas/monster.schema';
-import { resistConflict } from '../../schemas/resist-conflict.schema';
 import { chunked, type SeederContext, type SeederDatabase } from '../static-data.seeder';
-import { toMonsterValues, toResistConflictValues } from './monster.mapper';
+import { toMonsterValues } from './monster.mapper';
 
 /**
  * The 276 monsters, their seven resistances each and their loot tables.
@@ -13,7 +12,7 @@ import { toMonsterValues, toResistConflictValues } from './monster.mapper';
  * list shrank between bundles would otherwise keep the rows it no longer drops.
  *
  * `data/monsters.json` is already the merged `BASE` + `OVERRIDE` result, so `resist` is written
- * as-is; `resist_conflict` records what that merge dropped.
+ * as-is.
  */
 export async function seedMonsters({ db, sources, snapshotId }: SeederContext): Promise<void> {
   const monsters = Object.entries(sources.monsters.monsters).map(([gameKey, source]) =>
@@ -26,7 +25,6 @@ export async function seedMonsters({ db, sources, snapshotId }: SeederContext): 
 
   await replaceResists(db, monsters, idByGameKey);
   await replaceLoot(db, monsters, idByGameKey);
-  await replaceResistConflicts(db, sources.resistConflicts.conflicts, idByGameKey);
 }
 
 type MonsterValuesList = ReturnType<typeof toMonsterValues>[];
@@ -123,23 +121,5 @@ async function replaceLoot(
 
   for (const batch of chunked(rows, 1_000)) {
     await db.insert(monsterLoot).values(batch);
-  }
-}
-
-async function replaceResistConflicts(
-  db: SeederDatabase,
-  conflicts: SeederContext['sources']['resistConflicts']['conflicts'],
-  idByGameKey: Map<string, number>,
-): Promise<void> {
-  const rows = toResistConflictValues(conflicts).map((conflict) => ({
-    monsterId: resolveMonsterId(idByGameKey, conflict.monsterKey),
-    element: conflict.element,
-    baseValue: conflict.baseValue,
-  }));
-
-  await db.delete(resistConflict);
-
-  for (const batch of chunked(rows, 1_000)) {
-    await db.insert(resistConflict).values(batch);
   }
 }

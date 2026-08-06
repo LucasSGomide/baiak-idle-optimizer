@@ -2,7 +2,6 @@ import { eq, sql } from 'drizzle-orm';
 
 import { firstRow, IntegrationTestSetup } from '../../integration-test.setup';
 import { monster, monsterLoot, monsterResist } from '../../schemas/monster.schema';
-import { resistConflict } from '../../schemas/resist-conflict.schema';
 import { seedGameSnapshotFactory } from '../../schemas/game-snapshot.schema.integration.mock';
 import { loadReferenceSources } from '../reference-source.util';
 import type { SeederContext } from '../static-data.seeder';
@@ -65,20 +64,18 @@ describe('seedMonsters', () => {
     expect(row.value).toBe(0);
   });
 
-  it('should record the dragon fire 100 BASE drop, and 60 monsters with at least one conflict', async () => {
-    const { sut, db, contextFor } = await makeSut();
-    await sut(await contextFor('a'.repeat(64)));
+  // Roadmap 31 dropped the audit table the seeder used to write beside `monster_resist`. The
+  // migration is what removes it, so the guard is that migrating a fresh database leaves it gone.
+  it('should leave no resist_conflict table behind after the migrations run', async () => {
+    const { db } = await makeSut();
 
-    const dragonConflicts = await db
-      .select()
-      .from(resistConflict)
-      .where(eq(resistConflict.monsterId, await dragonId(db)));
-    const conflictedMonsters = await db
-      .selectDistinct({ monsterId: resistConflict.monsterId })
-      .from(resistConflict);
+    const result = await db.execute<{ exists: boolean }>(sql`
+      SELECT EXISTS (
+        SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = 'resist_conflict'
+      ) AS exists
+    `);
 
-    expect(dragonConflicts).toEqual([expect.objectContaining({ element: 'fire', baseValue: 100 })]);
-    expect(conflictedMonsters).toHaveLength(60);
+    expect(firstRow(result.rows).exists).toBe(false);
   });
 
   it('should keep every entry of a loot list that repeats an item, distinguished by entry_index', async () => {
@@ -113,7 +110,6 @@ describe('seedMonsters', () => {
       monsters: (await db.select().from(monster)).length,
       resists: (await db.select().from(monsterResist)).length,
       loot: (await db.select().from(monsterLoot)).length,
-      conflicts: (await db.select().from(resistConflict)).length,
     };
 
     const second = await contextFor('c'.repeat(64));
@@ -123,7 +119,6 @@ describe('seedMonsters', () => {
       monsters: (await db.select().from(monster)).length,
       resists: (await db.select().from(monsterResist)).length,
       loot: (await db.select().from(monsterLoot)).length,
-      conflicts: (await db.select().from(resistConflict)).length,
     }).toEqual(before);
 
     const dragon = firstRow(await db.select().from(monster).where(eq(monster.gameKey, 'dragon')));

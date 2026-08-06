@@ -1,11 +1,6 @@
 import { ELEMENT_VALUES } from '../../schemas/enums.schema';
 import type { SourceMonster } from '../reference-source.type';
-import {
-  toLootValues,
-  toMonsterValues,
-  toResistConflictValues,
-  toResistValues,
-} from './monster.mapper';
+import { toLootValues, toMonsterValues, toResistValues } from './monster.mapper';
 
 function makeSut() {
   const mockSource = {
@@ -120,26 +115,5 @@ describe('toLootValues', () => {
 
   it('should map a monster with no loot to no rows', () => {
     expect(toLootValues({ name: 'Rat', hp: 20, exp: 5 })).toEqual([]);
-  });
-});
-
-describe('toResistConflictValues', () => {
-  it('should flatten one row per dropped element', () => {
-    const conflicts = [
-      { monster: 'dragon', dropped_from_base: { fire: 100 } },
-      { monster: 'demon', dropped_from_base: { fire: 100, death: 100 } },
-    ];
-
-    expect(toResistConflictValues(conflicts)).toEqual([
-      { monsterKey: 'dragon', element: 'fire', baseValue: 100 },
-      { monsterKey: 'demon', element: 'fire', baseValue: 100 },
-      { monsterKey: 'demon', element: 'death', baseValue: 100 },
-    ]);
-  });
-
-  it('should drop a conflict naming something that is not one of the seven elements', () => {
-    const conflicts = [{ monster: 'dragon', dropped_from_base: { healing: 100 } }];
-
-    expect(toResistConflictValues(conflicts)).toEqual([]);
   });
 });

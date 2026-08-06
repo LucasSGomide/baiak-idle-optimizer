@@ -8,7 +8,6 @@ import type {
   SourceImbuements,
   SourceItems,
   SourceMonsters,
-  SourceResistConflicts,
   SourceServerConfig,
   SourceSpells,
   SourceTalentTrees,
@@ -37,9 +36,6 @@ export function loadReferenceSources(): ReferenceSources {
     monsters: readJson<SourceMonsters>(resolve(DATA_ROOT, 'monsters.json')),
     hunts: readJson<SourceHunts>(resolve(DATA_ROOT, 'hunts.json')),
     bosses: readJson<SourceBosses>(resolve(DATA_ROOT, 'bosses.json')),
-    resistConflicts: readJson<SourceResistConflicts>(
-      resolve(DATA_ROOT, 'resist-table-conflicts.json'),
-    ),
     items: readJson<SourceItems>(resolve(DATA_ROOT, 'items.json')),
     spells: readJson<SourceSpells>(resolve(DATA_ROOT, 'spells.json')),
     imbuements: readJson<SourceImbuements>(resolve(DATA_ROOT, 'imbuements.json')),

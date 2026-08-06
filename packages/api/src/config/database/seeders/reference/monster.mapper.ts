@@ -1,5 +1,5 @@
 import { ELEMENT_VALUES } from '../../schemas/enums.schema';
-import type { SourceMonster, SourceResistConflict } from '../reference-source.type';
+import type { SourceMonster } from '../reference-source.type';
 
 /**
  * Turns a parsed `data/monsters.json` entry into the plain values the seeder inserts.
@@ -97,27 +97,4 @@ export function toMonsterValues(gameKey: string, source: SourceMonster): Monster
     resists: toResistValues(source),
     loot: toLootValues(source),
   };
-}
-
-export interface ResistConflictValues {
-  monsterKey: string;
-  element: Element;
-  baseValue: number;
-}
-
-function isElement(value: string): value is Element {
-  return (ELEMENT_VALUES as readonly string[]).includes(value);
-}
-
-/** One row per element the `OVERRIDE` merge dropped, flattened out of the conflict list. */
-export function toResistConflictValues(conflicts: SourceResistConflict[]): ResistConflictValues[] {
-  return conflicts.flatMap((conflict) =>
-    Object.entries(conflict.dropped_from_base)
-      .filter(([element]) => isElement(element))
-      .map(([element, baseValue]) => ({
-        monsterKey: conflict.monster,
-        element: element as Element,
-        baseValue,
-      })),
-  );
 }

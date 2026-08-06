@@ -34,9 +34,9 @@ export function toResistanceProfile(resists: MonsterReadModel['resists']): Eleme
 
 /**
  * `monster_resist` already holds the merged result of the client's `BASE`/`OVERRIDE` tables with
- * `OVERRIDE` winning — settled empirically (earth landed for 1.7M damage across 2,115 hits on a
- * monster `BASE` records as immune), and `resist_conflict` keeps what the merge discarded. Reading
- * the merged row is what honours that: a `BASE` immunity is never absolute here.
+ * `OVERRIDE` winning — settled by the 2026-07-25 Glooth baseline capture, where earth landed for
+ * 1.7M damage across 2,115 hits on a monster `BASE` records as immune. Reading the merged row is
+ * what honours that: a `BASE` immunity is never absolute here.
  */
 export function toMonsterStats(monster: MonsterReadModel): MonsterStatsType {
   return {

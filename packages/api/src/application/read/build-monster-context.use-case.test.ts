@@ -112,7 +112,7 @@ describe('BuildMonsterContextUseCase', () => {
     it('should not treat a BASE immunity as absolute — the merged row is what it reads', async () => {
       const { sut, mockTargetReferenceDao } = await makeSut();
       // `monster_resist` holds the OVERRIDE-merged result; `BASE` claimed 100 (immune) for earth,
-      // and the merge dropped it into `resist_conflict`. Earth must stay hittable here.
+      // and the merge dropped it. Earth must stay hittable here.
       mockTargetReferenceDao.findMonster.mockResolvedValue(
         mockMonsterReadModel({
           resists: [

@@ -23,7 +23,8 @@
   resist takes a tenth. `objective-weighting.vo.ts`'s `weightFor` is the existing scaling.
 - **Back-end** — damage in: effective HP from max HP, mana shield, armour, and per-element absorb
   composed **multiplicatively** per doc 40's registry, against the target context's outgoing damage
-  mix. `resist-conflict` and doc 06's context are the existing inputs.
+  mix. `monster_resist` — already the merged `BASE`/`OVERRIDE` result — and doc 06's context are the
+  existing inputs.
 - **Back-end** — every figure carries its assumptions in `unverifiedFields`, the mechanism doc 06
   established for `expectedFightDurationMs`. A prediction with no stated assumption set is not
   shippable output.

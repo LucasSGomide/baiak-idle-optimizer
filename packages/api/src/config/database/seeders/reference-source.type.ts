@@ -88,16 +88,6 @@ export interface SourceBosses extends SourceProvenance {
   bosses: SourceBoss[];
 }
 
-/** The `BASE` resistances the `OVERRIDE` merge dropped — seeded as an audit trail. */
-export interface SourceResistConflict {
-  monster: string;
-  dropped_from_base: Record<string, number>;
-}
-
-export interface SourceResistConflicts extends SourceProvenance {
-  conflicts: SourceResistConflict[];
-}
-
 export interface SourceItem {
   value?: number;
   color?: string;
@@ -254,7 +244,6 @@ export interface ReferenceSources {
   monsters: SourceMonsters;
   hunts: SourceHunts;
   bosses: SourceBosses;
-  resistConflicts: SourceResistConflicts;
   items: SourceItems;
   spells: SourceSpells;
   imbuements: SourceImbuements;

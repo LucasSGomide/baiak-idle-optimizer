@@ -13,7 +13,6 @@ import * as imbuement from './schemas/imbuement.schema';
 import * as item from './schemas/item.schema';
 import * as monster from './schemas/monster.schema';
 import * as rarityAttribute from './schemas/rarity-attribute.schema';
-import * as resistConflict from './schemas/resist-conflict.schema';
 import * as spell from './schemas/spell.schema';
 import * as statCalibration from './schemas/stat-calibration.schema';
 import * as talentNode from './schemas/talent-node.schema';
@@ -31,7 +30,6 @@ export const databaseSchema = {
   ...item,
   ...monster,
   ...rarityAttribute,
-  ...resistConflict,
   ...spell,
   ...statCalibration,
   ...talentNode,
