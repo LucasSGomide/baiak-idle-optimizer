@@ -1,6 +1,6 @@
 # A/B stat weight measurements — 2026-07-31 / 2026-08-01
 
-The measured results of roadmap [32](../docs/roadmap/32-controlled-respec-ab-runs.md)'s controlled
+The measured results of roadmap [32](../roadmap/32-controlled-respec-ab-runs.md)'s controlled
 respec runs. **This file is the record; the task folder it came from will be retired.**
 
 Unlike the rest of this folder, this is not one file per capture — it spans 34 captures across six
@@ -222,7 +222,7 @@ No snapshot carries a `critDmg` stat for either character, so **nothing in the r
 explains the 1.54×–2.46× spread** — not between characters, and not between two elements on one
 character with one weapon. `critChance`'s calibrated weight goes straight through this number, so
 the spread is load-bearing and unexplained. [Roadmap
-38](../docs/roadmap/38-capture-data-collection-gaps.md) gap B owns it.
+38](../roadmap/38-capture-data-collection-gaps.md) gap B owns it.
 
 ---
 

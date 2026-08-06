@@ -17,13 +17,38 @@ apart on purpose, because the knowledge base is meant to serve any player.
 | `tools/socket-capture/` | Read-only capture of the game's Colyseus socket → measured combat numbers | Generic |
 | `party.md` | **This party**: roster, measured damage profile, hunt choice, open decisions | Specific |
 | `builds/` | Per-character builds — allocation, import code, attribute tier list, imbuement priorities | Specific |
-| `measurements/` | Capture reports. **The source of truth for any measured number** | Specific |
+| `stat-weights.md` | The measured A/B stat weights. **The source of truth for any measured number** | Specific |
 | `.claude/skills/` | Skills: build creation, wiki scraping, character snapshots | — |
 
-**Where things belong.** A fact about the game goes in `wiki/`. A decision about these two characters
-goes in [`party.md`](../party.md) or [`builds/`](../builds/). A number that was observed rather than
-derived goes in [`measurements/`](../measurements/) and is *linked* from everywhere else, never
-restated.
+`data/`, `api/`, `scripts/`, `tools/` and `.claude/skills/` are at the repo root; everything else in
+the table is in this folder.
+
+**Where things belong.** A fact about the game goes in [`wiki/`](wiki/). A decision about these two
+characters goes in [`party.md`](party.md) or [`builds/`](builds/). A number that was observed rather
+than derived goes in a measurement record such as [`stat-weights.md`](stat-weights.md) and is
+*linked* from everywhere else, never restated.
+
+### Reading a measurement record
+
+A capture report is rendered from a capture the loader already ingested, one markdown file per
+report, named `{date}-{hunt}[-{label}].md` from the capture itself rather than from the day it was
+rendered. **Those files are appended to, never rewritten:** a name collision (same hunt, same day) is
+an error, and the fix is a label saying what was different about the run — not an overwrite. A record
+you can silently replace is not a record.
+
+The same numbers are on screen at `/captures/:id` in the app, and two captures can be compared at
+`/captures/compare`. What lands here are the ones worth keeping in git next to the build docs that
+cite them.
+
+- **Damage is damage inflicted, not damage-to-kill.** The measured baseline overkills by ~13%
+  (Glooth Brigand takes ~5,450 against an effective 4,800), so a damage total overstates lethality.
+- **Boss and trash are reported separately.** Boss waves are 15.7% of all combat events; the `all`
+  segment exists, but comparing two runs on it hides a different boss/trash mix.
+- **Crit rate is disputed.** The game's bonuses panel disagrees with the measured rate. Every crit
+  figure is what was measured, unadjusted, and carries the caveat.
+- **Per-hour rates use time spent in waves**, not wall clock, so idle time between waves does not
+  deflate them.
+- A capture flagged heterogeneous spans a build change. Its numbers are not one configuration.
 
 ### Three script locations, three different jobs
 
@@ -80,5 +105,5 @@ python3 .claude/skills/tibia-idle-build/scripts/buildcode.py selftest
 
 ## Current state
 
-See [`party.md`](../party.md) — roster, measured damage split, the hunt decision, and the open
+See [`party.md`](party.md) — roster, measured damage split, the hunt decision, and the open
 questions blocking the next move.

@@ -18,7 +18,7 @@ summed for the UI, never consumed in a formula. **The damage formula is not extr
 client.**
 
 For the socket — endpoint discovery, wire format, the `combatlog` schema — see
-[`tools/socket-capture/internals.md`](../tools/socket-capture/internals.md). Nothing about gameplay
+[`tools/socket-capture/internals.md`](../../../tools/socket-capture/internals.md). Nothing about gameplay
 is answerable from the API described below.
 
 Also outside tRPC: `/api/things/<kind>/<id>.png` for sprites and `/api/telemetry` (POST).
@@ -35,7 +35,7 @@ Client config, confirmed from the bundle:
 - Client-side auth-failure detection also matches the strings *"sessão inválida"*, *"token ausente"*, *"não autenticado"*
 - A **Cloudflare Turnstile** sitekey (`0x4AAAAAAD1KLtRAtKEsbKdT`) is embedded — login and registration are captcha-gated, so a token has to be copied from a real browser session rather than scripted
 
-Ready-to-import Postman collection: [`api/baiak-idle.postman_collection.json`](../api/baiak-idle.postman_collection.json)
+Ready-to-import Postman collection: [`api/baiak-idle.postman_collection.json`](../../../api/baiak-idle.postman_collection.json)
 — the complete surface, all 46 read-only queries plus all 43 mutations. Folder `05 — Config & meta`
 works with no token at all.
 

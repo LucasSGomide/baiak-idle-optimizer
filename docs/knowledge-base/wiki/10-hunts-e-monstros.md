@@ -19,10 +19,10 @@ Data files:
 
 | File | Contents |
 |---|---|
-| [`data/hunts.json`](../data/hunts.json) | 60 hunts |
-| [`data/monsters.json`](../data/monsters.json) | 276 monsters: hp, exp, armor, resistances, abilities, loot |
-| [`data/items.json`](../data/items.json) | 195 items with gold values (used for profit estimates) |
-| [`data/resist-table-conflicts.json`](../data/resist-table-conflicts.json) | the 60 immunity conflicts described below |
+| [`data/hunts.json`](../../../data/hunts.json) | 60 hunts |
+| [`data/monsters.json`](../../../data/monsters.json) | 276 monsters: hp, exp, armor, resistances, abilities, loot |
+| [`data/items.json`](../../../data/items.json) | 195 items with gold values (used for profit estimates) |
+| [`data/resist-table-conflicts.json`](../../../data/resist-table-conflicts.json) | the 60 immunity conflicts described below |
 
 ---
 
@@ -120,8 +120,7 @@ Bandit while silently applying total immunity.
 
 A socket capture of the Glooth hunt kills that scenario outright. `BASE` records `glooth_bandit`
 earth 100 — total immunity — and a caster throwing earth at them landed **2,115 earth hits for
-1,729,672 damage, none of them zero**
-([`measurements/2026-07-25-glooth-baseline.md`](../measurements/2026-07-25-glooth-baseline.md)).
+1,729,672 damage, none of them zero** (2026-07-25 Glooth baseline capture).
 
 **The server runs `OVERRIDE`.** This catalog is correct as written, and the 60 conflicting immunities
 in `BASE` can be ignored.
@@ -141,7 +140,7 @@ are interpretable:
 
 A party is described as a dict of `{element: share}` summing to 1 — the fraction of total party
 damage dealt in each element. Measure it rather than assuming it: a few minutes of combat capture
-gives the exact split (see [`measurements/`](../measurements/)). Getting it roughly right is enough;
+gives the exact split (see the measurement records in [`../`](../)). Getting it roughly right is enough;
 rankings are not sensitive to small errors, because most hunts resist elements in groups.
 
 ### The two regimes, and why one number can't rank hunts
@@ -243,7 +242,7 @@ Because all three change with the hunt, they are worth re-running whenever the h
 
 ## Monster table — the 61 monsters in hunts up to level 154
 
-Resist values as stored: **positive = % damage reduced, negative = % extra damage taken, blank = neutral**. Full table for all 276 monsters in [`data/monsters.json`](../data/monsters.json).
+Resist values as stored: **positive = % damage reduced, negative = % extra damage taken, blank = neutral**. Full table for all 276 monsters in [`data/monsters.json`](../../../data/monsters.json).
 
 | Monster | HP | Exp | Armor | phys | holy | ice | eart | fire | ener | deat | Deals |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|

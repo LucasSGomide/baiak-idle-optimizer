@@ -38,18 +38,18 @@
   `wiki/` will corrupt prose. Rewrite by resolving each, not by regex.
 
 ## Acceptance criteria
-- [ ] `(manual)` `wiki/`, `builds/`, `measurements/` and `party.md` no longer exist at the repo
+- [x] `(manual)` `wiki/`, `builds/`, `measurements/` and `party.md` no longer exist at the repo
       root, and `git log --follow` on one file from each shows history across the move
-- [ ] `(manual)` `docs/knowledge-base/README.md` exists, `docs/knowledge-base.md` does not, and the
+- [x] `(manual)` `docs/knowledge-base/README.md` exists, `docs/knowledge-base.md` does not, and the
       README carries all five "Reading them" bullets and the append-never-rewrite rule from
       `measurements/README.md`
-- [ ] `(manual)` `docs/knowledge-base/stat-weights.md` is byte-identical to the old
+- [x] `(manual)` `docs/knowledge-base/stat-weights.md` is byte-identical to the old
       `measurements/2026-08-01-ab-stat-weights.md`
-- [ ] `(manual)` every relative link in `docs/knowledge-base/README.md` resolves — check each with
+- [x] `(manual)` every relative link in `docs/knowledge-base/README.md` resolves — check each with
       `test -e`, not by eye
-- [ ] `(manual)` every relative link inside `docs/knowledge-base/**` resolves, except that no link
+- [x] `(manual)` every relative link inside `docs/knowledge-base/**` resolves, except that no link
       to `2026-07-25-glooth-baseline.md` survives anywhere
-- [ ] `(manual)` `make check-fast` passes
+- [x] `(manual)` `make check-fast` passes
 
 ## References
 - `docs/knowledge-base.md` — created by roadmap 30; becomes the moved folder's README.

@@ -2,14 +2,14 @@
 
 Everything specific to **this** Elder Druid + Royal Paladin duo. The [`wiki/`](./wiki/) is generic
 game knowledge and should stay that way; anything that names Finório or Finéco belongs here, in
-[`builds/`](./builds/), or in [`measurements/`](./measurements/).
+[`builds/`](./builds/), or in a measurement record such as [`stat-weights.md`](./stat-weights.md).
 
 ## Roster
 
 | Character | Vocation | Level | Live state | Build |
 |---|---|---:|---|---|
 | **Finório** | Royal Paladin | **183** | the paladin's snapshots in the app | still on `rp-165`, **18 points unspent** · proposed: [`rp-183`](./builds/rp-183-divine-hybrid-spear-shield.md) |
-| **Finéco** | Elder Druid | **163** | the druid's snapshots in the app | still on [`ed-147`](./builds/ed-147-damage-heal-duo.md), **16 points unspent** |
+| **Finéco** | Elder Druid | **163** | the druid's snapshots in the app | still on [`ed-163`](./builds/ed-163-damage-heal-duo.md), **16 points unspent** |
 
 Snapshot 2026-07-24 23:51. The limiting level for hunt gating is **163** — but no hunt unlocks
 between 154 and 163, so the 23-hunt reachable set and every ranking below are unchanged.
@@ -27,8 +27,8 @@ between 154 and 163, so the 23-hunt reachable set and every ranking below are un
 Coverage: **physical · holy · ice · earth** (+ fire via runes). Blind spots: **energy, death** —
 only reachable through attack runes or an elemental damage imbuement.
 
-Shares are from [`measurements/2026-07-25-glooth-baseline.md`](./measurements/2026-07-25-glooth-baseline.md)
-(42 min, 11,598 combat entries, Glooth Bandit hunt, pre-respec).
+Shares are from the 2026-07-25 Glooth baseline capture (42 min, 11,598 combat entries, Glooth Bandit
+hunt, pre-respec).
 
 ## ⚠️ Every imbuement has expired
 

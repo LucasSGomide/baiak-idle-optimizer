@@ -13,7 +13,7 @@
 > **The measured verdict (2026-07-25):** this tree puts ~93 of its 165 points into `atkPct`,
 > `attackSpeedPct` and `dmg_physical`, and **zero** into holy — while the combat log shows holy is
 > **65.5%** of this character's damage. That is the quantitative statement of the failure
-> ([baseline report](../measurements/2026-07-25-glooth-baseline.md)).
+> (2026-07-25 Glooth baseline capture).
 >
 > ### The three premises that were wrong
 >
@@ -117,7 +117,7 @@ BT1-P165-02000000100001000380501200083000000300303
 
 **Cost discipline:** Powerful Precision + Powerful Vampirism live on the main bow permanently. Strike at Basic is enough until crit chance is built (you're buying the +5% chance, not the +5% damage) — upgrade to Powerful at the same time you hit respec trigger #1. Everything else Basic while scouting, upgrade after you see what's killing you.
 
-**Duo pairing:** if the Druid locks Ice, run **Frost** on the bow and hunt ice-weak content so both characters exploit the same resistance profile — see [ED build](./ed-147-damage-heal-duo.md).
+**Duo pairing:** if the Druid locks Ice, run **Frost** on the bow and hunt ice-weak content so both characters exploit the same resistance profile — see [ED build](./ed-163-damage-heal-duo.md).
 
 ## Respec triggers (respec cost: 1,000 + 200 × points spent)
 

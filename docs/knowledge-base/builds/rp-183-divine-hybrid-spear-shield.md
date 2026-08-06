@@ -14,7 +14,7 @@ BT1-P183-02000713001100060041300000040040000004011
 - **Loadout:** **spear** (atk 25) + **shield** — *not* bow/crossbow (atk 0)
 - **Skills at 183:** distance **87** · shielding **81** · HP **1,930** · mana **2,809**
 - **Live state:** the paladin's snapshots in the app (fetched from the game API)
-- **Baseline to beat:** measured **RP 743 dps vs ED 1,430 dps** — the Paladin is **34.2%** of party damage ([full report](../measurements/2026-07-25-glooth-baseline.md))
+- **Baseline to beat:** measured **RP 743 dps vs ED 1,430 dps** — the Paladin is **34.2%** of party damage (2026-07-25 Glooth baseline capture)
 
 **Status: not yet applied.** The live tree is still the 165-point `rp-165` glass cannon with **18 unspent points**.
 
@@ -131,8 +131,8 @@ Not captured in that number, and probably larger in practice:
 ## Rarity Attribute Tier List
 
 > Tiering assumes the spear loadout and the **measured** 65.5% holy / 34.5% physical damage split.
-> **Measured crit rate is 3.19% for this character** (party-wide 2.48%) — see
-> [`measurements/`](../measurements/2026-07-25-glooth-baseline.md). The in-game bonuses panel implies
+> **Measured crit rate is 3.19% for this character** (party-wide 2.48%), from the 2026-07-25 Glooth
+> baseline capture. The in-game bonuses panel implies
 > considerably more; the wire disagrees with it, and the wire wins.
 > **Known unknown:** how much of the physical 34.5% is auto-attack vs Ethereal Spear. See open questions.
 

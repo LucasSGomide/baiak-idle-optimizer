@@ -26,4 +26,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [45](45-knowledge-base-folder-consolidation/) | Consolidate the knowledge base under docs/ | 4 | 0/4 | not-started |
+| [45](45-knowledge-base-folder-consolidation/) | Consolidate the knowledge base under docs/ | 4 | 1/4 | in-progress |

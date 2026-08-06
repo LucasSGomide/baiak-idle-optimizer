@@ -1,7 +1,7 @@
 # Talent trees — Knight, Sorcerer, Monk (node data)
 
 > Source: the game client bundle (`/jogar/assets/index-*.js`), extracted by
-> [`scripts/extract_trees.py`](../scripts/extract_trees.py) · verified live in the simulator at
+> [`scripts/extract_trees.py`](../../../scripts/extract_trees.py) · verified live in the simulator at
 > https://baiakidle.com/#/build
 > Scraped: 2026-07-25 · Focus: completing the planner so it covers all five vocations
 >
@@ -9,7 +9,7 @@
 > the **cost model, prerequisite rules and build-code format** — all of which apply unchanged here and
 > are not repeated. [`wiki/02`](./02-build-tree.md) is the vocation-agnostic overview.
 > The machine-readable copy is
-> [`.claude/skills/tibia-idle-build/scripts/nodes.json`](../.claude/skills/tibia-idle-build/scripts/nodes.json),
+> [`.claude/skills/tibia-idle-build/scripts/nodes.json`](../../../.claude/skills/tibia-idle-build/scripts/nodes.json),
 > which now holds **all five vocations** and is what `buildcode.py` reads — **that file is canonical.**
 
 ---
@@ -252,7 +252,7 @@ by far the largest crit notable anywhere in the five trees, at the cheapest tier
 Compare the Paladin's *Sharpshooter* (100 points, +3% / +15%). Any crit-weighted comparison across
 vocations should use these two side by side.
 
-> **⚠️ Carries the open crit problem.** Per [`roadmap.md`](../roadmap.md) gap #2, the bonuses panel's
+> **⚠️ Carries the open crit problem.** Per [`docs/roadmap/`](../../roadmap/) gap #2, the bonuses panel's
 > crit number disagrees with the **3.19%** crit rate measured on the wire. Rating *Lord of
 > Destruction* against *Sharpshooter* by their printed numbers inherits that unknown; the ranking
 > between them is probably safe, the absolute value of either is not.
@@ -272,7 +272,7 @@ its incantation. The trees then hard-restrict which of those a character can *bo
 
 So a Sorcerer cannot buy ice damage with talent points no matter how deep it goes, and a Knight has
 exactly one damage element to invest in. **When picking hunts by monster resistance
-([`data/monsters.json`](../data/monsters.json), [`wiki/10`](./10-hunts-e-monstros.md)), the vocation's
+([`data/monsters.json`](../../../data/monsters.json), [`wiki/10`](./10-hunts-e-monstros.md)), the vocation's
 tree elements are the hard constraint** — gear and imbuements are the only way to reach outside them.
 
 ### The Knight is the most expensive tree and has no mana support at all
@@ -304,8 +304,8 @@ a Druid spell and a Druid notable. Two more, both in the Knight tree:
 
 ### What this unblocks
 
-[`roadmap.md`](../roadmap.md) gap #1 is closed: `nodes.json` now carries all five vocations, so
+[`docs/roadmap/`](../../roadmap/) gap #1 is closed: `nodes.json` now carries all five vocations, so
 `buildcode.py` plans, validates and generates codes for any of them, and the
-[`tibia-idle-build`](../.claude/skills/tibia-idle-build/SKILL.md) skill no longer has a two-vocation
+[`tibia-idle-build`](../../../.claude/skills/tibia-idle-build/SKILL.md) skill no longer has a two-vocation
 ceiling. Re-run `python3 scripts/extract_trees.py` after any deploy;
 `--check` diffs against the committed copy without writing.
