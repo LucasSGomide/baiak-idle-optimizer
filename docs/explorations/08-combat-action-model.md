@@ -7,6 +7,34 @@
 > the same investigation being run a third time from scratch, so every measured number that a future
 > session would otherwise re-derive is written down here.
 
+## Pick up here — the fx diagnostic capture
+
+Agreed 2026-08-06, not yet done. Everything else in this doc waits on the answer, and it is ~15
+minutes of work. Full reasoning in *The recorder is a filter* at the bottom.
+
+1. **Free, no recording.** Open the game with the userscript installed, then in the console:
+   `__baiakCapture.stats.byFx`. It counts every `fx` subtype *before* the denylist, so this confirms
+   which of `effect` / `projectile` / `hit` are actually arriving. If one is absent, stop — there is
+   nothing to keep.
+2. **Diagnostic build.** In `tools/socket-capture/baiak-socket-capture.user.js` set
+   `CONFIG.fxDrop: []` and **bump `@version`** (auto-update only fires when it rises). Keep
+   `skipTypes: ['chat']` as-is.
+3. **Record 2–3 minutes** on any ordinary hunt, named something like `fx diagnostic`. Short on
+   purpose: `effect` alone runs ~115k frames per 15 minutes.
+4. **Inspect the raw NDJSON** in `.captures/`, not the database — the loader skips subtypes it does
+   not know, which is the property that makes this safe and also means the new fields will not
+   appear in any table. The three questions:
+   - does `fx.projectile.missileId` take a small number of distinct values that line up with the
+     spells in `fx.cd` plus one more for the basic attack?
+   - does `fx.effect.effectId` do the same?
+   - does `fx.hit.targetId` distinguish two mobs sharing a display name?
+5. **Revert or narrow `fxDrop`**, bump `@version` again. A permanent change is only justified if
+   step 4 says yes, and even then `effect` may be too expensive to keep at full rate.
+
+If any of the three answers is yes, the attribution this whole exploration is blocked on becomes a
+recorded fact rather than an inference, and roadmap 38's two gaps become measurable. If all three
+are no, the single-ability capture design is the only route left and this doc says so.
+
 ## Context
 
 - **[07](07-damage-formula.md) asks how big a hit is. This asks what produces hits at all, and how
