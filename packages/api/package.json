@@ -15,6 +15,7 @@
     "character:snapshot": "node -r ts-node/register src/entry-point/cli/snapshot-characters.cli.ts",
     "openapi:emit": "node -r ts-node/register src/entry-point/cli/emit-openapi.cli.ts",
     "attack:reconcile": "node -r ts-node/register src/entry-point/cli/reconcile-attack-ticks.cli.ts",
+    "crit:multiplier": "node -r ts-node/register src/entry-point/cli/measure-crit-multiplier.cli.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "lint:suffix": "! find src -type f \\( -name '*.client.ts' -o -name '*.storage.ts' -o -name '*.interface.ts' -o -name '*.reader.ts' -o -name '*.loader.ts' -o -name '*.harness.ts' -o -name '*.fixture.json' \\) | grep ."

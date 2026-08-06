@@ -306,6 +306,79 @@ describe('CharacterSnapshot', () => {
       expect(stats.filter((each) => each.source === StatSource.RARITY_ATTR)).toHaveLength(1);
     });
 
+    /**
+     * Roadmap 38 gap B. Every crit-related thing the game sends, put through flattening at once, so
+     * that what survives and what does not is stated rather than assumed. Two of these are the
+     * finding:
+     *
+     * - the rarity attribute is literally named `Crit Damage`, so it flattens to **`critDamage`**
+     *   while talents and item attributes spell the same concept **`critDmg`**. Nothing sums the
+     *   two and `objective-weighting.vo.ts` knows only the second, so the rolled one is priced at
+     *   zero.
+     * - the **imbuement is dropped entirely** (roadmap 02 gap), and Strike is by far the largest
+     *   crit-damage source on the paladin's build — the wiki puts it at +40% at `powerful` against
+     *   the 4.5 + 1.5 the snapshot does record.
+     */
+    it('should flatten crit chance and crit damage under different keys, and drop the imbuement', () => {
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory({
+        equipment: [
+          {
+            slot: EquipSlot.WEAPON,
+            itemGameKey: 'crossbow',
+            tier: Tier.EPIC,
+            attributes: [
+              { attributeGameId: 5, level: 2 },
+              { attributeGameId: 6, level: 1 },
+            ],
+            imbuements: [
+              { imbuementGameId: 'strike', tier: ImbuementTier.POWERFUL, msRemaining: 7_200_000 },
+            ],
+          },
+        ],
+      });
+
+      mockCharacterSnapshot.flatten(
+        reference({
+          talentEffects: [
+            { nodeGameKey: 'p_aim', effectKey: 'critChance', value: 0.5, isPerRank: true },
+            { nodeGameKey: 'p_might', effectKey: 'critDmg', value: 0.45, isPerRank: true },
+          ],
+          rarityAttributes: [
+            { gameId: 5, name: 'Crit Chance', perLevel: 0.35 },
+            { gameId: 6, name: 'Crit Damage', perLevel: 1.5 },
+          ],
+          itemBaseStats: [{ itemGameKey: 'crossbow', statKey: 'critDmg', value: 2 }],
+        }),
+      );
+
+      const keys = mockCharacterSnapshot.stats.map((each) => each.statKey);
+
+      // Survives: both talent keys, both rolled attributes, the item base stat.
+      expect(mockCharacterSnapshot.stats).toEqual(
+        expect.arrayContaining([
+          { statKey: 'critChance', source: StatSource.TALENT, value: 0.5 * 5 },
+          { statKey: 'critDmg', source: StatSource.TALENT, value: 0.45 * 10 },
+          { statKey: 'critChance', source: StatSource.RARITY_ATTR, value: 0.35 * 2 },
+          { statKey: 'critDamage', source: StatSource.RARITY_ATTR, value: 1.5 },
+          { statKey: 'critDmg', source: StatSource.ITEM_BASE, value: 2 },
+        ]),
+      );
+
+      // The collision, stated as an assertion: the rolled attribute never lands under `critDmg`.
+      expect(keys).toContain('critDamage');
+      expect(
+        mockCharacterSnapshot.stats.filter(
+          (each) => each.statKey === 'critDmg' && each.source === StatSource.RARITY_ATTR,
+        ),
+      ).toEqual([]);
+
+      // Dropped: Strike contributes nothing under any key.
+      expect(
+        mockCharacterSnapshot.stats.filter((each) => each.source === StatSource.IMBUEMENT),
+      ).toEqual([]);
+      expect(keys).toHaveLength(5);
+    });
+
     it('should hold no stats until it has been flattened', () => {
       const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
 

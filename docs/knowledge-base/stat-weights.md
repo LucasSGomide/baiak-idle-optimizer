@@ -252,19 +252,68 @@ where `objective-weighting.vo.ts` currently scores them equal. The uncertainty i
 multiplier. Over every `dealt` event carrying `crit`, against the same character-and-element
 non-crit mean:
 
-| | multiplier | crit hits | non-crit mean |
-|---|---|---|---|
-| paladin physical | **2.46×** | 1,001 | 451 |
-| paladin holy | **1.96×** | 766 | 411 |
-| druid ice | 1.64× | 175 | 881 |
-| druid earth | 1.54× | 33 | 1,971 |
-| druid death | 1.54× | 42 | 164 |
+Recomputed over every loaded capture by `make crit-multiplier`, which is where these now come from:
 
-No snapshot carries a `critDmg` stat for either character, so **nothing in the recorded state
-explains the 1.54×–2.46× spread** — not between characters, and not between two elements on one
-character with one weapon. `critChance`'s calibrated weight goes straight through this number, so
-the spread is load-bearing and unexplained. [Roadmap
-38](../roadmap/38-capture-data-collection-gaps.md) gap B owns it.
+| | multiplier | crit hits |
+|---|---|---|
+| paladin physical | **2.39×** | 1,403 |
+| paladin holy | **2.25×** | 1,181 |
+| druid earth | 1.66× | 38 |
+| druid death | 1.55× | 59 |
+| druid ice | **1.52×** | 222 |
+| knight physical | 1.03× | 22 |
+
+### Where it comes from — resolved 2026-08-05
+
+[Roadmap 38](../roadmap/38-capture-data-collection-gaps.md) gap B. **The premise was wrong on two
+counts, and what is left is not a stat problem.**
+
+**1. The base multiplier is 1.50×, not 1.0.** `wiki/01-tiers-raridade.md` — "Crit adds +50% base;
+this stacks on top". Every row above is 1.50 plus whatever crit damage the build carries, so the
+question was never why the numbers are large but why they differ.
+
+**2. The snapshots do carry crit damage.** The claim that neither character has a `critDmg` stat is
+false: the paladin carries `critDmg` 4.5 from talents *and* `critDamage` 1.5 from a rolled
+attribute, the druid `critDmg` 2.0, the knight nothing. That is the measured order exactly. And the
+druid's arithmetic is exact — 1.50 + 0.02 = **1.52** predicted against **1.518** measured on 222 ice
+crits.
+
+Two flattening defects fall out of looking:
+
+- **The same concept lands under two keys.** The rarity attribute is named `Crit Damage`, and
+  `statKeyFromAttributeName` turns that into **`critDamage`** while talents and item base stats
+  spell it **`critDmg`**. Nothing sums them and `objective-weighting.vo.ts` knows only the second,
+  so a rolled crit-damage attribute is currently priced at zero. It is a family, not a one-off:
+  `Spell Damage` → `spellDamage` against `spellDmgPct`, `Attack Speed` → `attackSpeed` against
+  `attackSpeedPct`, `Defense` → `defense` against `def`, plus `maxMana`, `mpRegen` and every
+  `Protect *` attribute, all of which weigh 0 today.
+- **The largest source is dropped outright.** `CharacterSnapshot.flatten()` produces no
+  imbuement-sourced entries at all (roadmap 02 gap). The paladin's crossbow carries
+  `strike:powerful`, which `wiki/03-imbuements.md` puts at **+40% crit damage** — bigger than the
+  4.5 + 1.5 the snapshot does record, put together. The druid carries no imbuements on any piece.
+  That single term is most of the paladin-versus-druid gap.
+
+**What still does not fit, and why the measure is the problem.** Recorded sources plus the 1.50 base
+predict 1.90–1.96× for the paladin against 2.25–2.39× measured. More damning, **the ratio is not
+constant within one character, one element and one weapon** — split by foe it spans:
+
+| paladin physical | | paladin holy | |
+|---|---|---|---|
+| Lost Soul | 2.75× | Dark Torturer | 2.30× |
+| Mitmah Scout | 2.65× | Grimeleech | 1.96× |
+| Dark Torturer | 2.33× | Mitmah Seer | 1.85× |
+| Grimeleech | 1.92× | Iks Yapunac Boss | 1.66× |
+| Dread Intruder | 1.88× | | |
+
+No stat can produce that. Resistance cannot either — it scales crit and non-crit alike and cancels
+in the ratio. What does produce it: the paladin's non-crit physical damage on a *single* foe is
+clearly multimodal, a cluster at 300–500 and a second at 600–900, so "the non-crit mean" is a mean
+over at least two abilities and the ratio moves with whatever mixture the hunt produces.
+
+**So the crit multiplier as measured here is a ratio of two mixtures, not a property of the build**,
+and 2.46× is a Mitmah-Seer number rather than a constant. Settling it needs the hits attributed to
+the ability that dealt them, which the capture stream does not record; the sound alternative is to
+measure crit damage the way §6b measured `dmg_holy` — one element, one foe, damage per hit.
 
 ---
 

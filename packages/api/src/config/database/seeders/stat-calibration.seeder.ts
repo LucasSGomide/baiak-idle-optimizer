@@ -52,15 +52,24 @@ const CALIBRATIONS = [
      *
      * **Derived, not measured as damage.** Damage could not resolve it — the paladin's physical dps
      * carries a 6.0% per-run spread against an expected effect near 5.7% — so the crit *rate* was
-     * measured as a binomial proportion and multiplied by the paladin's measured physical crit
-     * multiplier of 2.46×. That multiplier is itself unexplained (see roadmap 38 gap B): no snapshot
-     * carries a `critDmg` stat, and it ranges 1.54×–2.46× across characters and elements.
+     * measured as a binomial proportion and multiplied by the paladin's physical crit multiplier of
+     * 2.46×. `make crit-multiplier 38 39 40 41 42 43 44` recomputes that multiplier on these very
+     * runs at 2.51×, so the point estimate holds.
+     *
+     * **The interval does not.** Roadmap 38 gap B established that the multiplier is a ratio of two
+     * *mixtures* — the paladin's non-crit damage on one foe is multimodal, so "the non-crit mean"
+     * averages at least two abilities — and it swings 1.88× to 2.75× by foe on one character with
+     * one weapon. The base multiplier is 1.50× with crit damage stacking on top, and the recorded
+     * sources do account for the druid exactly (1.50 + 0.02 against 1.518 measured); what they
+     * cannot account for is the per-foe spread. So the interval below carries the crit rate's 95%
+     * bounds crossed with that multiplier range, which is wider than the rate alone implies and
+     * honest about where the uncertainty actually is.
      */
     statKey: 'critChance',
     vocation: null,
     weight: 1.27,
-    intervalLow: 0.73,
-    intervalHigh: 1.79,
+    intervalLow: 0.44,
+    intervalHigh: 2.15,
     observable: 'crit_rate' as const,
     measuredFrom: 5.7,
     measuredTo: 1.2,

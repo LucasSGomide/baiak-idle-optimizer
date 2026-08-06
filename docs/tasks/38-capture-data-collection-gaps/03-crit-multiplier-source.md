@@ -54,16 +54,16 @@
 
 ## Acceptance criteria
 
-- [ ] `(integration)` the DAO returns crit and non-crit mean `amount` grouped by character and
+- [x] `(integration)` the DAO returns crit and non-crit mean `amount` grouped by character and
       element over `dealt` events
-- [ ] `(integration)` a character/element pair with no crit hits returns a null multiplier rather
+- [x] `(integration)` a character/element pair with no crit hits returns a null multiplier rather
       than dividing by zero
-- [ ] `(integration)` the recomputed paladin physical multiplier reproduces the 2.46× the seeder's
+- [x] `(integration)` the recomputed paladin physical multiplier reproduces the 2.46× the seeder's
       `critChance` derivation already relies on
-- [ ] `(unit)` the DAO exposes read methods only — no `save`/`upsert` surface
-- [ ] `(unit)` the snapshot stat flattening is exercised over a raw payload carrying every
+- [x] `(unit)` the DAO exposes read methods only — no `save`/`upsert` surface
+- [x] `(unit)` the snapshot stat flattening is exercised over a raw payload carrying every
       crit-related key the game sends, asserting which survive into stat rows and which are dropped
-- [ ] `(manual)` `docs/knowledge-base/stat-weights.md`'s crit multiplier table states what does or
+- [x] `(manual)` `docs/knowledge-base/stat-weights.md`'s crit multiplier table states what does or
       does not explain the 1.54×–2.46× spread, and `stat-calibration.seeder.ts`'s `critChance`
       comment is corrected if a source was found
 

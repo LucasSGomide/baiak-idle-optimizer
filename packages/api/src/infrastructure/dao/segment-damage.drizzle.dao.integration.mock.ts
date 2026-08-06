@@ -43,6 +43,10 @@ export interface SeedCombatEventOptionsType {
   element?: ElementColumn | null;
   /** Null on purpose is the point of several tests — absent is not zero. */
   amount?: number | null;
+  /** What the crit multiplier read splits on. */
+  crit?: boolean;
+  /** The display name, which the by-foe crit read groups on. */
+  foeName?: string | null;
   at: Date;
 }
 
@@ -56,6 +60,8 @@ export async function seedCombatEventFactory(
     kind: options.kind ?? 'dealt',
     element: options.element === undefined ? 'holy' : options.element,
     amount: options.amount === undefined ? 100 : options.amount,
+    crit: options.crit ?? false,
+    foeName: options.foeName ?? null,
     at: options.at,
   });
 }

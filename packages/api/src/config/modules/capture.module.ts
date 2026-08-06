@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { ATTACK_RECONCILIATION_DAO } from '../../application/dao/attack-reconciliation.dao';
 import { CAPTURE_REPORT_DAO } from '../../application/dao/capture-report.dao';
+import { CRIT_MULTIPLIER_DAO } from '../../application/dao/crit-multiplier.dao';
 import { CAPTURE_DAO } from '../../application/dao/capture.dao';
 import { CHARACTER_DAO } from '../../application/dao/character.dao';
 import { RUN_PAIR_DAO } from '../../application/dao/run-pair.dao';
@@ -27,6 +28,7 @@ import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.
 import { InMemoryRecordingWindowAdapter } from '../../infrastructure/adapter/recording-window.memory.adapter';
 import { DrizzleAttackReconciliationDao } from '../../infrastructure/dao/attack-reconciliation.drizzle.dao';
 import { DrizzleCaptureReportDao } from '../../infrastructure/dao/capture-report.drizzle.dao';
+import { DrizzleCritMultiplierDao } from '../../infrastructure/dao/crit-multiplier.drizzle.dao';
 import { DrizzleCaptureDao } from '../../infrastructure/dao/capture.drizzle.dao';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
 import { DrizzleRunPairDao } from '../../infrastructure/dao/run-pair.drizzle.dao';
@@ -64,6 +66,8 @@ import { CharacterModule } from './character.module';
     // Roadmap 38 gap A's measurement. No controller reads it — `attack:reconcile` does, and it is
     // registered here so the reconciliation runs against the same wiring the app does.
     { provide: ATTACK_RECONCILIATION_DAO, useClass: DrizzleAttackReconciliationDao },
+    // Gap B's, on the same terms: `crit:multiplier` is its only reader.
+    { provide: CRIT_MULTIPLIER_DAO, useClass: DrizzleCritMultiplierDao },
     { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },
     // Reference lookup for actor resolution, not aggregate loading — same shape as the snapshot
     // use case reading STAT_REFERENCE_DAO.
