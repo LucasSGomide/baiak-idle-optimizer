@@ -21,10 +21,15 @@
   a **ratio of two means over an unknown mixture of abilities**. "Damage per attack" mixes basic
   hits with spell hits. "Crit damage ÷ non-crit damage" mixes them too, which is why it drifts
   1.88×–2.75× by monster on one character with one weapon. Neither is a property of the build.
-- **The wire format does not carry the source.** Verified over 130,850 recorded `dealt` entries: a
-  `combatlog` entry has `k, voc, foe{kind,name}, amount, el, crit, fatal, killed, mana, hp, target`
-  and nothing that names the ability. So attribution can only ever be *inferred* from timing — and
-  the inference is what breaks.
+- **`combatlog` does not carry the source.** Verified over 130,850 recorded `dealt` entries: an
+  entry has `k, voc, foe{kind,name}, amount, el, crit, fatal, killed, mana, hp, target` and nothing
+  that names the ability. So attribution from *what is stored today* can only be inferred from
+  timing — and the inference is what breaks.
+- **But the recorder is a filter, and the filtered frames were never checked for identity.**
+  `fx.projectile.missileId`, `fx.effect.effectId` and `fx.hit.targetId` are all dropped before
+  storage, each dismissed for not carrying damage numbers. None was assessed for carrying an ability
+  or target id. **See the final section — it is the cheapest thing here and it may remove the main
+  blocker.**
 - **Timing inference breaks in a specific, reproducible way.** On the `p_rapid` 1 arm the paladin's
   swing period is 1951 ms and its effective attack-spell cadence is ~2000 ms. The two beat against
   each other, so a 300 ms cast window catches **82%** of physical hits on that arm and **49%** on
@@ -61,9 +66,10 @@
   guessed into a bucket, exactly as `character_id` already is.
 - **Back-end** — no attribution is written until a controlled run validates the rule against a
   capture where the answer is known by construction (single-spell, or no-spell).
-- **Userscript** — read-only, as always, and there is **nothing to add**. Every frame needed is
-  already recorded: `combatlog`, `fx.atk`, `fx.cd`, `fx.say`. The gap is that the server does not
-  send an ability id, which no recording change can fix.
+- **Userscript** — read-only, as always. **Start here**: a two-to-three minute diagnostic capture
+  with `CONFIG.fxDrop` emptied, to find out whether the dropped subtypes carry ability or target
+  identity. Keeping more of what already arrives is the one recording change this project's rules
+  allow, and it is the difference between measuring attribution and inferring it.
 - **Database** — none until a rule is validated.
 
 ### Technical References:
@@ -98,13 +104,14 @@
 
 ## Blockers:
 
-- **No ability id exists in the protocol.** Confirmed over 130,850 `dealt` entries across every
-  capture in `.captures/`. Attribution is inference or nothing, and this is the hard ceiling on the
-  whole exploration.
-- **`fatal` is never set.** 0 of 130,850 dealt hits carry it, so Onslaught — documented at +60%
-  damage and stacking with crit — is either not slotted, never procs, or never reported. Until that
-  is resolved, one documented damage source is entirely invisible, and any fit that ignores it is
-  fitting around a hole.
+- **No ability id exists in `combatlog`.** Confirmed over 130,850 `dealt` entries across every
+  capture in `.captures/`. **This is not the same as "not on the wire"** — see *The recorder is a
+  filter* below, which is the first thing to check and may remove this blocker entirely.
+- ~~**`fatal` is never set.**~~ Resolved while writing this: 0 of 130,850 dealt hits carry it
+  because **no gear rolls Onslaught**. `snapshot_equipment_attr` has 85 `Crit Chance`, 61 `Attack
+  Speed`, 19 `Frenzy`, 18 `Execute` and 14 `Crit Damage` rolls, and zero Onslaught, which is exactly
+  what `tools/socket-capture/internals.md:94` predicts — "a fact about the gear, not a capture
+  failure". Onslaught cannot be measured until a piece rolls it, and nothing is missing meanwhile.
 - **The basic-attack share is unknown and the fit is fragile.** Solving two equations across the
   `p_rapid` arms for hits-per-swing and hits-per-cast puts the basic attack near 40% of the
   paladin's physical hits, predicting roughly +4–5% damage from 11% more swings against the −0.2%
@@ -174,3 +181,62 @@ Overall crit rate across every capture: **3,587 of 130,850** dealt hits, 2.74%.
 **Boss waves inside hunt captures cannot settle any of this**: 8 boss waves on one arm against 4 on
 the other, and damage-per-attack and dps disagree in sign (−6.0% and −2.2% boss, −10.2% and +3.5%
 trash). Standalone boss runs are the sample that would work.
+
+## The recorder is a filter, and that may be the whole problem
+
+Added 2026-08-06, and it is the first thing to test.
+
+`tools/socket-capture/baiak-socket-capture.user.js` does not record everything. It drops, **before
+anything is stored**, so nothing here is recoverable from the 72 captures already on disk:
+
+| Dropped | Fields | Recorded reason for dropping |
+|---|---|---|
+| `fx.effect` | `effectId` `x` `y` | "sprite id only" — 115,570 frames per 15 min |
+| `fx.projectile` | `missileId` `fromX/Y` `toX/Y` | "no amount attached" |
+| `fx.hit` | `targetId` `amount` `crit` `element` | "subsumed by `combatlog`" |
+| `fx.death` | `x` `y` | equals `combatlog`'s `killed` count |
+| protocol 14/15 | `@colyseus/schema` state patches | needs the room schema; highest volume on the wire |
+| type `chat` | global player chatter | no combat data |
+
+**Every one of those verdicts was reached by asking "does it carry damage numbers we do not already
+have?" None of them was reached by asking "does it carry *identity* we do not have?"** That is the
+question this exploration turns on, and it has never been put.
+
+Three specific leads, in order of how directly they would answer it:
+
+- **`fx.projectile.missileId`.** A crossbow bolt and a holy spell missile are different sprites. If
+  `missileId` differs by ability, it *is* the ability id the protocol was said not to have — and
+  `fromX/Y`→`toX/Y` gives the target as coordinates on top. Dismissed for having "no amount", which
+  is true and beside the point.
+- **`fx.effect.effectId`.** Same argument, larger volume: spells render distinct impact effects. At
+  115,570 frames per 15 minutes it is the most expensive to keep and potentially the most
+  discriminating.
+- **`fx.hit.targetId`.** `combatlog` identifies a foe only by **display name**, so two Cobra Scouts
+  in one wave are indistinguishable. `targetId` is a per-mob id. Every "targets per action" figure
+  in this doc — including the 1.75/1.89 foes-per-swing above — is a `count(distinct foe_name)` and
+  therefore an **undercount**. `internals.md` proved `hit` was a strictly poorer *damage* source and
+  was right; it never claimed the target ids were redundant, and they are not.
+
+**The test is cheap and does not need a permanent change.** Record two or three minutes with
+`CONFIG.fxDrop` emptied, on a hunt, then inspect whether `effectId`/`missileId` partition cleanly by
+ability and whether `targetId` tracks individual mobs. Two or three minutes bounds the volume
+problem — the 80% figure is about hour-long captures, not a diagnostic.
+
+Two constraints on doing it:
+
+- **Bump `@version`.** The header is explicit that auto-update fires only when the version rises and
+  that a behaviour change leaving it alone ships to nobody. A diagnostic build is still a behaviour
+  change.
+- **Mind `userscriptVersion` inference.** The loader infers a capture's userscript generation from
+  which `fx` subtypes appear. A capture containing `effect`/`projectile`/`hit` will not look like
+  any existing generation, and that inference must be extended rather than replaced or every earlier
+  capture becomes unreadable.
+
+**If the leads pay off**, the `source_kind` / `cast_event_id` columns sketched above stop being
+inference and become recorded fact, and both roadmap 38 gaps become measurable rather than
+estimable. **If they do not**, this section is the record that the wire was checked properly, and
+the single-ability capture design is the only route left.
+
+`__baiakCapture.stats.byFx` counts every subtype *before* the denylist is applied, so a live session
+can confirm which subtypes are arriving without recording anything at all. That is the zero-cost
+first step.
