@@ -24,4 +24,6 @@ Items 01–06, 10, 15–19, 21–23, 30–34, 36, 37 and 45–47 are `done`; eac
 the breakdown learned lives in an `## As built` section on the roadmap doc — see
 [../roadmap/](../roadmap/).
 
-_No breakdown is open. Create one with `/roadmap-task-breakdown NN`._
+| # | Roadmap item | Tasks | Progress | Status |
+|---|---|---|---|---|
+| [38](38-capture-data-collection-gaps/) | Capture data collection gaps | 3 | 0/3 | not-started |
