@@ -36,8 +36,11 @@ measured numbers that reproduce cleanly and make no sense. Both need a grilling 
 [47](47-boss-filter-and-grid-polish.md) shipped the last native `<select>` out of the app and left
 `shared/ui/multi-select.tsx` behind — a checkbox dropdown any filter can now reuse.
 
-Still queued: [45](45-knowledge-base-folder-consolidation.md) knowledge-base consolidation, and
-[20](20-capture-refresh-button.md) capture refresh button, which needs re-planning
+[45](45-knowledge-base-folder-consolidation.md) put `wiki/`, `builds/`, `party.md` and the A/B stat
+weights under `docs/knowledge-base/`, so the repo root now carries only `packages/`, `docs/`,
+`scripts/`, `tools/`, `data/` and `api/`.
+
+Still queued: [20](20-capture-refresh-button.md) capture refresh button, which needs re-planning
 first — it was written against `CAPTURE_SOURCE_ROOT` and a folder of unloaded `.ndjson` files, and 19
 deleted both. The table sorts by estimate; the sort is not a priority, these lines are.
 
