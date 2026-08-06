@@ -157,7 +157,7 @@ COMMENT = (
     "are the app's internal ids; payload order in a build code is these ids sorted "
     "alphabetically. 'per_rank' effects are summed by rank for smalls; notables "
     "apply once. 'absorb_all'/'dmg_all' mean all seven elements at that value. "
-    "Prose reference: wiki/05-arvore-de-talentos.md."
+    "Prose reference: docs/knowledge-base/wiki/05-arvore-de-talentos.md."
 )
 
 

@@ -5,9 +5,10 @@ description: Create, revise, or audit a Baiak Idle character build — talent tr
 
 # Baiak Idle build creation
 
-Builds live in `builds/`, generic game knowledge lives in `wiki/`, party-wide decisions live in
-`party.md`, and anything **measured** lives in `measurements/` and is linked rather than restated.
-Keep `wiki/` free of character names and party-specific verdicts — it is meant to serve any player. A build file is only as good as the mechanics it assumes — **most bad builds in this project came from unverified assumptions, not bad math.**
+The knowledge base is `docs/knowledge-base/`. Builds live in its `builds/`, generic game knowledge in
+its `docs/knowledge-base/wiki/`, party-wide decisions in its `party.md`, and anything **measured** in a record such as
+`docs/knowledge-base/stat-weights.md`, linked rather than restated.
+Keep `docs/knowledge-base/wiki/` free of character names and party-specific verdicts — it is meant to serve any player. A build file is only as good as the mechanics it assumes — **most bad builds in this project came from unverified assumptions, not bad math.**
 
 ## Order of work
 
@@ -23,11 +24,11 @@ Four false assumptions produced a build that was simultaneously low-damage and f
 
 | Question | Where | Why it matters |
 |---|---|---|
-| Does the vocation have **attack spells**? | `wiki/07-magias.md` | Paladin has 4. An earlier build rated `Spell Damage` F-tier and zeroed the whole holy branch |
-| What **skill do its spells scale on**? | `wiki/07-magias.md` | Paladin spells use *distance*, not Magic Level — so one stat feeds shots and spells, and a hybrid costs nothing |
-| Does the **weapon have base atk**? | `wiki/08-equipamentos.md` | **bow/crossbow atk = 0** (damage is from ammo). `Weapon Attack` may multiply zero. Spear atk = 25 |
-| Which **slots** can this vocation actually use? | `wiki/08-equipamentos.md`, `04-vocacoes.md` | Both pages wrongly claim shields are Knight-only |
-| Does it get **role damage reduction** or **Magic Shield**? | `wiki/04-vocacoes.md`, `07-magias.md` | Druid gets both, Paladin neither. Explains survivability gaps that look like gearing problems |
+| Does the vocation have **attack spells**? | `docs/knowledge-base/wiki/07-magias.md` | Paladin has 4. An earlier build rated `Spell Damage` F-tier and zeroed the whole holy branch |
+| What **skill do its spells scale on**? | `docs/knowledge-base/wiki/07-magias.md` | Paladin spells use *distance*, not Magic Level — so one stat feeds shots and spells, and a hybrid costs nothing |
+| Does the **weapon have base atk**? | `docs/knowledge-base/wiki/08-equipamentos.md` | **bow/crossbow atk = 0** (damage is from ammo). `Weapon Attack` may multiply zero. Spear atk = 25 |
+| Which **slots** can this vocation actually use? | `docs/knowledge-base/wiki/08-equipamentos.md`, `04-vocacoes.md` | Both pages wrongly claim shields are Knight-only |
+| Does it get **role damage reduction** or **Magic Shield**? | `docs/knowledge-base/wiki/04-vocacoes.md`, `07-magias.md` | Druid gets both, Paladin neither. Explains survivability gaps that look like gearing problems |
 
 **The wiki has confirmed factual errors.** When the user reports in-game testing, that wins — update the wiki file, keep the original wording quoted or struck through so they can report it upstream, and date the correction.
 
@@ -87,9 +88,9 @@ python3 buildcode.py decode BT1-P171-0200081000...  # read an existing build bac
 
 `encode` checks max ranks, prereq chains and the point budget, sums every stat, and emits the import code. **Never hand-write a build code or a "Net:" line** — the script's totals are what go in the file.
 
-`selftest` reproduces the real exported code in `builds/ed-147-damage-heal-duo.md`. If it ever fails, the node data is wrong and no generated code can be trusted.
+`selftest` reproduces the real exported code in `docs/knowledge-base/builds/ed-163-damage-heal-duo.md`. If it ever fails, the node data is wrong and no generated code can be trusted.
 
-Node data is `scripts/nodes.json`, covering **all five vocations** — Paladin + Druid documented in `wiki/05-arvore-de-talentos.md`, Knight/Sorcerer/Monk in `wiki/06-arvores-knight-sorcerer-monk.md`. It is **generated**, not hand-maintained: re-run `python3 scripts/extract_trees.py` from the repo root to refresh it from the client bundle after a deploy (`--check` diffs without writing). If a node looks wrong, re-extract before doubting the tree.
+Node data is `scripts/nodes.json`, covering **all five vocations** — Paladin + Druid documented in `docs/knowledge-base/wiki/05-arvore-de-talentos.md`, Knight/Sorcerer/Monk in `docs/knowledge-base/wiki/06-arvores-knight-sorcerer-monk.md`. It is **generated**, not hand-maintained: re-run `python3 scripts/extract_trees.py` from the repo root to refresh it from the client bundle after a deploy (`--check` diffs without writing). If a node looks wrong, re-extract before doubting the tree.
 
 Tell the user to paste the code into the simulator and confirm the point total **before** paying for a respec. The format is reverse-engineered.
 
@@ -97,7 +98,7 @@ Tell the user to paste the code into the simulator and confirm the point total *
 
 Two tables per build file: rarity attributes and imbuements per slot.
 
-**Rate by value per point at this character's actual stats, not by headline number.** The per-level values are in `wiki/01-tiers-raridade.md`. Convert to %DPS or effective-HP per level:
+**Rate by value per point at this character's actual stats, not by headline number.** The per-level values are in `docs/knowledge-base/wiki/01-tiers-raridade.md`. Convert to %DPS or effective-HP per level:
 
 - `Crit Damage +1.5%/lvl` is worth `crit_chance × 1.5%`. At 12% crit that's +0.18%/lvl (C-tier); above ~30% crit it's top-tier. **Always state the crit chance the rating assumes.**
 - `Crit Chance +0.35%/lvl` is worth `0.35% × crit_multiplier`. Powerful Strike (+40% crit dmg) nearly doubles it.
@@ -112,12 +113,12 @@ Two tables per build file: rarity attributes and imbuements per slot.
 
 ## Step 5 — Write the file
 
-Use `reference/build-file-template.md`. Naming: `builds/<voc>-<level>-<concept>.md` (e.g. `rp-183-divine-hybrid-spear-shield.md`).
+Use `reference/build-file-template.md`. Naming: `docs/knowledge-base/builds/<voc>-<level>-<concept>.md` (e.g. `rp-183-divine-hybrid-spear-shield.md`).
 
 When a build supersedes an older one, add a banner at the top of the old file listing **which assumptions broke**, and link forward. Don't delete it — the reasoning trail is useful.
 
-Cross-reference `wiki/` files with relative links so a claim can be traced to its source.
+Cross-reference `docs/knowledge-base/wiki/` files with relative links so a claim can be traced to its source.
 
 ## Step 6 — Ripple the corrections
 
-A build revision usually invalidates something already written. When a mechanic turns out to be wrong, grep for it and fix every file — `wiki/` notes sections, older build files, and any tier list that rated an attribute on the false premise. Leaving a stale S-tier rating in place is how the mistake gets repeated.
+A build revision usually invalidates something already written. When a mechanic turns out to be wrong, grep for it and fix every file — `docs/knowledge-base/wiki/` notes sections, older build files, and any tier list that rated an attribute on the false premise. Leaving a stale S-tier rating in place is how the mistake gets repeated.

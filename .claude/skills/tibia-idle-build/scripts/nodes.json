@@ -1,5 +1,5 @@
 {
- "_comment": "Baiak Idle talent tree data for all five vocations, extracted from the game client bundle by scripts/extract_trees.py (re-run it after a deploy). Node ids are the app's internal ids; payload order in a build code is these ids sorted alphabetically. 'per_rank' effects are summed by rank for smalls; notables apply once. 'absorb_all'/'dmg_all' mean all seven elements at that value. Prose reference: wiki/05-arvore-de-talentos.md.",
+ "_comment": "Baiak Idle talent tree data for all five vocations, extracted from the game client bundle by scripts/extract_trees.py (re-run it after a deploy). Node ids are the app's internal ids; payload order in a build code is these ids sorted alphabetically. 'per_rank' effects are summed by rank for smalls; notables apply once. 'absorb_all'/'dmg_all' mean all seven elements at that value. Prose reference: docs/knowledge-base/wiki/05-arvore-de-talentos.md.",
  "_source": "/tmp/claude-1000/-home-lucas-gomide-personal-tibia-idle/e4bebccb-def3-4f22-ae09-b74b24df87e3/scratchpad/bundle.js",
  "K": {
   "name": "Knight",

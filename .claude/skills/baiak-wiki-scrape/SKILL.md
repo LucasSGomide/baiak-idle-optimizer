@@ -1,6 +1,6 @@
 ---
 name: baiak-wiki-scrape
-description: Scrape a baiakidle.com wiki page into wiki/, or read live game state from the running game tab. Use when the user shares a baiakidle.com wiki URL, asks to document a game mechanic, asks to check what's happening in-game, or when a build decision needs data the wiki/ folder doesn't have yet.
+description: Scrape a baiakidle.com wiki page into docs/knowledge-base/wiki/, or read live game state from the running game tab. Use when the user shares a baiakidle.com wiki URL, asks to document a game mechanic, asks to check what's happening in-game, or when a build decision needs data the docs/knowledge-base/wiki/ folder doesn't have yet.
 ---
 
 # Scraping Baiak Idle
@@ -34,11 +34,11 @@ Known slugs seen in "CONTINUE LENDO" footers, in rough build-value order:
 | `pocoes` | Sustain math |
 | `mochila-loot-pouch`, `ouro-loot-morte` | Economy |
 
-Already in `wiki/`: tiers-raridade (01), build-tree (02), imbuements (03), vocacoes (04),
+Already in `docs/knowledge-base/wiki/`: tiers-raridade (01), build-tree (02), imbuements (03), vocacoes (04),
 build-simulator (05), build-analysis (06), magias (07), equipamentos (08).
 
 ### File format
-Write to `wiki/NN-<slug>.md`, continuing the numbering. Match the existing files exactly:
+Write to `docs/knowledge-base/wiki/NN-<slug>.md`, continuing the numbering. Match the existing files exactly:
 
 ```markdown
 # <Portuguese title> (<English gloss>)
@@ -55,15 +55,15 @@ they carry the mechanics that break builds.>
 ## Notes for my Druid + Paladin build
 
 <The point of the file. What this page changes about the current builds, with concrete
-consequences. Cross-link other wiki files and builds/ with relative links.>
+consequences. Cross-link other wiki files and docs/knowledge-base/builds/ with relative links.>
 ```
 
 ### Rules
 - **Translate prose, preserve identifiers.** `exevo mas san` and `diamond arrow` stay as-is.
 - **Never drop a number.** Costs, percentages, level requirements and per-tier values are the
   reason the file exists.
-- **Flag contradictions loudly.** If the new page contradicts an existing `wiki/` file or a
-  `builds/` assumption, add a `> **⚠️**` callout naming both files, and then go fix the other file
+- **Flag contradictions loudly.** If the new page contradicts an existing `docs/knowledge-base/wiki/` file or a
+  `docs/knowledge-base/builds/` assumption, add a `> **⚠️**` callout naming both files, and then go fix the other file
   in the same session. See the shield error in `04-vocacoes.md` / `08-equipamentos.md` for the format.
 - **The wiki has confirmed errors.** In-game testing wins. When correcting, keep the site's original
   wording quoted or struck through and date the correction, so the user can report it upstream.
@@ -118,8 +118,10 @@ and which element is actually damaging you.
 **Do not scrape the `Server Log` chat tab** — it evicts old lines rather than accumulating, and its
 numbers are locale-formatted and rounded. Use [`tools/socket-capture/`](../../../tools/socket-capture/)
 instead; the entry schema is in
-[its internals doc](../../../tools/socket-capture/internals.md#combatlog-entry-schema) and reports
-belong in [`measurements/`](../../../measurements/).
+[its internals doc](../../../tools/socket-capture/internals.md#combatlog-entry-schema) and measured
+numbers belong in the knowledge base — see
+[`docs/knowledge-base/stat-weights.md`](../../../docs/knowledge-base/stat-weights.md) for the shape
+of a measurement record.
 
 **Capture a baseline before any respec** — a before/after on the same hunt is the only honest
 measure of whether a build change worked.

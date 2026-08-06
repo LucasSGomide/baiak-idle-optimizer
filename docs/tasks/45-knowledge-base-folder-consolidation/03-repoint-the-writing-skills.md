@@ -27,17 +27,17 @@
   find-and-replace will corrupt prose. Rewrite by resolving each, not by regex.
 
 ## Acceptance criteria
-- [ ] `(manual)` `git grep -nE '(wiki|builds|measurements)/' -- .claude/skills` returns no
+- [x] `(manual)` `git grep -nE '(wiki|builds|measurements)/' -- .claude/skills` returns no
       root-relative path to a folder that no longer exists
-- [ ] `(manual)` `git grep -n 'party\.md' -- .claude/skills` returns no reference to a root-level
+- [x] `(manual)` `git grep -n 'party\.md' -- .claude/skills` returns no reference to a root-level
       `party.md`
-- [ ] `(manual)` `tibia-idle-build/SKILL.md` writes new build files to
+- [x] `(manual)` `tibia-idle-build/SKILL.md` writes new build files to
       `docs/knowledge-base/builds/<voc>-<level>-<concept>.md` at all three of its write instructions
-- [ ] `(manual)` `baiak-wiki-scrape/SKILL.md` writes scraped pages into `docs/knowledge-base/wiki/`
+- [x] `(manual)` `baiak-wiki-scrape/SKILL.md` writes scraped pages into `docs/knowledge-base/wiki/`
       and no longer routes measured numbers to `measurements/`
-- [ ] `(manual)` every relative path in the two SKILL.md files resolves from that file's own
+- [x] `(manual)` every relative path in the two SKILL.md files resolves from that file's own
       location — check each with `test -e`
-- [ ] `(manual)` `python3 .claude/skills/tibia-idle-build/scripts/buildcode.py selftest` passes
+- [x] `(manual)` `python3 .claude/skills/tibia-idle-build/scripts/buildcode.py selftest` passes
 
 ## References
 - `.claude/skills/tibia-idle-build/SKILL.md`, `.claude/skills/baiak-wiki-scrape/SKILL.md` — the two

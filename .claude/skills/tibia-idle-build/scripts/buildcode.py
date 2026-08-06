@@ -16,7 +16,7 @@ Usage:
   # confirm the encoder still reproduces a known-good code
   ./buildcode.py selftest
 
-Code format (from wiki/05-arvore-de-talentos.md):
+Code format (from docs/knowledge-base/wiki/05-arvore-de-talentos.md):
   BT1-<VOC><LEVEL>-<PAYLOAD>
   VOC     one of K P S D M
   LEVEL   decimal digits, or "F" for "all points unlocked"
@@ -33,7 +33,7 @@ import sys
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nodes.json")
 
 # A real code exported by the simulator, used by selftest to prove the node
-# ordering and encoder are still correct. Corresponds to builds/ed-147-damage-heal-duo.md.
+# ordering and encoder are still correct. Corresponds to docs/knowledge-base/builds/ed-163-damage-heal-duo.md.
 KNOWN_GOOD = {
     "code": "BT1-D147-0300103000100100004022004800003000003",
     "voc": "D",
@@ -90,7 +90,7 @@ def validate(tree, ranks, budget):
     # Prereqs are ANY-of: a node unlocks if >=1 rank is held in AT LEAST ONE of its
     # `req` nodes. Verified against a real in-game Paladin build (2026-07-24) that holds
     # Marksman without Positional Tactics, Volley without Sharpshooter, Zealot without
-    # Divine Grace and Relentless without Crusader. wiki/05 claimed all-of; it was wrong.
+    # Divine Grace and Relentless without Crusader. docs/knowledge-base/wiki/05 claimed all-of; it was wrong.
     for nid, rank in ranks.items():
         if nid not in nodes or rank <= 0:
             continue
