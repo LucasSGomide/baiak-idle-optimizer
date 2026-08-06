@@ -3,6 +3,8 @@
     "deny": [
       "Bash(make db-reset)",
       "Bash(make db-reset *)",
+      "Bash(make db-restore)",
+      "Bash(make db-restore *)",
       "Bash(docker compose down -v)",
       "Bash(docker compose down -v *)",
       "Bash(docker compose down --volumes)",

@@ -13,3 +13,5 @@ test-results/
 .captures/
 # Recording windows still being written to, addressed by uuid. Emptied on every API boot.
 packages/api/temp/
+# `make db-dump` output. The database it protects holds game-API pulls nothing can regenerate.
+.dumps/

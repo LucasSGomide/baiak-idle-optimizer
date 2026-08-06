@@ -79,8 +79,8 @@ Two things that look redundant and are not:
 ## The local database holds irreplaceable data
 
 `make db-reset` drops the Postgres volume. **Never run it, and never run the `docker compose down
--v` underneath it** — both are denied in `.claude/settings.json`, and the deny rule is not something
-to route around with a longer command line.
+-v` underneath it** — both are denied in `.claude/settings.json`, along with `make db-restore`, and
+a deny rule is not something to route around with a longer command line.
 
 The local database is the only copy of things nothing can regenerate: `character_snapshot` rows are
 point-in-time pulls from the game API, and the capture→snapshot links, filter presets, run pairs and
@@ -89,8 +89,14 @@ content-addressed and outside the Docker volume, but it is **not** a backup — 
 command, capture names are supplied at load time and not stored in the file, and files whose capture
 was deleted are still on disk, so a bulk re-load resurrects them.
 
-A schema change reaches the local database with `make db-migrate`, which applies the committed
-migrations in place. That is the answer to "how do I pick up a new migration" — a reset never is.
+| Command | Runs |
+| --- | --- |
+| `make db-migrate` | applies the committed migrations **in place**. This is how a schema change reaches the local database — a reset never is |
+| `make db-dump` | gzipped `pg_dump` into the gitignored `.dumps/`. Take one before anything that rewrites data: an unfamiliar migration, a seeder change, a bulk delete |
+| `make db-restore file=<path>` | replays a dump, overwriting what is there. The user's call, never an agent's |
+
+The dump is taken with `--clean --if-exists`, so restoring replays over a **live** database. Neither
+half of this ever wants the volume dropped.
 
 ## Non-negotiables
 

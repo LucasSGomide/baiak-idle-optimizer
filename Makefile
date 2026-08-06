@@ -1,10 +1,12 @@
 PNPM ?= pnpm
 API := $(PNPM) --filter api
 WEB := $(PNPM) --filter web
+DUMPS := .dumps
 
 .DEFAULT_GOAL := help
 .PHONY: help \
 	setup dev env-files db-up db-down db-reset db-generate db-migrate db-seed-reference db-psql \
+	db-dump db-restore \
 	character-snapshot \
 	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check api-openapi \
 	web-dev web-build web-lint web-lint-fix web-typecheck web-codegen codegen codegen-check \
@@ -15,7 +17,7 @@ WEB := $(PNPM) --filter web
 help:  ## show this help
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sort | awk -F':.*##' '{printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 	@echo ''
-	@echo '  variables: name=<migration-name>'
+	@echo '  variables: name=<migration-name>  file=<dump-path>'
 	@echo ''
 	@echo '  recording a capture is not a make target: install tools/socket-capture and press'
 	@echo '  Record on the game page, with `make dev` running.'
@@ -69,6 +71,34 @@ character-snapshot:  ## capture every character from the game API into immutable
 
 db-psql:  ## open a psql shell on the local Postgres
 	docker compose exec postgres psql -U tibia -d tibia_idle
+
+db-dump:  ## snapshot the local Postgres into .dumps/ (gzipped, gitignored)
+	@# The local database holds the only copy of the character snapshots and everything hanging off
+	@# them, and `.captures/` is not a backup — see CLAUDE.md. This is. Take one before anything
+	@# that rewrites data: a migration you have not run before, a seeder change, a bulk delete.
+	@#
+	@# `--clean --if-exists` is what makes the dump replayable over a *live* database, so restoring
+	@# never wants the volume dropped. The gzip runs on the host, so the dump lands outside the
+	@# volume it is protecting.
+	@mkdir -p $(DUMPS)
+	@out=$(DUMPS)/tibia_idle-$$(date -u +%Y%m%dT%H%M%SZ).sql.gz; \
+		docker compose exec -T postgres pg_dump -U tibia -d tibia_idle --clean --if-exists \
+			| gzip > $$out; \
+		echo "wrote $$out ($$(du -h $$out | cut -f1))"
+
+db-restore:  ## file=<path> — replay a dump over the local Postgres, OVERWRITING what is there
+	@# Deliberately has no default `file`: this drops and recreates every object it touches, so
+	@# picking the newest dump on the user's behalf is not a favour. It is also denied to agents in
+	@# .claude/settings.json alongside `db-reset`.
+	@test -n "$(file)" || { \
+		echo 'usage: make db-restore file=<dump-path>'; \
+		echo "newest:  $$(ls -1t $(DUMPS)/*.sql.gz 2>/dev/null | head -1 || echo 'no dumps yet')"; \
+		exit 2; }
+	@test -f "$(file)" || { echo 'no such dump: $(file)'; exit 2; }
+	gunzip -c "$(file)" \
+		| docker compose exec -T postgres psql -U tibia -d tibia_idle \
+			-v ON_ERROR_STOP=1 --quiet -o /dev/null
+	@echo 'restored $(file)'
 
 api-dev:  ## run the API against the local Postgres
 	$(API) start:dev
