@@ -4,9 +4,9 @@
 
 ## Context
 - `data/resist-table-conflicts.json` and the `resist_conflict` table audit a question that is
-  closed. `wiki/10-hunts-e-monstros.md:72-128` records the resolution: `OVERRIDE` wins on the
+  closed. `docs/knowledge-base/wiki/10-hunts-e-monstros.md:72-128` records the resolution: `OVERRIDE` wins on the
   server, settled by a socket capture of 2,115 non-zero earth hits on a monster `BASE` calls immune
-  (`measurements/2026-07-25-glooth-baseline.md`).
+  (the 2026-07-25 Glooth baseline capture).
 - Nothing reads it. The table is written by `monsters.seeder.ts:29` and never queried — no DAO, no
   use case, no endpoint. The only other mention is a doc comment at `target-context.util.ts:21`.
 - It is not the tripwire it looks like. `scripts/extract_catalog.py:346-352` records only keys
@@ -38,12 +38,12 @@
   resist reads back as 0, the OVERRIDE resolution" — it is the regression guard that matters and it
   never touched the audit table.
 - **Docs** — delete the `data/resist-table-conflicts.json` row from the file table at
-  `wiki/10-hunts-e-monstros.md:25`. Keep the ⚠️ section: the bestiary display-convention test and
+  `docs/knowledge-base/wiki/10-hunts-e-monstros.md:25`. Keep the ⚠️ section: the bestiary display-convention test and
   the "throw the element and read the wire" method are the evidence, not the artefact.
 
 ### Technical References:
-- `wiki/10-hunts-e-monstros.md:72-128` — the investigation and its close.
-- `measurements/2026-07-25-glooth-baseline.md` — the capture that settled it.
+- `docs/knowledge-base/wiki/10-hunts-e-monstros.md:72-128` — the investigation and its close.
+- The 2026-07-25 Glooth baseline capture — the capture that settled it.
 - `scripts/extract_catalog.py:342-365` — where the file is produced.
 - `packages/api/src/config/database/seeders/reference/monsters.seeder.ts:29,129-140`.
 - `packages/api/src/config/database/schemas/resist-conflict.schema.ts`.

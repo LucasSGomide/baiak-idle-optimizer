@@ -113,8 +113,8 @@
   `dmg_holy`, green and blue cannot merge. Shipping before 32 means shipping two scales permanently
   visible to the user; merging them later is a UI change, not a re-architecture.
 - **Notable pricing is uncalibrated even within the green scale.** The greedy simulation buys its
-  first Paladin notable at level 371 against `builds/rp-183-divine-hybrid-spear-shield.md:95`'s
-  ~300. Until 32 lands, filter presets should be sanity-checked against the three docs in `builds/`
+  first Paladin notable at level 371 against `docs/knowledge-base/builds/rp-183-divine-hybrid-spear-shield.md:95`'s
+  ~300. Until 32 lands, filter presets should be sanity-checked against the three docs in `docs/knowledge-base/builds/`
   rather than trusted.
 - **A greedy allocator cannot stay naive once weights are measured.** 32's task 03 shipped the
   calibration, and `attackSpeedPct` measured **0** — so a walk ranking purely on score now **stalls
@@ -127,7 +127,7 @@
   capture, existing or future. The flat-damage assumption is permanent unless the capture shape
   changes.
 - **`special_tactics` is undocumented.** `nodes.json` says "+100 tactics levels per rank" and
-  nothing in `wiki/` says what a tactics level does. It stays unscored regardless of 32.
+  nothing in `docs/knowledge-base/wiki/` says what a tactics level does. It stays unscored regardless of 32.
 - **No Playwright.** Doc 10 already left this open; a positioned graph with drag/zoom and clipboard
   import is exactly the surface jsdom covers worst. Scaffolding `packages/web/e2e` is its own
   decision (doc 10, "Left open").

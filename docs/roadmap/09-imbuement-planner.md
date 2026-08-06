@@ -38,7 +38,7 @@
   items have any slots at all**.
 - The trap, verified in-game: the druid's `springsprout rod` accepts **zero** imbuements, so a rod
   with slots can beat a higher-tier rod without them.
-- `wiki/03-imbuements.md` values — Vampirism (life leech) 5/10/25%, Void (mana leech) 3/5/8%,
+- `docs/knowledge-base/wiki/03-imbuements.md` values — Vampirism (life leech) 5/10/25%, Void (mana leech) 3/5/8%,
   Strike (crit damage) +5/15/40% **plus +5% crit chance at any tier**.
 - Elemental damage imbuements convert 10/25/50% of a physical hit into that element: Scorch, Frost,
   Electrify, Venom, Reap.
@@ -51,6 +51,6 @@
   alone consumed 42 minutes of duration.
 
 ## Blockers:
-- Doc 02 — the imbuement effect table must be extracted from `wiki/03` or the bundle and seeded.
+- Doc 02 — the imbuement effect table must be extracted from `docs/knowledge-base/wiki/03` or the bundle and seeded.
 - The multiplicative stacking rule for protections must be confirmed against a measured capture
   before protection recommendations are trusted.

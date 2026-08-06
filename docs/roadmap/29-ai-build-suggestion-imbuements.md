@@ -38,10 +38,10 @@
   `item.imb.cats`.
 - `items.json`: 713 items carry `imb {slots, cats}` — slot count and accepted categories.
 - `packages/api/src/domain/value-object/imbuement-tier.enum.ts` — the tier ladder; distinct from the
-  rarity tiers 0–5 in `wiki/01` and must not be conflated with them.
-- Protection sources stack **multiplicatively** (`wiki/01`) — an absorb imbuement on top of an absorb
+  rarity tiers 0–5 in `docs/knowledge-base/wiki/01` and must not be conflated with them.
+- Protection sources stack **multiplicatively** (`docs/knowledge-base/wiki/01`) — an absorb imbuement on top of an absorb
   item is not additive, and the prompt must say so.
-- `wiki/03-imbuements.md` — the prose source behind doc 23.
+- `docs/knowledge-base/wiki/03-imbuements.md` — the prose source behind doc 23.
 
 ## Open questions:
 - **Grill this with `/roadmap-plan-item` before `/roadmap-task-breakdown`.**

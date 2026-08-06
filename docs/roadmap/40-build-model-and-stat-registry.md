@@ -11,7 +11,7 @@
   scoped to talents; ten equipment slots with tier, upgrade level, rolled attributes and imbuements
   do not fit a code and reference catalog ids that move between ingests. That decision is overturned
   here, for gear only.
-- Totals cannot be sums. `wiki/01-tiers-raridade.md:69` proves Protect All and per-element absorb
+- Totals cannot be sums. `docs/knowledge-base/wiki/01-tiers-raridade.md:69` proves Protect All and per-element absorb
   compose **multiplicatively and associatively**, while `snapshot_stat` stores one additive row per
   `(stat_key, source)`. Nothing in the repo records which rule applies to which key.
 - Shipped before any UI so doc 41 is assembly, and so docs 08 and 09 have one evaluation path to
@@ -27,7 +27,7 @@
   `saved_build_imbuement(…, imbuement_id, tier)` — deliberately mirroring `snapshot_*` column for
   column, so seeding a build from a snapshot is a copy and never a translation.
 - **Database** — `snapshot_equipment.up_level integer not null default 0`. It is missing today, and
-  `wiki/01-tiers-raridade.md:118` makes upgrade level a base-stat multiplier, so every base stat the
+  `docs/knowledge-base/wiki/01-tiers-raridade.md:118` makes upgrade level a base-stat multiplier, so every base stat the
   editor shows is wrong without it. Backfill is `0`; ingest reads the pouch/equipment `upLevel`.
 - **Database** — `stat_key(key, group, unit, combination, label)` seeded as reference data.
   `combination` is `additive | multiplicative`, and it is what stops resistances being summed.
@@ -39,8 +39,8 @@
 - **Back-end** — one flattening path. The snapshot ingest of doc 03 and this endpoint must call the
   same domain code; two implementations that drift is the failure mode this item exists to prevent.
 - **Back-end** — rolled attributes are `value = per_level × level`, strictly linear
-  (`wiki/01-tiers-raridade.md:93`), and the count of attributes is capped by tier
-  (`wiki/01-tiers-raridade.md:21`). Both are validated server-side; an over-tier roll is rejected,
+  (`docs/knowledge-base/wiki/01-tiers-raridade.md:93`), and the count of attributes is capped by tier
+  (`docs/knowledge-base/wiki/01-tiers-raridade.md:21`). Both are validated server-side; an over-tier roll is rejected,
   not clamped, matching `build-code.vo.ts:103`.
 - **Back-end** — CRUD for `saved_build`: create (blank, from a snapshot, or from a `BT1-` code),
   list, read, update, delete. `ImportBuildCodeUseCase` already decodes the talent half.
@@ -58,8 +58,8 @@
   `absorb.*`, `skills.*` and `bonus.*` path across 9,760 items. No new item ingest is needed.
 - `rarity_attribute` carries `per_level` and `is_pct` for all 32 attributes, keyed on the game's own
   numeric id.
-- `wiki/01-tiers-raridade.md:12` — the tier table: attribute slots and max attribute level per tier.
-- `wiki/01-tiers-raridade.md:69` — multiplicative, associative composition of Protect All and
+- `docs/knowledge-base/wiki/01-tiers-raridade.md:12` — the tier table: attribute slots and max attribute level per tier.
+- `docs/knowledge-base/wiki/01-tiers-raridade.md:69` — multiplicative, associative composition of Protect All and
   per-element absorb.
 - `docs/roadmap/08-gear-planner.md` — "additive scoring will overstate stacked resistances", the same
   finding from the optimizer's side.
@@ -75,7 +75,7 @@
   reconciled: 40 effect keys in `.claude/skills/tibia-idle-build/scripts/nodes.json`, 32
   `rarity_attribute` rows, `item_attr`'s dotted paths, and doc 23's imbuement effects. Building the
   registry starts with proving these agree; where they disagree, one of them is wrong.
-- **Which keys are multiplicative is only proven for protections.** `wiki/01-tiers-raridade.md:69`
+- **Which keys are multiplicative is only proven for protections.** `docs/knowledge-base/wiki/01-tiers-raridade.md:69`
   covers absorb and Protect All. For crit damage, attack speed and leech the composition rule is
   assumed additive with no evidence; those entries must be marked and surfaced as unverified, in the
   manner doc 06 established for `expectedFightDurationMs`.

@@ -47,7 +47,7 @@
 
 ## Blockers:
 - ~~Doc 02 — the `spell` table does not exist yet.~~ Now owned by
-  [doc 22](22-seed-spells.md), which is a hard dependency rather than a note: `wiki/07-magias.md` must
+  [doc 22](22-seed-spells.md), which is a hard dependency rather than a note: `docs/knowledge-base/wiki/07-magias.md` must
   be extracted with the exact `words` strings before any of this item can be built.
 - Damage attribution from cast to hit is inference, not a wire fact; the attribution window needs
   validating against a capture where only one spell was active.

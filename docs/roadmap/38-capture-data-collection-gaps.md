@@ -9,7 +9,7 @@
 ## Context
 
 - Roadmap 32's A/B runs work. Four stats now carry measured weights
-  (`measurements/2026-08-01-ab-stat-weights.md`). The exercise also found that the limiting factor is
+  (`docs/knowledge-base/stat-weights.md`). The exercise also found that the limiting factor is
   no longer analysis but **what the capture stream records at all**.
 - **The death signal split off into [35](35-party-wipes-and-death-history.md)** — that one needs a
   recording change, and 35 now owns it end to end. What is left here are two numbers that reproduce
@@ -68,11 +68,11 @@ spread is load-bearing.
   or every capture recorded before this item becomes unreadable.
 - **Database** — likely no schema at all. Neither gap obviously needs a new table; both need an
   explanation, and the deliverable may be a correction to
-  `measurements/2026-08-01-ab-stat-weights.md` and a weight in `stat_calibration`.
+  `docs/knowledge-base/stat-weights.md` and a weight in `stat_calibration`.
 
 ## Technical References:
 
-- `measurements/2026-08-01-ab-stat-weights.md` — the six experiments, §4 for gap A and the crit
+- `docs/knowledge-base/stat-weights.md` — the six experiments, §4 for gap A and the crit
   multiplier table for gap B.
 - `packages/api/src/application/read/stat-calibration-sanity.integration.test.ts` — asserts the Rapid
   Fire stall deliberately. **Closing gap A will make it fail, and that is the notification.**

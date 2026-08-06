@@ -37,15 +37,15 @@
   amulet 106 · ring 63 · ammo 22 · trinket 3.
 - `absorb` is per-element flat percentage, e.g. `silver amulet {earth: 10}`,
   `falcon battleaxe {energy: 12}`.
-- **Bow and crossbow have atk 0** — all shot damage comes from the ammo (`wiki/08`). The spear
+- **Bow and crossbow have atk 0** — all shot damage comes from the ammo (`docs/knowledge-base/wiki/08`). The spear
   carries its own atk 25. Wands and rods use neither atk nor weapon skill; they roll their own
   damage scaled by magic level.
 - `elementalBond` ties a weapon to one element, which interacts directly with target resistances.
 - `augments` boost named spells and couple this planner to doc 07.
 - Rarity attributes are per-level: `Crit Chance 0.35%`, `Crit Damage 1.5%`, `Attack Speed 0.5%`,
   `Armor 1.0` flat, `Protect All 0.17%`.
-- Tiers 0–5 (Common → Mythical); the forge success formula is in `wiki/01`.
-- Protection sources stack **multiplicatively** (`wiki/01`) — additive scoring will overstate
+- Tiers 0–5 (Common → Mythical); the forge success formula is in `docs/knowledge-base/wiki/01`.
+- Protection sources stack **multiplicatively** (`docs/knowledge-base/wiki/01`) — additive scoring will overstate
   stacked resistances.
 
 ## Blockers:

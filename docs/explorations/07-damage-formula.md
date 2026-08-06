@@ -20,7 +20,7 @@ damage-per-point ranking.
 ## What was ruled out, and stays ruled out
 
 **The client bundle does not contain the damage roll.** Already established in
-[`wiki/09-api-trpc.md`](../../wiki/09-api-trpc.md) and re-confirmed here:
+[`docs/knowledge-base/wiki/09-api-trpc.md`](../knowledge-base/wiki/09-api-trpc.md) and re-confirmed here:
 
 > Combat is server-authoritative. During active hunting there are **zero combat-related HTTP
 > requests** — every damage number arrives over the WebSocket. The client bundle aggregates stats
@@ -30,7 +30,7 @@ damage-per-point ranking.
 Re-extracting the bundle after a deploy will not change this. It is a server-authoritative game;
 the number arrives already rolled. **Do not spend another session on the bundle.**
 
-**The wiki does not state it either.** `wiki/04-vocacoes.md` gives the HP/mana formulas
+**The wiki does not state it either.** `docs/knowledge-base/wiki/04-vocacoes.md` gives the HP/mana formulas
 (`Max HP = 100 + (HP/level) × level`) and says only that combat "follows classic Tibia", which is a
 lead for the *shape* of the formula, not the formula. No wiki page carries a damage expression.
 
@@ -150,8 +150,8 @@ Small numbers expose additive constants that vanish into rounding at level 250.
 - Roadmap 10 task 05 should be re-scoped along that line before it is implemented.
 
 ## References
-- `wiki/09-api-trpc.md` — the bundle finding, verified 2026-07-24.
-- `wiki/04-vocacoes.md` — HP/mana formulas; "follows classic Tibia" is the shape lead.
+- `docs/knowledge-base/wiki/09-api-trpc.md` — the bundle finding, verified 2026-07-24.
+- `docs/knowledge-base/wiki/04-vocacoes.md` — HP/mana formulas; "follows classic Tibia" is the shape lead.
 - `tools/socket-capture/internals.md` — the `combatlog` schema every number here came from.
 - `data/items.json` — weapon `element` blocks and `wandMin`/`wandMax`.
 - Analysis was run against the local database: 7,179 `dealt` events across 4 captures, 3 characters.

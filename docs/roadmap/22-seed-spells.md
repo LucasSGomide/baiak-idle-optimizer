@@ -4,7 +4,7 @@
 
 ## Context
 - Doc 02 shipped eleven reference tables and left two blockers open. This is the first: **spells are
-  not extracted.** `wiki/07-magias.md` is prose, and nothing in the database knows a spell exists.
+  not extracted.** `docs/knowledge-base/wiki/07-magias.md` is prose, and nothing in the database knows a spell exists.
 - Every capture already records casts. `fx.cd` carries `{slot, words, cd, group, gcd}` for each one,
   and `characters.list` returns the configured rotation with `minMobs` per slot. Both are joined by
   the spell's **words** — the literal wire string, `exori dir san`. Without a `spell` table those
@@ -31,7 +31,7 @@
 - **Front-end** — none.
 
 ### Technical References:
-- `wiki/07-magias.md` — the prose source, still the only record.
+- `docs/knowledge-base/wiki/07-magias.md` — the prose source, still the only record.
 - `fx.cd` shape: `{slot, words, cd, group, gcd}`; `slot` is the party-member index, identical to
   `fx.atk.memberId`.
 - `group: "attack"` with `gcd: 2000` — the attack-group cooldown Sorcerer `Momentum` procs against.
@@ -55,7 +55,7 @@
   inter-row gap 252 bytes. Verified at `index-CiEO_ICq.js`; the hash changes every deploy, so the
   locator goes by code shape like every other one in `extract_catalog.py`. This closes the
   extraction-feasibility blocker.
-- **The wiki fallback is off the table.** `wiki/07-magias.md` lists ~25 "highlights" out of 107 and
+- **The wiki fallback is off the table.** `docs/knowledge-base/wiki/07-magias.md` lists ~25 "highlights" out of 107 and
   carries no mana and no cooldown, so transcription could never have produced the table. Good thing
   extraction works.
 - **Extraction stays in Python**, in the existing `scripts/extract_catalog.py`. Doc 02's open
@@ -67,7 +67,7 @@
 - **There is no `group` and no `gcd` on a spell row**, so `group_name` and `group_cooldown_ms` are
   **derived** from `type` against the global 2s / 1s / 2s cooldowns. `cast_event.group_name` is
   captured ground truth, so the derivation is checked against real rows rather than asserted.
-- **`element` is derived too**, by fragment match on the words in `wiki/07`'s fixed order — including
+- **`element` is derived too**, by fragment match on the words in `docs/knowledge-base/wiki/07`'s fixed order — including
   the `exori con` / `exori gran con` = **physical** case.
 - **`spell.group_name` is `text` while `cast_event.group_name` is the `SpellGroup` enum.** They join,
   so the migration aligns them on the enum (gotcha #2).

@@ -34,7 +34,7 @@ Every rule below exists to kill one of those.
 2. **Five-minute windows.** Long enough for 200+ hits, short enough that level and magic level
    rarely move. Set the recorder's box to `5`.
 3. **Change exactly one thing between windows.** Weapon *or* level *or* one talent — never two.
-4. **Empty the attack rotation.** `wiki/07` confirms: no spell slotted means the character does not
+4. **Empty the attack rotation.** `docs/knowledge-base/wiki/07` confirms: no spell slotted means the character does not
    cast, but **still auto-attacks**. That leaves one damage source instead of five, which removes
    the attribution problem completely rather than modelling around it.
 5. **Wear nothing but the weapon.** No armour, no rings, no imbuements, no rolled-attribute gear.
@@ -55,7 +55,7 @@ Every rule below exists to kill one of those.
 - Wand damage is a single clean `wandMin..wandMax` roll — much easier to read than melee.
 
 > ⚠️ **Check this before levelling: does a low-level character drag the party's hunt access down?**
-> `party.md` notes hunts are gated by the party's limiting level. If adding a level-1 sorcerer gates
+> `docs/knowledge-base/party.md` notes hunts are gated by the party's limiting level. If adding a level-1 sorcerer gates
 > the whole party to level 1, hunt the sorcerer **alone** rather than with the main party. Worth
 > five minutes to confirm before committing three hours.
 

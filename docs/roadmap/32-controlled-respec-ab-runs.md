@@ -2,7 +2,7 @@
 
 **Depends on:** 04, 05, 34 · **Status:** done · **Estimate:** 7
 
-> **Done 2026-08-02.** Six stats are measured — `measurements/2026-08-01-ab-stat-weights.md` — and
+> **Done 2026-08-02.** Six stats are measured — `docs/knowledge-base/stat-weights.md` — and
 > `stat_calibration` carries them into the planner, replacing the hand-written `FLAT_WEIGHTS`.
 > **`special_gift_of_life` is deliberately not delivered here**: it was scoped as a death-frequency
 > read off existing captures, and no party death turns out to be recorded anywhere.
@@ -16,7 +16,7 @@
   missing term, and without it a ranking is ordered but not calibrated.
 - The consequence is measurable and wrong. Simulating a greedy path-cost allocation over the Paladin
   tree under a DPS filter buys its **first notable at level 371** (Positional Tactics). The
-  hand-built ladder in `builds/rp-183-divine-hybrid-spear-shield.md:95` puts Double Shot at ~level
+  hand-built ladder in `docs/knowledge-base/builds/rp-183-divine-hybrid-spear-shield.md:95` puts Double Shot at ~level
   300 and Divine Caldera in the core early. The model contradicts a build that works.
 - `docs/explorations/07-damage-formula.md` established the base roll cannot be recovered from the
   captures on hand — the `levelup` frame carries no level, so level-at-capture is unknown for all
@@ -57,7 +57,7 @@
 - `packages/api/src/domain/entity/combat-event.entity.ts:21` — records `killed` but never the
   target's remaining HP, which is why `special_execute` cannot be measured from captures and needs
   the closed-form assumption instead.
-- `builds/rp-183-divine-hybrid-spear-shield.md:95` — "No Double Shot… It only pays once II and III
+- `docs/knowledge-base/builds/rp-183-divine-hybrid-spear-shield.md:95` — "No Double Shot… It only pays once II and III
   are also affordable (~lvl 300+)" — the expert judgement the calibrated model has to reproduce.
 - Respec projection already exists (`project-respec.use-case.ts`), so the point accounting for a
   pair is a solved problem.

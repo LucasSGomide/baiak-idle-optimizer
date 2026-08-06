@@ -42,9 +42,9 @@
 - `packages/api/src/domain/value-object/target-context.vo.ts:42` — `concurrentTargets`.
 - `packages/api/src/domain/value-object/objective-weighting.vo.ts` — `weightFor` already scales
   element damage by resistance.
-- `wiki/04-vocacoes.md` — `Max HP = 100 + (HP/level) × level`, the only published survivability
+- `docs/knowledge-base/wiki/04-vocacoes.md` — `Max HP = 100 + (HP/level) × level`, the only published survivability
   formula, and "follows classic Tibia" as the shape lead for the rest.
-- `wiki/01-tiers-raridade.md:69` — multiplicative protection composition, which is the whole of the
+- `docs/knowledge-base/wiki/01-tiers-raridade.md:69` — multiplicative protection composition, which is the whole of the
   defensive calculation.
 - `item.m_shield_flat`, `item.m_shield_pct`, `item.mana_shield` — mana shield is an item property
   already in the catalog, and `explorations/README` notes an `hp = 0` capture signal is a mana shield

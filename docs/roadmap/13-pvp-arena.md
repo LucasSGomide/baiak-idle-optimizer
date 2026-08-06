@@ -11,7 +11,7 @@
 
 ## Technical Details:
 - **Back-end** — call `arena.me`, `arena.history` and `arena.leaderboard` and document the response
-  shapes in `wiki/09`, the way the hunt API was documented.
+  shapes in `docs/knowledge-base/wiki/09`, the way the hunt API was documented.
 - **Back-end** — determine whether arena combat emits `combatlog` / `fx` on the same Colyseus room,
   or a separate one the userscript does not currently see.
 - **Back-end** — opponent modelling: build a `TargetContext` from an opponent's vocation, level and
@@ -29,9 +29,9 @@
 ### Technical References:
 - Postman collection group `02 — Boss & arena` already contains `arena.me`, `arena.history` and
   `arena.leaderboard` (the last is unauthenticated).
-- `wiki/09-api-trpc.md` lists `arena` with `me`, `history`, `leaderboard` and no mutations.
+- `docs/knowledge-base/wiki/09-api-trpc.md` lists `arena` with `me`, `history`, `leaderboard` and no mutations.
 - The `features` frame reports `arena: true`, `multiplayer: true`, `guild_war: false`.
-- `wiki/03-imbuements.md`: imbuement duration **pauses in the arena** — strong evidence the arena is
+- `docs/knowledge-base/wiki/03-imbuements.md`: imbuement duration **pauses in the arena** — strong evidence the arena is
   a distinct mode with its own session handling.
 - Read-only ground rule 6 applies unchanged: no mutations, no arena actions issued by tooling.
 - Any opponent data belongs to other players; keep it to what the API already exposes publicly.

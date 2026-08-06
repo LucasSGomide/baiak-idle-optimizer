@@ -3,7 +3,7 @@
 **Depends on:** — · **Status:** done · **Estimate:** 5
 
 ## Context
-- The second of doc 02's two open blockers: **imbuements are not extracted.** `wiki/03-imbuements.md`
+- The second of doc 02's two open blockers: **imbuements are not extracted.** `docs/knowledge-base/wiki/03-imbuements.md`
   is prose, and no table maps an imbuement and tier to its effect.
 - The item catalog already carries the other half. `items.json` gives 713 items an `imb {slots,
   cats}` — how many imbuements an item accepts and which categories it accepts — so the missing piece
@@ -27,20 +27,20 @@
 - **Front-end** — none.
 
 ### Technical References:
-- `wiki/03-imbuements.md` — imbuement tiers and values, still prose-only.
+- `docs/knowledge-base/wiki/03-imbuements.md` — imbuement tiers and values, still prose-only.
 - `items.json` field coverage: `imb` 713 items carry `{slots, cats}`. That is the join surface.
 - `packages/api/src/domain/value-object/imbuement-tier.enum.ts` — a tier enum already exists in the
   domain; the seeded rows must agree with it, and it already has an `enumName` obligation
   (gotcha #2).
-- `wiki/01-tiers-raridade.md` — tier names and the forge success formula; imbuement tiers and rarity
+- `docs/knowledge-base/wiki/01-tiers-raridade.md` — tier names and the forge success formula; imbuement tiers and rarity
   tiers are different ladders and must not be conflated.
-- Protection sources stack **multiplicatively** (`wiki/01`) — relevant to how an absorb-type imbuement
+- Protection sources stack **multiplicatively** (`docs/knowledge-base/wiki/01`) — relevant to how an absorb-type imbuement
   effect is stored and later combined.
 - `packages/api/src/config/database/seeders/reference/` — the existing seeders and the shape to follow.
 - `docs/roadmap/09-imbuement-planner.md` — the consumer this unblocks.
 
 ## Resolved at breakdown (2026-08-03):
-- **Bundle extraction is not needed and is not attempted.** `wiki/03-imbuements.md` already carries
+- **Bundle extraction is not needed and is not attempted.** `docs/knowledge-base/wiki/03-imbuements.md` already carries
   the complete table — 22 imbuements × 3 tiers with effect, value and gold cost — so the fallback
   *is* the plan: transcribe into `data/imbuements.json`, on the same committed-JSON path the other
   six reference sources take. This closes the extraction-feasibility blocker.
@@ -62,7 +62,7 @@
 
 - **The extraction blocker was resolved backwards: the bundle *does* carry the imbuement table.**
   The breakdown concluded no bundle extraction was possible and planned a transcription of
-  `wiki/03-imbuements.md`. There is a 22-row array — `{key, name, cat, kind, values, element?,
+  `docs/knowledge-base/wiki/03-imbuements.md`. There is a 22-row array — `{key, name, cat, kind, values, element?,
   skill?}` — beside the tier costs and the flat crit-chance bonus. Every value matches the wiki, so
   the wiki was right; it just is not what re-extracts on a game deploy.
 - **That mattered, because the natural key is the game's `key` and nothing else.** The character API

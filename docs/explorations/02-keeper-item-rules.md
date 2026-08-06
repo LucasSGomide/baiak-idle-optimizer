@@ -25,7 +25,7 @@ items are readable without sending anything — was resolved: they are, in the D
   ```
 
   Identical in shape to `state.equipment.<slot>` from `characters.list`, so **the attribute ids map
-  onto the existing 32-entry table** in `wiki/01-tiers-raridade.md` with no new decoding work.
+  onto the existing 32-entry table** in `docs/knowledge-base/wiki/01-tiers-raridade.md` with no new decoding work.
 - **Not available over tRPC.** `state.shared.inventory` is `{name: count}` and lists stackables
   only. Verified live: 35 rolled gear items in the pouch, zero of them in `inventory`. Any design
   built on polling the API for pouch attributes is dead on arrival.
@@ -56,8 +56,8 @@ items are readable without sending anything — was resolved: they are, in the D
   hand in the UI.
 
 ### Technical References
-- `wiki/01-tiers-raridade.md#attribute-ids-for-reading-api--save-data` — the 32 attribute ids.
-- `wiki/09-api-trpc.md` — `characters.list` shape; the equipment-vs-pouch asymmetry documented here
+- `docs/knowledge-base/wiki/01-tiers-raridade.md#attribute-ids-for-reading-api--save-data` — the 32 attribute ids.
+- `docs/knowledge-base/wiki/09-api-trpc.md` — `characters.list` shape; the equipment-vs-pouch asymmetry documented here
   is the correction to the assumption that `state.shared` covers the pouch.
 - Observed pouch composition, 2026-07-26: 38/38 cells — 31 items at `tier: 0`, 4 at `tier: 1`, 3
   stackable cells with no `data-cmpitem`. Attribute ids seen: 1, 3, 21, 22.

@@ -32,16 +32,16 @@
   a file that no longer exists. Drop the link, keep the prose.
 
 ## Acceptance criteria
-- [ ] `(manual)` `git grep -nE '(^|[^-/])(wiki|builds)/' -- docs CLAUDE.md README.md` returns only
+- [x] `(manual)` `git grep -nE '(^|[^-/])(wiki|builds)/' -- docs CLAUDE.md README.md` returns only
       lines inside `docs/knowledge-base/` and the roadmap-45 doc
-- [ ] `(manual)` `git grep -n 'party\.md' -- docs CLAUDE.md README.md` returns no reference to a
+- [x] `(manual)` `git grep -n 'party\.md' -- docs CLAUDE.md README.md` returns no reference to a
       root-level `party.md`
-- [ ] `(manual)` `git grep -n 'measurements/' -- docs CLAUDE.md README.md` returns only the
+- [x] `(manual)` `git grep -n 'measurements/' -- docs CLAUDE.md README.md` returns only the
       roadmap-45 and exploration-06 docs, which describe the old layout on purpose
-- [ ] `(manual)` every markdown link changed by this task resolves — check each with `test -e`
-- [ ] `(manual)` `CLAUDE.md`'s "Two things live in this repo" list names `docs/knowledge-base/`, and
+- [x] `(manual)` every markdown link changed by this task resolves — check each with `test -e`
+- [x] `(manual)` `CLAUDE.md`'s "Two things live in this repo" list names `docs/knowledge-base/`, and
       `README.md`'s knowledge-base link points at `docs/knowledge-base/README.md`
-- [ ] `(manual)` `make check-fast` passes, including `roadmap-check`
+- [x] `(manual)` `make check-fast` passes, including `roadmap-check`
 
 ## References
 - `docs/explorations/06-retire-the-markdown-folders.md` — the deletion item this must not pre-empt;

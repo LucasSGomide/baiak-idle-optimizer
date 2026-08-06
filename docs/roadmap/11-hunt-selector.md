@@ -29,7 +29,7 @@
 ### Technical References:
 - `scripts/rank_hunts.py` — the existing model, and the only piece of the repo that is already a
   model rather than a record.
-- `wiki/10-hunts-e-monstros.md` — the catalog and the ranking method.
+- `docs/knowledge-base/wiki/10-hunts-e-monstros.md` — the catalog and the ranking method.
 - Hunt fields: `id, name, minLevel, monsters[], maxAlive, spawnMs`, plus `bossKey` on 42 of 60 and
   `weights` on one.
 - `maxAlive` 4 and `spawnMs` 2200 are typical and set the hard ceiling on kills per hour.

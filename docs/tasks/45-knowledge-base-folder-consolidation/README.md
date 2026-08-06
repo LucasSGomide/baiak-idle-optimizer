@@ -9,6 +9,6 @@ name the old paths. Tasks 02, 03 and 04 are independent of each other.
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
 | [01](01-move-into-docs-knowledge-base.md) | Move the four into docs/knowledge-base/ | docs | — | 6/6 | done |
-| [02](02-repoint-docs-and-root.md) | Repoint docs/, CLAUDE.md and README.md | docs | 01 | 0/6 | not-started |
+| [02](02-repoint-docs-and-root.md) | Repoint docs/, CLAUDE.md and README.md | docs | 01 | 6/6 | done |
 | [03](03-repoint-the-writing-skills.md) | Repoint the two skills that write into the moved folders | docs | 01 | 0/6 | not-started |
 | [04](04-repoint-code-and-drop-measurements-root.md) | Repoint code citations and delete MEASUREMENTS_ROOT | back-end | 01 | 0/7 | not-started |

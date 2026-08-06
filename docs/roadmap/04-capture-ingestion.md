@@ -48,7 +48,7 @@
 - Mid-capture state changes are real: 8 `levelup` frames in one 123-minute capture, and imbuements
   can expire mid-run. Start and end snapshots detect both.
 - Observed rates: 33,768 combatlog entries / 123 min; 511 waves; ~14 s per wave.
-- `measurements/README.md` — fixed 15-minute window starting at the first combat frame, naming rules.
+- `docs/knowledge-base/README.md` ("Reading a measurement record") — fixed 15-minute window starting at the first combat frame, naming rules.
 
 ## Open gap
 - ~~**`GET /captures` does not exist.**~~ — **absorbed into scope.** The whole write path shipped

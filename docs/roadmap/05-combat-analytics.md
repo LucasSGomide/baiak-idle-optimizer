@@ -41,8 +41,8 @@
 - Crit rate: the bonuses panel disagrees with the measured 3.19%; every crit-weighted number carries
   this as a known unknown until resolved.
 - Boss waves are 15.7% of all combat events — never fold them into an average silently.
-- `measurements/` stays the human-readable record; this feature generates it rather than replacing
-  the folder.
+- `docs/knowledge-base/` stays the human-readable record; this feature generates it rather than
+  replacing it.
 
 ## As built
 What the breakdown learned that the plan above did not already say. The task folder is gone; this is
@@ -75,7 +75,7 @@ the record.
   number, with zero dropped events. The script is deleted; the frozen numbers live in
   `packages/api/src/application/read/report-parity.fixture.json` and CI never runs Python.
   `report.py`'s headline "12,929 vs 12,266" is the **hit count**, not damage.
-- **`capture:report` replaces `report.py --measurement`.** `measurements/` now has a README and is
+- **`capture:report` replaces `report.py --measurement`.** the rendered record now has a README and is
   appended to, never rewritten — a name collision is an error whose fix is a `label=`.
 - The `all` segment is stored but is **not** the default view on either screen: the report screen
   puts it behind a disclosure, and the diff screen has no `all` diff at all.

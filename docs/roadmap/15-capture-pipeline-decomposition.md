@@ -83,7 +83,7 @@ the record.
 ## Blockers:
 - ~~`load-capture.use-case.ts` has no unit test file — only the integration tier covers it. Behaviour
   parity across a 533-line rewrite rests on `infrastructure/dao/capture.drizzle.dao.integration.mock.ts`
-  and the reference captures in `measurements/`. Characterisation tests come before the first move.~~
+  and the reference captures. Characterisation tests come before the first move.~~
   **Closed by task 01** — the characterisation suite landed before the first move.
 - ~~`member-resolution.util.ts:19` `CO_TIMED_WINDOW_MS = 50` was tuned against measured captures
   (1894/0 and 2056/0 clean votes). Moving the voting into `Roster` must reproduce those counts

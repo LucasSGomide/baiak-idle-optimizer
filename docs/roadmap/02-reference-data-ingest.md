@@ -41,19 +41,19 @@
 - `.claude/skills/tibia-idle-build/scripts/nodes.json` — `per_rank` effects, `notable` vs small,
   `absorb_all` / `dmg_all` meaning all seven elements.
 - Talent cost formula: smalls `cost × rank × (rank+1) / 2`, notables flat `cost`.
-- `wiki/03-imbuements.md` — imbuement tiers and values, still prose-only.
-- `wiki/07-magias.md` — spells, still prose-only.
-- `wiki/01-tiers-raridade.md` — tier names and the forge success formula.
+- `docs/knowledge-base/wiki/03-imbuements.md` — imbuement tiers and values, still prose-only.
+- `docs/knowledge-base/wiki/07-magias.md` — spells, still prose-only.
+- `docs/knowledge-base/wiki/01-tiers-raridade.md` — tier names and the forge success formula.
 - Rarity attributes: 32 entries, `(name, perLevel, isPct)`, seeded from
   `packages/api/src/config/database/seeders/reference/server-config.seeder.ts`.
 - `items.json` loot coverage is now 1,235/1,235 — the catalog gap is closed.
 
 ## Blockers:
-- **Spells are not extracted.** `wiki/07-magias.md` is prose; rotation analysis (doc 07) needs
+- **Spells are not extracted.** `docs/knowledge-base/wiki/07-magias.md` is prose; rotation analysis (doc 07) needs
   `spell` rows keyed by the exact `words` string that `fx.cd` emits (`exori dir san`).
   **Now owned by [doc 22](22-seed-spells.md)** — split out so doc 07 has a dependency rather than a
   footnote.
-- **Imbuements are not extracted.** `wiki/03-imbuements.md` is prose; the imbuement planner (doc 09)
+- **Imbuements are not extracted.** `docs/knowledge-base/wiki/03-imbuements.md` is prose; the imbuement planner (doc 09)
   needs `(imbuement, tier) → effect` rows joinable to `item.imb.cats`.
   **Now owned by [doc 23](23-seed-imbuements.md)**, for the same reason.
 - Decide whether extraction stays in Python or is ported to TypeScript; the bundle is JS, which

@@ -8,7 +8,7 @@ Two things live in this repo:
 
 - **The application** — a NestJS API and a React front-end in a pnpm monorepo, under `packages/`.
 - **The game knowledge base** — mechanics, builds and measurements, written up by hand. See
-  [`docs/knowledge-base.md`](docs/knowledge-base.md).
+  [`docs/knowledge-base/README.md`](docs/knowledge-base/README.md).
 
 ## Quickstart
 
@@ -55,7 +55,7 @@ configuration only through their `config` module, never `process.env` at a call 
 
 Recording is driven from the game page itself: run `make dev`, install the userscript, then press
 Record on the game tab. The panel talks to the local API, which content-addresses each capture and
-writes its report into `measurements/`.
+stores it under `CAPTURE_STORAGE_ROOT` (`.captures/`); its report is on screen at `/captures/$id`.
 
 ## Testing
 

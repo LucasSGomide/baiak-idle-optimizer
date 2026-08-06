@@ -45,7 +45,7 @@
 - The `BASE` vs `OVERRIDE` immunity conflict is closed as `OVERRIDE` — earth landed for 1.7M damage
   across 2,115 hits on a monster `BASE` records as fully immune. The prompt must carry the resolved
   value, not the conflicting one.
-- Protection sources stack **multiplicatively** (`wiki/01`) — additive reasoning overstates stacked
+- Protection sources stack **multiplicatively** (`docs/knowledge-base/wiki/01`) — additive reasoning overstates stacked
   resistances, and the prompt has to say so or the model will add them.
 - `BASIC_ATTACK_INTERVAL_MS = 2000` is a stated assumption (doc 06 as-built): it cancels out of the
   damage *mix* and only scales absolute per-second figures.

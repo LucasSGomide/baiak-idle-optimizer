@@ -33,10 +33,10 @@
 - `packages/api/src/entry-point/cli/snapshot-characters.cli.ts` — what shipped, including the tRPC
   batch envelope unwrap and the 401 handling. It replaced a Python reference implementation that has
   since been deleted.
-- `wiki/09-api-trpc.md` — API surface; `characters.list` returns tree ranks, equipment with
+- `docs/knowledge-base/wiki/09-api-trpc.md` — API surface; `characters.list` returns tree ranks, equipment with
   tiers/attributes/imbuements, skills, Helper config, rotation, prey, bestiary.
 - Imbuements come back as `{id, tier, ms}` — **milliseconds of hunt time remaining**, decaying only
-  while hunting (`wiki/03-imbuements.md`).
+  while hunting (`docs/knowledge-base/wiki/03-imbuements.md`).
 - `characters.list` does **not** report imbuement slot *capacity*; only `items.json` `imb.slots`
   does. An empty array means "none applied", never "none possible".
 - Rarity attribute table: 32 entries with per-level values, e.g. `Crit Chance 0.35%/level`,

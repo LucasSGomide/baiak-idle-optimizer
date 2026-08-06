@@ -37,7 +37,7 @@
   the constraint is *variety* of builds, not row count.
 - Deliberate variation beats passive collection: capturing the same hunt before and after a single
   changed variable is worth more than ten uncontrolled captures.
-- `builds/rp-183-divine-hybrid-spear-shield.md` — the hand-built marginal ladder and S/A/B/C/D/F
+- `docs/knowledge-base/builds/rp-183-divine-hybrid-spear-shield.md` — the hand-built marginal ladder and S/A/B/C/D/F
   attribute tier list this feature must reproduce, then improve on.
 - The measured 3.19% crit rate disagrees with the bonuses panel — a live example of why fitting from
   data beats trusting stated values.

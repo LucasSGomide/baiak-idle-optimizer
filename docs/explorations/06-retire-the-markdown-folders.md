@@ -4,8 +4,12 @@
 
 ## Context
 - The repo still carries the knowledge base it had before the app existed. `data/` is generated,
-  `builds/` and `measurements/` are hand-kept records the app is meant to replace, and `tools/` is a
-  top-level folder holding one script.
+  `docs/knowledge-base/builds/` and its measurement records are hand-kept records the app is meant to
+  replace, and `tools/` is a top-level folder holding one script.
+- **Repointed 2026-08-05 by roadmap 45.** `wiki/`, `builds/`, `party.md` and the A/B stat weights now
+  live under `docs/knowledge-base/`; the `measurements/` folder is gone, its README folded into
+  `docs/knowledge-base/README.md` and its one file into `docs/knowledge-base/stat-weights.md`. Only
+  the paths changed — every blocker below still holds.
 - Roadmap 19 proved the shape: the API took over recording and Python left with it. The same
   argument applies to what is left.
 
@@ -17,10 +21,10 @@
 - **Scripts** — `tools/socket-capture/` moves to `scripts/socket-capture/`. `scripts/` becomes the
   one place a runnable lives, and `tools/` disappears.
 - **Scripts** — `rank_hunts.py` is the last Python holdout and stays until roadmap 11 ports it.
-- **Docs** — `builds/` goes once roadmap 08 and 10 render allocation and gear on screen. The
+- **Docs** — `docs/knowledge-base/builds/` goes once roadmap 08 and 10 render allocation and gear on screen. The
   `tibia-idle-build` skill writes there and must be repointed in the same change.
-- **Docs** — `measurements/` goes once roadmap 20 puts the report behind a screen. `MEASUREMENTS_ROOT`
-  and `capture-report-markdown.util.ts` go with it.
+- **Docs** — `docs/knowledge-base/stat-weights.md` and any later measurement record go once roadmap
+  20 puts the report behind a screen. `capture-report-markdown.util.ts` goes with them.
 - **Database** — none. Reference rows already upsert on their natural game key.
 - **Seeders** — the reference seeder's input path is unchanged; only what writes it changes.
 - **Dependencies** — none. The extractors use only HTTP and regex today.
@@ -41,11 +45,10 @@
 - `packages/api/src/application/read/report-parity.test.ts:5,39-40` — pins the
   `tools/socket-capture` path.
 - `packages/api/src/application/write/capture-frame.type.ts:2` — documents the same path.
-- `.claude/skills/tibia-idle-build/SKILL.md:8,115` — `builds/<voc>-<level>-<concept>.md`.
+- `.claude/skills/tibia-idle-build/SKILL.md:8,115` — `docs/knowledge-base/builds/<voc>-<level>-<concept>.md`.
 - `.claude/skills/tibia-idle-build/scripts/nodes.json` — generated into a skill, not into `data/`.
-- `packages/api/src/config/environment.config.ts:62` — `MEASUREMENTS_ROOT`.
-- `packages/api/src/entry-point/cli/capture-report-markdown.util.ts` — the only writer of
-  `measurements/`.
+- `packages/api/src/entry-point/cli/capture-report-markdown.util.ts` — the only renderer of a
+  measurement record.
 - `.prettierignore:25` — `nodes.json` is excluded because a script generates it.
 
 ## Blockers:
@@ -55,12 +58,12 @@
 - **`extract_trees.py` writes into a skill.** Its output is
   `.claude/skills/tibia-idle-build/scripts/nodes.json`. Skills are explicitly out of scope, so the
   replacement CLI still has to write there.
-- **`builds/` cannot go before roadmap 08 and 10**, both `not-started`. It is the only record of
+- **`docs/knowledge-base/builds/` cannot go before roadmap 08 and 10**, both `not-started`. It is the only record of
   what is applied in-game, and `tibia-idle-build/SKILL.md:115` would be writing into a deleted
   folder — the same break `characters/` caused in the `character-snapshot` skill, which was deleted
   rather than repointed.
-- **`measurements/` cannot go before roadmap 20**, `not-started`. `README.md` calls it "the source of
-  truth for any measured number", and `docs/roadmap/20-capture-refresh-button.md` already needs
+- **The measurement records cannot go before roadmap 20**, `not-started`.
+  `docs/knowledge-base/README.md` calls them "the source of truth for any measured number", and `docs/roadmap/20-capture-refresh-button.md` already needs
   re-planning after 19.
 - **Moving `tools/` is a spec change.** `report-parity.test.ts:39-40` asserts the userscript and
   self-test exist under `tools/socket-capture`, so a bare `git mv` fails the gate.
@@ -71,7 +74,8 @@
 
 ## Findings
 - `data/` is a build input, not documentation: five files under `packages/api/src` read it.
-- `measurements/` has exactly two code ties — `MEASUREMENTS_ROOT` and the markdown util.
+- The measurement records had exactly two code ties — `MEASUREMENTS_ROOT`, deleted by roadmap 45,
+  and the markdown util, which is all that is left.
 - Python inventory is five files: four in `scripts/`, one inside a skill
   (`tibia-idle-build/scripts/buildcode.py`). Only the four in `scripts/` are in scope — the
   `character-snapshot` skill was deleted once the API took over snapshotting.

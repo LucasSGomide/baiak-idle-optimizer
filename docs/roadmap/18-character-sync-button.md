@@ -41,7 +41,7 @@
   request, added by doc 17; it is what makes the endpoint atomic without a `withTransaction` call.
 - `packages/api/src/entry-point/http/mapper/target-context.mapper.ts` — the mapper pattern to follow.
 - `packages/web/src/features/character/pages/characters.page.tsx` — the screen gaining the button.
-- `wiki/09-api-trpc.md` — auth is a bearer token copied from a browser session by hand, because
+- `docs/knowledge-base/wiki/09-api-trpc.md` — auth is a bearer token copied from a browser session by hand, because
   login is Cloudflare Turnstile-gated.
 - `docs/gotchas.md` #2 (`enumName`) and #7 (a nullable `@ApiProperty` states its `type`).
 
@@ -73,7 +73,7 @@
 
 ## Blockers:
 - `SnapshotCharactersUseCase` calls the game's tRPC API, which is captcha-gated — `BAIAK_TOKEN` is
-  copied from a browser session by hand (`wiki/09-api-trpc.md`). A button that fails on an expired
+  copied from a browser session by hand (`docs/knowledge-base/wiki/09-api-trpc.md`). A button that fails on an expired
   token has to say *that*, not "request failed", or the screen sends you to the logs to find out
   something the adapter already knew.
 - Snapshotting hits a third-party API on a button press, so the button is a rate limit someone can

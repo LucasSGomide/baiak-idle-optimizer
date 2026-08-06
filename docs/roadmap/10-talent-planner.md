@@ -42,9 +42,9 @@
   attack-group cooldown — a proc erases the wait rather than shortening it.
 - One point per level; the paladin gained 8 levels in a single 123-minute capture, so a ladder that
   is not recomputed goes stale within hours.
-- `builds/rp-183-divine-hybrid-spear-shield.md` — the hand-built ladder this feature must reproduce
+- `docs/knowledge-base/builds/rp-183-divine-hybrid-spear-shield.md` — the hand-built ladder this feature must reproduce
   and then supersede.
-- `wiki/05-arvore-de-talentos.md` and `wiki/06-arvores-knight-sorcerer-monk.md` — prose reference.
+- `docs/knowledge-base/wiki/05-arvore-de-talentos.md` and `docs/knowledge-base/wiki/06-arvores-knight-sorcerer-monk.md` — prose reference.
 
 ## Blockers:
 - `buildcode` parity test must pass byte-for-byte against the exported code before the Python is

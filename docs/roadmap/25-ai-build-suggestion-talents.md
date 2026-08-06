@@ -52,7 +52,7 @@
   not linear in rank.
 - One point per level; the paladin gained 8 levels in a single 123-minute capture, so a suggestion is
   stale within hours and must be cheap to re-run.
-- `builds/rp-183-divine-hybrid-spear-shield.md` — a hand-built build to sanity-check output against.
+- `docs/knowledge-base/builds/rp-183-divine-hybrid-spear-shield.md` — a hand-built build to sanity-check output against.
 - Non-negotiable #9 — the panel formats; it does not compute cost or legality.
 
 ## Open questions:
