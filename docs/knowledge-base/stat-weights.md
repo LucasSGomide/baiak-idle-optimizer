@@ -118,8 +118,50 @@ exactly as labelled.
 **But the extra attacks produce no extra damage.** This is not an underpowered result — the
 mechanical half is exact. Physical hit *events* run at ~1.5/s against ~0.43 attacks/s, roughly 3.5
 hit events per attack, so most physical damage is not driven by the auto-attack cadence.
-**Unexplained, and it must be explained before `attackSpeedPct` is given any weight** — on this
-evidence its realised weight is near zero despite the stat working perfectly.
+
+### 4a. Reconciled against the combat log — resolved 2026-08-05
+
+Roadmap [38](../roadmap/38-capture-data-collection-gaps.md) gap A. Four explanations fitted the
+numbers: the extra attacks **miss**, they are **capped**, they land **outside the recorded window**,
+or they are **recorded as something other than a `dealt` event**. Only the last would have made this
+a reporting gap. `make attack-reconcile captures="30 31 32 33 34 35 36"` re-runs the check; it
+counts `attack_tick` rows against the `dealt` events falling inside each tick's own `interval_ms`,
+per capture, wave and character.
+
+| paladin, per attack | A — `p_rapid` 10 (30–33) | B — `p_rapid` 1 (34–36) | change |
+|---|---|---|---|
+| measured interval | 1724.1 ms | 1951.2 ms | −11.6% |
+| **damage per attack** | **2079** | **2367** | **−12.2%** |
+| ticks whose interval held no damage | 1.0% | 0.3% | — |
+| `dealt` events no tick accounts for | 4.2% | 4.0% | — |
+
+**Attack rate ×12.8% up, damage per attack ×12.2% down, product 0.990.** The conservation is what
+there is to explain, and it is exact enough that nothing is missing from the recording.
+
+- **Ruled out — recorded as something else.** The paladin's event mix is `dealt`, `taken`,
+  `healSelf` and `potion` on both arms and nothing else; no kind appears on the fast arm that is
+  absent from the slow one. Ticks are genuinely one per attack — the median inter-tick gap is
+  1805 ms against a declared 1724.1, and 2007 ms against 1951.2 — and 74–81% of physical hits land
+  within 200 ms of one, against ~11% expected by chance. **This is not a reporting gap.**
+- **Ruled out — outside the recorded window.** Both arms run 298 s segments, 17–20 waves, and
+  15.1–17.8 s mean wave duration. Nothing moved that a window boundary could hide.
+- **Ruled out — the extra attacks miss.** A tick whose own interval holds no `dealt` event is 1.0%
+  of the fast arm and 0.3% of the slow one. To absorb 12.8% more attacks the miss rate would have to
+  rise by that much; it rises by 0.7 points.
+- **Supported — capped, at the wave and not at the attack.** Physical damage per wave is 10,930
+  against 10,781, and physical hits per second 1.547 against 1.512. There is no per-attack ceiling —
+  the hits-per-attack distribution runs smoothly from 0 to 17 on both arms and is merely shifted
+  (mean 2.95 fast against 3.26 slow). The paladin's output is bound by what is alive to hit, and the
+  party clears a wave at a rate the paladin's cadence does not set.
+
+Controls: over the same runs the knight's damage per attack moved +3.6% and the druid's −6.3%, so
+the paladin's −12.2% is about twice the largest control move. The direction and rough size are
+established; the third decimal is not.
+
+**So the zero is real and now explained.** `attackSpeedPct` does exactly what it says to the attack
+cadence and buys no damage in this party on this hunt, because the cadence is not the binding
+constraint. That is a measurement about this configuration, not a claim that attack speed can never
+matter — a solo character, or one whose damage is not target-limited, is untested.
 
 ## 5. `special_tactics` on the paladin — null, tightly bounded
 

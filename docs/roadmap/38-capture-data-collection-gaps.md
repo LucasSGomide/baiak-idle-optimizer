@@ -1,6 +1,6 @@
 # 38 — Capture data collection gaps
 
-**Depends on:** 19 · **Status:** not-started · **Estimate:** 3
+**Depends on:** 19 · **Status:** in-progress · **Estimate:** 3
 
 > **Not yet refined.** Written on 2026-08-02 from measurements that disproved a premise rather than
 > from a design conversation. The list below is what is *missing*, not yet a plan for getting it.

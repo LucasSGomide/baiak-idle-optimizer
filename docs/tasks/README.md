@@ -26,4 +26,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [38](38-capture-data-collection-gaps/) | Capture data collection gaps | 3 | 0/3 | not-started |
+| [38](38-capture-data-collection-gaps/) | Capture data collection gaps | 3 | 1/3 | in-progress |

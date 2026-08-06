@@ -7,7 +7,7 @@ DUMPS := .dumps
 .PHONY: help \
 	setup dev env-files db-up db-down db-reset db-generate db-migrate db-seed-reference db-psql \
 	db-dump db-restore \
-	character-snapshot \
+	character-snapshot attack-reconcile \
 	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check api-openapi \
 	web-dev web-build web-lint web-lint-fix web-typecheck web-codegen codegen codegen-check \
 	capture-selftest roadmap-sync roadmap-check \
@@ -68,6 +68,10 @@ db-seed-reference:  ## load the committed reference data (idempotent — re-run 
 
 character-snapshot:  ## capture every character from the game API into immutable snapshots
 	$(API) character:snapshot
+
+attack-reconcile:  ## captures="30 31" — count attacks against the damage the combat log accounts for (roadmap 38 gap A)
+	@test -n "$(captures)" || { echo 'usage: make attack-reconcile captures="30 31 32"'; exit 2; }
+	$(API) attack:reconcile $(captures)
 
 db-psql:  ## open a psql shell on the local Postgres
 	docker compose exec postgres psql -U tibia -d tibia_idle

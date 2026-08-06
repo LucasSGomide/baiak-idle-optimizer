@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { ATTACK_RECONCILIATION_DAO } from '../../application/dao/attack-reconciliation.dao';
 import { CAPTURE_REPORT_DAO } from '../../application/dao/capture-report.dao';
 import { CAPTURE_DAO } from '../../application/dao/capture.dao';
 import { CHARACTER_DAO } from '../../application/dao/character.dao';
@@ -24,6 +25,7 @@ import { CaptureRecordingController } from '../../entry-point/http/controller/ca
 import { CaptureController } from '../../entry-point/http/controller/capture.controller';
 import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.adapter';
 import { InMemoryRecordingWindowAdapter } from '../../infrastructure/adapter/recording-window.memory.adapter';
+import { DrizzleAttackReconciliationDao } from '../../infrastructure/dao/attack-reconciliation.drizzle.dao';
 import { DrizzleCaptureReportDao } from '../../infrastructure/dao/capture-report.drizzle.dao';
 import { DrizzleCaptureDao } from '../../infrastructure/dao/capture.drizzle.dao';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
@@ -59,6 +61,9 @@ import { CharacterModule } from './character.module';
     { provide: CAPTURE_REPORT_DAO, useClass: DrizzleCaptureReportDao },
     { provide: SEGMENT_DAMAGE_DAO, useClass: DrizzleSegmentDamageDao },
     { provide: RUN_PAIR_DAO, useClass: DrizzleRunPairDao },
+    // Roadmap 38 gap A's measurement. No controller reads it — `attack:reconcile` does, and it is
+    // registered here so the reconciliation runs against the same wiring the app does.
+    { provide: ATTACK_RECONCILIATION_DAO, useClass: DrizzleAttackReconciliationDao },
     { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },
     // Reference lookup for actor resolution, not aggregate loading — same shape as the snapshot
     // use case reading STAT_REFERENCE_DAO.

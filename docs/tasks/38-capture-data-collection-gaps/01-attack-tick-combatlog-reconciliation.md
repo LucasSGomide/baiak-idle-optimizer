@@ -44,16 +44,16 @@
 
 ## Acceptance criteria
 
-- [ ] `(integration)` the DAO returns, per character and wave, the `attack_tick` count and the count
+- [x] `(integration)` the DAO returns, per character and wave, the `attack_tick` count and the count
       of `dealt` combat events matched to a tick within one interval
-- [ ] `(integration)` a `dealt` event outside every tick's interval is reported as unmatched rather
+- [x] `(integration)` a `dealt` event outside every tick's interval is reported as unmatched rather
       than dropped from the totals
-- [ ] `(integration)` ticks for a character with no combat events at all yield a zero matched count,
+- [x] `(integration)` ticks for a character with no combat events at all yield a zero matched count,
       not an empty row
-- [ ] `(integration)` the reconciliation groups by capture so the two `p_rapid` arms come back as
+- [x] `(integration)` the reconciliation groups by capture so the two `p_rapid` arms come back as
       separate rows
-- [ ] `(unit)` the DAO exposes read methods only — no `save`/`upsert` surface
-- [ ] `(manual)` `docs/knowledge-base/stat-weights.md` §4 records the ratio measured on the loaded
+- [x] `(unit)` the DAO exposes read methods only — no `save`/`upsert` surface
+- [x] `(manual)` `docs/knowledge-base/stat-weights.md` §4 records the ratio measured on the loaded
       `p_rapid` captures and which explanation it supports
 
 ## References

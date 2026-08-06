@@ -8,6 +8,6 @@ roadmap says exhaust the back-end first, and whether anything needs recording is
 
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
-| [01](01-attack-tick-combatlog-reconciliation.md) | Gap A: reconcile `attack_tick` against `combatlog` damage | back-end | — | 0/6 | not-started |
+| [01](01-attack-tick-combatlog-reconciliation.md) | Gap A: reconcile `attack_tick` against `combatlog` damage | back-end | — | 6/6 | done |
 | [02](02-attack-speed-weight-correction.md) | Gap A: correct the `attackSpeedPct` weight | back-end | 01 | 0/6 | not-started |
 | [03](03-crit-multiplier-source.md) | Gap B: find the source of the crit multiplier spread | back-end | — | 0/6 | not-started |
