@@ -41,16 +41,35 @@
 
 ## Acceptance criteria
 
-- [ ] `(integration)` the seeder writes an `attackSpeedPct` calibration whose weight matches the
+- [x] `(integration)` the seeder writes an `attackSpeedPct` calibration whose weight matches the
       value derived in task 01
-- [ ] `(integration)` re-running the seeder leaves one `attackSpeedPct` row, not two
-- [ ] `(integration)` `isExplained` is true only if the mechanism was explained, false otherwise
+- [x] `(integration)` re-running the seeder leaves one `attackSpeedPct` row, not two
+- [x] `(integration)` `isExplained` is true only if the mechanism was explained, false otherwise
 - [ ] `(integration)` the greedy DPS walk over the Paladin tree buys through the Rapid Fire gateway
-      instead of stalling, and the sanity test asserts that rather than the stall
-- [ ] `(unit)` `attackSpeedPct`'s membership of `UNVERIFIED_STAT_KEYS` matches the resolved state,
+      instead of stalling, and the sanity test asserts that rather than the stall —
+      **withdrawn, see below**
+- [x] `(unit)` `attackSpeedPct`'s membership of `UNVERIFIED_STAT_KEYS` matches the resolved state,
       with the assertion in `objective-weighting.vo.test.ts` updated to match
-- [ ] `(manual)` `docs/knowledge-base/stat-weights.md` §4 states the corrected weight and how it was
+- [x] `(manual)` `docs/knowledge-base/stat-weights.md` §4 states the corrected weight and how it was
       derived
+
+### The withdrawn criterion
+
+It rests on a premise task 01 disproved. This slice was written on the reading that *if* the attacks
+were real and only the reporting missing, the zero would be an artefact and a real weight would lift
+the greedy walk through the gateway. Task 01 measured the attacks as real **and fully recorded** —
+ticks are one per attack, ~99% of them carry damage inside their own interval, no event kind appears
+on one arm and not the other — and found the damage per attack falling 12.2% as the rate rises
+12.8%, because the paladin's output is bound by what is alive to hit.
+
+So the weight is 0 for a known reason, and no honest seeded number makes the walk buy through. The
+alternative — writing a non-zero weight to satisfy the test — would put a fabricated measurement in
+`stat_calibration`, which is the one thing that table exists not to hold.
+
+What shipped instead: `stat-calibration-sanity.integration.test.ts` keeps asserting the stall, with
+its doc comment rewritten to record that gap A closed *and the stall survived it*. The consequence
+moves wholly onto [roadmap 33](../../roadmap/33-talent-planner-revamp.md) — a greedy allocator
+cannot cross a zero-weighted gateway, and no further measurement will change that.
 
 ## References
 

@@ -13,7 +13,7 @@ experiments, and the whole value is in comparing them. Appended to, never rewrit
 | 1 | `p_zealot` 8→1 | `atkPct` | 14 pp | **+21.9%** physical dps | [1.135, 1.303] | **measured** |
 | 2 | `p_aim` 10→1 | `critChance` | 4.5 pp | **+3.89 pp** crit rate | [2.26, 5.52] pp | **measured** |
 | 3 | `k_tactics` 10→3 | `special_tactics` (knight) | 7 ranks | **+3.9%** party dps | [1.004, 1.075] | **measured, marginal** (revised down from +5.0%) |
-| 4 | `p_rapid` 10→1 | `attackSpeedPct` | 13.5 pp | **+12.8%** attack rate, **+0%** damage | — | **measured, and null for damage** |
+| 4 | `p_rapid` 10→1 | `attackSpeedPct` | 13.5 pp | **+12.8%** attack rate, **+0%** damage | — | **measured, null for damage, and explained** (§4a) |
 | 5 | `p_tactics` 10→0 | `special_tactics` (paladin) | 10 ranks | −0.9% party dps | [0.955, 1.028] | **null, tightly bounded** |
 | 6 | `p_crusader` 7→1 | `dmg_holy` | 9 pp | −1.3% holy dps | [0.866, 1.108] | underpowered, no conclusion |
 | 6b | `p_crusader` 10→0 | `dmg_holy` | 15 pp | **+9.6% to +17%** holy damage/hit | — | **multiplier confirmed, coefficient open** — B side is one truncated run |
@@ -163,6 +163,17 @@ cadence and buys no damage in this party on this hunt, because the cadence is no
 constraint. That is a measurement about this configuration, not a claim that attack speed can never
 matter — a solo character, or one whose damage is not target-limited, is untested.
 
+**The calibrated weight therefore stays 0.00% of damage per stat point, with no interval and
+`isExplained` now true.** It was never a wrong number waiting to be corrected: it is what 13.5
+points of the stat bought, and the derivation is the reconciliation above rather than a damage
+regression. `attackSpeedPct` accordingly leaves `UNVERIFIED_STAT_KEYS` — it was the entry that
+proved having a number and understanding it are different things, and now it has both.
+
+One consequence does **not** go away. A greedy DPS walk over the Paladin tree still stalls at Rapid
+Fire, because a zero-weighted gateway is worth nothing however well understood. That is now
+permanently [roadmap 33](../roadmap/33-talent-planner-revamp.md)'s problem — an allocator needing
+lookahead or a path cost — and no further measurement will remove it.
+
 ## 5. `special_tactics` on the paladin — null, tightly bounded
 
 Captures 46, 49, 52, 53 (rank 10) vs 42–44 (rank 0). Hunt Mitmah Seer, snapshots 28 vs 27.
@@ -233,7 +244,7 @@ a weight per *stat point* needs the point counts, and talent ranks are not them.
 | `atkPct` | 22 → 8 | +21.9% physical dps | **1.56** |
 | `critChance` | 5.7 → 1.2 | +5.7% physical (derived) | **1.27** |
 | `dmg_holy` | 21.2 → 6.2 | +9.6% – 17% holy per hit | **0.64 – 1.13** |
-| `attackSpeedPct` | 15 → 1.5 | 0% damage | **0.00** |
+| `attackSpeedPct` | 15 → 1.5 | 0% damage (explained, §4a) | **0.00** |
 | `special_tactics` (knight) | 10 → 3 ranks | +3.9% party dps | **0.56 / rank** |
 | `special_tactics` (paladin) | 10 → 0 ranks | −0.9%, null | **0.00 / rank** |
 
@@ -428,13 +439,20 @@ row was *created* (a refreshed `captured_at` on an existing row means it did not
 
 ## Open questions
 
-1. **Why does `attackSpeedPct` not convert into damage?** 12.8% more attacks, 0% more damage. Until
-   this is understood the stat cannot be weighted.
+1. ~~**Why does `attackSpeedPct` not convert into damage?**~~ **Answered 2026-08-05 (§4a).** The
+   attacks are real and fully recorded; damage per attack falls by what the attack rate rises,
+   because the paladin's output is bound by what is alive to hit. The weight stays 0 and is now
+   explained. What remains open is whether the same holds outside a three-character party on a
+   wave-paced hunt — untested.
 2. **`special_tactics` is character-dependent** — +5% on the knight, nothing on the paladin.
    `FLAT_WEIGHTS` has no way to express a weight that varies by holder.
 3. **`dmg_holy`'s coefficient is open**, bounded to roughly +10–17% per 15 pp. Three more full
    Crusader 0 runs close it (§6b).
-4. **Does Battle Tactics reduce the *variance* rather than the mean?** Two of 17 runs blew up on
+4. **What else is the flattening mispricing?** Gap B found `Crit Damage` landing under `critDamage`
+   while everything else says `critDmg`, and the same collision hits `spellDamage`, `attackSpeed`,
+   `defense`, `maxMana`, `mpRegen` and every `Protect *` attribute — all weighted 0 today. Separate
+   from imbuements being dropped wholesale, which is roadmap 02's gap.
+5. **Does Battle Tactics reduce the *variance* rather than the mean?** Two of 17 runs blew up on
    knight aggro. Detecting a change in a ~12% failure rate needs on the order of a hundred runs per
    side, so no realistic 5-minute-run design can see it. The +5% mean effect is real and separate
    from this.

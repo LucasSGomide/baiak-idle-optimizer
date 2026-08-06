@@ -83,7 +83,14 @@ describe('seedStatCalibrations', () => {
     expect(rows[0]?.vocation).toBeNull();
   });
 
-  it('should record the anomalous zero rather than omitting the stat', async () => {
+  /**
+   * Roadmap 38 gap A's answer. The reconciliation **confirmed** the zero rather than correcting it:
+   * the attacks are recorded, ticks are one per attack, and damage per attack falls by what the
+   * attack rate rises because the party's output is bound by what is alive to hit. So the weight is
+   * unchanged and `isExplained` is what moved — a measured zero with a mechanism behind it, not an
+   * anomaly parked in the table.
+   */
+  it('should record the explained zero rather than omitting the stat', async () => {
     const { sut, db, context } = await makeSut();
 
     await sut(context);
@@ -93,7 +100,25 @@ describe('seedStatCalibrations', () => {
       .where(eq(statCalibration.statKey, 'attackSpeedPct'));
 
     expect(rows[0]?.weight).toBe(0);
-    expect(rows[0]?.isExplained).toBe(false);
+    expect(rows[0]?.isExplained).toBe(true);
+    expect(rows[0]?.observable).toBe('attack_interval');
+    // No interval on purpose: a mechanism that produces zero, not an estimate that brackets it.
+    expect(rows[0]?.intervalLow).toBeNull();
+    expect(rows[0]?.intervalHigh).toBeNull();
+  });
+
+  it('should leave one attackSpeedPct row when the seeder is re-run', async () => {
+    const { sut, db, context } = await makeSut();
+
+    await sut(context);
+    await sut(context);
+    const rows = await db
+      .select()
+      .from(statCalibration)
+      .where(eq(statCalibration.statKey, 'attackSpeedPct'));
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.weight).toBe(0);
   });
 
   it('should record every source capture rather than a single pair', async () => {

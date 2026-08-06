@@ -127,16 +127,19 @@ describe('the calibration against the real Paladin tree', () => {
    * now stops dead with only Faith (`manaPct`), Rapid Fire (`attackSpeedPct`) and Vitality
    * (`hpPct`) left, none of which a DPS objective values.
    *
-   * Two consequences, both recorded rather than worked around here:
+   * **Gap A is now closed, and the stall survived it.** This assertion was written expecting to
+   * fail the day `attackSpeedPct` was explained — the premise being that the zero was an artefact
+   * of missing reporting and a real weight would lift the walk through the gateway. Roadmap 38
+   * task 01 measured the opposite: the attacks are recorded, ticks are one per attack, and damage
+   * per attack falls 12.2% as the rate rises 12.8% because the party's output is bound by what is
+   * alive to hit. The zero is the answer, not a placeholder, so the weight stayed 0 and the walk
+   * still stops here.
    *
-   * - Roadmap 38 gap A — explaining `attackSpeedPct` — is now blocking a consumer, not just an
-   *   open curiosity.
-   * - Roadmap 33's allocator cannot be naive. A node worth nothing on its own but required to reach
-   *   what is worth something needs lookahead or a path cost, which is exactly what that item
-   *   proposes.
-   *
-   * This test asserts the stall on purpose. The day gap A is resolved it will fail, and that
-   * failure is the notification.
+   * That moves the whole consequence onto **roadmap 33's allocator**: a node worth nothing on its
+   * own but required to reach what is worth something needs lookahead or a path cost, and no
+   * further measurement will remove the need. The test keeps asserting the stall — now as a
+   * permanent property of a greedy walk over a calibrated tree rather than as a notification
+   * waiting to fire.
    */
   it('should stall on a zero-weighted gateway node instead of buying through it', async () => {
     const sut = await makeSut();

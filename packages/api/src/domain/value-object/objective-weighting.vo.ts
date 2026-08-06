@@ -51,10 +51,16 @@ export const DAMAGE_MODEL = 'damageModel';
  * carries them in `unverifiedFields` — the mechanism doc 06 established for
  * `expectedFightDurationMs`.
  *
- * **This list and the calibration table are not complements.** `attackSpeedPct` has a measured
- * weight of exactly 0 and stays here, because the measurement is the anomaly: the stat provably
- * works (+12.8% attacks, near-zero variance) and provably buys no damage. Having a number is not the
- * same as understanding it, and a caller that leans on this term still deserves to be told.
+ * **This list and the calibration table are not complements**, and `attackSpeedPct` is the case that
+ * proved it. It sat here while carrying a measured weight of exactly 0, because a number is not an
+ * understanding: the stat provably worked (+12.8% attacks, near-zero variance) and provably bought
+ * no damage. Roadmap 38 gap A closed that — the damage per attack falls by what the attack rate
+ * rises, because the party's output is bound by what is alive to hit — so the term left the list.
+ * The precedent stands for the next one: a measured weight is not on its own a reason to remove a
+ * key from here.
+ *
+ * `attackSpeed` (the flat rarity-attribute spelling) stays. It has no calibration of its own, and
+ * `docs/knowledge-base/stat-weights.md` records that the two spellings are not summed anywhere.
  */
 export const UNVERIFIED_STAT_KEYS: ReadonlyArray<string> = [
   'atkPct',
@@ -62,7 +68,6 @@ export const UNVERIFIED_STAT_KEYS: ReadonlyArray<string> = [
   'critChance',
   'critDmg',
   'spellDmgPct',
-  'attackSpeedPct',
   'attackSpeed',
   'weaponAttack',
   'execute',

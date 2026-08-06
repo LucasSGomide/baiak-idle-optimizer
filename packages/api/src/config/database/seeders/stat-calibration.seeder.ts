@@ -100,13 +100,24 @@ const CALIBRATIONS = [
   },
   {
     /**
-     * §4. `p_rapid` 10 → 1 moved `attackSpeedPct` 15 → 1.5 for **+12.8% attacks and 0% damage**.
+     * §4 and §4a. `p_rapid` 10 → 1 moved `attackSpeedPct` 15 → 1.5 for **+12.8% attacks and 0%
+     * damage**. The attack rate was measured on `attack_tick.interval_ms` — 1724.1 ms against
+     * 1951.2 ms, with essentially no variance — so the stat provably works. Physical dps moved
+     * −0.2%.
      *
-     * The attack rate was measured on `attack_tick.interval_ms` — 1724.1 ms against 1951.2 ms, with
-     * essentially no variance — so the stat provably works. Physical dps moved −0.2%. Both halves
-     * reproduce and together they make no sense, which is why `isExplained` is false and
-     * `attackSpeedPct` stays in `UNVERIFIED_STAT_KEYS` despite carrying a number. Roadmap 38 gap A
-     * owns it.
+     * **The zero is confirmed and now explained** (roadmap 38 gap A, `make attack-reconcile
+     * captures="30 31 32 33 34 35 36"`). It is not a reporting gap: ticks are one per attack, 74–81%
+     * of physical hits land within 200 ms of one, ticks whose interval held no damage are ~1% on
+     * both arms, and no event kind appears on one arm and not the other. What happens instead is
+     * that damage per attack falls 12.2% as the attack rate rises 12.8% — product 0.990 — with
+     * physical damage per wave and wave duration unmoved. The paladin's output is bound by what is
+     * alive to hit, not by its cadence, so the extra attacks have nothing to land on.
+     *
+     * Hence `isExplained: true` at a weight of **0**, and no interval: the number is not a noisy
+     * estimate that brackets zero, it is a mechanism that produces zero. **Scoped to this
+     * configuration** — a three-character party clearing waves faster than targets appear. Nothing
+     * here says attack speed cannot matter to a character whose damage is not target-limited; that
+     * case is untested.
      */
     statKey: 'attackSpeedPct',
     vocation: null,
@@ -117,7 +128,7 @@ const CALIBRATIONS = [
     measuredFrom: 15,
     measuredTo: 1.5,
     captureIds: [30, 31, 32, 33, 34, 35, 36],
-    isExplained: false,
+    isExplained: true,
   },
   {
     /**
