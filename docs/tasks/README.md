@@ -24,4 +24,6 @@ Items 01–06, 10, 15–19, 21–23, 30, 32–34, 36, 37, 46 and 47 are `done`; 
 the breakdown learned lives in an `## As built` section on the roadmap doc — see
 [../roadmap/](../roadmap/).
 
-_No breakdown is open. Create one with `/roadmap-task-breakdown NN`._
+| # | Roadmap item | Tasks | Progress | Status |
+|---|---|---|---|---|
+| [45](45-knowledge-base-folder-consolidation/) | Consolidate the knowledge base under docs/ | 4 | 0/4 | not-started |
