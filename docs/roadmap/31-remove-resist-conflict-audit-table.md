@@ -1,6 +1,6 @@
 # 31 — Remove the resist-conflict audit table
 
-**Depends on:** — · **Status:** not-started · **Estimate:** 2
+**Depends on:** — · **Status:** done · **Estimate:** 2
 
 ## Context
 - `data/resist-table-conflicts.json` and the `resist_conflict` table audit a question that is
@@ -48,6 +48,22 @@
 - `packages/api/src/config/database/seeders/reference/monsters.seeder.ts:29,129-140`.
 - `packages/api/src/config/database/schemas/resist-conflict.schema.ts`.
 - `docs/roadmap/02-reference-data-ingest.md:27` — the decision this supersedes.
+
+## As built
+- The plan listed six touch points; there was a seventh nobody had counted — `sourcesSha256`
+  hashed `resistConflicts` alongside the other payloads. Dropping it changes the digest, so the
+  next ingest inserts a fresh `game_snapshot` row rather than reusing the existing one. Harmless,
+  but it is a snapshot boundary with no game change behind it.
+- `_base_only` in the extractor's node script existed only to feed the `disagree` computation. The
+  plan named the computation and the `write_text`; the payload key it read had to go with them.
+- The "re-extract and diff" criterion could not be checked the way it was written. The bundle URL
+  in `data/monsters.json` 404s and the live bundle is a newer game version — 352 monsters, not 276
+  — so a re-run rewrites the data for reasons that have nothing to do with this item. Checked
+  instead by running the old and the new script against the *same* bundle: identical but for the
+  deleted file. Any future criterion of this shape wants the same treatment; the bundle is not a
+  stable input.
+- `docs/roadmap/44` cited `resist-conflict` as an existing input for damage prediction. Repointed
+  at `monster_resist`, which is what it always meant — the merged row, not the audit of the merge.
 
 ## Blockers:
 - The seeder integration tests run against a real Postgres via `@testcontainers/postgresql`, so

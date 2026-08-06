@@ -20,10 +20,8 @@ roadmap doc, so implementing it never requires opening the parent.
   read as open work. Anything the breakdown learned that the plan did not already say goes into an
   `## As built` section on the roadmap doc before the folder goes.
 
-Items 01–06, 10, 15–19, 21–23, 30, 32–34, 36, 37 and 45–47 are `done`; each folder was deleted with its item, and what
+Items 01–06, 10, 15–19, 21–23, 30–34, 36, 37 and 45–47 are `done`; each folder was deleted with its item, and what
 the breakdown learned lives in an `## As built` section on the roadmap doc — see
 [../roadmap/](../roadmap/).
 
-| # | Roadmap item | Tasks | Progress | Status |
-|---|---|---|---|---|
-| [31](31-remove-resist-conflict-audit-table/) | Remove the resist-conflict audit table | 2 | 0/2 | not-started |
+_No breakdown is open. Create one with `/roadmap-task-breakdown NN`._
