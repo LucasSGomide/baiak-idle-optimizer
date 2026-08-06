@@ -24,4 +24,6 @@ Items 01–06, 10, 15–19, 21–23, 30, 32–34, 36, 37 and 45–47 are `done`;
 the breakdown learned lives in an `## As built` section on the roadmap doc — see
 [../roadmap/](../roadmap/).
 
-_No breakdown is open. Create one with `/roadmap-task-breakdown NN`._
+| # | Roadmap item | Tasks | Progress | Status |
+|---|---|---|---|---|
+| [31](31-remove-resist-conflict-audit-table/) | Remove the resist-conflict audit table | 2 | 0/2 | not-started |
