@@ -73,6 +73,7 @@ the suggestion layer on top of 40.
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
+| [50](50-load-wave-less-boss-captures.md) | Load wave-less boss captures, and re-load one from its stored file | 4 | — | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [38](38-capture-data-collection-gaps.md) | Capture data collection gaps | 3 | 19 | in-progress |
 | [48](48-stat-key-vocabulary-and-imbuement-flattening.md) | Reconcile the stat-key vocabulary and switch imbuement flattening on | 3 | — | not-started |
@@ -90,6 +91,7 @@ the suggestion layer on top of 40.
 | [29](29-ai-build-suggestion-imbuements.md) | AI build suggestion: imbuements | 6 | 09, 24 | not-started |
 | [42](42-custom-item-roll-editor.md) | Custom item roll editor | 6 | 41 | not-started |
 | [26](26-ai-build-suggestion-resistances.md) | AI build suggestion: resistances | 5 | 24 | not-started |
+| [49](49-attack-speed-on-a-standalone-boss.md) | Does attack speed pay on a boss? The context-dependent weight | 5 | 50 | not-started |
 
 ## Parked
 
