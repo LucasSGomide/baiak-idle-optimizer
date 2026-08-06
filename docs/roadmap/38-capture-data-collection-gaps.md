@@ -52,6 +52,13 @@ character with one weapon. Calibrating `critChance` into a damage weight goes th
 (32's calibration currently reads 2.46× off the paladin's physical hits), so an unexplained 1.5×
 spread is load-bearing.
 
+> **Both premises above were wrong** — see `docs/knowledge-base/stat-weights.md`, *Crit damage
+> multiplier*. The base multiplier is 1.50× and both characters **do** carry crit-damage stats; the
+> flattening files the rarity attribute under `critDamage` while talents say `critDmg`, and drops
+> the paladin's `strike:powerful` (+40%) with every other imbuement. What is left is not a stat at
+> all: the ratio swings 1.88×–2.75× by foe because the non-crit mean averages a multimodal ability
+> mix. The paragraph is kept as the question that was asked, not as a finding.
+
 ## Technical Details:
 
 - **Back-end first, not userscript.** Both gaps may already be answerable from captures on hand —
@@ -87,12 +94,19 @@ spread is load-bearing.
 
 ## Open questions:
 
-- **What does `attackSpeedPct` actually do?** Check first whether the extra attacks appear in
-  `attack_tick` with no matching `combatlog` line — that makes it a *reporting* gap rather than a
-  game mechanic, and it is checkable against captures already loaded. This is the first thing to do
-  and it needs no new runs.
-- **Is a zero weight even the right answer for `attackSpeedPct`?** If the attacks are real and only
-  the reporting is missing, the weight is wrong rather than anomalous, and 33's allocator problem
-  disappears with it.
-- **Where does the crit multiplier come from?** No snapshot stat explains the 1.54×–2.46× spread. It
-  may be weapon-derived, element-derived, or the snapshot flattening may be dropping a key.
+All three are answered. The record is `docs/knowledge-base/stat-weights.md` §4a and *Crit damage
+multiplier*; `make attack-reconcile` and `make crit-multiplier` re-run both measurements.
+
+- ~~**What does `attackSpeedPct` actually do?**~~ Exactly what it says to the attack cadence, and
+  nothing to damage. **Not a reporting gap**: ticks are one per attack, ~99% carry a `dealt` event
+  inside their own interval, and no event kind appears on one arm and not the other. Damage per
+  attack falls 12.2% as the rate rises 12.8% — the paladin's output is bound by what is alive to
+  hit.
+- ~~**Is a zero weight even the right answer?**~~ Yes, and 33's allocator problem does **not**
+  disappear with it. The zero is confirmed and now carries `isExplained`; a greedy walk still cannot
+  cross a zero-weighted gateway, so that consequence is 33's permanently.
+- ~~**Where does the crit multiplier come from?**~~ A 1.50× base plus crit-damage stats the
+  flattening mangles (`critDamage` against `critDmg`) and imbuements it drops (`strike:powerful`,
+  +40%). The residual spread is not a stat: it is 1.88×–2.75× **by foe**, because the ratio averages
+  a multimodal ability mix. Measuring it properly needs damage per hit on one element and one foe,
+  the way §6b measured `dmg_holy`.
