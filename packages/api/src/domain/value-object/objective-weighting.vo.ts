@@ -52,15 +52,14 @@ export const DAMAGE_MODEL = 'damageModel';
  * `expectedFightDurationMs`.
  *
  * **This list and the calibration table are not complements**, and `attackSpeedPct` is the case that
- * proved it. It sat here while carrying a measured weight of exactly 0, because a number is not an
- * understanding: the stat provably worked (+12.8% attacks, near-zero variance) and provably bought
- * no damage. Roadmap 38 gap A closed that — the damage per attack falls by what the attack rate
- * rises, because the party's output is bound by what is alive to hit — so the term left the list.
- * The precedent stands for the next one: a measured weight is not on its own a reason to remove a
- * key from here.
+ * proves it. It carries a measured weight of exactly 0 and stays here, because a number is not an
+ * understanding: the stat provably works (swings ~11% more frequent, confirmed against damage
+ * timing as well as the `fx.atk` frame) and provably buys no damage.
  *
- * `attackSpeed` (the flat rarity-attribute spelling) stays. It has no calibration of its own, and
- * `docs/knowledge-base/stat-weights.md` records that the two spellings are not summed anywhere.
+ * It briefly left this list on 2026-08-06 and was **put back the same day**. The explanation that
+ * removed it — damage per attack falling by what the rate rises — was circular, since damage per
+ * attack is total damage over attack count. Roadmap 38 measured *what* happens; roadmap 49 owns
+ * *why*. Removing a key from here needs a mechanism, and an arithmetic identity is not one.
  */
 export const UNVERIFIED_STAT_KEYS: ReadonlyArray<string> = [
   'atkPct',
@@ -68,6 +67,7 @@ export const UNVERIFIED_STAT_KEYS: ReadonlyArray<string> = [
   'critChance',
   'critDmg',
   'spellDmgPct',
+  'attackSpeedPct',
   'attackSpeed',
   'weaponAttack',
   'execute',

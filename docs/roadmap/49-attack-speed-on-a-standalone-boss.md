@@ -3,13 +3,21 @@
 **Depends on:** 50 · **Status:** not-started · **Estimate:** 5
 
 ## Context
-- Roadmap 38 gap A measured `attackSpeedPct` at **0% damage per point** and explained why: 12.8%
-  more attacks buy 12.2% less damage each, because the paladin's output is bound by what is alive to
-  hit, not by its cadence. That is a fact about a three-character party clearing wave-paced trash on
-  Mitmah Seer.
-- **A standalone boss removes the binding constraint.** One target, one large HP pool, nothing dying
-  early and nothing left to run out of. If the explanation is right, attack speed should convert to
-  damage there — and the seeded 0 is then not a weight but a weight *in one context*.
+- Roadmap 38 gap A measured `attackSpeedPct` at **0% damage per point** and did **not** explain it.
+  What it established: the swings are real and ~11% more frequent (the `fx.atk` frame and the median
+  gap between damage bursts agree to within 10 ms), nothing is missing from the recording, and
+  damage per hit does not move. So hits are not scaling with swings. Its first explanation —
+  damage per attack falling by what the rate rises — was withdrawn as an arithmetic identity.
+- **The leading candidate is a rotation question, not a boss question.**
+  `wiki/01-tiers-raridade.md:160` says attack speed scales the **basic hit only**, dead "when the
+  basic hit is a rounding error next to your spells", and the paladin fires ~118 attack spells per
+  five-minute run on fixed 4 s and 8 s cooldowns, identical on both arms. That would explain a
+  muted effect but not a zero one: a two-equation fit across the arms puts basic attacks near half
+  of physical hits, predicting ~+5%.
+- **A standalone boss changes two things at once**, which is why it is the useful test. One target
+  with a large HP pool, so nothing runs out to hit; and a fight long enough that the spell rotation
+  and the basic attack can be told apart by their cadences. If the weight is non-zero there, the
+  seeded 0 is not a weight but a weight *in one context*.
 - That is the item's real subject. `stat_calibration` is keyed on
   `(stat_key, objective, vocation)`; there is no column for the encounter. The table already grew a
   vocation key for exactly this reason — `special_tactics` is +0.56/rank on the knight and
@@ -34,6 +42,11 @@
 - **Analysis** — report `emptyTickShare` alongside it. On trash it was ~1% on both arms; if it
   climbs on the fast arm against a boss, the extra attacks are being wasted for a different reason
   and the answer is not simply "it pays here".
+- **Analysis** — split the paladin's damage into basic-attack and spell halves, which is the
+  measurement 38 could not make. A boss fight is single-target, so a hit belongs to the swing
+  cadence or to a `cast_event` cooldown and the two periods are distinguishable; on trash they are
+  not, and on the slow arm the swing period (1951 ms) sat so close to the effective cast period
+  (~2000 ms) that a naive window could not separate them at all.
 - **Analysis** — `make crit-multiplier <boss capture ids>` on the same files, for free. A boss fight
   is single-target and single-ability-mix, which is the controlled sample gap B concluded the crit
   multiplier actually needs.
@@ -64,6 +77,8 @@
   measurement, already written and used for §4a.
 - `docs/roadmap/50-load-wave-less-boss-captures.md` — the ingest this depends on, and the table of
   what captures 68–71 hold.
+- `docs/roadmap/07-rotation-analysis.md` — the other way at the basic-attack-versus-spell split,
+  from the rotation side rather than the stat side.
 - `docs/roadmap/33-talent-planner-revamp.md` — the consumer. A non-zero `attackSpeedPct` in a boss
   context does not remove 33's gateway problem for hunting, but it changes what the planner should
   say when the objective is a boss run.

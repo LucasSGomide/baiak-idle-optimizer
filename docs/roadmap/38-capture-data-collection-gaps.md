@@ -33,10 +33,10 @@ unreachable without a rank — and the hand-written table only bought through it
 objective values. That test asserts the stall deliberately: **when this gap is closed it will fail,
 and that failure is the notification.**
 
-> **The notification never fired, and that is the result.** The gap closed and the stall survived:
-> the zero is real, so no weight lifts the walk through the gateway. The test still asserts the
-> stall, now as a permanent property rather than a pending signal, and the consequence belongs
-> wholly to [33](33-talent-planner-revamp.md).
+> **The notification never fired, and that is the result.** The zero is real — the swings happen
+> and the damage does not follow — so no weight lifts the walk through the gateway. The test still
+> asserts the stall, and the consequence belongs to [33](33-talent-planner-revamp.md). *Why* the
+> zero holds is still open; see [49](49-attack-speed-on-a-standalone-boss.md).
 
 ### Gap B — the crit multiplier is not constant and nothing explains why
 
@@ -106,9 +106,13 @@ spread is load-bearing.
   the greedy walk to buy through Rapid Fire, which was only achievable by seeding a weight the data
   does not support. The lesson is that a task written *ahead* of a measurement can encode the
   expected answer as a requirement, and that requirement has to be able to lose.
-- **`isExplained` earned its keep.** It was the only field that moved on `attackSpeedPct` — same
-  weight, same interval, same captures — and it is the difference between a parked anomaly and a
-  closed question. A calibration table without it would have had nothing to record here.
+- **`isExplained` earned its keep by catching us.** It was flipped true on the strength of an
+  explanation that turned out to be circular — damage per attack falling by what the attack rate
+  rises is an identity, not a mechanism — and flipping it back the next day was the whole cost of
+  the mistake. A weight column alone would have recorded nothing and lost nothing, and also taught
+  nothing.
+- **A measurement can be right and its explanation wrong, and the two need separate homes.** The
+  weight, interval, observable and captures were correct throughout; only the reason was wrong.
 - **Gap B's real output was two defects in code, not a number**: the `critDamage`/`critDmg` key
   collision and imbuement flattening being switched off on a premise that expired. Both are
   [48](48-stat-key-vocabulary-and-imbuement-flattening.md). The crit multiplier itself turned out
@@ -128,14 +132,15 @@ spread is load-bearing.
 All three are answered. The record is `docs/knowledge-base/stat-weights.md` §4a and *Crit damage
 multiplier*; `make attack-reconcile` and `make crit-multiplier` re-run both measurements.
 
-- ~~**What does `attackSpeedPct` actually do?**~~ Exactly what it says to the attack cadence, and
-  nothing to damage. **Not a reporting gap**: ticks are one per attack, ~99% carry a `dealt` event
-  inside their own interval, and no event kind appears on one arm and not the other. Damage per
-  attack falls 12.2% as the rate rises 12.8% — the paladin's output is bound by what is alive to
-  hit.
-- ~~**Is a zero weight even the right answer?**~~ Yes, and 33's allocator problem does **not**
-  disappear with it. The zero is confirmed and now carries `isExplained`; a greedy walk still cannot
-  cross a zero-weighted gateway, so that consequence is 33's permanently.
+- **What does `attackSpeedPct` actually do?** Partly answered, and an earlier revision of this
+  line overstated it. Established: the swings are real and ~11% more frequent — the `fx.atk` frame
+  and the median gap between damage bursts agree to within 10 ms — it is not a reporting gap, and
+  damage per hit does not move. So hits are not scaling with swings, and why is open. The withdrawn
+  claim was that damage per attack falls by what the rate rises, which is an identity rather than a
+  mechanism. Carried by [49](49-attack-speed-on-a-standalone-boss.md).
+- ~~**Is a zero weight even the right answer?**~~ Yes for this party on this hunt, and 33's
+  allocator problem does **not** disappear with it: a greedy walk cannot cross a zero-weighted
+  gateway whatever the reason for the zero. `isExplained` stays false.
 - ~~**Where does the crit multiplier come from?**~~ A 1.50× base plus crit-damage stats the
   flattening mangles (`critDamage` against `critDmg`) and imbuements it drops (`strike:powerful`,
   +40%). The residual spread is not a stat: it is 1.88×–2.75× **by foe**, because the ratio averages

@@ -105,19 +105,31 @@ const CALIBRATIONS = [
      * 1951.2 ms, with essentially no variance — so the stat provably works. Physical dps moved
      * −0.2%.
      *
-     * **The zero is confirmed and now explained** (roadmap 38 gap A, `make attack-reconcile
-     * captures="30 31 32 33 34 35 36"`). It is not a reporting gap: ticks are one per attack, 74–81%
-     * of physical hits land within 200 ms of one, ticks whose interval held no damage are ~1% on
-     * both arms, and no event kind appears on one arm and not the other. What happens instead is
-     * that damage per attack falls 12.2% as the attack rate rises 12.8% — product 0.990 — with
-     * physical damage per wave and wave duration unmoved. The paladin's output is bound by what is
-     * alive to hit, not by its cadence, so the extra attacks have nothing to land on.
+     * **The zero is confirmed. The mechanism is not** — corrected 2026-08-06 after an earlier
+     * revision claimed otherwise. `make attack-reconcile captures="30 31 32 33 34 35 36"` re-runs
+     * what is solid:
      *
-     * Hence `isExplained: true` at a weight of **0**, and no interval: the number is not a noisy
-     * estimate that brackets zero, it is a mechanism that produces zero. **Scoped to this
-     * configuration** — a three-character party clearing waves faster than targets appear. Nothing
-     * here says attack speed cannot matter to a character whose damage is not target-limited; that
-     * case is untested.
+     * - **The stat is genuinely applied.** Two independent measures agree on the swing cadence —
+     *   the `fx.atk` frame (1805 ms fast, 2007 ms slow) and the median gap between damage bursts
+     *   (1796 ms, 1999 ms). Swings really are ~11% more frequent, so this is not a display bug.
+     * - **It is not a reporting gap.** No combat event kind appears on one arm and not the other.
+     * - **Damage per hit is unchanged** (448 against 453), so the shortfall is in hits, not in what
+     *   a hit is worth.
+     *
+     * The withdrawn explanation was that damage per attack falls by what the rate rises. That is
+     * circular — damage per attack *is* total damage over attack count, so it shrinks by
+     * construction when the denominator grows and the numerator does not.
+     *
+     * The leading candidate is the game's own rule: attack speed scales **the basic hit only**
+     * (`docs/knowledge-base/wiki/01-tiers-raridade.md:160`), and the paladin fires ~118 attack
+     * spells per five-minute run on fixed 4 s and 8 s cooldowns — `exori dir san`/`dir moe`/`gran
+     * con`, identical counts on both arms. A faster basic attack cannot move the spell half. It is
+     * a candidate and not a finding: a rough two-equation fit puts basic attacks near half of
+     * physical hits, which predicts about +5% and not the measured 0%.
+     *
+     * So `isExplained` stays **false** and `attackSpeedPct` stays in `UNVERIFIED_STAT_KEYS`. The
+     * weight of 0 is what 13.5 points bought in this party on this hunt and is safe to score with;
+     * it is not safe to generalise. Roadmap 49 owns what is left.
      */
     statKey: 'attackSpeedPct',
     vocation: null,
@@ -128,7 +140,7 @@ const CALIBRATIONS = [
     measuredFrom: 15,
     measuredTo: 1.5,
     captureIds: [30, 31, 32, 33, 34, 35, 36],
-    isExplained: true,
+    isExplained: false,
   },
   {
     /**

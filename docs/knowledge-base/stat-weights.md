@@ -13,7 +13,7 @@ experiments, and the whole value is in comparing them. Appended to, never rewrit
 | 1 | `p_zealot` 8→1 | `atkPct` | 14 pp | **+21.9%** physical dps | [1.135, 1.303] | **measured** |
 | 2 | `p_aim` 10→1 | `critChance` | 4.5 pp | **+3.89 pp** crit rate | [2.26, 5.52] pp | **measured** |
 | 3 | `k_tactics` 10→3 | `special_tactics` (knight) | 7 ranks | **+3.9%** party dps | [1.004, 1.075] | **measured, marginal** (revised down from +5.0%) |
-| 4 | `p_rapid` 10→1 | `attackSpeedPct` | 13.5 pp | **+12.8%** attack rate, **+0%** damage | — | **measured, null for damage, and explained** (§4a) |
+| 4 | `p_rapid` 10→1 | `attackSpeedPct` | 13.5 pp | **+12.8%** attack rate, **+0%** damage | — | **measured, null for damage, still unexplained** (§4a) |
 | 5 | `p_tactics` 10→0 | `special_tactics` (paladin) | 10 ranks | −0.9% party dps | [0.955, 1.028] | **null, tightly bounded** |
 | 6 | `p_crusader` 7→1 | `dmg_holy` | 9 pp | −1.3% holy dps | [0.866, 1.108] | underpowered, no conclusion |
 | 6b | `p_crusader` 10→0 | `dmg_holy` | 15 pp | **+9.6% to +17%** holy damage/hit | — | **multiplier confirmed, coefficient open** — B side is one truncated run |
@@ -119,60 +119,60 @@ exactly as labelled.
 mechanical half is exact. Physical hit *events* run at ~1.5/s against ~0.43 attacks/s, roughly 3.5
 hit events per attack, so most physical damage is not driven by the auto-attack cadence.
 
-### 4a. Reconciled against the combat log — resolved 2026-08-05
+### 4a. Reconciled against the combat log — partly answered 2026-08-05, corrected 2026-08-06
 
 Roadmap [38](../roadmap/38-capture-data-collection-gaps.md) gap A. Four explanations fitted the
 numbers: the extra attacks **miss**, they are **capped**, they land **outside the recorded window**,
-or they are **recorded as something other than a `dealt` event**. Only the last would have made this
-a reporting gap. `make attack-reconcile captures="30 31 32 33 34 35 36"` re-runs the check; it
-counts `attack_tick` rows against the `dealt` events falling inside each tick's own `interval_ms`,
-per capture, wave and character.
+or they are **recorded as something other than a `dealt` event**. `make attack-reconcile
+captures="30 31 32 33 34 35 36"` re-runs the check.
 
-| paladin, per attack | A — `p_rapid` 10 (30–33) | B — `p_rapid` 1 (34–36) | change |
-|---|---|---|---|
-| measured interval | 1724.1 ms | 1951.2 ms | −11.6% |
-| **damage per attack** | **2079** | **2367** | **−12.2%** |
-| ticks whose interval held no damage | 1.0% | 0.3% | — |
-| `dealt` events no tick accounts for | 4.2% | 4.0% | — |
+**Read the correction below before using anything here.** The first version of this section claimed
+the gap was closed. It was not.
 
-**Attack rate ×12.8% up, damage per attack ×12.2% down, product 0.990.** The conservation is what
-there is to explain, and it is exact enough that nothing is missing from the recording.
+**What is established.**
 
-- **Ruled out — recorded as something else.** The paladin's event mix is `dealt`, `taken`,
-  `healSelf` and `potion` on both arms and nothing else; no kind appears on the fast arm that is
-  absent from the slow one. Ticks are genuinely one per attack — the median inter-tick gap is
-  1805 ms against a declared 1724.1, and 2007 ms against 1951.2 — and 74–81% of physical hits land
-  within 200 ms of one, against ~11% expected by chance. **This is not a reporting gap.**
-- **Ruled out — outside the recorded window.** Both arms run 298 s segments, 17–20 waves, and
-  15.1–17.8 s mean wave duration. Nothing moved that a window boundary could hide.
-- **Ruled out — the extra attacks miss.** A tick whose own interval holds no `dealt` event is 1.0%
-  of the fast arm and 0.3% of the slow one. To absorb 12.8% more attacks the miss rate would have to
-  rise by that much; it rises by 0.7 points.
-- **Supported — capped, at the wave and not at the attack.** Physical damage per wave is 10,930
-  against 10,781, and physical hits per second 1.547 against 1.512. There is no per-attack ceiling —
-  the hits-per-attack distribution runs smoothly from 0 to 17 on both arms and is merely shifted
-  (mean 2.95 fast against 3.26 slow). The paladin's output is bound by what is alive to hit, and the
-  party clears a wave at a rate the paladin's cadence does not set.
+- **The stat is genuinely applied — this is not a display bug.** Two independent measures of the
+  swing cadence agree: the `fx.atk` frame reports a median gap of **1805 ms** (fast) against
+  **2007 ms** (slow), and the median gap between *damage bursts* — physical hits grouped at 400 ms,
+  derived from the combat log alone and touching no status frame — reports **1796 ms** against
+  **1999 ms**. Swings really are about 11% more frequent.
+- **It is not a reporting gap.** The paladin's event mix is `dealt`, `taken`, `healSelf` and
+  `potion` on both arms and nothing else; no kind appears on the fast arm that is absent from the
+  slow one.
+- **Not a window artefact.** Both arms run 298 s segments, 17–20 waves, 15.1–17.8 s mean wave
+  duration.
+- **Damage per hit does not move**: 448 against 453. The shortfall is in the number of hits, not in
+  what a hit is worth. Physical hits per second rose **+2.3%** against **+11%** more swings — so
+  hits do not scale with swings, and *that* is the thing to explain.
 
-Controls: over the same runs the knight's damage per attack moved +3.6% and the druid's −6.3%, so
-the paladin's −12.2% is about twice the largest control move. The direction and rough size are
-established; the third decimal is not.
+**Withdrawn 2026-08-06: "damage per attack falls by what the attack rate rises".** It was reported
+as a conservation law (−12.2% against +12.8%, product 0.990). It is an arithmetic identity: damage
+per attack *is* total damage divided by attack count, so holding total damage fixed and raising the
+count shrinks it by construction. It states the premise, not a mechanism. The "extra attacks miss"
+arm was withdrawn with it — an attack's interval is ~1.8 s wide and catches spell damage, so an
+"empty" interval cannot isolate a whiffed swing.
 
-**So the zero is real and now explained.** `attackSpeedPct` does exactly what it says to the attack
-cadence and buys no damage in this party on this hunt, because the cadence is not the binding
-constraint. That is a measurement about this configuration, not a claim that attack speed can never
-matter — a solo character, or one whose damage is not target-limited, is untested.
+**Leading candidate, not yet a finding.** `wiki/01-tiers-raridade.md:160` states that Crit, Attack
+Speed, Frenzy, Onslaught and Execute scale **the basic hit only**, and are dead "when the basic hit
+is a rounding error next to your spells". The paladin fires ~118 attack spells per five-minute run
+— `exori dir san` (60–65), `exori dir moe` (34–42), `exori gran con` (14–18), on fixed 4 s and 8 s
+cooldowns and **identical on both arms**. A faster basic attack cannot touch the spell half of the
+output.
 
-**The calibrated weight therefore stays 0.00% of damage per stat point, with no interval and
-`isExplained` now true.** It was never a wrong number waiting to be corrected: it is what 13.5
-points of the stat bought, and the derivation is the reconciliation above rather than a damage
-regression. `attackSpeedPct` accordingly leaves `UNVERIFIED_STAT_KEYS` — it was the entry that
-proved having a number and understanding it are different things, and now it has both.
+It does not yet add up. Solving two equations across the arms for hits-per-swing and hits-per-cast
+puts basic attacks near half of physical hits, which predicts roughly **+5%** damage against the
+**−0.2%** measured. Separating the two sources needs the hits attributed to the ability that dealt
+them, which the capture stream does not record; the nearest usable proxy is a fight with no spell
+rotation running, or the rotation analysis of [roadmap 07](../roadmap/07-rotation-analysis.md).
 
-One consequence does **not** go away. A greedy DPS walk over the Paladin tree still stalls at Rapid
-Fire, because a zero-weighted gateway is worth nothing however well understood. That is now
-permanently [roadmap 33](../roadmap/33-talent-planner-revamp.md)'s problem — an allocator needing
-lookahead or a path cost — and no further measurement will remove it.
+**The weight stays 0.00% of damage per stat point, with no interval and `isExplained` false.** It is
+what 13.5 points bought in this party on this hunt, and it is safe to score with. It is not safe to
+generalise, and the mechanism is [roadmap 49](../roadmap/49-attack-speed-on-a-standalone-boss.md)'s.
+
+One consequence is unaffected either way. A greedy DPS walk over the Paladin tree stalls at Rapid
+Fire, because a zero-weighted gateway is worth nothing whatever the reason for the zero. That is
+[roadmap 33](../roadmap/33-talent-planner-revamp.md)'s problem — an allocator needing lookahead or a
+path cost.
 
 ## 5. `special_tactics` on the paladin — null, tightly bounded
 
@@ -244,7 +244,7 @@ a weight per *stat point* needs the point counts, and talent ranks are not them.
 | `atkPct` | 22 → 8 | +21.9% physical dps | **1.56** |
 | `critChance` | 5.7 → 1.2 | +5.7% physical (derived) | **1.27** |
 | `dmg_holy` | 21.2 → 6.2 | +9.6% – 17% holy per hit | **0.64 – 1.13** |
-| `attackSpeedPct` | 15 → 1.5 | 0% damage (explained, §4a) | **0.00** |
+| `attackSpeedPct` | 15 → 1.5 | 0% damage (unexplained, §4a) | **0.00** |
 | `special_tactics` (knight) | 10 → 3 ranks | +3.9% party dps | **0.56 / rank** |
 | `special_tactics` (paladin) | 10 → 0 ranks | −0.9%, null | **0.00 / rank** |
 
@@ -439,11 +439,12 @@ row was *created* (a refreshed `captured_at` on an existing row means it did not
 
 ## Open questions
 
-1. ~~**Why does `attackSpeedPct` not convert into damage?**~~ **Answered 2026-08-05 (§4a).** The
-   attacks are real and fully recorded; damage per attack falls by what the attack rate rises,
-   because the paladin's output is bound by what is alive to hit. The weight stays 0 and is now
-   explained. What remains open is whether the same holds outside a three-character party on a
-   wave-paced hunt — untested.
+1. **Why does `attackSpeedPct` not convert into damage?** Still open — §4a narrowed it and an
+   earlier revision wrongly declared it closed. Established: the swings are real and ~11% more
+   frequent (confirmed against damage timing, not just the status frame), nothing is missing from
+   the recording, and damage per hit does not move — so hits are not scaling with swings. The
+   leading candidate is that attack speed scales only the basic hit while most of the paladin's
+   damage is spells on fixed cooldowns, but the arithmetic leaves a ~5% gap. Roadmap 49.
 2. **`special_tactics` is character-dependent** — +5% on the knight, nothing on the paladin.
    `FLAT_WEIGHTS` has no way to express a weight that varies by holder.
 3. **`dmg_holy`'s coefficient is open**, bounded to roughly +10–17% per 15 pp. Three more full

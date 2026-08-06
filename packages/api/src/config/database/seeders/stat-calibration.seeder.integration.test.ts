@@ -84,13 +84,12 @@ describe('seedStatCalibrations', () => {
   });
 
   /**
-   * Roadmap 38 gap A's answer. The reconciliation **confirmed** the zero rather than correcting it:
-   * the attacks are recorded, ticks are one per attack, and damage per attack falls by what the
-   * attack rate rises because the party's output is bound by what is alive to hit. So the weight is
-   * unchanged and `isExplained` is what moved — a measured zero with a mechanism behind it, not an
-   * anomaly parked in the table.
+   * Roadmap 38 gap A **confirmed** the zero rather than correcting it — the attacks are real,
+   * recorded, and ~11% more frequent — but did not explain it. `isExplained` briefly flipped true
+   * on a circular argument and was corrected back on 2026-08-06; this asserts the corrected state,
+   * so the same mistake fails rather than ships.
    */
-  it('should record the explained zero rather than omitting the stat', async () => {
+  it('should record the measured zero as unexplained rather than omitting the stat', async () => {
     const { sut, db, context } = await makeSut();
 
     await sut(context);
@@ -100,7 +99,7 @@ describe('seedStatCalibrations', () => {
       .where(eq(statCalibration.statKey, 'attackSpeedPct'));
 
     expect(rows[0]?.weight).toBe(0);
-    expect(rows[0]?.isExplained).toBe(true);
+    expect(rows[0]?.isExplained).toBe(false);
     expect(rows[0]?.observable).toBe('attack_interval');
     // No interval on purpose: a mechanism that produces zero, not an estimate that brackets it.
     expect(rows[0]?.intervalLow).toBeNull();

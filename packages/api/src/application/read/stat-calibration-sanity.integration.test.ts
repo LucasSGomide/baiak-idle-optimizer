@@ -127,13 +127,12 @@ describe('the calibration against the real Paladin tree', () => {
    * now stops dead with only Faith (`manaPct`), Rapid Fire (`attackSpeedPct`) and Vitality
    * (`hpPct`) left, none of which a DPS objective values.
    *
-   * **Gap A is now closed, and the stall survived it.** This assertion was written expecting to
+   * **Gap A measured the zero and the stall survived it.** This assertion was written expecting to
    * fail the day `attackSpeedPct` was explained — the premise being that the zero was an artefact
    * of missing reporting and a real weight would lift the walk through the gateway. Roadmap 38
-   * task 01 measured the opposite: the attacks are recorded, ticks are one per attack, and damage
-   * per attack falls 12.2% as the rate rises 12.8% because the party's output is bound by what is
-   * alive to hit. The zero is the answer, not a placeholder, so the weight stayed 0 and the walk
-   * still stops here.
+   * found the opposite: the attacks are real, recorded, and ~11% more frequent, and the damage
+   * still does not follow. The weight stayed 0, so the walk still stops here. *Why* it stays 0 is
+   * open (roadmap 49) — but no candidate explanation on the table makes it non-zero for hunting.
    *
    * That moves the whole consequence onto **roadmap 33's allocator**: a node worth nothing on its
    * own but required to reach what is worth something needs lookahead or a path cost, and no

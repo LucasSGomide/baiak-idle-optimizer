@@ -44,9 +44,8 @@ function makeSut() {
       weight: 0,
       intervalLow: null,
       intervalHigh: null,
-      // A measured, explained zero — the mechanism is that the extra attacks have nothing to land
-      // on, not that the measurement failed.
-      isExplained: true,
+      // Measured but unexplained: the stat works, the damage does not follow, and why is open.
+      isExplained: false,
       measuredFrom: 15,
       measuredTo: 1.5,
     }),
@@ -164,11 +163,11 @@ describe('scoreStatDelta', () => {
     expect(result.calibrated).toEqual(['attackSpeedPct']);
   });
 
-  it('should no longer call attackSpeedPct unverified now that its zero is explained', () => {
-    // Inverted when roadmap 38 gap A closed. The stat works and buys no damage *because* the
-    // party's output is bound by what is alive to hit — measured and understood, so it leaves. Its
-    // uncalibrated sibling has no such explanation and stays.
-    expect(UNVERIFIED_STAT_KEYS).not.toContain('attackSpeedPct');
+  it('should keep attackSpeedPct unverified despite it carrying a measured weight', () => {
+    // The measurement is the anomaly: the stat provably works and provably buys no damage, so
+    // having a number must not be mistaken for understanding it. Briefly removed on 2026-08-06 on
+    // an explanation that turned out to be circular, and restored the same day.
+    expect(UNVERIFIED_STAT_KEYS).toContain('attackSpeedPct');
     expect(UNVERIFIED_STAT_KEYS).toContain('attackSpeed');
   });
 
