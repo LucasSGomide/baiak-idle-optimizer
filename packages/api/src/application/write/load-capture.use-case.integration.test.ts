@@ -28,23 +28,21 @@ import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.
 import { CHARACTER_DAO } from '../dao/character.dao';
 import { CAPTURE_PORT } from '../port/capture.port';
 import {
-  mockBossDefeatFrame,
-  mockCombatlogFrame,
-  mockJoinedFrame,
   mockLogTextFrame,
   mockLogWaveFrame,
-  mockSharedFxFrames,
   MOCK_CAPTURE_START_MS,
   MOCK_COMBATLOG_ENTRIES,
 } from './capture-frame.mock';
+import {
+  bossRunFixtureLines,
+  huntFixtureLines,
+  BOSS_ATTACK_TICK_COUNT,
+  BOSS_COMBAT_ENTRY_COUNT,
+  BOSS_KILL_AT_MS,
+  HUNT_CYCLES,
+  HUNT_WAVES_PER_CYCLE,
+} from './capture-window.integration.mock';
 import { LoadCaptureUseCase } from './load-capture.use-case';
-
-/**
- * Two full cycles of ten waves, so the suite covers the `w` reset that `cycle` exists to
- * disambiguate — 20 announcements whose wave numbers repeat exactly once.
- */
-const CYCLES = 2;
-const WAVES_PER_CYCLE = 10;
 
 /** A fresh load always writes a capture; `captureId` is only absent on the already-loaded path. */
 function loadedId(result: LoadCaptureResultType): number {
@@ -53,69 +51,6 @@ function loadedId(result: LoadCaptureResultType): number {
   }
 
   return result.captureId;
-}
-
-function fixtureLines(combatEntries?: Record<string, unknown>[]): string[] {
-  const lines = [mockJoinedFrame({ at: MOCK_CAPTURE_START_MS })];
-
-  for (let cycle = 0; cycle < CYCLES; cycle += 1) {
-    for (let waveNo = 1; waveNo <= WAVES_PER_CYCLE; waveNo += 1) {
-      const at = MOCK_CAPTURE_START_MS + (cycle * WAVES_PER_CYCLE + waveNo - 1) * 14_000;
-
-      lines.push(mockLogWaveFrame({ w: waveNo, boss: waveNo === WAVES_PER_CYCLE, at }));
-      lines.push(...mockSharedFxFrames(at + 1_000));
-      lines.push(
-        mockCombatlogFrame(
-          combatEntries ?? [MOCK_COMBATLOG_ENTRIES.dealt, MOCK_COMBATLOG_ENTRIES.taken],
-          at + 2_000,
-        ),
-      );
-
-      if (waveNo === WAVES_PER_CYCLE) lines.push(mockLogTextFrame({ at: at + 3_000 }));
-    }
-  }
-
-  // A truncated tail, which is how a killed recording really ends.
-  lines.push('{"kind":"msg","socket":1,"type":"fx","payl');
-
-  return lines;
-}
-
-/**
- * Capture 68's shape, as `.captures/` holds it: eight minutes of combat with no wave announced at
- * all, then the boss dies and the game returns the player to the hunt they came from — announcing
- * wave 1 of `Cobras` on the same millisecond as the kill.
- *
- * The real file is gitignored (it is a 2.4 MB recording), so the fixture reproduces its frames
- * rather than reading it; the file itself is checked by hand in task 04.
- */
-function bossRunFixtureLines(): string[] {
-  const lines: string[] = [];
-
-  for (let tick = 0; tick < 8; tick += 1) {
-    const at = MOCK_CAPTURE_START_MS + tick * 60_000;
-
-    lines.push(...mockSharedFxFrames(at));
-    lines.push(
-      mockCombatlogFrame(
-        [
-          { ...MOCK_COMBATLOG_ENTRIES.dealt, foe: { kind: 'mob', name: 'Rupture' } },
-          { ...MOCK_COMBATLOG_ENTRIES.taken, foe: { kind: 'mob', name: 'Rupture' } },
-        ],
-        at + 1_000,
-      ),
-    );
-  }
-
-  const killedAt = MOCK_CAPTURE_START_MS + 8 * 60_000;
-
-  lines.push(mockLogTextFrame({ at: killedAt, text: 'Boss derrotado!' }));
-  lines.push(mockBossDefeatFrame({ at: killedAt, name: 'Rupture' }));
-  // The hunt the player was returned to. This is the announcement that used to make the capture a
-  // `Cobras` hunt — it names the wrong hunt, and it arrives after every hit on the boss.
-  lines.push(mockLogWaveFrame({ at: killedAt, w: 1, hunt: MOCK_HUNT.name }));
-
-  return lines;
 }
 
 /** The window every test loads. Each `makeSut` gets its own temp root, so the name may be fixed. */
@@ -131,7 +66,7 @@ async function makeSut(props?: { combatEntries?: Record<string, unknown>[]; line
   // Written where a recording window would have built it up, so the loader's only input is a uuid.
   await writeFile(
     join(mockTempRoot, `${MOCK_WINDOW_UUID}.ndjson`),
-    `${(props?.lines ?? fixtureLines(props?.combatEntries)).join('\n')}\n`,
+    `${(props?.lines ?? huntFixtureLines(props?.combatEntries)).join('\n')}\n`,
     'utf8',
   );
 
@@ -229,12 +164,12 @@ describe('LoadCaptureUseCase (integration)', () => {
       const result = await sut.execute(mockWindowUuid);
 
       expect(result.alreadyLoaded).toBe(false);
-      expect(result.waveCount).toBe(CYCLES * WAVES_PER_CYCLE);
+      expect(result.waveCount).toBe(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE);
       // Only the truncated tail was unusable.
       expect(result.skippedLines).toBe(1);
 
       expect(await db.select().from(capture)).toHaveLength(1);
-      expect(await db.select().from(wave)).toHaveLength(CYCLES * WAVES_PER_CYCLE);
+      expect(await db.select().from(wave)).toHaveLength(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE);
     });
 
     it('should store a hunt capture as a hunt, with the hunt it named', async () => {
@@ -274,20 +209,20 @@ describe('LoadCaptureUseCase (integration)', () => {
       const captureId = loadedId(result);
 
       expect(result.droppedEvents).toBe(0);
-      expect(result.combatEventCount).toBe(16);
-      expect(result.attackTickCount).toBe(8);
+      expect(result.combatEventCount).toBe(BOSS_COMBAT_ENTRY_COUNT);
+      expect(result.attackTickCount).toBe(BOSS_ATTACK_TICK_COUNT);
 
       const waveRows = await db.select().from(wave).where(eq(wave.captureId, captureId));
       const phase = firstRow(waveRows.filter((row) => row.waveNo === 0));
 
       expect(phase.startedAt).toEqual(new Date(MOCK_CAPTURE_START_MS));
-      expect(phase.endedAt).toEqual(new Date(MOCK_CAPTURE_START_MS + 8 * 60_000));
+      expect(phase.endedAt).toEqual(new Date(BOSS_KILL_AT_MS));
 
       const events = await db
         .select()
         .from(combatEvent)
         .where(inArray(combatEvent.waveId, [phase.id]));
-      expect(events).toHaveLength(16);
+      expect(events).toHaveLength(BOSS_COMBAT_ENTRY_COUNT);
     });
 
     it('should not mark the synthetic phase as a boss wave, which every report splits on', async () => {
@@ -331,9 +266,9 @@ describe('LoadCaptureUseCase (integration)', () => {
       const rows = await db.select().from(wave).where(eq(wave.captureId, captureId));
 
       expect(new Set(rows.map((row) => row.cycle))).toEqual(new Set([1, 2]));
-      expect(rows.filter((row) => row.waveNo === 1)).toHaveLength(CYCLES);
+      expect(rows.filter((row) => row.waveNo === 1)).toHaveLength(HUNT_CYCLES);
       // The stage boss is wave 10 of 10, once per cycle.
-      expect(rows.filter((row) => row.isBoss)).toHaveLength(CYCLES);
+      expect(rows.filter((row) => row.isBoss)).toHaveLength(HUNT_CYCLES);
     });
 
     it('should keep only the content-addressed copy once the load succeeds', async () => {
@@ -358,7 +293,7 @@ describe('LoadCaptureUseCase (integration)', () => {
       const secondUuid = 'a2c1f66e-4c8f-9d10-6a2b-0f3c1d9e7e5b';
       await writeFile(
         join(mockTempRoot, `${secondUuid}.ndjson`),
-        `${fixtureLines().join('\n')}\n`,
+        `${huntFixtureLines().join('\n')}\n`,
         'utf8',
       );
 
@@ -381,7 +316,7 @@ describe('LoadCaptureUseCase (integration)', () => {
         alreadyLoaded: true,
       });
       expect(await db.select().from(capture)).toHaveLength(1);
-      expect(await db.select().from(wave)).toHaveLength(CYCLES * WAVES_PER_CYCLE);
+      expect(await db.select().from(wave)).toHaveLength(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE);
     });
 
     it('should persist every combat entry on the wave that was live at its timestamp', async () => {
@@ -392,12 +327,12 @@ describe('LoadCaptureUseCase (integration)', () => {
       const result = await sut.execute(mockWindowUuid);
 
       // Two entries per wave, every one of them resolvable to the seeded paladin.
-      expect(result.combatEventCount).toBe(CYCLES * WAVES_PER_CYCLE * 2);
+      expect(result.combatEventCount).toBe(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE * 2);
       expect(result.droppedEvents).toBe(0);
 
       const waveIds = new Set((await db.select({ id: wave.id }).from(wave)).map((row) => row.id));
       const rows = await db.select().from(combatEvent);
-      expect(rows).toHaveLength(CYCLES * WAVES_PER_CYCLE * 2);
+      expect(rows).toHaveLength(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE * 2);
       expect(rows.every((row) => waveIds.has(row.waveId))).toBe(true);
     });
 
@@ -408,10 +343,10 @@ describe('LoadCaptureUseCase (integration)', () => {
       const result = await sut.execute(mockWindowUuid);
 
       expect(result.combatEventCount).toBe(0);
-      expect(result.droppedEvents).toBe(CYCLES * WAVES_PER_CYCLE * 2);
+      expect(result.droppedEvents).toBe(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE * 2);
       // The capture itself still loaded — the waves are worth keeping.
       expect(await db.select().from(capture)).toHaveLength(1);
-      expect(await db.select().from(wave)).toHaveLength(CYCLES * WAVES_PER_CYCLE);
+      expect(await db.select().from(wave)).toHaveLength(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE);
     });
 
     it('should link the snapshots bracketing the capture and read as homogeneous', async () => {
@@ -499,7 +434,7 @@ describe('LoadCaptureUseCase (integration)', () => {
       await sut.execute(mockWindowUuid);
 
       const rows = await db.select().from(combatEvent);
-      expect(rows).toHaveLength(CYCLES * WAVES_PER_CYCLE);
+      expect(rows).toHaveLength(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE);
       // The actor is the healer, the target is the beneficiary — the two are different columns
       // because `healing_received` cannot be derived from the actor alone.
       expect(rows.every((row) => row.characterId === druidId)).toBe(true);
@@ -518,7 +453,7 @@ describe('LoadCaptureUseCase (integration)', () => {
       const rows = await db.select().from(combatEvent);
       // Counted, never guessed: the heal still happened and is still the healer's, so it is not a
       // dropped event — only its beneficiary is unknown.
-      expect(rows).toHaveLength(CYCLES * WAVES_PER_CYCLE);
+      expect(rows).toHaveLength(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE);
       expect(result.droppedEvents).toBe(0);
       expect(rows.every((row) => row.targetCharacterId === null)).toBe(true);
     });
@@ -536,7 +471,7 @@ describe('LoadCaptureUseCase (integration)', () => {
       const rows = await db.select().from(waveStat).where(inArray(waveStat.waveId, waveIds));
 
       // Each wave carries one `dealt` (holy) and one `taken` (physical) from the same paladin.
-      expect(rows).toHaveLength(CYCLES * WAVES_PER_CYCLE * 2);
+      expect(rows).toHaveLength(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE * 2);
       expect(rows.every((row) => row.characterId === paladinId)).toBe(true);
       expect(rows.filter((row) => row.element === 'holy')).toEqual(
         expect.arrayContaining([expect.objectContaining({ damage: 247, hits: 1 })]),

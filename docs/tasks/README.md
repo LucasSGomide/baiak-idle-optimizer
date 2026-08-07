@@ -26,4 +26,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [50](50-load-wave-less-boss-captures/) | Load wave-less boss captures, and re-load one from its stored file | 4 | 2/4 | in-progress |
+| [50](50-load-wave-less-boss-captures/) | Load wave-less boss captures, and re-load one from its stored file | 4 | 3/4 | in-progress |

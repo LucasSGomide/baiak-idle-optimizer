@@ -8,5 +8,5 @@ are actually recovered and written up (04). Splitting a mixed-encounter file sta
 |---|---|---|---|---|---|
 | [01](01-capture-kind-boss-run.md) | `capture.kind` and boss-run inference at load | back-end | — | 7/7 | done |
 | [02](02-wave-less-combat-attribution.md) | Wave-less combat attribution via a synthetic phase | back-end | 01 | 7/7 | done |
-| [03](03-capture-reload-command.md) | `capture:reload <id>`, rebuilding the derived rows | back-end | 02 | 0/6 | not-started |
+| [03](03-capture-reload-command.md) | `capture:reload <id>`, rebuilding the derived rows | back-end | 02 | 6/6 | done |
 | [04](04-reload-68-71-and-document.md) | Re-load captures 68–71 and write the boss-run knowledge base | docs | 03 | 0/6 | not-started |

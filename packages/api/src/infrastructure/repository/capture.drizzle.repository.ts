@@ -192,29 +192,92 @@ export class DrizzleCaptureRepository implements CaptureRepository {
           throw new InternalServerErrorException('Capture insert returned no row');
         }
 
-        const captureId = row.id;
-        const waveCount = await this.insertWaves(tx, source, captureId);
-        const waveIds = await this.waveIdsInOrder(tx, captureId);
-        const waveIdOf = new Map(source.waves.map((each, index) => [each, waveIds[index]]));
-
-        const characters = await this.resolveCharacters(tx);
-        const memberCount = await this.insertMembers(tx, source, captureId, characters);
-        const characterIdByMember = await this.characterIdsByMember(tx, captureId);
-
-        const combatEventCount = await this.insertCombatEvents(tx, source, waveIdOf, characters);
-        await this.rollUpWaveStats(tx, captureId);
-
-        const fx = await this.insertFxEvents(tx, source, waveIdOf, characterIdByMember);
-
-        // The last write of the load, so this is where the capture-level rollup can finally see
-        // every yield it needs.
-        await this.rollUpCaptureStats(tx, captureId);
-
-        return { captureId, waveCount, combatEventCount, memberCount, ...fx };
+        return await this.writeDerived(tx, source, row.id);
       });
     } catch (error) {
       throw this.rethrow(error, 'Failed to persist capture', { sha256: source.fileSha256 });
     }
+  }
+
+  /**
+   * Re-derives a loaded capture from the same file. The row keeps its `id`, `name` and both
+   * snapshot links; everything the loader computes is replaced.
+   *
+   * The delete leans on the same cascades `deleteBySha256` does — dropping the capture's waves
+   * takes every combat, `fx` and `wave_stat` row under them — so the only children listed here are
+   * the two that hang off the capture directly. `capture_stat` is one of them, which is what keeps
+   * the rollups from surviving the events they summarise.
+   */
+  async reload(source: Capture): Promise<SaveCaptureResultType | undefined> {
+    try {
+      return await withTransaction(this.db, async (tx) => {
+        const rows = await tx
+          .select({ id: capture.id })
+          .from(capture)
+          .where(eq(capture.fileSha256, source.fileSha256))
+          .limit(1);
+        const [row] = rows;
+
+        if (row === undefined) return undefined;
+
+        const captureId = row.id;
+        const huntId =
+          source.kind === CaptureKind.BOSS_RUN
+            ? null
+            : await this.resolveHuntId(tx, source.huntGameKey, source.huntName);
+
+        await tx.delete(wave).where(eq(wave.captureId, captureId));
+        await tx.delete(captureMember).where(eq(captureMember.captureId, captureId));
+        await tx.delete(captureStat).where(eq(captureStat.captureId, captureId));
+
+        // Only what the file decides. `name` and the two snapshot links are not in this list on
+        // purpose — they are the half a re-load must never cost (CLAUDE.md).
+        const { kind, filePath, userscriptVersion, recorderFxDrop, startedAt, endedAt } =
+          toCaptureValues(source);
+
+        await tx
+          .update(capture)
+          .set({ kind, filePath, userscriptVersion, recorderFxDrop, startedAt, endedAt, huntId })
+          .where(eq(capture.id, captureId));
+
+        return await this.writeDerived(tx, source, captureId);
+      });
+    } catch (error) {
+      throw this.rethrow(error, 'Failed to re-load capture', { sha256: source.fileSha256 });
+    }
+  }
+
+  /**
+   * Every row derived from the file, in the only order the two materialisations allow: waves before
+   * the rows that reference them, `wave_stat` after the combat events it aggregates, and
+   * `capture_stat` last, once `yield_event` exists to supply its `xp` and `gold`.
+   *
+   * Shared by `save` and `reload` so a re-loaded capture cannot end up shaped differently from a
+   * freshly loaded one.
+   */
+  private async writeDerived(
+    tx: TransactionType,
+    source: Capture,
+    captureId: number,
+  ): Promise<SaveCaptureResultType> {
+    const waveCount = await this.insertWaves(tx, source, captureId);
+    const waveIds = await this.waveIdsInOrder(tx, captureId);
+    const waveIdOf = new Map(source.waves.map((each, index) => [each, waveIds[index]]));
+
+    const characters = await this.resolveCharacters(tx);
+    const memberCount = await this.insertMembers(tx, source, captureId, characters);
+    const characterIdByMember = await this.characterIdsByMember(tx, captureId);
+
+    const combatEventCount = await this.insertCombatEvents(tx, source, waveIdOf, characters);
+    await this.rollUpWaveStats(tx, captureId);
+
+    const fx = await this.insertFxEvents(tx, source, waveIdOf, characterIdByMember);
+
+    // The last write of the load, so this is where the capture-level rollup can finally see every
+    // yield it needs.
+    await this.rollUpCaptureStats(tx, captureId);
+
+    return { captureId, waveCount, combatEventCount, memberCount, ...fx };
   }
 
   /**

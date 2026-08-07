@@ -50,6 +50,25 @@ export interface CaptureRepository {
   save(capture: Capture): Promise<SaveCaptureResultType>;
 
   /**
+   * Re-derives an already-loaded capture from the same file: every row the loader computes is
+   * replaced, in one transaction, and the capture keeps its identity.
+   *
+   * **`id`, `name`, `start_snapshot_id` and `end_snapshot_id` survive untouched.** Those are the
+   * irreplaceable half — a capture name is supplied at load time and stored nowhere else, and a
+   * snapshot link points at a point-in-time pull nothing can retake (CLAUDE.md). Losing one to fix
+   * an event count would be a bad trade, so the row is updated, never deleted and re-inserted.
+   *
+   * Everything derived goes and comes back: waves and, by cascade, every combat, `fx` and
+   * `wave_stat` row under them, plus `capture_member` and `capture_stat`. **The two rollups are
+   * rebuilt in the same transaction as the events**, exactly as `save` does — they exist so no
+   * report re-aggregates `combat_event`, and a re-load that left them stale would make the report
+   * and the events disagree, which is the one thing that pair exists to prevent.
+   *
+   * Undefined when nothing carries that sha256 — the caller decides whether that is a 404.
+   */
+  reload(capture: Capture): Promise<SaveCaptureResultType | undefined>;
+
+  /**
    * Sets the capture's label, or clears it with `null`. False when nothing carries that sha256.
    *
    * Keyed by the natural key, like `findBySha256` and unlike the route that leads here: no

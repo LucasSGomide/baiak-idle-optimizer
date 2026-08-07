@@ -18,6 +18,7 @@ import { ListCapturesUseCase } from '../../application/read/list-captures.use-ca
 import { AppendRecordingFramesUseCase } from '../../application/write/append-recording-frames.use-case';
 import { DeleteCaptureUseCase } from '../../application/write/delete-capture.use-case';
 import { LoadCaptureUseCase } from '../../application/write/load-capture.use-case';
+import { ReloadCaptureUseCase } from '../../application/write/reload-capture.use-case';
 import { RenameCaptureUseCase } from '../../application/write/rename-capture.use-case';
 import { StartRecordingUseCase } from '../../application/write/start-recording.use-case';
 import { StopRecordingUseCase } from '../../application/write/stop-recording.use-case';
@@ -44,6 +45,8 @@ import { CharacterModule } from './character.module';
   controllers: [CaptureController, CaptureRecordingController],
   providers: [
     LoadCaptureUseCase,
+    // No controller reads it — `capture:reload` is its only caller, deliberately (roadmap 50).
+    ReloadCaptureUseCase,
     RenameCaptureUseCase,
     DeleteCaptureUseCase,
     ListCapturesUseCase,

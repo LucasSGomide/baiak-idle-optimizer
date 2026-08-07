@@ -31,17 +31,17 @@
   object (non-negotiable 6).
 
 ## Acceptance criteria
-- [ ] `(integration)` re-loading a capture leaves its `id`, `name`, `start_snapshot_id` and
+- [x] `(integration)` re-loading a capture leaves its `id`, `name`, `start_snapshot_id` and
       `end_snapshot_id` byte-identical
-- [ ] `(integration)` re-loading replaces `combat_event`, `attack_tick` and `wave` rows rather than
+- [x] `(integration)` re-loading replaces `combat_event`, `attack_tick` and `wave` rows rather than
       appending — the counts after two consecutive re-loads are equal
-- [ ] `(integration)` `capture_stat` and `wave_stat` after a re-load equal a fresh aggregation of the
+- [x] `(integration)` `capture_stat` and `wave_stat` after a re-load equal a fresh aggregation of the
       re-loaded `combat_event` rows
-- [ ] `(integration)` re-loading a capture stored as `hunt` whose file has no wave announcements
+- [x] `(integration)` re-loading a capture stored as `hunt` whose file has no wave announcements
       flips it to `boss_run` and nulls its `hunt_id`
-- [ ] `(integration)` a missing `file_path` raises `NotFoundException` and leaves every derived row
+- [x] `(integration)` a missing `file_path` raises `NotFoundException` and leaves every derived row
       of that capture unchanged
-- [ ] `(unit)` the command rejects a folder path, a glob or a second id before touching any row —
+- [x] `(unit)` the command rejects a folder path, a glob or a second id before touching any row —
       there is no all-captures form to invoke
 
 ## References

@@ -1,4 +1,14 @@
+import { BadRequestException } from '@nestjs/common';
+
+import {
+  Capture,
+  type BossDefeatSignalType,
+  type FxReadingsType,
+  type WaveAnnouncementType,
+} from '../../domain/aggregate/capture.aggregate';
 import { CombatEvent } from '../../domain/entity/combat-event.entity';
+import { spellGroupFromGameValue, YieldKind } from '../../domain/entity/fx-event.entity';
+import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import {
   combatEventKindFromGameValue,
   CombatEventKind,
@@ -519,6 +529,178 @@ export class CaptureFrameMapper {
 
     return { targetId, amount: readNumber(payload, 'amount'), at: new Date(frame.t) };
   }
+}
+
+/** Everything one pass over a capture file yielded, before any of it is attributed. */
+export interface CaptureReadingsType {
+  capture: Capture;
+  entries: CombatlogEntryType[];
+  fx: FxReadingsType;
+  /** Kept beside `fx` because the roster votes on them; they are not an attributed event kind. */
+  casts: FxCastType[];
+  heals: FxHealType[];
+  levelups: FxLevelupType[];
+  levelupLogs: LevelupLogType[];
+  skippedLines: number;
+  /** True when the file announced no wave at all — worth one warning line, never fatal. */
+  announcedNoWave: boolean;
+  /** The standalone bosses the file recorded, for the operator's summary. Empty for a hunt. */
+  bossNames: string[];
+}
+
+/** What identifies the capture being read. None of it comes from the file's contents. */
+export interface CaptureIdentityType {
+  sha256: string;
+  filePath: string;
+  name: string | undefined;
+}
+
+/**
+ * One pass over a capture file, turning its lines into readings and its announcements into waves.
+ *
+ * A free function rather than a method on the loader: two commands read a capture file — the load
+ * and the re-load — and parsing a wire format into domain objects is mapping, not either of them
+ * (docs/naming.md, on the retired `.reader.ts`).
+ */
+export async function readCapture(
+  lines: AsyncIterable<string>,
+  identity: CaptureIdentityType,
+): Promise<CaptureReadingsType> {
+  const mapper = new CaptureFrameMapper();
+  const announcements: WaveAnnouncementType[] = [];
+  const bossDefeats: BossDefeatSignalType[] = [];
+  const entries: CombatlogEntryType[] = [];
+  const casts: FxCastType[] = [];
+  const heals: FxHealType[] = [];
+  const levelups: FxLevelupType[] = [];
+  const levelupLogs: LevelupLogType[] = [];
+  const fx: FxReadingsType = { casts: [], attacks: [], yields: [], levelups: [], levelupLogs: [] };
+  let firstAt: number | undefined;
+  let lastAt: number | undefined;
+  let huntGameKey: string | undefined;
+  let huntName: string | undefined;
+
+  for await (const line of lines) {
+    const reading = mapper.read(line);
+
+    if (reading === undefined) continue;
+
+    firstAt ??= reading.atMs;
+    lastAt = reading.atMs;
+
+    if (reading.wave !== undefined) {
+      announcements.push({
+        waveNo: reading.wave.w,
+        isBoss: reading.wave.isBoss,
+        at: new Date(reading.atMs),
+      });
+      huntName = sameHunt(huntName, reading.wave.hunt);
+    }
+
+    if (reading.bossDefeat !== undefined) bossDefeats.push(reading.bossDefeat);
+
+    huntGameKey ??= reading.joined?.huntId;
+    entries.push(...reading.entries);
+
+    if (reading.levelupLog !== undefined) {
+      levelupLogs.push(reading.levelupLog);
+      fx.levelupLogs.push({ level: reading.levelupLog.level, at: reading.levelupLog.at });
+    }
+
+    if (reading.cast !== undefined) {
+      casts.push(reading.cast);
+      fx.casts.push({
+        memberId: reading.cast.slot,
+        words: reading.cast.words,
+        cdMs: reading.cast.cdMs,
+        gcdMs: reading.cast.gcdMs,
+        group: spellGroupFromGameValue(reading.cast.group),
+        at: reading.cast.at,
+      });
+    }
+
+    if (reading.attack !== undefined) fx.attacks.push(reading.attack);
+    if (reading.heal !== undefined) heals.push(reading.heal);
+
+    if (reading.levelup !== undefined) {
+      levelups.push(reading.levelup);
+      fx.levelups.push(reading.levelup);
+    }
+
+    if (reading.yielded !== undefined) {
+      fx.yields.push({
+        kind: reading.yielded.kind === FX_XP ? YieldKind.XP : YieldKind.GOLD,
+        amount: reading.yielded.amount,
+        at: reading.yielded.at,
+      });
+    }
+  }
+
+  if (firstAt === undefined) {
+    throw new BadRequestException('Capture file contains no readable frames');
+  }
+
+  const kind = Capture.inferKind(bossDefeats, announcements);
+
+  // A null hunt is what let roadmap 19's regression ship silently. Both sources missing means the
+  // recording cannot be attributed to a hunt at all, so it is refused rather than half-loaded.
+  //
+  // A boss run is the one capture that legitimately names no hunt — it was fought outside every
+  // hunt — so the refusal would reject exactly the files roadmap 50 exists to load.
+  if (kind === CaptureKind.HUNT && huntGameKey === undefined && huntName === undefined) {
+    throw new BadRequestException(
+      'Capture names no hunt: it carries neither a joined frame nor a wave announcement',
+    );
+  }
+
+  const startedAt = new Date(firstAt);
+
+  return {
+    capture: Capture.create({
+      fileSha256: identity.sha256,
+      kind,
+      name: identity.name,
+      filePath: identity.filePath,
+      userscriptVersion: mapper.userscriptVersion,
+      recorderFxDrop: mapper.recorderFxDrop,
+      huntGameKey,
+      huntName,
+      startedAt,
+      endedAt: lastAt === undefined ? undefined : new Date(lastAt),
+      waves:
+        kind === CaptureKind.BOSS_RUN
+          ? Capture.segmentBossRun(startedAt, bossDefeats, announcements)
+          : Capture.segment(announcements),
+    }),
+    entries,
+    fx,
+    casts,
+    heals,
+    levelups,
+    levelupLogs,
+    skippedLines: mapper.skippedLines,
+    announcedNoWave: announcements.length === 0 && kind === CaptureKind.HUNT,
+    bossNames: kind === CaptureKind.BOSS_RUN ? bossDefeats.map((defeat) => defeat.name) : [],
+  };
+}
+
+/**
+ * The hunt name a wave announcement carries, checked against the one already read.
+ *
+ * `hunt` is empty for a wave frame that omitted the param, which names nothing and is ignored. Two
+ * announcements naming different hunts mean the window straddles a hunt change: its waves and
+ * events have no single correct hunt, and mis-attributing them is worse than losing the recording.
+ */
+function sameHunt(current: string | undefined, announced: string): string | undefined {
+  if (announced === '') return current;
+
+  if (current !== undefined && current !== announced) {
+    throw new BadRequestException(
+      `Capture spans two hunts: wave announcements name both "${current}" and "${announced}"`,
+    );
+  }
+
+  return announced;
 }
 
 /** Narrows the raw strings onto the domain enums, or undefined when the game used a value we lack. */

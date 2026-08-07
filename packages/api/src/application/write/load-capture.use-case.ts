@@ -1,36 +1,20 @@
-import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import {
-  Capture,
-  type BossDefeatSignalType,
-  type CaptureSnapshotLinksType,
-  type FxReadingsType,
-  type WaveAnnouncementType,
-} from '../../domain/aggregate/capture.aggregate';
-import { spellGroupFromGameValue, YieldKind } from '../../domain/entity/fx-event.entity';
-import { Roster } from '../../domain/entity/roster.entity';
+import type { Capture, CaptureSnapshotLinksType } from '../../domain/aggregate/capture.aggregate';
+import type { Roster } from '../../domain/entity/roster.entity';
 import {
   CAPTURE_REPOSITORY,
   type CaptureRepository,
 } from '../../domain/repository/capture.repository';
-import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
-import type { Vocation } from '../../domain/value-object/vocation.enum';
 import {
   CHARACTER_DAO,
   type CharacterBracketReadModel,
   type CharacterDao,
 } from '../dao/character.dao';
 import { CAPTURE_PORT, type CapturePort, type StoredCaptureType } from '../port/capture.port';
-import {
-  CaptureFrameMapper,
-  toCombatEvent,
-  type CombatlogEntryType,
-  type FxCastType,
-  type FxHealType,
-  type FxLevelupType,
-  type LevelupLogType,
-} from './capture-frame.mapper';
+import { attributeCapture } from './capture-attribution.util';
+import { readCapture, type CaptureReadingsType } from './capture-frame.mapper';
 
 export interface LoadCaptureResultType {
   /** The new row's id, or undefined when the file had already been loaded and nothing was written. */
@@ -62,19 +46,6 @@ const EMPTY_RESULT = {
   skippedLines: 0,
   droppedEvents: 0,
 } as const;
-
-/** Everything one pass over the file yielded, before any of it is attributed. */
-interface CaptureReadingsType {
-  capture: Capture;
-  entries: CombatlogEntryType[];
-  fx: FxReadingsType;
-  /** Kept beside `fx` because the roster votes on them; they are not an attributed event kind. */
-  casts: FxCastType[];
-  heals: FxHealType[];
-  levelups: FxLevelupType[];
-  levelupLogs: LevelupLogType[];
-  skippedLines: number;
-}
 
 /**
  * Streams a closed recording window's NDJSON into `capture`, `wave` and `combat_event`.
@@ -133,202 +104,38 @@ export class LoadCaptureUseCase {
       return { ...EMPTY_RESULT, captureId: undefined, alreadyLoaded: true };
     }
 
-    const readings = await this.read(stored.sha256, stored.path, name);
+    const readings = await readCapture(this.storage.readLines(stored.sha256), {
+      sha256: stored.sha256,
+      filePath: stored.path,
+      name,
+    });
     const party = await this.characters.listPartyMembers();
     const { capture } = readings;
 
-    capture.assignRoster(this.resolveRoster(readings));
-    const report = capture.attribute(
-      readings.entries.flatMap((entry) => {
-        const event = toCombatEvent(entry);
+    const { report, roster } = attributeCapture(readings, party);
 
-        return event === undefined ? [] : [{ event, targetName: entry.targetName }];
-      }),
-      {
-        vocations: new Set(party.map((member) => member.vocation as Vocation)),
-        names: new Set(party.map((member) => member.name)),
-      },
-    );
-    capture.attributeFx(readings.fx);
     capture.assignSnapshotLinks(await this.link(readings));
 
+    this.reportReadings(readings, roster);
     this.reportAttribution(report, readings.entries.length);
 
     return await this.persist(capture, readings, report.droppedEvents);
   }
 
-  /** One pass over the file, turning lines into readings and announcements into waves. */
-  private async read(sha256: string, path: string, name?: string): Promise<CaptureReadingsType> {
-    const mapper = new CaptureFrameMapper();
-    const announcements: WaveAnnouncementType[] = [];
-    const bossDefeats: BossDefeatSignalType[] = [];
-    const entries: CombatlogEntryType[] = [];
-    const casts: FxCastType[] = [];
-    const heals: FxHealType[] = [];
-    const levelups: FxLevelupType[] = [];
-    const levelupLogs: LevelupLogType[] = [];
-    const fx: FxReadingsType = {
-      casts: [],
-      attacks: [],
-      yields: [],
-      levelups: [],
-      levelupLogs: [],
-    };
-    let firstAt: number | undefined;
-    let lastAt: number | undefined;
-    let huntGameKey: string | undefined;
-    let huntName: string | undefined;
-
-    for await (const line of this.storage.readLines(sha256)) {
-      const reading = mapper.read(line);
-
-      if (reading === undefined) continue;
-
-      firstAt ??= reading.atMs;
-      lastAt = reading.atMs;
-
-      if (reading.wave !== undefined) {
-        announcements.push({
-          waveNo: reading.wave.w,
-          isBoss: reading.wave.isBoss,
-          at: new Date(reading.atMs),
-        });
-        huntName = this.sameHunt(huntName, reading.wave.hunt);
-      }
-
-      if (reading.bossDefeat !== undefined) bossDefeats.push(reading.bossDefeat);
-
-      huntGameKey ??= reading.joined?.huntId;
-      entries.push(...reading.entries);
-
-      if (reading.levelupLog !== undefined) {
-        levelupLogs.push(reading.levelupLog);
-        fx.levelupLogs.push({ level: reading.levelupLog.level, at: reading.levelupLog.at });
-      }
-
-      if (reading.cast !== undefined) {
-        casts.push(reading.cast);
-        fx.casts.push({
-          memberId: reading.cast.slot,
-          words: reading.cast.words,
-          cdMs: reading.cast.cdMs,
-          gcdMs: reading.cast.gcdMs,
-          group: spellGroupFromGameValue(reading.cast.group),
-          at: reading.cast.at,
-        });
-      }
-
-      if (reading.attack !== undefined) fx.attacks.push(reading.attack);
-      if (reading.heal !== undefined) heals.push(reading.heal);
-
-      if (reading.levelup !== undefined) {
-        levelups.push(reading.levelup);
-        fx.levelups.push(reading.levelup);
-      }
-
-      if (reading.yielded !== undefined) {
-        fx.yields.push({
-          kind: reading.yielded.kind === 'xp' ? YieldKind.XP : YieldKind.GOLD,
-          amount: reading.yielded.amount,
-          at: reading.yielded.at,
-        });
-      }
-    }
-
-    if (firstAt === undefined) {
-      throw new BadRequestException('Capture file contains no readable frames');
-    }
-
-    const kind = Capture.inferKind(bossDefeats, announcements);
-
-    if (announcements.length === 0 && kind === CaptureKind.HUNT) {
+  /** What the file said about itself, in one line each — never one per row. */
+  private reportReadings(readings: CaptureReadingsType, roster: Roster): void {
+    if (readings.announcedNoWave) {
       this.logger.warn('Capture announced no waves — nothing can be attributed to a wave', {
-        sha256,
+        sha256: readings.capture.fileSha256,
       });
     }
 
-    // A null hunt is what let roadmap 19's regression ship silently. Both sources missing means the
-    // recording cannot be attributed to a hunt at all, so it is refused rather than half-loaded.
-    //
-    // A boss run is the one capture that legitimately names no hunt — it was fought outside every
-    // hunt — so the refusal would reject exactly the files roadmap 50 exists to load.
-    if (kind === CaptureKind.HUNT && huntGameKey === undefined && huntName === undefined) {
-      throw new BadRequestException(
-        'Capture names no hunt: it carries neither a joined frame nor a wave announcement',
-      );
-    }
-
-    if (kind === CaptureKind.BOSS_RUN) {
+    if (readings.bossNames.length > 0) {
       this.logger.log('Capture recorded a standalone boss run — loading it with no hunt', {
-        sha256,
-        bosses: bossDefeats.map((defeat) => defeat.name),
+        sha256: readings.capture.fileSha256,
+        bosses: readings.bossNames,
       });
     }
-
-    return {
-      capture: Capture.create({
-        fileSha256: sha256,
-        kind,
-        name,
-        filePath: path,
-        userscriptVersion: mapper.userscriptVersion,
-        recorderFxDrop: mapper.recorderFxDrop,
-        huntGameKey,
-        huntName,
-        startedAt: new Date(firstAt),
-        endedAt: lastAt === undefined ? undefined : new Date(lastAt),
-        waves:
-          kind === CaptureKind.BOSS_RUN
-            ? Capture.segmentBossRun(new Date(firstAt), bossDefeats, announcements)
-            : Capture.segment(announcements),
-      }),
-      entries,
-      fx,
-      casts,
-      heals,
-      levelups,
-      levelupLogs,
-      skippedLines: mapper.skippedLines,
-    };
-  }
-
-  /**
-   * The hunt name a wave announcement carries, checked against the one already read.
-   *
-   * `hunt` is empty for a wave frame that omitted the param, which names nothing and is ignored. Two
-   * announcements naming different hunts mean the window straddles a hunt change: its waves and
-   * events have no single correct hunt, and mis-attributing them is worse than losing the recording.
-   */
-  private sameHunt(current: string | undefined, announced: string): string | undefined {
-    if (announced === '') return current;
-
-    if (current !== undefined && current !== announced) {
-      throw new BadRequestException(
-        `Capture spans two hunts: wave announcements name both "${current}" and "${announced}"`,
-      );
-    }
-
-    return announced;
-  }
-
-  /**
-   * Votes the three roster signals into a party.
-   *
-   * The wire format calls one index space three things — `slot`, `targetId`, `memberId`. The domain
-   * calls it `memberId` throughout, so the rename happens here, at the boundary.
-   */
-  private resolveRoster(readings: CaptureReadingsType): Roster {
-    const roster = Roster.resolve({
-      casts: readings.casts.map((cast) => ({ memberId: cast.slot, at: cast.at })),
-      actions: readings.entries,
-      heals: readings.heals.map((heal) => ({
-        memberId: heal.targetId,
-        amount: heal.amount,
-        at: heal.at,
-      })),
-      levelups: readings.levelups,
-      levelupLogs: readings.levelupLogs,
-    });
 
     for (const disagreement of roster.disagreements) {
       this.logger.warn('Roster signals disagree for a capture member — keeping the strongest', {
@@ -336,8 +143,6 @@ export class LoadCaptureUseCase {
         claims: disagreement.claims,
       });
     }
-
-    return roster;
   }
 
   /**
