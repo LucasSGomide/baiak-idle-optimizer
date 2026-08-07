@@ -1,6 +1,6 @@
 # 48 — Reconcile the stat-key vocabulary and switch imbuement flattening on
 
-**Depends on:** — · **Status:** in-progress · **Estimate:** 3
+**Depends on:** — · **Status:** done · **Estimate:** 3
 
 ## Context
 - **14 of the 32 rolled attributes are worth zero to every scorer.** `statKeyFromAttributeName`
@@ -65,6 +65,34 @@
 - `docs/knowledge-base/stat-weights.md` — *Crit damage multiplier*, where both defects were found.
 - `docs/roadmap/40-build-model-and-stat-registry.md:74` — the blocker this item discharges, and the
   `stat_key` registry that supersedes the map.
+
+## As built
+- **`frenzy` was a rename, not a missing weight.** The plan grouped it with `onslaught` as having no
+  counterpart, and `wiki/01-tiers-raridade.md:49` says otherwise — "adds to the same place as Attack
+  Speed". It maps to `attackSpeedPct` and inherits that weight, which removes half of the
+  no-measured-weight blocker without measuring anything.
+- **The talent vocabulary won, and that reached further than the roadmap's list.** Choosing
+  `talent_node_effect.effect_key` as the right-hand side made `Max HP` → `hpPct` (not `maxHp`),
+  `Spell Healing` → `spellHealPct` and `Weapon Attack` → `atkPct`. Those three were *not* in the 14
+  dead keys — they scored non-zero under an alias, so they summed with nothing. A key can be priced
+  and still be wrong.
+- **`mpRegenPct` is a fifteenth dead key the roadmap did not name**, and two talents already emit it.
+  Left unpriced on purpose alongside `onslaught`, and now reported rather than silent.
+- **`Protect All` needed expansion, not just a rename.** It maps to `absorb_all`, so the rarity path
+  had to call `expandEffectKey` like the talent path does. Without that it would have stayed one key
+  standing for six and priced once.
+- **Strike carries a second effect the roadmap's `effect_key` + `value` framing missed.**
+  `bonus_effect_key` / `bonus_value` are populated on the 3 Strike rows — `critChance` +5, flat
+  across tiers. Flattening only `effect_key` would have left a seeded contribution invisible, which
+  is the defect the item opens with. Agreed and included.
+- **"An unweighted key must be visible" needed a new distinction, not a new weight.** A calibrated 0
+  and an absent weight both score nothing; `scoreStatDelta` now reports `unweighted` separately from
+  `calibrated`, asked across all objectives rather than one — `lifeLeech` being unpriced *for DPS* is
+  just what an objective means.
+- **Two spellings outside this item's scope are still unreconciled**, both belonging to roadmap 40:
+  `item_attr`'s `bonus.critChance` against `critChance`, and imbuement skill keys (`melee`,
+  `distance`) against `skills.melee`. They now surface as `unweighted` instead of scoring zero in
+  silence, which is how they were found.
 
 ## Blockers:
 - **Old `snapshot_stat` rows are deliberately not corrected.** Decided: fix forward only. The catch

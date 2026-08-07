@@ -18,8 +18,8 @@ renumbered**. Ordering lives in this table only.
 - The prose above is hand-written and says **why** the next item is next. The table sorts by
   estimate; that sort is not a priority.
 
-**Next up: [48](48-stat-key-vocabulary-and-imbuement-flattening.md), step 2 of a clearing sequence
-agreed 2026-08-06, before returning to the estimate-ordered flow.**
+**Next up: [51](51-capture-repository-return-shapes.md), step 3 of a clearing sequence agreed
+2026-08-06, before returning to the estimate-ordered flow.**
 Nothing in the table is blocked by an unknown — every Blocked row waits on ordinary work. The knot
 is that **everything answering "what is a stat worth" depends on three defects, none of which is the
 main subject of the item it sits in.** In order:
@@ -28,9 +28,11 @@ main subject of the item it sits in.** In order:
    loaded: 8,786 combat entries and 2,533 attack ticks, none dropped, and `capture:reload` can
    re-derive any capture from its stored file. It discharged [12](12-boss-run-support.md)'s first
    blocker and made [49](49-attack-speed-on-a-standalone-boss.md) runnable.
-2. [48](48-stat-key-vocabulary-and-imbuement-flattening.md) — 14 of 32 rolled attributes price at
-   zero and imbuements never flatten, so any fit runs against a modifier vector missing terms.
-   Pure code, no capture.
+2. ~~[48](48-stat-key-vocabulary-and-imbuement-flattening.md)~~ — **done 2026-08-07.** Rolled
+   attributes are keyed on `game_id` and imbuements flatten, so a fit now runs against a vector
+   with its terms in it. Two keys stay deliberately unpriced (`onslaught`, `mpRegenPct`) and say so
+   rather than scoring zero in silence. It discharged two of
+   [40](40-build-model-and-stat-registry.md)'s four blockers.
 3. [51](51-capture-repository-return-shapes.md) — before 52, not after: 52 adds writes to the same
    repository, and landing them on a non-conforming shape doubles the later change.
 4. [52](52-attribute-combat-events-by-missile-id.md) — the ability id is on the wire and recorded
@@ -103,7 +105,6 @@ the suggestion layer on top of 40.
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
 | [49](49-attack-speed-on-a-standalone-boss.md) | Does attack speed pay on a boss? The context-dependent weight | 5 | 50 | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
-| [48](48-stat-key-vocabulary-and-imbuement-flattening.md) | Reconcile the stat-key vocabulary and switch imbuement flattening on | 3 | — | in-progress |
 | [51](51-capture-repository-return-shapes.md) | Capture repository return shapes, and a guard that actually checks them | 3 | — | not-started |
 
 ## Blocked
@@ -157,5 +158,6 @@ the suggestion layer on top of 40.
 | [45](45-knowledge-base-folder-consolidation.md) | Consolidate the knowledge base under docs/ | 3 | — | done |
 | [46](46-sprite-images.md) | Item and monster sprites on every screen that names one | 3 | 02, 16, 37 | done |
 | [47](47-boss-filter-and-grid-polish.md) | Boss filter controls and grid polish | 3 | 37 | done |
+| [48](48-stat-key-vocabulary-and-imbuement-flattening.md) | Reconcile the stat-key vocabulary and switch imbuement flattening on | 3 | — | done |
 | [50](50-load-wave-less-boss-captures.md) | Load wave-less boss captures, and re-load one from its stored file | 4 | — | done |
 | [53](53-captures-table-revamp.md) | Captures table: paging, filters and a row action menu | 5 | 34, 47 | done |
