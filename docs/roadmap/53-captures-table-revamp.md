@@ -69,6 +69,37 @@
 - `tools/socket-capture/baiak-socket-capture.user.js:411` — where the version enters a capture, and
   why captures older than 2.7 have none.
 
+## As built:
+- The captures page did not use `DataTable` at all — it hand-rolled a plain `Table`. Giving it
+  pagination therefore meant migrating it onto the shared primitive, turning `capture-row.component`
+  into column definitions plus a `capture-cells.component` holding the two cells that are more than
+  a formatted string. The plan read as if the page were already a consumer.
+- **A `cell` closure that captures page state is a remount hazard, and it bit twice.** Rebuilding
+  the column array makes Tanstack rebuild its column model and remount every cell: first it dropped
+  every character after the first while renaming, then it reset the action menu's focus tracking.
+  The fix is that `captureColumns` takes a **ref** and is built once — a column list must never
+  change identity. Anything transient enough to change per keystroke belongs in the cell instead,
+  which is where the rename draft now lives.
+- Radix's `AlertDialog.Action` always closes the dialog, so Confirm is a plain `Button`. A failed
+  delete has to stay on screen over its own error, and the page closes the dialog by clearing what
+  it is confirming — which only happens on success.
+- Focus does not return to the ⋯ trigger by itself. Radix restores focus to whatever held it before
+  the dialog opened, which here is a menu item that unmounted with the menu, so its restore lands on
+  the body. The dialog is controlled by `open`, so `onCloseAutoFocus` cannot carry it either: the
+  component watches the close transition and focuses the trigger itself, and declines Radix's
+  restore so it does not undo that.
+- A modal dialog hides the table from the accessibility tree, so a test asserting "the row is still
+  there" after a failed delete has to dismiss the dialog first.
+- Search and page state are **omitted from the URL when they hold their defaults**, rather than
+  written as `?page=1`. Tanstack makes a required search param mandatory at every `Link` to the
+  route, so required fields would have forced `search={{…}}` onto unrelated links in the root layout
+  and the report page.
+- `heterogeneityReasonLabel` is shared with the report screen, so shortening the wording shortened
+  it there too. That is the intended reading of the plan naming the util, not collateral damage.
+- The Version column needed no migration, but the DTO needed gotcha #7: `nullable: true` without
+  `type: String` would have reached the web side as an index-signature object and failed the
+  typecheck at the first cell that rendered it.
+
 ## Blockers:
 - Every capture loaded before userscript 2.7 has no `recorder-config` frame
   (`baiak-socket-capture.user.js:405`), so the Version column is empty for most of the existing
