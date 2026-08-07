@@ -1,10 +1,6 @@
 import { Badge } from '@/shared/ui/badge';
 import type { Capture } from '../types/capture.type';
-import {
-  formatCaptureInstant,
-  formatPartyLevelRange,
-  heterogeneityReasonLabel,
-} from '../utils/capture-format.util';
+import { formatPartyLevelRange, heterogeneityReasonLabel } from '../utils/capture-format.util';
 
 /**
  * The cells of the captures table that are more than a formatted string. They live apart from the
@@ -33,24 +29,21 @@ export function CaptureStateCell({ capture }: { capture: Capture }) {
 }
 
 /**
- * The warning carries its reason and the instant the state changed, so the user knows *why* the
- * numbers may not compare rather than just that they might not. A flagged capture is still usable —
- * it can be windowed around the change — so this is a caution, not an error.
+ * The warning carries its reason and nothing else. *When* the state changed is on the report
+ * screen, which is where a flagged capture gets windowed around the change; in the table it cost a
+ * column's width to say something no one acts on from a list. A flagged capture is still usable, so
+ * this is a caution, not an error.
  */
 function HeterogeneityWarning({ capture }: { capture: Capture }) {
-  const changedAt =
-    capture.heterogeneousAt === null ? null : formatCaptureInstant(capture.heterogeneousAt);
-
   return (
     // `output` carries the `status` role implicitly — the same announcement, without the attribute
     // oxlint's jsx-a11y rule rejects.
-    <output className="flex items-center gap-2">
+    <output>
       <Badge variant="destructive">
         {capture.reason === null
           ? 'state changed mid-capture'
           : heterogeneityReasonLabel(capture.reason)}
       </Badge>
-      {changedAt !== null && <span className="text-muted-foreground">at {changedAt}</span>}
     </output>
   );
 }

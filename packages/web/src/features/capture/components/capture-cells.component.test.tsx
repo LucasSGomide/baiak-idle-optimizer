@@ -35,12 +35,13 @@ describe('CapturePartyLevelsCell', () => {
 });
 
 describe('CaptureStateCell', () => {
-  it('warns on a flagged capture with its reason as a badge and the instant it changed', () => {
+  it('warns on a flagged capture with its reason as a badge and nothing else', () => {
     render(<CaptureStateCell capture={aFlaggedCapture()} />);
 
     const warning = screen.getByRole('status');
     expect(within(warning).getByText('level up')).toHaveAttribute('data-slot', 'badge');
-    expect(warning).toHaveTextContent('at 2026-01-01 12:22 UTC');
+    // *When* it changed belongs to the report screen; in the table the cell is the badge alone.
+    expect(warning).not.toHaveTextContent('UTC');
   });
 
   it.each([

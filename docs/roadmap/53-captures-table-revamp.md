@@ -96,14 +96,22 @@
   and the report page.
 - `heterogeneityReasonLabel` is shared with the report screen, so shortening the wording shortened
   it there too. That is the intended reading of the plan naming the util, not collateral damage.
+- **The Version column was never going to be mostly empty** — the blocker below said it would be,
+  and the inference in `capture-frame.mapper.ts:264` had already been filling it in for every older
+  capture since before this item was written. Nothing in the code changed as a result; the `-`
+  branch is still right, it is just rare. Worth remembering as a case of a stated blocker that
+  nobody checked against the data.
 - The Version column needed no migration, but the DTO needed gotcha #7: `nullable: true` without
   `type: String` would have reached the web side as an index-signature object and failed the
   typecheck at the first cell that rendered it.
 
 ## Blockers:
-- Every capture loaded before userscript 2.7 has no `recorder-config` frame
-  (`baiak-socket-capture.user.js:405`), so the Version column is empty for most of the existing
-  rows. It only becomes useful going forward.
+- ~~Every capture loaded before userscript 2.7 has no `recorder-config` frame, so the Version
+  column is empty for most of the existing rows.~~ **Wrong, and it was wrong when it was written.**
+  `CaptureFrameMapper.userscriptVersion` (`capture-frame.mapper.ts:264`) falls back to inferring
+  the generation from which `fx` subtypes appear, so every capture in the database carries a
+  version — the 72 older ones read `1.2.0` or `1.3.0`. A dash is the rare case, not the common
+  one: it needs a capture with no `fx` frames at all.
 - `packages/web/.oxlintrc.json` forbids a `*.component.tsx` reaching the generated client, so the
   rename and delete mutations stay on the page and reach the menu and dialog as props — the same
   shape `captures.page.tsx:141` uses today.
