@@ -11,6 +11,11 @@
 - `frenzy` and `onslaught` have no counterpart in `FLAT_WEIGHTS` at all. The answer there is a
   weight, not a rename — but there is no measured weight to give them yet, so the requirement is
   that an unweighted key is *visible as unweighted* rather than silently contributing zero.
+- **Revised while implementing 01, agreed 2026-08-07.** `frenzy` turned out to be a rename after
+  all: `wiki/01-tiers-raridade.md:49` has it adding to the same place as Attack Speed, so it maps to
+  `attackSpeedPct` and inherits that weight. The genuinely unpriced set is `onslaught` and
+  `mpRegenPct` — the latter found here, not named in the roadmap, and emitted by two talents as well
+  as attribute 24.
 - **Do not guess a weight for `frenzy` or `onslaught`.** `Onslaught` is a fatal-blow proc worth +60%
   (`wiki/01-tiers-raridade.md:47`), and `combat_event.fatal` exists but is `false` on all 72 loaded
   captures — so the log either does not mark it or the party has none. Guessing here repeats the
@@ -30,13 +35,15 @@
 - **Front-end** — none.
 
 ## Acceptance criteria
-- [ ] `(unit)` `protectFire` resolves to the same weight as `absorb_fire`, and the existing
+- [x] `(unit)` `protectFire` resolves to the same weight as `absorb_fire`, and the existing
       `absorb_fire` / `absorb.fire` spellings keep scoring exactly as they did
-- [ ] `(unit)` all six protections price identically under both spellings
-- [ ] `(unit)` a stat key with no `FLAT_WEIGHTS` entry is reported as unweighted, distinguishable
+- [x] `(unit)` all six protections price identically under both spellings
+- [x] `(unit)` a stat key with no `FLAT_WEIGHTS` entry is reported as unweighted, distinguishable
       from a key weighted at zero
-- [ ] `(unit)` `frenzy` and `onslaught` come back as unweighted and contribute nothing to the score
-- [ ] `(unit)` every stat key produced by task 01's map is either priced or reported unweighted —
+- [x] `(unit)` `onslaught` and `mpRegenPct` come back as unweighted and contribute nothing to the
+      score — no weight is guessed for either. (`frenzy` was reclassified as a rename in 01; see
+      Context.)
+- [x] `(unit)` every stat key produced by task 01's map is either priced or reported unweighted —
       none silently scores zero
 
 ## References

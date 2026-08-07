@@ -26,4 +26,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [48](48-stat-key-vocabulary-and-imbuement-flattening/) | Reconcile the stat-key vocabulary and switch imbuement flattening on | 3 | 1/3 | in-progress |
+| [48](48-stat-key-vocabulary-and-imbuement-flattening/) | Reconcile the stat-key vocabulary and switch imbuement flattening on | 3 | 2/3 | in-progress |

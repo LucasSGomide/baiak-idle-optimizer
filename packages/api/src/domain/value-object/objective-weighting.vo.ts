@@ -108,13 +108,22 @@ const FLAT_WEIGHTS: Readonly<Record<PlannerObjective, Readonly<Record<string, nu
   [PlannerObjective.GOLD_PER_HOUR]: { lootPct: 1, loot: 1, gold: 1 },
 };
 
-/** `dmg_fire`, `absorb_ice`, `protectEarth` — a stat that only counts against certain elements. */
+/**
+ * `dmg_fire`, `absorb_ice`, `protectEarth` — a stat that only counts against certain elements.
+ *
+ * **`absorb_<element>` is the spelling that wins.** It is what `talent_node_effect`, `imbuement` and
+ * `expandEffectKey` all use, and the rolled `Protect <Element>` attributes are mapped onto it at
+ * flattening time. `protect<Element>` is kept here as an alias rather than dropped: it is the shape
+ * the game's own label produces, and a source spelling it that way must price identically instead of
+ * silently scoring zero — which is exactly what the six rolled protections used to do.
+ */
 function elementOf(statKey: string): Element | undefined {
   return Object.values(Element).find(
     (element) =>
       statKey === `dmg_${element}` ||
       statKey === `absorb_${element}` ||
       statKey === `absorb.${element}` ||
+      statKey.toLowerCase() === `protect${element}` ||
       statKey.toLowerCase() === `${element}damage`,
   );
 }
@@ -173,6 +182,27 @@ export function weightFor(
   return calibrated ?? FLAT_WEIGHTS[objective][statKey] ?? 0;
 }
 
+/**
+ * Whether *any* objective knows how to price this key at all.
+ *
+ * **A zero weight and an absent weight are different facts.** `attackSpeedPct` calibrated at exactly
+ * 0 is a measurement — the stat works and buys no damage. `onslaught` at 0 is an admission that
+ * nothing has ever priced it. Both contribute nothing to a score, and conflating them is how 14
+ * rolled attributes stayed worthless without anyone noticing.
+ *
+ * Deliberately asked across all objectives rather than one: `lifeLeech` is unpriced *for DPS* and
+ * that is just what an objective means. The defect worth surfacing is a key no objective prices.
+ */
+export function isPricedByAnyObjective(statKey: string, options?: WeightingOptionsType): boolean {
+  if (elementOf(statKey) !== undefined) return true;
+
+  return Object.values(PlannerObjective).some(
+    (objective) =>
+      FLAT_WEIGHTS[objective][statKey] !== undefined ||
+      options?.calibrations?.find(statKey, objective, options.vocation) !== undefined,
+  );
+}
+
 export type WeightedScoreType = {
   /** The weighted sum. Never a damage figure — see this module's doc comment. */
   score: number;
@@ -180,6 +210,12 @@ export type WeightedScoreType = {
   unverified: string[];
   /** Which terms a measured weight priced, so a caller can say what rests on data and what does not. */
   calibrated: string[];
+  /**
+   * Terms no objective prices at all — carried by the build and contributing nothing, because
+   * nothing knows what they are worth. Not the same as scoring zero; see
+   * {@link isPricedByAnyObjective}.
+   */
+  unweighted: string[];
 };
 
 /** Scores a stat delta towards an objective, and reports which unverified terms it leaned on. */
@@ -192,6 +228,7 @@ export function scoreStatDelta(
   let score = 0;
   const unverified = new Set<string>();
   const calibrated = new Set<string>();
+  const unweighted = new Set<string>();
 
   for (const entry of delta) {
     const weight = weightFor(entry.statKey, objective, context, options);
@@ -200,6 +237,11 @@ export function scoreStatDelta(
     // result, and reporting it as unpriced would lose exactly the finding that produced it.
     if (options?.calibrations?.find(entry.statKey, objective, options.vocation) !== undefined) {
       calibrated.add(entry.statKey);
+    }
+
+    // Reported before the skip below, so a key worth nothing to anyone is visible even at zero.
+    if (!isPricedByAnyObjective(entry.statKey, options)) {
+      unweighted.add(entry.statKey);
     }
 
     if (weight === 0 || entry.value === 0) continue;
@@ -215,5 +257,6 @@ export function scoreStatDelta(
     score,
     unverified: [...unverified].sort(),
     calibrated: [...calibrated].sort(),
+    unweighted: [...unweighted].sort(),
   };
 }

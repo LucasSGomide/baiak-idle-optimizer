@@ -1,10 +1,16 @@
 import { CalibrationObservable } from './calibration-observable.enum';
 import { Element } from './element.enum';
-import { scoreStatDelta, UNVERIFIED_STAT_KEYS, weightFor } from './objective-weighting.vo';
+import {
+  isPricedByAnyObjective,
+  scoreStatDelta,
+  UNVERIFIED_STAT_KEYS,
+  weightFor,
+} from './objective-weighting.vo';
 import { PlannerObjective } from './planner-objective.enum';
+import { STAT_KEY_BY_ATTRIBUTE_GAME_ID } from './rarity-attribute-stat-key.vo';
 import { StatCalibration, StatCalibrationSet } from './stat-calibration.vo';
 import { StatSource } from './stat-source.enum';
-import type { StatEntryType } from './stat-vector.vo';
+import { expandEffectKey, type StatEntryType } from './stat-vector.vo';
 import { mockTargetContextProps, mockTrollResistances } from './target-context.mock';
 import { TargetContext } from './target-context.vo';
 import { Vocation } from './vocation.enum';
@@ -134,6 +140,37 @@ describe('weightFor', () => {
       weightFor('dmg_fire', PlannerObjective.DPS, mockContext, { calibrations: mockCalibrations }),
     ).toBe(1);
   });
+
+  /**
+   * `absorb_<element>` is the winning spelling; `protect<Element>` is the alias. Both had to price
+   * identically — the six rolled protections used to score zero while the talent-sourced ones did
+   * not, which is half of roadmap 48.
+   */
+  it.each(Object.values(Element))('should price protect%s as absorb_%s does', (element) => {
+    const { mockContext } = makeSut();
+    const protect = `protect${element.charAt(0).toUpperCase()}${element.slice(1)}`;
+
+    expect(weightFor(protect, PlannerObjective.EHP, mockContext)).toBe(
+      weightFor(`absorb_${element}`, PlannerObjective.EHP, mockContext),
+    );
+  });
+
+  it('should keep the absorb spellings scoring exactly as they did', () => {
+    const { mockContext } = makeSut();
+
+    expect(weightFor('absorb_fire', PlannerObjective.EHP, mockContext)).toBe(
+      mockContext.incomingDamageMix[Element.FIRE],
+    );
+    expect(weightFor('absorb.fire', PlannerObjective.EHP, mockContext)).toBe(
+      mockContext.incomingDamageMix[Element.FIRE],
+    );
+  });
+
+  it('should keep a protection defensive rather than reading it as element damage', () => {
+    const { mockContext } = makeSut();
+
+    expect(weightFor('protectFire', PlannerObjective.DPS, mockContext)).toBe(0);
+  });
 });
 
 describe('scoreStatDelta', () => {
@@ -188,5 +225,63 @@ describe('scoreStatDelta', () => {
 
     expect(result.score).toBe(2);
     expect(result.calibrated).toEqual([]);
+  });
+
+  it('should name a key no objective prices as unweighted', () => {
+    const { mockContext } = makeSut();
+
+    const result = scoreStatDelta(delta('onslaught', 4), PlannerObjective.DPS, mockContext);
+
+    expect(result.score).toBe(0);
+    expect(result.unweighted).toEqual(['onslaught']);
+  });
+
+  it('should report an unweighted key even when it carries no value', () => {
+    const { mockContext } = makeSut();
+
+    const result = scoreStatDelta(delta('onslaught', 0), PlannerObjective.DPS, mockContext);
+
+    expect(result.unweighted).toEqual(['onslaught']);
+  });
+
+  it('should not call a calibrated zero unweighted', () => {
+    const { mockContext, mockCalibrations } = makeSut();
+
+    const result = scoreStatDelta(delta('attackSpeedPct', 5), PlannerObjective.DPS, mockContext, {
+      calibrations: mockCalibrations,
+    });
+
+    // Both score zero. Only one of them is an admission that nothing knows what it is worth.
+    expect(result.score).toBe(0);
+    expect(result.unweighted).toEqual([]);
+  });
+
+  it('should not call a key unweighted merely because this objective ignores it', () => {
+    const { mockContext } = makeSut();
+
+    const result = scoreStatDelta(delta('lifeLeech', 3), PlannerObjective.DPS, mockContext);
+
+    expect(result.score).toBe(0);
+    expect(result.unweighted).toEqual([]);
+  });
+});
+
+describe('isPricedByAnyObjective', () => {
+  it.each(['onslaught', 'mpRegenPct'])(
+    'should report %s as priced by nothing',
+    (statKey: string) => {
+      expect(isPricedByAnyObjective(statKey)).toBe(false);
+    },
+  );
+
+  it('should report every other stat key the rolled-attribute map produces as priced', () => {
+    // Expanded exactly as flattening expands it: `absorb_all` never reaches a scorer intact.
+    const unpriced = Object.values(STAT_KEY_BY_ATTRIBUTE_GAME_ID)
+      .flatMap((statKey) => expandEffectKey(statKey))
+      .filter((statKey) => !isPricedByAnyObjective(statKey));
+
+    // The whole point of roadmap 48: nothing rolled scores zero by accident any more. What is left
+    // is unpriced on purpose and says so out loud.
+    expect(new Set(unpriced)).toEqual(new Set(['onslaught', 'mpRegenPct']));
   });
 });
