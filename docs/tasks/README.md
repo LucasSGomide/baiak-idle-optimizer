@@ -24,4 +24,6 @@ Items 01–06, 10, 15–19, 21–23, 30–34, 36–38, 45–48, 50 and 53 are `d
 the breakdown learned lives in an `## As built` section on the roadmap doc — see
 [../roadmap/](../roadmap/).
 
-_No breakdown is open. Create one with `/roadmap-task-breakdown NN`._
+| # | Roadmap item | Tasks | Progress | Status |
+|---|---|---|---|---|
+| [51](51-capture-repository-return-shapes/) | Capture repository return shapes, and a guard that actually checks them | 3 | 0/3 | not-started |
