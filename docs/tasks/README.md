@@ -24,4 +24,6 @@ Items 01–06, 10, 15–19, 21–23, 30–34, 36–38, 45–47, 50 and 53 are `d
 the breakdown learned lives in an `## As built` section on the roadmap doc — see
 [../roadmap/](../roadmap/).
 
-_No breakdown is open. Create one with `/roadmap-task-breakdown NN`._
+| # | Roadmap item | Tasks | Progress | Status |
+|---|---|---|---|---|
+| [48](48-stat-key-vocabulary-and-imbuement-flattening/) | Reconcile the stat-key vocabulary and switch imbuement flattening on | 3 | 0/3 | not-started |
