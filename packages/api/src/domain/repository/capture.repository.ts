@@ -2,19 +2,6 @@ import type { Capture } from '../aggregate/capture.aggregate';
 
 export const CAPTURE_REPOSITORY = Symbol('CaptureRepository');
 
-/** What one capture's write produced, for the operator running `capture:load`. */
-export interface SaveCaptureResultType {
-  /** The new row's id — the handle `make capture-report id=<captureId>` is run with. */
-  captureId: number;
-  waveCount: number;
-  combatEventCount: number;
-  memberCount: number;
-  castCount: number;
-  attackTickCount: number;
-  yieldCount: number;
-  levelupCount: number;
-}
-
 /**
  * The write side of a capture. Its whole API is the aggregate: no surrogate id ever crosses this
  * boundary inward, which is what keeps wave indexes, character ids and row shapes out of the
@@ -46,8 +33,11 @@ export interface CaptureRepository {
    * that is where its `xp` and `gold` come from. Rows and numbers become visible together.
    *
    * Combat events batch (~34k rows per capture); a mid-flight failure leaves none of them behind.
+   *
+   * Returns the same aggregate, now carrying the stored row's `id`. Row counts are the caller's to
+   * derive from what it built — a repository returns aggregates and value objects, never a tally.
    */
-  save(capture: Capture): Promise<SaveCaptureResultType>;
+  save(capture: Capture): Promise<Capture>;
 
   /**
    * Re-derives an already-loaded capture from the same file: every row the loader computes is
@@ -65,8 +55,9 @@ export interface CaptureRepository {
    * and the events disagree, which is the one thing that pair exists to prevent.
    *
    * Undefined when nothing carries that sha256 — the caller decides whether that is a 404.
+   * Otherwise the same aggregate, carrying the id of the row it re-derived.
    */
-  reload(capture: Capture): Promise<SaveCaptureResultType | undefined>;
+  reload(capture: Capture): Promise<Capture | undefined>;
 
   /**
    * Sets the capture's label, or clears it with `null`. False when nothing carries that sha256.

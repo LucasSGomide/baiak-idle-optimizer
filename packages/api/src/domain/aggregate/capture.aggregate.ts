@@ -157,6 +157,7 @@ export class Capture {
   private attributedLevelups: AttributedType<LevelupEvent>[] = [];
   private assignedRoster: Roster | undefined;
   private links: CaptureSnapshotLinksType | undefined;
+  private persistedId: number | undefined;
 
   private constructor(private readonly props: CapturePropsType) {}
 
@@ -323,6 +324,14 @@ export class Capture {
     return this.props.name;
   }
 
+  /**
+   * The stored row's id, or `undefined` before the capture has been persisted. The handle
+   * `make capture-report id=<captureId>` is run with.
+   */
+  get id(): number | undefined {
+    return this.persistedId;
+  }
+
   get fileSha256(): string {
     return this.props.fileSha256;
   }
@@ -482,6 +491,24 @@ export class Capture {
     this.attributedLevelups = this.inWave(readings.levelups, (each) =>
       LevelupEvent.create({ memberId: each.memberId, level: levelAt(each.at), at: each.at }),
     );
+  }
+
+  /**
+   * The row's identity, once it has one. Not a `create` prop: a capture exists as soon as the file
+   * is read, and only acquires an id when it is stored — so `undefined` here means "not persisted
+   * yet", which is a real state and not a missing value.
+   *
+   * Assigned by the repository on save and by the mapper on read. Reassigning it to a different id
+   * would mean two rows claiming one aggregate, so it is refused.
+   */
+  assignId(id: number): void {
+    if (this.persistedId !== undefined && this.persistedId !== id) {
+      throw new BadRequestException(
+        `Capture is already stored as ${this.persistedId} and cannot be reassigned to ${id}`,
+      );
+    }
+
+    this.persistedId = id;
   }
 
   /** The derived party. Held by the capture because it was derived *from* the capture. */

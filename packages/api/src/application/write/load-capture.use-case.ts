@@ -14,6 +14,7 @@ import {
 } from '../dao/character.dao';
 import { CAPTURE_PORT, type CapturePort, type StoredCaptureType } from '../port/capture.port';
 import { attributeCapture } from './capture-attribution.util';
+import { captureRowCounts } from './capture-row-counts.util';
 import { readCapture, type CaptureReadingsType } from './capture-frame.mapper';
 
 export interface LoadCaptureResultType {
@@ -301,10 +302,12 @@ export class LoadCaptureUseCase {
     droppedEvents: number,
   ): Promise<LoadCaptureResultType> {
     const saved = await this.repository.save(capture);
+    const counts = captureRowCounts(saved);
     const links = capture.snapshotLinks;
 
     this.logger.log('Capture loaded', {
-      ...saved,
+      captureId: saved.id,
+      ...counts,
       isHeterogeneous: links?.isHeterogeneous,
       heterogeneityReason: links?.reason,
       droppedEvents,
@@ -314,7 +317,8 @@ export class LoadCaptureUseCase {
     });
 
     return {
-      ...saved,
+      captureId: saved.id,
+      ...counts,
       skippedLines: readings.skippedLines,
       droppedEvents,
       alreadyLoaded: false,

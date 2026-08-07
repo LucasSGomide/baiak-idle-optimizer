@@ -8,6 +8,7 @@ import { CAPTURE_DAO, type CaptureDao } from '../dao/capture.dao';
 import { CHARACTER_DAO, type CharacterDao } from '../dao/character.dao';
 import { CAPTURE_PORT, type CapturePort } from '../port/capture.port';
 import { attributeCapture } from './capture-attribution.util';
+import { captureRowCounts } from './capture-row-counts.util';
 import { readCapture } from './capture-frame.mapper';
 
 export interface ReloadCaptureResultType {
@@ -77,8 +78,11 @@ export class ReloadCaptureUseCase {
       throw new NotFoundException(`No capture with id ${captureId}`);
     }
 
+    const counts = captureRowCounts(saved);
+
     this.logger.log('Capture re-loaded', {
-      ...saved,
+      captureId: saved.id,
+      ...counts,
       kind: readings.capture.kind,
       bosses: readings.bossNames,
       droppedEvents: report.droppedEvents,
@@ -87,7 +91,10 @@ export class ReloadCaptureUseCase {
     });
 
     return {
-      ...saved,
+      // The row this re-derived is the one the caller named; `saved.id` agrees, and is optional
+      // only because a capture that has never been stored has no id at all.
+      captureId,
+      ...counts,
       skippedLines: readings.skippedLines,
       droppedEvents: report.droppedEvents,
     };

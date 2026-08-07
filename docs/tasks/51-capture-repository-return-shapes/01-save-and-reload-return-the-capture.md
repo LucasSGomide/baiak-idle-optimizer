@@ -44,19 +44,19 @@
 - **Database** — none.
 
 ## Acceptance criteria
-- [ ] `(integration)` `save()` returns a `Capture` carrying the new row's id
-- [ ] `(integration)` `reload()` returns the re-derived `Capture`, and `undefined` when nothing
+- [x] `(integration)` `save()` returns a `Capture` carrying the new row's id
+- [x] `(integration)` `reload()` returns the re-derived `Capture`, and `undefined` when nothing
       carries that sha256
-- [ ] `(unit)` `SaveCaptureResultType` no longer exists under `domain/repository/`
-- [ ] `(unit)` the load use case reports `waveCount` and `combatEventCount` counted from the
+- [x] `(unit)` `SaveCaptureResultType` no longer exists under `domain/repository/`
+- [x] `(unit)` the load use case reports `waveCount` and `combatEventCount` counted from the
       aggregate, on both the fresh-load and already-loaded paths
-- [ ] `(integration)` a combat event resolving to no wave or character is logged with structured
+- [x] `(integration)` a combat event resolving to no wave or character is logged with structured
       context rather than dropped silently
-- [ ] `(unit)` `toRecordingClosedResponse` still emits `captureId`, `waveCount`, `combatEventCount`,
+- [x] `(unit)` `toRecordingClosedResponse` still emits `captureId`, `waveCount`, `combatEventCount`,
       `skippedLines`, `droppedEvents` and `alreadyLoaded`
-- [ ] `(unit)` the recording-window adapter still returns the same counts to its caller
-- [ ] `(unit)` the reload use case reports all seven counts from the aggregate it re-derived
-- [ ] `(unit)` `toCapture` rebuilds a `Capture` carrying the row's id, mapping from the row rather
+- [x] `(unit)` the recording-window adapter still returns the same counts to its caller
+- [x] `(unit)` the reload use case reports all seven counts from the aggregate it re-derived
+- [x] `(unit)` `toCapture` rebuilds a `Capture` carrying the row's id, mapping from the row rather
       than importing the Drizzle schema (gotcha #3)
 
 ## References

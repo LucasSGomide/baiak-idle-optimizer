@@ -197,6 +197,8 @@ export function toLevelupEventValues(
  * purpose, and re-reading 34,000 combat events to answer "have I seen this file" would be absurd.
  */
 export interface CaptureRowType {
+  /** The stored row's id, carried onto the aggregate so a read is identified like a write. */
+  id: number;
   fileSha256: string;
   kind: CaptureKind;
   name: string | null;
@@ -220,7 +222,7 @@ export function toCapture(
   huntRow: { gameKey: string; name: string } | null | undefined,
   waves: WaveRowType[],
 ): Capture {
-  return Capture.create({
+  const rebuilt = Capture.create({
     fileSha256: row.fileSha256,
     kind: row.kind,
     name: row.name ?? undefined,
@@ -233,6 +235,10 @@ export function toCapture(
     endedAt: row.endedAt ?? undefined,
     waves: waves.map((each) => toWave(each)),
   });
+
+  rebuilt.assignId(row.id);
+
+  return rebuilt;
 }
 
 /**

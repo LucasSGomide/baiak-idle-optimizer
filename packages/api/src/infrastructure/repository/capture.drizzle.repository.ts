@@ -36,10 +36,7 @@ import {
 } from '../../config/modules/database.module';
 import { character } from '../../config/database/schemas/character.schema';
 import type { Capture } from '../../domain/aggregate/capture.aggregate';
-import type {
-  CaptureRepository,
-  SaveCaptureResultType,
-} from '../../domain/repository/capture.repository';
+import type { CaptureRepository } from '../../domain/repository/capture.repository';
 import type { Wave } from '../../domain/entity/wave.entity';
 import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import {
@@ -63,14 +60,6 @@ type WaveIdMapType = Map<Wave, number | undefined>;
 interface ResolvedCharactersType {
   idByVocation: Map<string, number>;
   idByName: Map<string, number>;
-}
-
-/** The four `fx` tables' row counts, for the operator's summary. */
-interface SaveFxEventsResultType {
-  castCount: number;
-  attackTickCount: number;
-  yieldCount: number;
-  levelupCount: number;
 }
 
 /**
@@ -161,7 +150,7 @@ export class DrizzleCaptureRepository implements CaptureRepository {
    * waves before the rows that reference them, `wave_stat` after the combat events it aggregates,
    * and `capture_stat` last, once `yield_event` exists to supply its `xp` and `gold`.
    */
-  async save(source: Capture): Promise<SaveCaptureResultType> {
+  async save(source: Capture): Promise<Capture> {
     try {
       return await withTransaction(this.db, async (tx) => {
         const gameSnapshotId = await this.latestGameSnapshotId(tx);
@@ -192,7 +181,10 @@ export class DrizzleCaptureRepository implements CaptureRepository {
           throw new InternalServerErrorException('Capture insert returned no row');
         }
 
-        return await this.writeDerived(tx, source, row.id);
+        await this.writeDerived(tx, source, row.id);
+        source.assignId(row.id);
+
+        return source;
       });
     } catch (error) {
       throw this.rethrow(error, 'Failed to persist capture', { sha256: source.fileSha256 });
@@ -208,7 +200,7 @@ export class DrizzleCaptureRepository implements CaptureRepository {
    * the two that hang off the capture directly. `capture_stat` is one of them, which is what keeps
    * the rollups from surviving the events they summarise.
    */
-  async reload(source: Capture): Promise<SaveCaptureResultType | undefined> {
+  async reload(source: Capture): Promise<Capture | undefined> {
     try {
       return await withTransaction(this.db, async (tx) => {
         const rows = await tx
@@ -240,7 +232,10 @@ export class DrizzleCaptureRepository implements CaptureRepository {
           .set({ kind, filePath, userscriptVersion, recorderFxDrop, startedAt, endedAt, huntId })
           .where(eq(capture.id, captureId));
 
-        return await this.writeDerived(tx, source, captureId);
+        await this.writeDerived(tx, source, captureId);
+        source.assignId(captureId);
+
+        return source;
       });
     } catch (error) {
       throw this.rethrow(error, 'Failed to re-load capture', { sha256: source.fileSha256 });
@@ -259,25 +254,23 @@ export class DrizzleCaptureRepository implements CaptureRepository {
     tx: TransactionType,
     source: Capture,
     captureId: number,
-  ): Promise<SaveCaptureResultType> {
-    const waveCount = await this.insertWaves(tx, source, captureId);
+  ): Promise<void> {
+    await this.insertWaves(tx, source, captureId);
     const waveIds = await this.waveIdsInOrder(tx, captureId);
     const waveIdOf = new Map(source.waves.map((each, index) => [each, waveIds[index]]));
 
     const characters = await this.resolveCharacters(tx);
-    const memberCount = await this.insertMembers(tx, source, captureId, characters);
+    await this.insertMembers(tx, source, captureId, characters);
     const characterIdByMember = await this.characterIdsByMember(tx, captureId);
 
-    const combatEventCount = await this.insertCombatEvents(tx, source, waveIdOf, characters);
+    await this.insertCombatEvents(tx, source, waveIdOf, characters);
     await this.rollUpWaveStats(tx, captureId);
 
-    const fx = await this.insertFxEvents(tx, source, waveIdOf, characterIdByMember);
+    await this.insertFxEvents(tx, source, waveIdOf, characterIdByMember);
 
     // The last write of the load, so this is where the capture-level rollup can finally see every
     // yield it needs.
     await this.rollUpCaptureStats(tx, captureId);
-
-    return { captureId, waveCount, combatEventCount, memberCount, ...fx };
   }
 
   /**
@@ -290,7 +283,7 @@ export class DrizzleCaptureRepository implements CaptureRepository {
     source: Capture,
     captureId: number,
     characters: ResolvedCharactersType,
-  ): Promise<number> {
+  ): Promise<void> {
     const values = (source.roster?.members ?? []).flatMap((member) => {
       const characterId =
         member.vocation === undefined
@@ -320,8 +313,6 @@ export class DrizzleCaptureRepository implements CaptureRepository {
     });
 
     if (values.length > 0) await tx.insert(captureMember).values(values);
-
-    return values.length;
   }
 
   private async insertCombatEvents(
@@ -329,14 +320,21 @@ export class DrizzleCaptureRepository implements CaptureRepository {
     source: Capture,
     waveIdOf: WaveIdMapType,
     characters: ResolvedCharactersType,
-  ): Promise<number> {
+  ): Promise<void> {
     const monsterIdByName = await this.resolveMonsterIds(tx, source);
+    // A drop here is a bug, not a fact: `report-parity.integration.test.ts` asserts every combatlog
+    // entry is attributed. It used to vanish silently, which is how it could stay a bug.
+    const dropped: string[] = [];
 
     const values = source.combatEvents.flatMap((attributed) => {
       const waveId = waveIdOf.get(attributed.wave);
       const characterId = characters.idByVocation.get(attributed.event.vocation);
 
-      if (waveId === undefined || characterId === undefined) return [];
+      if (waveId === undefined || characterId === undefined) {
+        dropped.push(attributed.event.vocation);
+
+        return [];
+      }
 
       return [
         toCombatEventValues(
@@ -351,11 +349,17 @@ export class DrizzleCaptureRepository implements CaptureRepository {
       ];
     });
 
+    if (dropped.length > 0) {
+      this.logger.warn('Combat events resolved to no wave or no character', {
+        sha256: source.fileSha256,
+        droppedCount: dropped.length,
+        vocations: [...new Set(dropped)],
+      });
+    }
+
     for (let index = 0; index < values.length; index += COMBAT_EVENT_INSERT_CHUNK) {
       await tx.insert(combatEvent).values(values.slice(index, index + COMBAT_EVENT_INSERT_CHUNK));
     }
-
-    return values.length;
   }
 
   private async insertFxEvents(
@@ -363,7 +367,7 @@ export class DrizzleCaptureRepository implements CaptureRepository {
     source: Capture,
     waveIdOf: WaveIdMapType,
     characterIdByMember: Map<number, number>,
-  ): Promise<SaveFxEventsResultType> {
+  ): Promise<void> {
     const actor = (memberId: number) => characterIdByMember.get(memberId);
 
     const castValues = source.casts.flatMap(({ event, wave: inWave }) => {
@@ -393,13 +397,6 @@ export class DrizzleCaptureRepository implements CaptureRepository {
     await this.insertChunked(tickValues, (chunk) => tx.insert(attackTick).values(chunk));
     await this.insertChunked(yieldValues, (chunk) => tx.insert(yieldEvent).values(chunk));
     await this.insertChunked(levelupValues, (chunk) => tx.insert(levelupEvent).values(chunk));
-
-    return {
-      castCount: castValues.length,
-      attackTickCount: tickValues.length,
-      yieldCount: yieldValues.length,
-      levelupCount: levelupValues.length,
-    };
   }
 
   /**

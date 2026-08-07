@@ -22,6 +22,7 @@ function mockCapture(kind: CaptureKind): Capture {
 
 function mockRow(overrides?: Partial<CaptureRowType>): CaptureRowType {
   return {
+    id: 1,
     fileSha256: 'a'.repeat(64),
     kind: CaptureKind.HUNT,
     name: 'Rupture - 1',
@@ -53,6 +54,12 @@ describe('capture.mapper', () => {
   });
 
   describe('toCapture', () => {
+    it('should rebuild a capture carrying the row id, so a read is identified like a write', () => {
+      const rebuilt = toCapture(mockRow({ id: 77 }), null, []);
+
+      expect(rebuilt.id).toBe(77);
+    });
+
     it('should rebuild a boss run from its row without its hunt row', () => {
       const rebuilt = toCapture(mockRow({ kind: CaptureKind.BOSS_RUN }), null, []);
 

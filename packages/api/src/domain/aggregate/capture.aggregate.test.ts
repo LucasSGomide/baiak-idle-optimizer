@@ -593,6 +593,37 @@ describe('Capture', () => {
     });
   });
 
+  describe('assignId', () => {
+    it('should have no id until the capture has been stored', () => {
+      const { sut } = makeSut();
+
+      expect(sut.id).toBeUndefined();
+    });
+
+    it('should carry the stored row id once assigned', () => {
+      const { sut } = makeSut();
+
+      sut.assignId(42);
+
+      expect(sut.id).toBe(42);
+    });
+
+    it('should accept the same id twice, so a re-load of the same row is not a conflict', () => {
+      const { sut } = makeSut();
+
+      sut.assignId(42);
+
+      expect(() => sut.assignId(42)).not.toThrow();
+    });
+
+    it('should refuse a second, different id — two rows cannot claim one aggregate', () => {
+      const { sut } = makeSut();
+      sut.assignId(42);
+
+      expect(() => sut.assignId(43)).toThrow(BadRequestException);
+    });
+  });
+
   describe('assignRoster', () => {
     it('should hold the party the capture was recorded with', () => {
       const { sut } = makeSut();

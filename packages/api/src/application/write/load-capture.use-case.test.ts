@@ -8,8 +8,8 @@ import {
   type CaptureRepository,
 } from '../../domain/repository/capture.repository';
 import {
+  MOCK_SAVED_CAPTURE_ID,
   mockCaptureRepositoryFactory,
-  mockSaveCaptureResult,
 } from '../../domain/repository/capture.repository.mock';
 import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
@@ -160,12 +160,6 @@ describe('LoadCaptureUseCase', () => {
   describe('execute', () => {
     it('should store the file and persist a capture with one wave per announcement', async () => {
       const { sut, mockCapturePort, mockCaptureRepository, mockWindowUuid } = await makeSut();
-      mockCaptureRepository.save.mockResolvedValue({
-        ...mockSaveCaptureResult,
-        captureId: 7,
-        waveCount: 2,
-      });
-
       const result = await sut.execute(mockWindowUuid);
 
       expect(mockCapturePort.store).toHaveBeenCalledTimes(1);
@@ -176,13 +170,15 @@ describe('LoadCaptureUseCase', () => {
       );
       expect(mockCaptureRepository.save).toHaveBeenCalledTimes(1);
       expect(savedCapture(mockCaptureRepository).waves).toHaveLength(2);
+      // Counted off the aggregate, so these are what the default fixture's frames actually carry —
+      // the repository no longer supplies a tally the mock could invent.
       expect(result).toEqual({
-        captureId: 7,
+        captureId: MOCK_SAVED_CAPTURE_ID,
         waveCount: 2,
         combatEventCount: 0,
-        castCount: 0,
-        attackTickCount: 0,
-        yieldCount: 0,
+        castCount: 1,
+        attackTickCount: 1,
+        yieldCount: 1,
         levelupCount: 0,
         memberCount: 0,
         skippedLines: 0,
@@ -457,18 +453,13 @@ describe('LoadCaptureUseCase', () => {
       expect(result.droppedEvents).toBe(0);
     });
 
-    it('should report the persisted combat event count', async () => {
-      const { sut, mockCaptureRepository, mockWindowUuid } = await makeSut({
+    it('should report the combat event count off the aggregate it built', async () => {
+      const { sut, mockWindowUuid } = await makeSut({
         lines: [
           mockLogWaveFrame({ w: 1, at: MOCK_CAPTURE_START_MS }),
           mockCombatlogFrame([MOCK_COMBATLOG_ENTRIES.dealt], MOCK_CAPTURE_START_MS + 1_000),
         ],
       });
-      mockCaptureRepository.save.mockResolvedValue({
-        ...mockSaveCaptureResult,
-        combatEventCount: 1,
-      });
-
       await expect(sut.execute(mockWindowUuid)).resolves.toEqual(
         expect.objectContaining({ combatEventCount: 1, droppedEvents: 0 }),
       );

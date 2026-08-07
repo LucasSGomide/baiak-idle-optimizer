@@ -1,6 +1,6 @@
 # 51 — Capture repository return shapes, and a guard that actually checks them
 
-**Depends on:** — · **Status:** not-started · **Estimate:** 3
+**Depends on:** — · **Status:** in-progress · **Estimate:** 3
 
 ## Context
 - **Three methods break the repository standard** (`docs/architecture-api.md:144`, "returns

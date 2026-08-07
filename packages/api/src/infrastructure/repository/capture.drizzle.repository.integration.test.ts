@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { asc, eq, inArray } from 'drizzle-orm';
 
 import {
@@ -237,7 +237,17 @@ async function seedRolledUpCapture(content?: CaptureContentType) {
   const druidId = await seedCharacter(db, { name: 'Nihilus', vocation: Vocation.DRUID });
   const saved = await sut.save(buildCapture({ waves: ROLLUP_WAVES, ...content }));
 
-  return { sut, db, captureId: saved.captureId, paladinId, druidId, saved };
+  return { sut, db, captureId: idOf(saved), paladinId, druidId, saved };
+}
+
+/**
+ * `save()` and `reload()` return the aggregate, which carries the row's id only once it is stored.
+ * Every test here saved first, so an absent id is a failure rather than a case to handle.
+ */
+function idOf(saved: Capture): number {
+  if (saved.id === undefined) throw new Error('Capture came back from save without an id');
+
+  return saved.id;
 }
 
 describe('DrizzleCaptureRepository', () => {
@@ -246,12 +256,69 @@ describe('DrizzleCaptureRepository', () => {
     await harness.truncateAll();
   });
 
+  describe('reload', () => {
+    it('should return the re-derived aggregate, carrying the same row id', async () => {
+      const { sut, db, buildCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      const captureId = idOf(await sut.save(buildCapture()));
+
+      const reloaded = await sut.reload(buildCapture());
+
+      expect(reloaded?.id).toBe(captureId);
+    });
+
+    it('should return undefined when nothing carries that sha256', async () => {
+      const { sut, db, buildCapture } = await makeSut();
+      await seedGameSnapshot(db);
+
+      await expect(
+        sut.reload(buildCapture({ fileSha256: 'f'.repeat(64) })),
+      ).resolves.toBeUndefined();
+    });
+  });
+
   describe('save', () => {
+    it('should return the same aggregate, now carrying the stored row id', async () => {
+      const { sut, db, mockCapture } = await makeSut();
+      await seedGameSnapshot(db);
+
+      const saved = await sut.save(mockCapture);
+
+      expect(saved).toBe(mockCapture);
+      expect(saved.id).toEqual(expect.any(Number));
+
+      const row = firstRow(await db.select({ id: capture.id }).from(capture));
+      expect(saved.id).toBe(row.id);
+    });
+
+    /**
+     * A drop here means an event the aggregate attributed had no `character` row to hang off. The
+     * parity suite asserts that never happens on a real capture, so it is a bug — and it used to
+     * vanish without a trace, which is how it could stay one.
+     */
+    it('should warn rather than drop a combat event whose character does not resolve', async () => {
+      const { sut, db, buildCapture } = await makeSut();
+      await seedGameSnapshot(db);
+      // No `character` row at all, so every attributed event resolves to nobody.
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+
+      const saved = await sut.save(buildCapture({ events: [attributed()] }));
+
+      expect(saved.combatEvents).toHaveLength(1);
+      expect(await db.select().from(combatEvent)).toEqual([]);
+      expect(warn).toHaveBeenCalledWith(
+        'Combat events resolved to no wave or no character',
+        expect.objectContaining({ droppedCount: 1, vocations: [Vocation.PALADIN] }),
+      );
+    });
+
     it('should persist the capture with one row per wave', async () => {
       const { sut, db, mockCapture } = await makeSut();
       await seedGameSnapshot(db);
 
-      const { captureId, waveCount } = await sut.save(mockCapture);
+      const saved = await sut.save(mockCapture);
+      const captureId = idOf(saved);
+      const waveCount = saved.waves.length;
 
       expect(waveCount).toBe(2);
 
@@ -286,7 +353,7 @@ describe('DrizzleCaptureRepository', () => {
         await db.select({ id: hunt.id }).from(hunt).where(eq(hunt.gameKey, MOCK_HUNT.gameKey)),
       );
 
-      const { captureId } = await sut.save(buildCapture({ huntGameKey: MOCK_HUNT.gameKey }));
+      const captureId = idOf(await sut.save(buildCapture({ huntGameKey: MOCK_HUNT.gameKey })));
 
       const captureRow = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
       expect(captureRow.huntId).toBe(huntRow.id);
@@ -303,8 +370,8 @@ describe('DrizzleCaptureRepository', () => {
         await db.select({ id: hunt.id }).from(hunt).where(eq(hunt.gameKey, MOCK_HUNT.gameKey)),
       );
 
-      const { captureId } = await sut.save(
-        buildCapture({ huntGameKey: undefined, huntName: MOCK_HUNT.name }),
+      const captureId = idOf(
+        await sut.save(buildCapture({ huntGameKey: undefined, huntName: MOCK_HUNT.name })),
       );
 
       const captureRow = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
@@ -318,8 +385,10 @@ describe('DrizzleCaptureRepository', () => {
         await db.select({ id: hunt.id }).from(hunt).where(eq(hunt.gameKey, MOCK_HUNT.gameKey)),
       );
 
-      const { captureId } = await sut.save(
-        buildCapture({ huntGameKey: 'not-a-seeded-hunt', huntName: MOCK_HUNT.name }),
+      const captureId = idOf(
+        await sut.save(
+          buildCapture({ huntGameKey: 'not-a-seeded-hunt', huntName: MOCK_HUNT.name }),
+        ),
       );
 
       const captureRow = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
@@ -510,8 +579,8 @@ describe('DrizzleCaptureRepository', () => {
       await seedGameSnapshot(db);
       await seedCharacter(db);
 
-      const { captureId } = await sut.save(
-        buildCapture({ events: [attributed({ waveIndex: 1 })] }),
+      const captureId = idOf(
+        await sut.save(buildCapture({ events: [attributed({ waveIndex: 1 })] })),
       );
 
       const waveRows = await db
@@ -524,13 +593,13 @@ describe('DrizzleCaptureRepository', () => {
       expect(row.waveId).toBe(waveRows[1]?.id);
     });
 
-    it('should write nothing and report zero for a capture with no events', async () => {
+    it('should write nothing for a capture with no events', async () => {
       const { sut, db, mockCapture } = await makeSut();
       await seedGameSnapshot(db);
 
-      await expect(sut.save(mockCapture)).resolves.toEqual(
-        expect.objectContaining({ combatEventCount: 0 }),
-      );
+      const saved = await sut.save(mockCapture);
+
+      expect(saved.combatEvents).toEqual([]);
       expect(await db.select().from(combatEvent)).toEqual([]);
     });
   });
@@ -909,9 +978,9 @@ describe('DrizzleCaptureRepository', () => {
 
       const saved = await sut.save(built);
 
-      expect(saved).toEqual(
-        expect.objectContaining({ memberCount: 1, combatEventCount: 1, yieldCount: 1 }),
-      );
+      expect(saved.roster?.members).toHaveLength(1);
+      expect(saved.combatEvents).toHaveLength(1);
+      expect(saved.yields).toHaveLength(1);
 
       const members = await db.select().from(captureMember);
       expect(members).toEqual([
@@ -919,7 +988,12 @@ describe('DrizzleCaptureRepository', () => {
       ]);
       expect(await db.select().from(yieldEvent)).toHaveLength(1);
 
-      const row = firstRow(await db.select().from(capture).where(eq(capture.id, saved.captureId)));
+      const row = firstRow(
+        await db
+          .select()
+          .from(capture)
+          .where(eq(capture.id, idOf(saved))),
+      );
       expect(row.isHeterogeneous).toBe(true);
     });
 
@@ -943,7 +1017,7 @@ describe('DrizzleCaptureRepository', () => {
     it('should set the name on the capture the sha256 names', async () => {
       const { sut, db, mockCapture } = await makeSut();
       await seedGameSnapshot(db);
-      const { captureId } = await sut.save(mockCapture);
+      const captureId = idOf(await sut.save(mockCapture));
 
       await expect(sut.rename('a'.repeat(64), 'respec A')).resolves.toBe(true);
 
@@ -954,7 +1028,7 @@ describe('DrizzleCaptureRepository', () => {
     it('should clear the name back to null', async () => {
       const { sut, db, buildCapture } = await makeSut();
       await seedGameSnapshot(db);
-      const { captureId } = await sut.save(buildCapture({ name: 'respec A' }));
+      const captureId = idOf(await sut.save(buildCapture({ name: 'respec A' })));
 
       await sut.rename('a'.repeat(64), null);
 
@@ -1031,14 +1105,14 @@ describe('DrizzleCaptureRepository', () => {
 
       const saved = await sut.save(built);
 
-      return { sut, db, captureId: saved.captureId, paladinId, saved };
+      return { sut, db, captureId: idOf(saved), paladinId, saved };
     }
 
     it('should take the capture, its waves, combat events, roster and rollups with it', async () => {
       const { db } = await makeSut();
       await seedGameSnapshot(db);
       const { sut, saved } = await seedWholeCapture();
-      expect(saved.combatEventCount).toBe(1);
+      expect(saved.combatEvents).toHaveLength(1);
 
       await expect(sut.deleteBySha256('a'.repeat(64))).resolves.toBe(true);
 
@@ -1054,14 +1128,10 @@ describe('DrizzleCaptureRepository', () => {
       const { db } = await makeSut();
       await seedGameSnapshot(db);
       const { sut, saved } = await seedWholeCapture();
-      expect(saved).toEqual(
-        expect.objectContaining({
-          castCount: 1,
-          attackTickCount: 1,
-          yieldCount: 1,
-          levelupCount: 1,
-        }),
-      );
+      expect(saved.casts).toHaveLength(1);
+      expect(saved.attackTicks).toHaveLength(1);
+      expect(saved.yields).toHaveLength(1);
+      expect(saved.levelups).toHaveLength(1);
 
       await sut.deleteBySha256('a'.repeat(64));
 
@@ -1138,7 +1208,7 @@ describe('DrizzleCaptureRepository', () => {
       await expect(sut.findBySha256('a'.repeat(64))).resolves.toBeUndefined();
 
       const reloaded = await sut.save(buildCapture());
-      expect(reloaded.captureId).toEqual(expect.any(Number));
+      expect(reloaded?.id).toEqual(expect.any(Number));
     });
   });
 });
