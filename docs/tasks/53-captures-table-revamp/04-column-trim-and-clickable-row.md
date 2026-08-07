@@ -28,17 +28,17 @@
   them does not navigate.
 
 ## Acceptance criteria
-- [ ] `(unit)` a capture row renders Name, Hunt, Duration, Party levels, State, Version and Actions,
+- [x] `(unit)` a capture row renders Name, Hunt, Duration, Party levels, State, Version and Actions,
       and renders neither `Started` nor a flagged timestamp
-- [ ] `(unit)` `formatPartyLevelRange` renders `267–314` for a range and `267` for a single level,
+- [x] `(unit)` `formatPartyLevelRange` renders `267–314` for a range and `267` for a single level,
       with no `party lvl` prefix
-- [ ] `(unit)` `heterogeneityReasonLabel` renders `consistent`, `level up`, `build change` and
+- [x] `(unit)` `heterogeneityReasonLabel` renders `consistent`, `level up`, `build change` and
       `imbuement expiry`
-- [ ] `(unit)` a row whose `userscriptVersion` is `null` renders `-` in the Version cell
-- [ ] `(unit)` the Hunt cell renders plain text and is not a link
-- [ ] `(integration)` clicking the capture name on `/captures` navigates to that capture
-- [ ] `(integration)` clicking anywhere else in the row navigates to the same capture
-- [ ] `(integration)` clicking an Actions button does **not** navigate
+- [x] `(unit)` a row whose `userscriptVersion` is `null` renders `-` in the Version cell
+- [x] `(unit)` the Hunt cell renders plain text and is not a link
+- [x] `(integration)` clicking the capture name on `/captures` navigates to that capture
+- [x] `(integration)` clicking anywhere else in the row navigates to the same capture
+- [x] `(integration)` clicking an Actions button does **not** navigate
 
 ## References
 - `packages/web/src/features/capture/components/capture-row.component.tsx` — columns, badges and

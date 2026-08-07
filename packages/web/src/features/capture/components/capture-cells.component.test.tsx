@@ -2,13 +2,20 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { aCapture, aFlaggedCapture } from '../mocks/capture.mock';
+import { formatUserscriptVersion } from '../utils/capture-format.util';
 import { CapturePartyLevelsCell, CaptureStateCell } from './capture-cells.component';
 
 describe('CapturePartyLevelsCell', () => {
   it('reads the party level range as a badge rather than as bare text', () => {
     render(<CapturePartyLevelsCell capture={aCapture()} />);
 
-    expect(screen.getByText('party lvl 118–120')).toHaveAttribute('data-slot', 'badge');
+    expect(screen.getByText('118–120')).toHaveAttribute('data-slot', 'badge');
+  });
+
+  it('drops the party lvl prefix the header already carries', () => {
+    render(<CapturePartyLevelsCell capture={aCapture()} />);
+
+    expect(screen.queryByText(/party lvl/)).not.toBeInTheDocument();
   });
 
   it('collapses a level party to one number', () => {
@@ -16,13 +23,13 @@ describe('CapturePartyLevelsCell', () => {
       <CapturePartyLevelsCell capture={aCapture({ partyLevelRange: { min: 120, max: 120 } })} />,
     );
 
-    expect(screen.getByText('party lvl 120')).toBeInTheDocument();
+    expect(screen.getByText('120')).toBeInTheDocument();
   });
 
   it('renders no level badge when no member was snapshotted before the capture', () => {
     render(<CapturePartyLevelsCell capture={aCapture({ partyLevelRange: null })} />);
 
-    expect(screen.queryByText(/party lvl/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+–\d+/)).not.toBeInTheDocument();
     expect(screen.getByText('not snapshotted')).toBeInTheDocument();
   });
 });
@@ -32,16 +39,13 @@ describe('CaptureStateCell', () => {
     render(<CaptureStateCell capture={aFlaggedCapture()} />);
 
     const warning = screen.getByRole('status');
-    expect(within(warning).getByText('someone levelled up mid-capture')).toHaveAttribute(
-      'data-slot',
-      'badge',
-    );
+    expect(within(warning).getByText('level up')).toHaveAttribute('data-slot', 'badge');
     expect(warning).toHaveTextContent('at 2026-01-01 12:22 UTC');
   });
 
   it.each([
-    ['imbuement_expiry', 'an imbuement expired mid-capture'],
-    ['build_change', 'the party build changed mid-capture'],
+    ['imbuement_expiry', 'imbuement expiry'],
+    ['build_change', 'build change'],
   ] as const)('explains the %s reason', (reason, label) => {
     render(<CaptureStateCell capture={aFlaggedCapture({ reason })} />);
 
@@ -53,5 +57,16 @@ describe('CaptureStateCell', () => {
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.getByText('consistent')).toBeInTheDocument();
+  });
+});
+
+describe('formatUserscriptVersion', () => {
+  it('shows which recorder generation produced the capture', () => {
+    expect(formatUserscriptVersion(aCapture({ userscriptVersion: '2.7.0' }))).toBe('2.7.0');
+  });
+
+  it('reads as a dash for a capture recorded before userscript 2.7.0', () => {
+    // The common case among existing rows, so it must not read as a warning.
+    expect(formatUserscriptVersion(aCapture({ userscriptVersion: null }))).toBe('-');
   });
 });

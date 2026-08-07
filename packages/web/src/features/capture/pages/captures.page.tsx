@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
+import { Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import {
@@ -9,19 +10,20 @@ import {
   useCaptureControllerRemove,
   useCaptureControllerRename,
 } from '@/api/generated/captures/captures';
+import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { DataTable } from '@/shared/ui/data-table.component';
 import { CaptureDeleteButton } from '../components/capture-delete-button.component';
 import { CapturePartyLevelsCell, CaptureStateCell } from '../components/capture-cells.component';
 import { CaptureFilters } from '../components/capture-filters.component';
-import { CaptureNameCell } from '../components/capture-name-cell.component';
+import { CaptureNameCell, stopRowNavigation } from '../components/capture-name-cell.component';
 import type { Capture } from '../types/capture.type';
 import { selectCaptures } from '../utils/capture-filter.util';
 import {
   formatCaptureDuration,
-  formatCaptureInstant,
   formatCaptureName,
   formatHuntName,
+  formatUserscriptVersion,
 } from '../utils/capture-format.util';
 import {
   CAPTURE_PAGE_SIZES,
@@ -68,15 +70,12 @@ function captureColumns(state: CaptureColumnState): ColumnDef<Capture, unknown>[
       header: 'Name',
       cell: ({ row }) => (
         <CaptureNameCell
+          captureId={row.original.id}
           displayed={formatCaptureName(row.original)}
           storedName={row.original.name ?? ''}
           isEditing={state.editingId === row.original.id}
           isSaving={state.rename.isPending && state.editingId === row.original.id}
           error={state.editingId === row.original.id ? state.renameError : null}
-          onEdit={() => {
-            state.setEditingId(row.original.id);
-            state.setRenameError(null);
-          }}
           onSubmit={(name) => {
             state.rename.mutate({ id: row.original.id, data: { name } });
           }}
@@ -90,27 +89,9 @@ function captureColumns(state: CaptureColumnState): ColumnDef<Capture, unknown>[
     {
       id: 'hunt',
       header: 'Hunt',
-      // The link lives in the column rather than in a cell component: a cell renders from props
-      // and stays router-free, so a component test can pass it a capture without mounting a
-      // route tree (architecture-web.md, Data access).
-      cell: ({ row }) => (
-        <Link
-          to="/captures/$captureId"
-          params={{ captureId: String(row.original.id) }}
-          className="font-medium underline-offset-4 hover:underline"
-        >
-          {formatHuntName(row.original)}
-        </Link>
-      ),
-    },
-    {
-      id: 'startedAt',
-      header: 'Started',
-      cell: ({ row }) => (
-        <span className="text-muted-foreground">
-          {formatCaptureInstant(row.original.startedAt)}
-        </span>
-      ),
+      // Plain text now that the row itself opens the capture — two links in a row that is also
+      // clickable read as two different destinations.
+      cell: ({ row }) => <span className="font-medium">{formatHuntName(row.original)}</span>,
     },
     {
       id: 'duration',
@@ -128,26 +109,51 @@ function captureColumns(state: CaptureColumnState): ColumnDef<Capture, unknown>[
       cell: ({ row }) => <CaptureStateCell capture={row.original} />,
     },
     {
+      id: 'version',
+      header: 'Version',
+      cell: ({ row }) => (
+        <span className="text-muted-foreground tabular-nums">
+          {formatUserscriptVersion(row.original)}
+        </span>
+      ),
+    },
+    {
       id: 'actions',
       header: 'Actions',
+      // Rename moved here from the name cell, which is now the row's link. Both stop propagation:
+      // they sit inside a row that opens the capture on click.
       cell: ({ row }) => (
-        <CaptureDeleteButton
-          label={formatCaptureName(row.original)}
-          isConfirming={state.confirmingId === row.original.id}
-          isDeleting={state.remove.isPending && state.confirmingId === row.original.id}
-          error={state.confirmingId === row.original.id ? state.deleteError : null}
-          onAsk={() => {
-            state.setConfirmingId(row.original.id);
-            state.setDeleteError(null);
-          }}
-          onConfirm={() => {
-            state.remove.mutate({ id: row.original.id });
-          }}
-          onCancel={() => {
-            state.setConfirmingId(null);
-            state.setDeleteError(null);
-          }}
-        />
+        <span className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={(event) => {
+              stopRowNavigation(event);
+              state.setEditingId(row.original.id);
+              state.setRenameError(null);
+            }}
+          >
+            <Pencil aria-hidden="true" className="size-4" />
+            Rename
+          </Button>
+          <CaptureDeleteButton
+            label={formatCaptureName(row.original)}
+            isConfirming={state.confirmingId === row.original.id}
+            isDeleting={state.remove.isPending && state.confirmingId === row.original.id}
+            error={state.confirmingId === row.original.id ? state.deleteError : null}
+            onAsk={() => {
+              state.setConfirmingId(row.original.id);
+              state.setDeleteError(null);
+            }}
+            onConfirm={() => {
+              state.remove.mutate({ id: row.original.id });
+            }}
+            onCancel={() => {
+              state.setConfirmingId(null);
+              state.setDeleteError(null);
+            }}
+          />
+        </span>
       ),
     },
   ];
@@ -277,6 +283,12 @@ export function CapturesPage() {
                 columns={columns}
                 data={matched}
                 emptyMessage="No capture matches this filter."
+                onRowClick={(capture) => {
+                  void navigate({
+                    to: '/captures/$captureId',
+                    params: { captureId: String(capture.id) },
+                  });
+                }}
                 rowAriaLabel={(capture) => `${formatHuntName(capture)} capture`}
                 pagination={{
                   pageIndex,

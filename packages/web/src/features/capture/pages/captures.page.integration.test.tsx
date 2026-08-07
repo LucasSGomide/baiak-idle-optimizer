@@ -61,14 +61,12 @@ describe('CapturesPage', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(4);
 
     const flagged = within(table).getByRole('row', { name: /Ferumbras Tomb capture/ });
-    expect(within(flagged).getByRole('status')).toHaveTextContent(
-      'someone levelled up mid-capture',
-    );
+    expect(within(flagged).getByRole('status')).toHaveTextContent('level up');
 
     const homogeneous = within(table).getByRole('row', { name: /Troll Cave capture/ });
     expect(within(homogeneous).queryByRole('status')).not.toBeInTheDocument();
     expect(within(homogeneous).getByText('1h 58m')).toBeInTheDocument();
-    expect(within(homogeneous).getByText('party lvl 118–120')).toBeInTheDocument();
+    expect(within(homogeneous).getByText('118–120')).toBeInTheDocument();
   });
 
   it('links each row to its own report', async () => {
@@ -348,5 +346,105 @@ describe('CapturesPage — filtering', () => {
     renderPage('/captures?search=nothing-matches-this');
 
     expect(await screen.findByText('No capture matches this filter.')).toBeInTheDocument();
+  });
+});
+
+/**
+ * The row *is* the capture: it opens on click, and the name carries the real link so the keyboard
+ * and "open in a new tab" still work. Everything interactive inside it must stay put.
+ */
+describe('CapturesPage — the row', () => {
+  it('renders the trimmed column set, with Version and without Started', async () => {
+    server.use(capturesHandler([aCapture({ id: 1, userscriptVersion: '2.7.0' })]));
+
+    renderPage();
+
+    const table = await screen.findByRole('table');
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent);
+    expect(headers).toEqual([
+      'Name',
+      'Hunt',
+      'Duration',
+      'Party levels',
+      'State',
+      'Version',
+      'Actions',
+    ]);
+  });
+
+  it('shows the recorder generation, and a dash for a capture that predates it', async () => {
+    server.use(
+      capturesHandler([
+        aCapture({ id: 1, huntName: 'Troll Cave', userscriptVersion: '2.7.0' }),
+        aCapture({ id: 2, huntName: 'Glooth Bandits', userscriptVersion: null }),
+      ]),
+    );
+
+    renderPage();
+
+    const table = await screen.findByRole('table');
+    const recorded = within(table).getByRole('row', { name: /Troll Cave capture/ });
+    expect(within(recorded).getByText('2.7.0')).toBeInTheDocument();
+    const older = within(table).getByRole('row', { name: /Glooth Bandits capture/ });
+    expect(within(older).getByText('-')).toBeInTheDocument();
+  });
+
+  it('leaves the hunt as plain text now that the row itself opens the capture', async () => {
+    server.use(capturesHandler([aCapture({ id: 7, name: 'respec A' })]));
+
+    renderPage();
+
+    await screen.findByRole('table');
+    // The name is the row's one link; the hunt is not a second destination.
+    expect(screen.queryByRole('link', { name: 'Troll Cave' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'respec A' })).toHaveAttribute('href', '/captures/7');
+  });
+
+  it('opens the capture when the row is clicked anywhere else', async () => {
+    server.use(capturesHandler([aCapture({ id: 7 })]));
+    const { router } = renderPage();
+
+    const table = await screen.findByRole('table');
+    await userEvent.click(within(table).getByText('1h 58m'));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/captures/7');
+    });
+  });
+
+  it('does not navigate when a row action is used', async () => {
+    server.use(capturesHandler([aCapture({ id: 7, name: 'respec A' })]));
+    const { router } = renderPage();
+
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: /Rename/ }));
+
+    expect(router.state.location.pathname).toBe('/captures');
+    expect(screen.getByRole('textbox', { name: /Name for/ })).toBeInTheDocument();
+  });
+
+  it('does not navigate when the delete confirmation is opened', async () => {
+    server.use(capturesHandler([aCapture({ id: 7, name: 'respec A' })]));
+    const { router } = renderPage();
+
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(router.state.location.pathname).toBe('/captures');
+    expect(screen.getByRole('alertdialog', { name: 'Delete respec A' })).toBeInTheDocument();
+  });
+
+  it('does not navigate while the rename editor is being used', async () => {
+    server.use(capturesHandler([aCapture({ id: 7, name: 'respec A' })]));
+    const { router } = renderPage();
+
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: /Rename/ }));
+    await userEvent.type(screen.getByRole('textbox', { name: /Name for/ }), ' rewritten');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(router.state.location.pathname).toBe('/captures');
   });
 });

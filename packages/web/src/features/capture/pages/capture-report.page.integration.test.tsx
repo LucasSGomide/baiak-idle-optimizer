@@ -173,7 +173,7 @@ describe('CaptureReportPage', () => {
 
     renderPage(1);
 
-    expect(await screen.findByText('someone levelled up mid-capture')).toBeInTheDocument();
+    expect(await screen.findByText('level up')).toBeInTheDocument();
     expect(screen.getByText(/2026-01-01 12:22 UTC/)).toBeInTheDocument();
   });
 

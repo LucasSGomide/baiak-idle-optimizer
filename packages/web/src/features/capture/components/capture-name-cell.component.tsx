@@ -1,8 +1,16 @@
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { Button } from '@/shared/ui/button';
 
+/** Keeps a click inside a control from reaching the row, which would open the capture. */
+export function stopRowNavigation(event: { stopPropagation: () => void }): void {
+  event.stopPropagation();
+}
+
 interface CaptureNameCellProps {
+  /** The capture the name opens. The cell holds the row's one real link. */
+  captureId: number;
   /** What the row shows when it is not being edited — the stored name, or the hunt name. */
   displayed: string;
   /** The stored name the editor opens on. Empty for a run that was never labelled. */
@@ -11,7 +19,6 @@ interface CaptureNameCellProps {
   isSaving: boolean;
   /** Set when the last attempt failed. The editor stays open, so the attempt is not lost. */
   error: string | null;
-  onEdit: () => void;
   onSubmit: (name: string) => void;
   onCancel: () => void;
 }
@@ -28,23 +35,26 @@ interface CaptureNameCellProps {
  * new on screen and the table can never end up disagreeing with the database.
  */
 export function CaptureNameCell({
+  captureId,
   displayed,
   storedName,
   isEditing,
   isSaving,
   error,
-  onEdit,
   onSubmit,
   onCancel,
 }: CaptureNameCellProps) {
   if (!isEditing) {
     return (
-      <span className="flex items-center gap-2">
-        <span>{displayed}</span>
-        <Button variant="ghost" size="sm" onClick={onEdit}>
-          Rename
-        </Button>
-      </span>
+      // The row opens the capture on click, but the keyboard and "open in a new tab" need a real
+      // link — so the name *is* one, styled as plain text rather than as a second destination.
+      <Link
+        to="/captures/$captureId"
+        params={{ captureId: String(captureId) }}
+        className="block text-inherit no-underline"
+      >
+        {displayed}
+      </Link>
     );
   }
 
@@ -92,11 +102,22 @@ function CaptureNameEditor({
           onChange={(event) => {
             setDraft(event.target.value);
           }}
+          // The editor sits inside a row that opens the capture on click. Each control stops the
+          // click here, so editing a name never navigates away mid-edit.
+          onClick={stopRowNavigation}
         />
-        <Button type="submit" size="sm" disabled={isSaving}>
+        <Button type="submit" size="sm" disabled={isSaving} onClick={stopRowNavigation}>
           {isSaving ? 'Saving…' : 'Save'}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={(event) => {
+            stopRowNavigation(event);
+            onCancel();
+          }}
+        >
           Cancel
         </Button>
       </span>

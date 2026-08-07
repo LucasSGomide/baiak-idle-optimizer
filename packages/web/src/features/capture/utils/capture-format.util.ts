@@ -2,9 +2,9 @@ import type { Capture, CaptureHeterogeneityReason, PartyLevelRange } from '../ty
 
 /** Why the numbers inside a capture may not compare, in the user's words rather than the enum's. */
 const HETEROGENEITY_REASON_LABEL: Record<CaptureHeterogeneityReason, string> = {
-  levelup: 'someone levelled up mid-capture',
-  imbuement_expiry: 'an imbuement expired mid-capture',
-  build_change: 'the party build changed mid-capture',
+  levelup: 'level up',
+  imbuement_expiry: 'imbuement expiry',
+  build_change: 'build change',
 };
 
 export function heterogeneityReasonLabel(reason: CaptureHeterogeneityReason): string {
@@ -81,7 +81,16 @@ export function formatPartyLevelRange(range: PartyLevelRange | null): string | n
     return null;
   }
 
-  return range.min === range.max
-    ? `party lvl ${String(range.min)}`
-    : `party lvl ${String(range.min)}–${String(range.max)}`;
+  // No `party lvl` prefix: the column header already says what the number is, and repeating it on
+  // every row cost more width than the number itself.
+  return range.min === range.max ? String(range.min) : `${String(range.min)}–${String(range.max)}`;
+}
+
+/**
+ * Which recorder generation produced the capture. Null for everything loaded before userscript
+ * 2.7.0, which sent no `recorder-config` frame — the common case among existing rows, so it reads
+ * as a dash rather than as a warning.
+ */
+export function formatUserscriptVersion(capture: Pick<Capture, 'userscriptVersion'>): string {
+  return capture.userscriptVersion ?? '-';
 }
