@@ -282,6 +282,13 @@ const context = vm.createContext({
 const source = readFileSync(join(here, 'baiak-socket-capture.user.js'), 'utf8');
 // Read up here because the widget assertions need it long before the metadata block is parsed.
 const tagVersion = source.match(/^\/\/ @version\s+(\S+)$/m)?.[1];
+// The denylist's *contents* are a policy that changes — a diagnostic build empties it to look at
+// what the sprites carry. What must never change is that the denylist is obeyed exactly, and that
+// the capture says which one was in force. Read it from the source so both assertions track it.
+const fxDropList = (source.match(/fxDrop:\s*\[([^\]]*)\]/)?.[1] ?? '')
+  .split(',')
+  .map((s) => s.trim().replace(/^['"]|['"]$/g, ''))
+  .filter(Boolean);
 vm.runInContext(source, context);
 
 /** Lets the script's promise callbacks run. Every API call it makes settles within a few ticks. */
@@ -339,7 +346,9 @@ toggle.click();
 await settle();
 const startWithName = requests.filter((r) => r.method === 'POST' && r.path === '/captures/recording').at(-1);
 
-const droppedOnRecord = api.stats.pending;
+// Not zero any more, and deliberately: a window opens by stating what the recorder is. Anything
+// BEYOND that one frame would still be pre-Record leakage, which is what this ever guarded.
+const bufferedOnRecord = api.stats.pending;
 
 const sockets = liveUrls.map((u) => new fakeWindow.WebSocket(u));
 const ws = sockets[0];
@@ -392,7 +401,9 @@ const combat = events.find((e) => e.type === 'combatlog');
 const stats = api.stats;
 
 console.log('capture userscript:');
-check('a batch was posted', posted.length === 1, posted.length);
+// Two, because the run opens two windows: closing the first posts its lone recorder-config frame,
+// and the second carries that frame plus every game frame below.
+check('a batch was posted per window', posted.length === 2, posted.length);
 // The three live sockets plus the one opened before Record — the hook attaches regardless of
 // whether anything is recording; the gate is on what is *sent*.
 check('attached to all live URL shapes (sharded /rt2-9 included)', stats.sockets === 4, stats);
@@ -428,15 +439,9 @@ const fxKept = events.filter((e) => e.type === 'fx').map((e) => e.payload.t);
 for (const sub of ['cd', 'atk', 'heal', 'xp', 'gold', 'say', 'levelup']) {
   check(`fx '${sub}' kept`, fxKept.includes(sub), fxKept);
 }
-// The denylist's *contents* are a policy that changes — a diagnostic build empties it to look at
-// what the sprites carry. What must never change is that the denylist is obeyed exactly: read it
-// out of the source and assert each decorative subtype is kept if and only if it is not listed.
 // Asserting a fixed four would make the gate fail on a legitimate config change, and would let a
-// filter that ignores its own config pass on the default one.
-const fxDropList = (source.match(/fxDrop:\s*\[([^\]]*)\]/)?.[1] ?? '')
-  .split(',')
-  .map((s) => s.trim().replace(/^['"]|['"]$/g, ''))
-  .filter(Boolean);
+// filter that ignores its own config pass on the default one. `fxDropList` is read from the source
+// at the top of this file.
 const decorative = ['effect', 'projectile', 'hit', 'death'];
 for (const sub of decorative) {
   const listed = fxDropList.includes(sub);
@@ -474,7 +479,29 @@ check('nothing was posted before Record was pressed', postedBeforeRecord === 0, 
 check('pre-Record frames were buffered by nothing', bufferedBeforeRecord === 0, bufferedBeforeRecord);
 check('pressing Record started a window on the API',
   requests.some((r) => r.method === 'POST' && r.path === '/captures/recording'), requests);
-check('nothing accumulated before Record was flushed into the window', droppedOnRecord === 0);
+check('a window opens holding only the recorder-config frame', bufferedOnRecord === 1, bufferedOnRecord);
+// ---- the capture states what recorder produced it ----------------------------------------------
+// Read months later by code deciding what a capture is allowed to contain. Inferring the generation
+// from which fx subtypes happen to appear misreads any build whose filter changed, which is exactly
+// what 2.6.0 did — see docs/explorations/08-combat-action-model.md.
+const configFrames = events.filter((e) => e.kind === 'meta' && e.event === 'recorder-config');
+check('every window opens with a recorder-config frame', configFrames.length === 2, configFrames.length);
+check(
+  'it is the first frame of its window, not merely present',
+  posted.every((b) => b.frames[0]?.event === 'recorder-config'),
+  posted.map((b) => b.frames[0]?.event),
+);
+check(
+  'it carries the running version',
+  configFrames[0]?.userscriptVersion === tagVersion,
+  configFrames[0],
+);
+check(
+  'it carries the filter itself, not just the version',
+  JSON.stringify(configFrames[0]?.fxDrop) === JSON.stringify(fxDropList) &&
+    Array.isArray(configFrames[0]?.skipTypes),
+  configFrames[0],
+);
 check('frames go to the frames route, not to a sink',
   requests.some((r) => r.method === 'POST' && r.path === '/captures/recording/frames'), requests);
 check('the pre-Record frame is not in the capture',

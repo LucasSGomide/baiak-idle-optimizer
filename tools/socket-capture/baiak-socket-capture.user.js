@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Baiak Idle — Colyseus socket recorder (read-only)
 // @namespace    tibia-idle
-// @version      2.6.0
+// @version      2.7.0
 // @description  Adds a Record button to the game page and tees every frame received on wss://<host>/rt into the local tibia-idle API while it runs. Observe-only: it never sends a frame to the game, never calls room.send, never touches the tRPC API.
 // @author       tibia-idle repo
 // @updateURL    https://raw.githubusercontent.com/LucasSGomide/baiak-idle-optimizer/main/tools/socket-capture/baiak-socket-capture.user.js
@@ -128,7 +128,7 @@
   // recorded against the wrong filter. This duplicates @version because the metadata block is not
   // readable from the script body without GM_info, which the selftest's sandbox does not provide —
   // `selftest.mjs` asserts the two match, so a bump that updates only one fails the pre-commit hook.
-  const VERSION = '2.6.0';
+  const VERSION = '2.7.0';
 
   const root = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
   const sessionId = new Date().toISOString().replace(/[:.]/g, '-');
@@ -390,6 +390,29 @@
     window_.recording = status ? status.recording === true : false;
     window_.uuid = status && status.uuid ? status.uuid : null;
     window_.secondsLeft = status && typeof status.secondsLeft === 'number' ? status.secondsLeft : null;
+
+    // Opened: state what this recorder is, as the window's first frame. A capture is read months
+    // later by code that has to know what it is allowed to expect, and until now the only answer was
+    // to infer the recorder's generation from which `fx` subtypes happen to appear — which misreads
+    // any build whose filter changed. The filter is written down rather than the version alone,
+    // because the version only identifies the filter through a lookup table somebody has to keep
+    // correct forever; `fxDrop` describes itself.
+    //
+    // It goes in the FILE, not in the start request, and that is the whole point. Capture names are
+    // supplied at load time and never stored, which is why `.captures/` is not a backup — this must
+    // not repeat that.
+    //
+    // Emitted on the transition so it lands once per window no matter how the window opened: the
+    // button, or a poll discovering one this page did not start.
+    if (!wasRecording && window_.recording) {
+      record({
+        kind: 'meta',
+        event: 'recorder-config',
+        userscriptVersion: VERSION,
+        fxDrop: CONFIG.fxDrop.slice(),
+        skipTypes: CONFIG.skipTypes.slice(),
+      });
+    }
 
     // Closed on the server — a deadline reached, or somebody else stopped it. Whatever is buffered
     // belongs to a capture that has already been stored and parsed, so there is nowhere to put it.
