@@ -8,13 +8,14 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "oxlint --config .oxlintrc.json . && pnpm lint:env && pnpm lint:state",
-    "lint:fix": "oxlint --config .oxlintrc.json --fix . && pnpm lint:env && pnpm lint:state",
+    "lint": "oxlint --config .oxlintrc.json . && pnpm lint:env && pnpm lint:state && pnpm lint:tokens",
+    "lint:fix": "oxlint --config .oxlintrc.json --fix . && pnpm lint:env && pnpm lint:state && pnpm lint:tokens",
     "lint:env": "! grep -rn --include='*.ts' --include='*.tsx' 'import\\.meta\\.env' src | grep -v '^src/config/'",
     "test": "vitest run --project unit --passWithNoTests",
     "test:integration": "vitest run --project integration --passWithNoTests",
     "codegen": "orval --config orval.config.ts",
-    "lint:state": "! grep -nE '\"(zustand|redux|@reduxjs/toolkit|react-redux|jotai|recoil|mobx|valtio)\"' package.json"
+    "lint:state": "! grep -nE '\"(zustand|redux|@reduxjs/toolkit|react-redux|jotai|recoil|mobx|valtio)\"' package.json",
+    "lint:tokens": "! grep -rnE --include='*.ts' --include='*.tsx' '\\b(text|bg|border|from|to|via|ring|fill|stroke|decoration|outline|shadow|accent|caret|divide)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(50|[1-9]00|950)\\b' src"
   },
   "dependencies": {
     "@radix-ui/react-collapsible": "^1.1.20",
