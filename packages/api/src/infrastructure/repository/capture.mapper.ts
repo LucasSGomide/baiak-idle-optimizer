@@ -1,5 +1,5 @@
 import { Capture } from '../../domain/aggregate/capture.aggregate';
-import { Wave } from '../../domain/entity/wave.entity';
+import { BOSS_PHASE_CYCLE, BOSS_PHASE_WAVE_NO, Wave } from '../../domain/entity/wave.entity';
 import type { CombatEvent } from '../../domain/entity/combat-event.entity';
 import type {
   AttackTick,
@@ -231,15 +231,29 @@ export function toCapture(
     huntName: huntRow?.name,
     startedAt: row.startedAt,
     endedAt: row.endedAt ?? undefined,
-    waves: waves.map((each) =>
-      Wave.create({
-        cycle: each.cycle,
-        waveNo: each.waveNo,
-        isBoss: each.isBoss,
-        startedAt: each.startedAt,
-        endedAt: each.endedAt ?? undefined,
-      }),
-    ),
+    waves: waves.map((each) => toWave(each)),
+  });
+}
+
+/**
+ * One stored wave row back into the domain.
+ *
+ * A boss run's synthetic phase carries `cycle = 0, wave_no = 0` — a sentinel `Wave.create` rejects,
+ * because its 1-based guards exist to catch a misread announcement. The phase is not an
+ * announcement, so it comes back through its own factory. Reading a boss capture at all goes
+ * through here, `capture:reload` included.
+ */
+function toWave(row: WaveRowType): Wave {
+  if (row.cycle === BOSS_PHASE_CYCLE && row.waveNo === BOSS_PHASE_WAVE_NO) {
+    return Wave.bossPhase({ startedAt: row.startedAt, endedAt: row.endedAt ?? undefined });
+  }
+
+  return Wave.create({
+    cycle: row.cycle,
+    waveNo: row.waveNo,
+    isBoss: row.isBoss,
+    startedAt: row.startedAt,
+    endedAt: row.endedAt ?? undefined,
   });
 }
 

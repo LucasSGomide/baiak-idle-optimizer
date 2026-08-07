@@ -60,6 +60,36 @@ describe('capture.mapper', () => {
       expect(rebuilt.huntName).toBeUndefined();
     });
 
+    /**
+     * The phase's `cycle = 0, wave_no = 0` is a sentinel `Wave.create` rejects outright, so a boss
+     * capture could be written and then never read back — which is what `capture:reload` does to a
+     * capture that is already a boss run.
+     */
+    it('should rebuild the synthetic phase, whose numbering an announced wave may not have', () => {
+      const rebuilt = toCapture(mockRow({ kind: CaptureKind.BOSS_RUN }), null, [
+        {
+          cycle: 0,
+          waveNo: 0,
+          isBoss: false,
+          startedAt: START,
+          endedAt: new Date('2026-01-01T00:07:51.000Z'),
+        },
+        {
+          cycle: 1,
+          waveNo: 1,
+          isBoss: false,
+          startedAt: new Date('2026-01-01T00:07:51.000Z'),
+          endedAt: null,
+        },
+      ]);
+
+      expect(rebuilt.waves.map((each) => [each.cycle, each.waveNo])).toEqual([
+        [0, 0],
+        [1, 1],
+      ]);
+      expect(rebuilt.waveAt(new Date('2026-01-01T00:04:00.000Z'))?.waveNo).toBe(0);
+    });
+
     it('should rebuild a hunt capture with the hunt row it joined', () => {
       const rebuilt = toCapture(mockRow(), { gameKey: 'glooth-cave', name: 'Glooth Bandit' }, []);
 

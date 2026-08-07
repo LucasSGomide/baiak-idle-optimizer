@@ -248,6 +248,26 @@ describe('ReloadCaptureUseCase (integration)', () => {
       expect(result.attackTickCount).toBe(BOSS_ATTACK_TICK_COUNT);
     });
 
+    /**
+     * The second re-load is the one that reads a stored synthetic phase back — `cycle = 0`, which
+     * `Wave.create` rejects. The first re-load never does: the capture is still a hunt at that
+     * point. Every earlier test here stopped one call short of the failure.
+     */
+    it('should re-load a capture that is already a boss run', async () => {
+      const { sut, load, db, mockWindowUuid } = await makeSut({ lines: bossRunFixtureLines() });
+      await seedWorld(db);
+
+      const captureId = (await load.execute(mockWindowUuid)).captureId ?? 0;
+      await sut.execute(captureId);
+
+      const second = await sut.execute(captureId);
+
+      expect(second.combatEventCount).toBe(BOSS_COMBAT_ENTRY_COUNT);
+      expect(second.attackTickCount).toBe(BOSS_ATTACK_TICK_COUNT);
+      expect(second.droppedEvents).toBe(0);
+      expect((await captureRow(db, captureId)).kind).toBe(CaptureKind.BOSS_RUN);
+    });
+
     it('should refuse a capture id nothing carries', async () => {
       const { sut, db } = await makeSut();
       await seedWorld(db);

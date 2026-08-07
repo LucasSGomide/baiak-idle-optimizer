@@ -54,10 +54,12 @@ export class Wave {
    * bosses into every existing boss average without a single query changing.
    *
    * Its numbering bypasses the 1-based rule on purpose: the phase was never announced, so it has no
-   * number of its own, and `create`'s guards exist to catch an announcement that was misread.
+   * number of its own, and `create`'s guards exist to catch an announcement that was misread. **A
+   * stored phase row must come back through here, not through `create`**, which would reject its own
+   * sentinel — that is what reading a boss capture back does.
    */
-  static bossPhase(props: { startedAt: Date; endedAt: Date }): Wave {
-    if (props.endedAt < props.startedAt) {
+  static bossPhase(props: { startedAt: Date; endedAt: Date | undefined }): Wave {
+    if (props.endedAt !== undefined && props.endedAt < props.startedAt) {
       throw new BadRequestException('Boss phase ended before it started');
     }
 
