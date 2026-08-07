@@ -62,6 +62,7 @@ function makeSut(props?: MakeSutPropsType) {
     name: undefined,
     filePath: '/any-capture-root/aaaa.ndjson',
     userscriptVersion: '1.3.0',
+    recorderFxDrop: undefined,
     huntGameKey: 'glooth-cave',
     huntName: 'Glooth Bandit',
     startedAt: START,

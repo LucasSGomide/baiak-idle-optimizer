@@ -254,6 +254,7 @@ export class LoadCaptureUseCase {
         name,
         filePath: path,
         userscriptVersion: mapper.userscriptVersion,
+        recorderFxDrop: mapper.recorderFxDrop,
         huntGameKey,
         huntName,
         startedAt: new Date(firstAt),

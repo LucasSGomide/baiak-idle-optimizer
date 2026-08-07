@@ -5,6 +5,7 @@ import {
   mockCombatlogFrame,
   mockFxFrame,
   mockJoinedFrame,
+  mockRecorderConfigFrame,
   mockLevelupLogFrame,
   mockLogTextFrame,
   mockLogWaveFrame,
@@ -222,6 +223,51 @@ describe('CaptureFrameMapper', () => {
       read(mockLogWaveFrame());
 
       expect(sut.userscriptVersion).toBeUndefined();
+    });
+
+    it('should prefer the version the recorder declared over the one inferred from fx', () => {
+      const { sut, read } = makeSut();
+
+      read(mockRecorderConfigFrame({ userscriptVersion: '2.7.0' }));
+      // The very frames that date a capture to 1.2.0 by inference. 2.6.0 re-enabled them, so the
+      // inference is now actively wrong for a modern capture — the declaration must win.
+      for (const line of mockV1_2_0FxFrames()) read(line);
+
+      expect(sut.userscriptVersion).toBe('2.7.0');
+    });
+
+    it('should still infer for a capture recorded before the declaration existed', () => {
+      const { sut, read } = makeSut();
+
+      for (const line of mockV1_2_0FxFrames()) read(line);
+
+      expect([sut.userscriptVersion, sut.recorderFxDrop]).toEqual(['1.2.0', undefined]);
+    });
+  });
+
+  describe('recorderFxDrop', () => {
+    it('should read the filter the recorder declared', () => {
+      const { sut, read } = makeSut();
+
+      read(mockRecorderConfigFrame({ fxDrop: ['effect', 'death'] }));
+
+      expect(sut.recorderFxDrop).toEqual(['effect', 'death']);
+    });
+
+    it('should read an empty filter as dropping nothing, not as absent', () => {
+      const { sut, read } = makeSut();
+
+      read(mockRecorderConfigFrame({ fxDrop: [] }));
+
+      expect(sut.recorderFxDrop).toEqual([]);
+    });
+
+    it('should ignore a malformed filter rather than record half of it', () => {
+      const { sut, read } = makeSut();
+
+      read(mockRecorderConfigFrame({ fxDrop: ['effect', 7] }));
+
+      expect(sut.recorderFxDrop).toBeUndefined();
     });
   });
 

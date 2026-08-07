@@ -133,6 +133,7 @@ async function makeSut(props?: MakeSutPropsType) {
       name: undefined,
       filePath: '/any-capture-root/aaaa.ndjson',
       userscriptVersion: '1.3.0',
+      recorderFxDrop: undefined,
       huntGameKey: MOCK_HUNT.gameKey,
       huntName: undefined,
       startedAt: START,
@@ -257,6 +258,7 @@ describe('DrizzleCaptureRepository', () => {
         expect.objectContaining({
           fileSha256: 'a'.repeat(64),
           userscriptVersion: '1.3.0',
+          recorderFxDrop: undefined,
           startedAt: START,
         }),
       );

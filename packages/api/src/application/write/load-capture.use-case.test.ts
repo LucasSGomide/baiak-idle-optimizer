@@ -120,6 +120,7 @@ function alreadyLoadedCapture(): Capture {
     name: undefined,
     filePath: '/any-capture-root/aaaa.ndjson',
     userscriptVersion: '1.3.0',
+    recorderFxDrop: undefined,
     huntGameKey: 'glooth-cave',
     huntName: 'Glooth Bandit',
     startedAt: new Date(MOCK_CAPTURE_START_MS),

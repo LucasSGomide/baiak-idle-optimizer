@@ -155,6 +155,13 @@
       "when": 1785978259246,
       "tag": "0021_drop_resist_conflict",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1786064590663,
+      "tag": "0022_capture_recorder_fx_drop",
+      "breakpoints": true
     }
   ]
 }

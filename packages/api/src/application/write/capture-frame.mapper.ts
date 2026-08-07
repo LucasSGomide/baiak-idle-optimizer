@@ -182,6 +182,8 @@ export class CaptureFrameMapper {
   private skipped = 0;
   private sawAnyFx = false;
   private sawDroppedFx = false;
+  private declaredVersion: string | undefined;
+  private declaredFxDrop: string[] | undefined;
 
   /**
    * Reads one line, returning undefined for anything unusable rather than throwing.
@@ -229,14 +231,35 @@ export class CaptureFrameMapper {
   }
 
   /**
-   * The file does not declare its userscript version, so it is inferred from what has been read:
-   * v1.3.0's `fxDrop` denylist removed `effect`/`projectile`/`hit`/`death`, so seeing any of them
-   * dates the capture to v1.2.0. A capture with no `fx` at all is too short to tell.
+   * Declared beats inferred.
+   *
+   * From userscript 2.7.0 the recorder states its version and filter in the window's first frame,
+   * so this is read rather than guessed. Before that the file said nothing about itself and the
+   * generation had to be inferred from which subtypes appeared: v1.3.0's `fxDrop` denylist removed
+   * `effect`/`projectile`/`hit`/`death`, so seeing any of them dated a capture to v1.2.0.
+   *
+   * That inference is kept for the 72 captures recorded before the frame existed, and it is kept
+   * *underneath* the declared value rather than beside it, because it is now known to be wrong for
+   * any build whose filter changed — 2.6.0 re-enabled `projectile` and `hit`, and would be read as
+   * v1.2.0 by the rule below. Deleting the inference instead would make every older capture
+   * undated.
    */
   get userscriptVersion(): string | undefined {
+    if (this.declaredVersion !== undefined) return this.declaredVersion;
+
     if (this.sawDroppedFx) return USERSCRIPT_V1_2_0;
 
     return this.sawAnyFx ? USERSCRIPT_V1_3_0 : undefined;
+  }
+
+  /**
+   * The `fx` subtypes the recorder dropped, as the recorder itself reported them — undefined for a
+   * capture older than the declaration. This is what tells a later reader whether a subtype is
+   * absent because the game never sent it or because the recorder discarded it, which a version
+   * number can only answer through a lookup table somebody has to keep correct.
+   */
+  get recorderFxDrop(): string[] | undefined {
+    return this.declaredFxDrop;
   }
 
   private parseFrame(line: string): CaptureFrameType | undefined {
@@ -259,7 +282,30 @@ export class CaptureFrameMapper {
 
     if (kind === undefined || at === undefined) return undefined;
 
+    this.readRecorderConfig(kind, parsed);
+
     return { kind, type: readString(parsed, 'type'), payload: parsed['payload'], t: at };
+  }
+
+  /**
+   * The recorder's self-description, which sits on the frame's top level rather than in `payload`
+   * — so it is read here, where the parsed record is still whole, instead of from
+   * `CaptureFrameType` which keeps only `kind`/`type`/`payload`/`t`.
+   *
+   * A malformed declaration is ignored rather than trusted: this frame is the thing later readers
+   * decide what to expect from, so a half-parsed one is worse than none, and the inference below
+   * still answers.
+   */
+  private readRecorderConfig(kind: string, parsed: Record<string, unknown>): void {
+    if (kind !== 'meta' || readString(parsed, 'event') !== 'recorder-config') return;
+
+    this.declaredVersion = readString(parsed, 'userscriptVersion') ?? this.declaredVersion;
+
+    const dropped = parsed['fxDrop'];
+
+    if (Array.isArray(dropped) && dropped.every((entry) => typeof entry === 'string')) {
+      this.declaredFxDrop = dropped;
+    }
   }
 
   /**

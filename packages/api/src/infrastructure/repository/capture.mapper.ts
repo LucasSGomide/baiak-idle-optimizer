@@ -22,6 +22,7 @@ export interface CaptureRowValuesType {
   name: string | null;
   filePath: string;
   userscriptVersion: string | null;
+  recorderFxDrop: string[] | null;
   startedAt: Date;
   endedAt: Date | null;
 }
@@ -41,6 +42,7 @@ export function toCaptureValues(capture: Capture): CaptureRowValuesType {
     name: capture.name ?? null,
     filePath: capture.filePath,
     userscriptVersion: capture.userscriptVersion ?? null,
+    recorderFxDrop: capture.recorderFxDrop ?? null,
     startedAt: capture.startedAt,
     endedAt: capture.endedAt ?? null,
   };
@@ -195,6 +197,7 @@ export interface CaptureRowType {
   name: string | null;
   filePath: string;
   userscriptVersion: string | null;
+  recorderFxDrop: string[] | null;
   startedAt: Date;
   endedAt: Date | null;
 }
@@ -217,6 +220,7 @@ export function toCapture(
     name: row.name ?? undefined,
     filePath: row.filePath,
     userscriptVersion: row.userscriptVersion ?? undefined,
+    recorderFxDrop: row.recorderFxDrop ?? undefined,
     huntGameKey: huntRow?.gameKey,
     huntName: huntRow?.name,
     startedAt: row.startedAt,

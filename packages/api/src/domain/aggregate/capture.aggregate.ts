@@ -35,11 +35,16 @@ export interface CapturePropsType {
   /** Where the raw NDJSON now lives, so anything the loader dropped stays re-derivable. */
   filePath: string;
   /**
-   * Inferred from the frames present, not declared by the file: v1.2.0 still emits the
-   * `effect`/`projectile`/`hit`/`death` subtypes that v1.3.0's denylist drops. Undefined when the
-   * capture is too short to tell.
+   * Declared by the recorder from userscript 2.7.0 onward; inferred from the frames present for
+   * anything older, where v1.2.0 still emits the `effect`/`projectile`/`hit`/`death` subtypes that
+   * v1.3.0's denylist drops. Undefined when a pre-2.7.0 capture is too short to tell.
    */
   userscriptVersion: string | undefined;
+  /**
+   * The `fx` subtypes the recorder discarded, as it reported them. Undefined for captures older
+   * than the declaration — which is **not** the same as having dropped nothing.
+   */
+  recorderFxDrop: string[] | undefined;
   /** Joins onto `hunt.game_key` (`glooth-cave`), from the `joined` frame. */
   huntGameKey: string | undefined;
   /**
@@ -219,6 +224,10 @@ export class Capture {
 
   get userscriptVersion(): string | undefined {
     return this.props.userscriptVersion;
+  }
+
+  get recorderFxDrop(): string[] | undefined {
+    return this.props.recorderFxDrop;
   }
 
   get huntGameKey(): string | undefined {

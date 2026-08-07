@@ -4,6 +4,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -41,7 +42,19 @@ export const capture = pgTable(
      */
     name: text('name'),
     filePath: text('file_path').notNull(),
+    /**
+     * Declared by the recorder from userscript 2.7.0, inferred from which `fx` subtypes appear for
+     * everything older. Nullable because a capture too short to show any `fx` cannot be dated.
+     */
     userscriptVersion: text('userscript_version'),
+    /**
+     * The `fx` subtypes the recorder discarded, as it reported them. **This is the column that says
+     * what a capture is allowed to be missing** — without it, an absent subtype is ambiguous
+     * between "the game never sent it" and "the recorder dropped it", and the version number only
+     * disambiguates through a lookup table somebody has to keep correct forever. Null for every
+     * capture recorded before 2.7.0, which is not the same as "dropped nothing".
+     */
+    recorderFxDrop: jsonb('recorder_fx_drop').$type<string[]>(),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
     endedAt: timestamp('ended_at', { withTimezone: true }),
     huntId: bigint('hunt_id', { mode: 'number' }).references(() => hunt.id),

@@ -43,6 +43,27 @@ export function mockLogTextFrame(props?: { at?: number; text?: string }): string
   });
 }
 
+/**
+ * The recorder's self-description, emitted as the first frame of a window from userscript 2.7.0.
+ * Its fields sit on the frame's **top level**, not in `payload` — that is what the mapper has to
+ * read, so the mock must not quietly normalise it into a payload.
+ */
+export function mockRecorderConfigFrame(props?: {
+  at?: number;
+  userscriptVersion?: string;
+  fxDrop?: unknown;
+}): string {
+  return JSON.stringify({
+    kind: 'meta',
+    event: 'recorder-config',
+    userscriptVersion: props?.userscriptVersion ?? '2.7.0',
+    fxDrop: props?.fxDrop ?? ['effect', 'death'],
+    skipTypes: ['chat'],
+    seq: 0,
+    t: props?.at ?? MOCK_CAPTURE_START_MS,
+  });
+}
+
 export function mockJoinedFrame(props?: { at?: number; huntId?: string }): string {
   return JSON.stringify({
     kind: 'msg',
