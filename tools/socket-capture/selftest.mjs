@@ -426,11 +426,30 @@ const fxKept = events.filter((e) => e.type === 'fx').map((e) => e.payload.t);
 for (const sub of ['cd', 'atk', 'heal', 'xp', 'gold', 'say', 'levelup']) {
   check(`fx '${sub}' kept`, fxKept.includes(sub), fxKept);
 }
-for (const sub of ['effect', 'projectile', 'hit', 'death']) {
-  check(`fx '${sub}' dropped`, !fxKept.includes(sub), fxKept);
+// The denylist's *contents* are a policy that changes — a diagnostic build empties it to look at
+// what the sprites carry. What must never change is that the denylist is obeyed exactly: read it
+// out of the source and assert each decorative subtype is kept if and only if it is not listed.
+// Asserting a fixed four would make the gate fail on a legitimate config change, and would let a
+// filter that ignores its own config pass on the default one.
+const fxDropList = (source.match(/fxDrop:\s*\[([^\]]*)\]/)?.[1] ?? '')
+  .split(',')
+  .map((s) => s.trim().replace(/^['"]|['"]$/g, ''))
+  .filter(Boolean);
+const decorative = ['effect', 'projectile', 'hit', 'death'];
+for (const sub of decorative) {
+  const listed = fxDropList.includes(sub);
+  check(
+    `fx '${sub}' ${listed ? 'dropped' : 'kept (not in fxDrop)'}`,
+    fxKept.includes(sub) === !listed,
+    { fxDropList, fxKept },
+  );
 }
 check('unknown fx subtype kept (denylist, not allowlist)', fxKept.includes('someNewThing'), fxKept);
-check('fxDropped counted', stats.fxDropped === 4, stats.fxDropped);
+check(
+  'fxDropped counts exactly the listed subtypes present in the run',
+  stats.fxDropped === decorative.filter((s) => fxDropList.includes(s)).length,
+  { fxDropped: stats.fxDropped, fxDropList },
+);
 check('byFx counts BEFORE dropping', stats.byFx.effect === 1 && stats.byFx.cd === 1, stats.byFx);
 check('rotation words survive the cd frame',
   events.find((e) => e.payload?.t === 'cd')?.payload?.words === 'exori gran con');
