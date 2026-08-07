@@ -18,14 +18,16 @@ renumbered**. Ordering lives in this table only.
 - The prose above is hand-written and says **why** the next item is next. The table sorts by
   estimate; that sort is not a priority.
 
-**Next up: a clearing sequence, agreed 2026-08-06, before returning to the estimate-ordered flow.**
+**Next up: [48](48-stat-key-vocabulary-and-imbuement-flattening.md), step 2 of a clearing sequence
+agreed 2026-08-06, before returning to the estimate-ordered flow.**
 Nothing in the table is blocked by an unknown — every Blocked row waits on ordinary work. The knot
 is that **everything answering "what is a stat worth" depends on three defects, none of which is the
 main subject of the item it sits in.** In order:
 
-1. [50](50-load-wave-less-boss-captures.md) — the only item where waiting costs data. Four
-   standalone boss runs are recorded and the loader throws away every hit on the boss, 4,515 of
-   them, for want of a wave to file them under.
+1. ~~[50](50-load-wave-less-boss-captures.md)~~ — **done 2026-08-06.** All four boss runs are
+   loaded: 8,786 combat entries and 2,533 attack ticks, none dropped, and `capture:reload` can
+   re-derive any capture from its stored file. It discharged [12](12-boss-run-support.md)'s first
+   blocker and made [49](49-attack-speed-on-a-standalone-boss.md) runnable.
 2. [48](48-stat-key-vocabulary-and-imbuement-flattening.md) — 14 of 32 rolled attributes price at
    zero and imbuements never flatten, so any fit runs against a modifier vector missing terms.
    Pure code, no capture.
@@ -99,7 +101,7 @@ the suggestion layer on top of 40.
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
-| [50](50-load-wave-less-boss-captures.md) | Load wave-less boss captures, and re-load one from its stored file | 4 | — | in-progress |
+| [49](49-attack-speed-on-a-standalone-boss.md) | Does attack speed pay on a boss? The context-dependent weight | 5 | 50 | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [48](48-stat-key-vocabulary-and-imbuement-flattening.md) | Reconcile the stat-key vocabulary and switch imbuement flattening on | 3 | — | not-started |
 | [51](51-capture-repository-return-shapes.md) | Capture repository return shapes, and a guard that actually checks them | 3 | — | not-started |
@@ -118,7 +120,6 @@ the suggestion layer on top of 40.
 | [29](29-ai-build-suggestion-imbuements.md) | AI build suggestion: imbuements | 6 | 09, 24 | not-started |
 | [42](42-custom-item-roll-editor.md) | Custom item roll editor | 6 | 41 | not-started |
 | [26](26-ai-build-suggestion-resistances.md) | AI build suggestion: resistances | 5 | 24 | not-started |
-| [49](49-attack-speed-on-a-standalone-boss.md) | Does attack speed pay on a boss? The context-dependent weight | 5 | 50 | not-started |
 
 ## Parked
 
@@ -156,3 +157,4 @@ the suggestion layer on top of 40.
 | [45](45-knowledge-base-folder-consolidation.md) | Consolidate the knowledge base under docs/ | 3 | — | done |
 | [46](46-sprite-images.md) | Item and monster sprites on every screen that names one | 3 | 02, 16, 37 | done |
 | [47](47-boss-filter-and-grid-polish.md) | Boss filter controls and grid polish | 3 | 37 | done |
+| [50](50-load-wave-less-boss-captures.md) | Load wave-less boss captures, and re-load one from its stored file | 4 | — | done |

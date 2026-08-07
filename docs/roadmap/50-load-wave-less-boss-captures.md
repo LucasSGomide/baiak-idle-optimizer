@@ -1,6 +1,6 @@
 # 50 — Load wave-less boss captures, and re-load one from its stored file
 
-**Depends on:** — · **Status:** in-progress · **Estimate:** 4
+**Depends on:** — · **Status:** done · **Estimate:** 4
 
 ## Context
 - **Four standalone boss runs are recorded and almost none of it is in the database.** The raw
@@ -73,17 +73,54 @@
 - `packages/api/src/application/write/capture-frame.mapper.ts` — `parseCombatlog` returning `[]` on
   an unrecognised `k`, the skip-never-fail property to preserve.
 
+## As built
+- **The inference rule in Technical Details is wrong about the files.** "Absence of wave
+  announcements" is false for all four: every one announces a wave, on the *same millisecond* as the
+  kill, because the game returns the player to the hunt they came from the instant the boss dies.
+  That announcement is the whole reason they loaded as `Cobras`.
+- **A boss-kill `notify` is not a boss-run signal on its own** — hunt captures carry one for every
+  stage boss. What separates them is the name: the stage variant is its monster plus `" Boss"`
+  (`Draken Warmaster Boss`), a standalone boss is named outright. Checked against all 95 files in
+  `.captures/`: 8 suffixed names, 4 unsuffixed, no overlap. The rule that ships is that name shape
+  **plus** the kill landing at or before the first announcement, and it classifies exactly the four.
+- **`autobossstate` is in none of the four files** at userscript 1.3.0, so the blocker's fallback was
+  needed — but the kill `notify` turned out to be better than the last combat entry, because the file
+  states the instant outright rather than having it inferred.
+- **A boss capture is not wave-less throughout, and its announced waves had to be kept.** 69 and 71
+  run on into the hunt after the kill — 52 and 494 further combat frames — and those waves already
+  held real combat. They stay waves; only the *capture's* hunt is dropped. The plan's "a boss run has
+  no hunt" is right about the row and wrong about the waves.
+- **`is_boss = false` on the phase has a consequence the plan did not name.** The `capture_stat`
+  rollup splits on that flag, so a standalone boss's damage now reports under the `trash` segment.
+  That is still better than overloading `is_boss`, but it means the segment split is meaningless for
+  a `boss_run` and a reader has to branch on `capture.kind`. Handed to 12.
+- **Re-load never recomputes the snapshot links.** The plan only required preserving them; not
+  re-deciding them at all is simpler and strictly safer, and it is correct because the file's window
+  has not moved. It also let the re-load skip the whole snapshot-bracketing path.
+- **Two commands reading one file forced the parse out of the use case.** `readCapture` now lives in
+  `capture-frame.mapper.ts` (docs/naming.md: parsing a wire format *is* mapping), with attribution in
+  a shared `.util.ts` — otherwise the re-load could only have been a second copy of the loader, and
+  the two could have disagreed about what a file means.
+- **The synthetic phase is `cycle = 0, wave_no = 0`.** Announcements are 1-based, so the sentinel
+  cannot collide on `(capture_id, cycle, wave_no)` — which matters precisely because 69 and 71 do
+  announce waves.
+- **`docs/knowledge-base/` had no capture notes to follow.** Item 45 retired `measurements/`, so
+  "as hunt captures already do" described a folder that no longer exists. The four went to
+  `docs/knowledge-base/boss-runs/` with a README carrying the conventions that do apply.
+- Two incidental fixes on the way: a repository integration assertion that expected `undefined` from
+  a column storing `null` and had been failing on `main`, and an ENOENT check that has to match on
+  shape — under Jest's per-file realm, `instanceof Error` is false for an error raised in Node core.
+
 ## Blockers:
-- **What ends a boss run is unknown.** Captures 68 and 70 have a single wave with a null `ended_at`,
-  so nothing in the loaded data says when the fight finished. Doc 12 names `autobossstate
-  {until, list, running, pos, kills, deaths}` as the frame carrying boss session state; whether it
-  appears in these files at version 1.3.0 has not been checked, and without it the segment a rate
-  divides by has to come from the last combat entry.
-- **Capture 71 is two encounters in one file** — 1,376 Ratmiral entries and 664 Cobra ones. Whether
-  a mixed file splits into two captures, or one capture with two phases, is a modelling decision the
-  heterogeneity flag does not currently cover (`heterogeneity_reason` is about builds changing, not
-  about the encounter changing).
-- **Re-loading changes `capture_stat` and `wave_stat`, which are materialized at ingest.** Those
-  rollups exist so no report re-aggregates `combat_event`; a re-load has to rebuild them in the same
-  transaction or the report and the events disagree, which is the one thing that table pair exists
-  to prevent (`capture.schema.ts`, `capture_stat` doc comment).
+- ~~**What ends a boss run is unknown.**~~ Resolved. `autobossstate` is in none of the four files at
+  userscript 1.3.0, so the fallback was needed — but the boss-kill `notify` frame beat it: the file
+  states the instant outright. The synthetic phase ends there.
+- ~~**Capture 71 is two encounters in one file**~~ — still true, still not modelled here. It loads as
+  one `boss_run` capture whose phase covers the fight and whose six announced Cobras waves follow it,
+  so the boss's own numbers are clean and the capture's `xp`, `gold` and `duration_ms` are not. The
+  note in `docs/knowledge-base/boss-runs/` says so and quotes no rate for it. Splitting is
+  [12](12-boss-run-support.md)'s call.
+- ~~**Re-loading changes `capture_stat` and `wave_stat`, which are materialized at ingest.**~~
+  Resolved. `reload` and `save` share one `writeDerived`, so both rollups are rebuilt in the same
+  transaction as the events by construction; an integration test corrupts a rollup before re-loading
+  and asserts it comes back agreeing with `combat_event`.
