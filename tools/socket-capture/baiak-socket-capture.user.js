@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Baiak Idle — Colyseus socket recorder (read-only)
 // @namespace    tibia-idle
-// @version      2.3.0
+// @version      2.4.0
 // @description  Adds a Record button to the game page and tees every frame received on wss://<host>/rt into the local tibia-idle API while it runs. Observe-only: it never sends a frame to the game, never calls room.send, never touches the tRPC API.
 // @author       tibia-idle repo
 // @updateURL    https://raw.githubusercontent.com/LucasSGomide/baiak-idle-optimizer/main/tools/socket-capture/baiak-socket-capture.user.js
@@ -96,7 +96,15 @@
     //                      and the taken half (targetId 0) is a SUBSET — 2587 vs 3233, because a
     //                      hit fully absorbed by Magic Shield renders no number
     //   death              exactly equals combatlog's `killed` count, and carries only x/y
-    fxDrop: ['effect', 'projectile', 'hit', 'death'],
+    //
+    // DIAGNOSTIC BUILD 2.4.0 — TEMPORARY, REVERT AFTER THE RUN. Every one of the verdicts above was
+    // reached by asking "does it carry damage numbers we do not already have?", and none by asking
+    // "does it carry *identity* we do not have?" — see docs/explorations/08-combat-action-model.md.
+    // Emptied to record 2-3 minutes and find out whether `projectile.missileId` / `effect.effectId`
+    // partition by ability and whether `hit.targetId` distinguishes two mobs sharing a name. At
+    // ~5k effect frames per few minutes this is not a config to leave on; narrow or restore it and
+    // bump @version again once the question is answered.
+    fxDrop: [],
     verbose: false,                // log every decoded message type to the console
   };
 
