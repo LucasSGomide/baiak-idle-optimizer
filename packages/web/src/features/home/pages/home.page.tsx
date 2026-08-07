@@ -3,7 +3,7 @@ export function HomePage() {
   return (
     <section>
       <h1 className="text-xl font-semibold">tibia-idle</h1>
-      <p className="mt-2 text-neutral-400">Planning tools for Baiak Idle.</p>
+      <p className="text-muted-foreground mt-2">Planning tools for Baiak Idle.</p>
     </section>
   );
 }

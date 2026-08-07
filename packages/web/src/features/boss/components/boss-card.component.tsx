@@ -109,7 +109,7 @@ export function BossCard({ boss, highlightedElements = NO_HIGHLIGHT }: BossCardP
                 aria-label={`${resist.element} resistance`}
                 className={
                   highlightedElements.includes(resist.element)
-                    ? 'rounded bg-neutral-800 px-1 font-semibold'
+                    ? 'bg-muted rounded px-1 font-semibold'
                     : undefined
                 }
               >

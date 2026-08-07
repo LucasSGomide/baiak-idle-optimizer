@@ -32,7 +32,7 @@ export function BossFilters({ query, onChange }: BossFiltersProps) {
           value={query.search}
           placeholder="Boss name or a drop"
           onChange={(event) => onChange({ ...query, search: event.target.value })}
-          className="rounded border border-neutral-700 bg-transparent px-2 py-1"
+          className="border-input rounded border bg-transparent px-2 py-1"
         />
       </label>
 

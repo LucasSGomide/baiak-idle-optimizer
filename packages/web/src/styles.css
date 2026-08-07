@@ -38,6 +38,8 @@
   --destructive-foreground: oklch(0.985 0 0);
   --success: oklch(0.52 0.13 155);
   --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.68 0.15 70);
+  --warning-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -62,9 +64,47 @@
   --destructive-foreground: oklch(0.985 0 0);
   --success: oklch(0.7 0.15 155);
   --success-foreground: oklch(0.205 0 0);
+  --warning: oklch(82.8% 0.189 84.429);
+  --warning-foreground: oklch(0.205 0 0);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 18%);
   --ring: oklch(0.556 0 0);
+}
+
+/*
+ * The talent tree's two score ramps — the one place raw palette values are allowed, and they are
+ * confined to this file (`docs/design.md`, rule 2).
+ *
+ * These are a data scale, not UI chrome: five ordered steps whose whole job is to be told apart
+ * from each other at a glance, which is why they run the full lightness range rather than four
+ * neighbouring shades. Named by tier rather than by number so a caller reads the meaning, and the
+ * foreground flips with the fill because white over `excellent` is unreadable.
+ *
+ * Declared once rather than per scheme: the ramp is chosen against the dark canvas the app ships,
+ * and a light theme would need it re-derived, not merely re-pointed.
+ */
+:root {
+  --score-stat-excellent: oklch(84.5% 0.143 164.978);
+  --score-stat-excellent-foreground: oklch(26.2% 0.051 172.552);
+  --score-stat-strong: oklch(76.5% 0.177 163.223);
+  --score-stat-strong-foreground: oklch(26.2% 0.051 172.552);
+  --score-stat-fair: oklch(59.6% 0.145 163.225);
+  --score-stat-fair-foreground: oklch(1 0 0);
+  --score-stat-weak: oklch(43.2% 0.095 166.913);
+  --score-stat-weak-foreground: oklch(95% 0.052 163.051);
+  --score-stat-negligible: oklch(26.2% 0.051 172.552);
+  --score-stat-negligible-foreground: oklch(76.5% 0.177 163.223);
+
+  --score-special-excellent: oklch(82.8% 0.111 230.318);
+  --score-special-excellent-foreground: oklch(29.3% 0.066 243.157);
+  --score-special-strong: oklch(74.6% 0.16 232.661);
+  --score-special-strong-foreground: oklch(29.3% 0.066 243.157);
+  --score-special-fair: oklch(58.8% 0.158 241.966);
+  --score-special-fair-foreground: oklch(1 0 0);
+  --score-special-weak: oklch(44.3% 0.11 240.79);
+  --score-special-weak-foreground: oklch(95.1% 0.026 236.824);
+  --score-special-negligible: oklch(29.3% 0.066 243.157);
+  --score-special-negligible-foreground: oklch(74.6% 0.16 232.661);
 }
 
 @theme inline {
@@ -86,9 +126,33 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
+  --color-score-stat-excellent: var(--score-stat-excellent);
+  --color-score-stat-excellent-foreground: var(--score-stat-excellent-foreground);
+  --color-score-stat-strong: var(--score-stat-strong);
+  --color-score-stat-strong-foreground: var(--score-stat-strong-foreground);
+  --color-score-stat-fair: var(--score-stat-fair);
+  --color-score-stat-fair-foreground: var(--score-stat-fair-foreground);
+  --color-score-stat-weak: var(--score-stat-weak);
+  --color-score-stat-weak-foreground: var(--score-stat-weak-foreground);
+  --color-score-stat-negligible: var(--score-stat-negligible);
+  --color-score-stat-negligible-foreground: var(--score-stat-negligible-foreground);
+
+  --color-score-special-excellent: var(--score-special-excellent);
+  --color-score-special-excellent-foreground: var(--score-special-excellent-foreground);
+  --color-score-special-strong: var(--score-special-strong);
+  --color-score-special-strong-foreground: var(--score-special-strong-foreground);
+  --color-score-special-fair: var(--score-special-fair);
+  --color-score-special-fair-foreground: var(--score-special-fair-foreground);
+  --color-score-special-weak: var(--score-special-weak);
+  --color-score-special-weak-foreground: var(--score-special-weak-foreground);
+  --color-score-special-negligible: var(--score-special-negligible);
+  --color-score-special-negligible-foreground: var(--score-special-negligible-foreground);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

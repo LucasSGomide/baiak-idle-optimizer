@@ -24,19 +24,25 @@ export function ScoreLegend({ score }: ScoreLegendProps) {
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <Swatch className="bg-emerald-400" label="Stat nodes" />
-          <Swatch className="bg-sky-400" label="Special effects" />
+          <Swatch className="bg-score-stat-strong" label="Stat nodes" />
+          <Swatch className="bg-score-special-strong" label="Special effects" />
           <Swatch className="border-border border-2 bg-transparent" label="Unrated" />
         </div>
 
         {/* The ramp direction is not guessable from a single swatch, and it is the first thing a
             reader needs: the brightest node on screen is the one to buy next. */}
         <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-          <span className="inline-block h-3 w-4 rounded-l-sm bg-emerald-300" aria-hidden="true" />
-          <span className="inline-block h-3 w-4 bg-emerald-400" aria-hidden="true" />
-          <span className="inline-block h-3 w-4 bg-emerald-600" aria-hidden="true" />
-          <span className="inline-block h-3 w-4 bg-emerald-800" aria-hidden="true" />
-          <span className="inline-block h-3 w-4 rounded-r-sm bg-emerald-950" aria-hidden="true" />
+          <span
+            className="bg-score-stat-excellent inline-block h-3 w-4 rounded-l-sm"
+            aria-hidden="true"
+          />
+          <span className="bg-score-stat-strong inline-block h-3 w-4" aria-hidden="true" />
+          <span className="bg-score-stat-fair inline-block h-3 w-4" aria-hidden="true" />
+          <span className="bg-score-stat-weak inline-block h-3 w-4" aria-hidden="true" />
+          <span
+            className="bg-score-stat-negligible inline-block h-3 w-4 rounded-r-sm"
+            aria-hidden="true"
+          />
           Brightest is the best value per point spent; darkest is the worst.
         </p>
 

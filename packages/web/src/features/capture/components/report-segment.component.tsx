@@ -29,7 +29,7 @@ function CritFigure({ children, disputed }: { children: string; disputed: boolea
 
   return (
     <span title="The game's bonuses panel disagrees with this measured rate">
-      {children} <span className="text-amber-400">(disputed)</span>
+      {children} <span className="text-warning">(disputed)</span>
     </span>
   );
 }

@@ -24,19 +24,19 @@ import type { NodeScore } from '../types/talent-planner.type';
  * the unreadable half of the old problem.
  */
 const STAT_TIER_CLASS: Readonly<Record<string, string>> = {
-  excellent: 'bg-emerald-300 text-emerald-950',
-  strong: 'bg-emerald-400 text-emerald-950',
-  fair: 'bg-emerald-600 text-white',
-  weak: 'bg-emerald-800 text-emerald-100',
-  negligible: 'bg-emerald-950 text-emerald-400',
+  excellent: 'bg-score-stat-excellent text-score-stat-excellent-foreground',
+  strong: 'bg-score-stat-strong text-score-stat-strong-foreground',
+  fair: 'bg-score-stat-fair text-score-stat-fair-foreground',
+  weak: 'bg-score-stat-weak text-score-stat-weak-foreground',
+  negligible: 'bg-score-stat-negligible text-score-stat-negligible-foreground',
 };
 
 const SPECIAL_TIER_CLASS: Readonly<Record<string, string>> = {
-  excellent: 'bg-sky-300 text-sky-950',
-  strong: 'bg-sky-400 text-sky-950',
-  fair: 'bg-sky-600 text-white',
-  weak: 'bg-sky-800 text-sky-100',
-  negligible: 'bg-sky-950 text-sky-400',
+  excellent: 'bg-score-special-excellent text-score-special-excellent-foreground',
+  strong: 'bg-score-special-strong text-score-special-strong-foreground',
+  fair: 'bg-score-special-fair text-score-special-fair-foreground',
+  weak: 'bg-score-special-weak text-score-special-weak-foreground',
+  negligible: 'bg-score-special-negligible text-score-special-negligible-foreground',
 };
 
 /** No fill: the node is unrated, or nothing has been scored yet. */

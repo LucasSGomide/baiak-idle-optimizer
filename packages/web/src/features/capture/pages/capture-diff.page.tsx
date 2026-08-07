@@ -170,7 +170,7 @@ function deltaColumns(critRateIsDisputed: boolean): ColumnDef<CharacterDelta, un
       cell: ({ row }) => (
         <span className="whitespace-nowrap">
           <DeltaCell value={row.original.critRate} format={formatPercent} />
-          {critRateIsDisputed && <span className="ml-1 text-amber-400">(disputed)</span>}
+          {critRateIsDisputed && <span className="text-warning ml-1">(disputed)</span>}
         </span>
       ),
     },
