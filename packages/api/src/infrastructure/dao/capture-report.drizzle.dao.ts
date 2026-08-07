@@ -10,6 +10,7 @@ import type {
 import { capture, captureStat } from '../../config/database/schemas/capture.schema';
 import { character } from '../../config/database/schemas/character.schema';
 import { hunt } from '../../config/database/schemas/hunt.schema';
+import type { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { DATABASE, resolveHandle, type AppDatabase } from '../../config/modules/database.module';
 import { CaptureSegment } from '../../domain/value-object/capture-segment.enum';
 import type { Element } from '../../domain/value-object/element.enum';
@@ -22,6 +23,7 @@ const SEGMENTS = [CaptureSegment.BOSS, CaptureSegment.TRASH, CaptureSegment.ALL]
 type StatRowType = {
   captureId: number;
   name: string | null;
+  kind: string;
   huntName: string | null;
   startedAt: Date;
   endedAt: Date | null;
@@ -70,6 +72,7 @@ export class DrizzleCaptureReportDao implements CaptureReportDao {
       .select({
         captureId: capture.id,
         name: capture.name,
+        kind: capture.kind,
         huntName: hunt.name,
         startedAt: capture.startedAt,
         endedAt: capture.endedAt,
@@ -107,6 +110,7 @@ export class DrizzleCaptureReportDao implements CaptureReportDao {
     return {
       id: header.captureId,
       name: header.name,
+      kind: header.kind as CaptureKind,
       huntName: header.huntName,
       startedAt: header.startedAt,
       endedAt: header.endedAt,

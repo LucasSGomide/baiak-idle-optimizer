@@ -9,11 +9,13 @@ import type {
   CaptureReportSegmentType,
   CaptureReportType,
 } from '../../../application/read/get-capture-report.use-case';
+import type { CaptureKind } from '../../../domain/value-object/capture-kind.enum';
 import type { CaptureSegment } from '../../../domain/value-object/capture-segment.enum';
 import type { Element } from '../../../domain/value-object/element.enum';
 import type { HeterogeneityReason } from '../../../domain/value-object/heterogeneity-reason.enum';
 import type { Vocation } from '../../../domain/value-object/vocation.enum';
 import {
+  ApiCaptureKindProperty,
   ApiCaptureSegmentProperty,
   ApiElementProperty,
   ApiHeterogeneityReasonProperty,
@@ -197,6 +199,9 @@ export class CaptureReportResponseDto {
   })
   name!: string | null;
 
+  @ApiCaptureKindProperty()
+  kind!: CaptureKind;
+
   @ApiProperty({ type: String, example: 'Glooth Bandit', nullable: true })
   huntName!: string | null;
 
@@ -233,6 +238,7 @@ export class CaptureReportResponseDto {
     const dto = new CaptureReportResponseDto();
     dto.id = readModel.id;
     dto.name = readModel.name;
+    dto.kind = readModel.kind;
     dto.huntName = readModel.huntName;
     dto.startedAt = readModel.startedAt;
     dto.endedAt = readModel.endedAt;

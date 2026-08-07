@@ -1,3 +1,4 @@
+import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { CaptureSegment } from '../../domain/value-object/capture-segment.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
 import type {
@@ -68,6 +69,7 @@ export function aCaptureReport(overrides: Partial<CaptureReportType> = {}): Capt
   return {
     id: 1,
     name: null,
+    kind: CaptureKind.HUNT,
     huntName: 'glooth bandit',
     startedAt: new Date('2026-01-01T12:00:00.000Z'),
     endedAt: new Date('2026-01-01T13:00:00.000Z'),

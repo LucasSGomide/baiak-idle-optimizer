@@ -1,3 +1,4 @@
+import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import type {
   CaptureReportCharacterType,
   CaptureReportSegmentType,
@@ -120,7 +121,9 @@ function segmentSection(segment: CaptureReportSegmentType): string[] {
 export function toMeasurementMarkdown(report: CaptureReportType): string {
   const all = report.segments.find((segment) => segment.segment === 'all');
   const lines = [
-    `# Combat log report — ${report.huntName ?? 'unknown hunt'}`,
+    // A boss run has no hunt and never will — it was fought outside every one of them, so its
+    // null is a fact about the capture rather than a gap in the reference data.
+    `# Combat log report — ${report.kind === CaptureKind.BOSS_RUN ? 'boss run' : (report.huntName ?? 'unknown hunt')}`,
     '',
     `Capture ${report.id} · started ${report.startedAt.toISOString()} · ` +
       `${all === undefined ? '—' : duration(all.durationMs)} of waves`,

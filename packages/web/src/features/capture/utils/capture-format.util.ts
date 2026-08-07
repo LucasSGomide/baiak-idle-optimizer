@@ -15,7 +15,11 @@ export function heterogeneityReasonLabel(reason: CaptureHeterogeneityReason): st
  * The hunt a capture covers. Shared because the page renders it inside the row's link and the row
  * renders it as plain text when there is no link — one fallback, not two.
  */
-export function formatHuntName(capture: Pick<Capture, 'huntName'>): string {
+export function formatHuntName(capture: Pick<Capture, 'huntName' | 'kind'>): string {
+  // A `boss_run` has no hunt and never will: it was fought outside every one of them. Its null is a
+  // fact about the capture, not a gap in the reference data, so it must not read as "unknown".
+  if (capture.kind === 'boss_run') return 'Boss run';
+
   return capture.huntName ?? 'Unknown hunt';
 }
 
@@ -23,7 +27,7 @@ export function formatHuntName(capture: Pick<Capture, 'huntName'>): string {
  * What the row calls a capture: the operator's label, falling back to the hunt so no row renders
  * blank. A capture with neither is still identifiable by its start and duration.
  */
-export function formatCaptureName(capture: Pick<Capture, 'name' | 'huntName'>): string {
+export function formatCaptureName(capture: Pick<Capture, 'name' | 'huntName' | 'kind'>): string {
   return capture.name ?? formatHuntName(capture);
 }
 

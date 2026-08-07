@@ -1,3 +1,4 @@
+import type { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import type { CaptureSegment } from '../../domain/value-object/capture-segment.enum';
 import type { Element } from '../../domain/value-object/element.enum';
 import type { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
@@ -58,6 +59,8 @@ export interface CaptureReportReadModel {
   id: number;
   /** The operator's label. Null when the run was never named — a label, never an identity. */
   name: string | null;
+  /** What the file recorded. A `boss_run` has no hunt, so its `huntName` is null by nature. */
+  kind: CaptureKind;
   huntName: string | null;
   startedAt: Date;
   endedAt: Date | null;

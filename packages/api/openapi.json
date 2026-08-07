@@ -1977,6 +1977,14 @@
             "nullable": true,
             "description": "The operator's label for the run. Null when it was never named"
           },
+          "kind": {
+            "description": "What the file recorded. A `boss_run` was fought outside every hunt, so it names none and its combat is attributed to one phase rather than to waves",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaptureKind"
+              }
+            ]
+          },
           "huntName": {
             "type": "string",
             "example": "Glooth Bandit",
@@ -2026,6 +2034,7 @@
         "required": [
           "id",
           "name",
+          "kind",
           "huntName",
           "startedAt",
           "endedAt",

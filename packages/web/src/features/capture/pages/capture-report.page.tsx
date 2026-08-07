@@ -6,7 +6,11 @@ import { Badge } from '@/shared/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
 import { ReportSegmentPanel } from '../components/report-segment.component';
 import type { CaptureReport, ReportSegment } from '../types/capture-report.type';
-import { formatCaptureInstant, heterogeneityReasonLabel } from '../utils/capture-format.util';
+import {
+  formatCaptureInstant,
+  formatHuntName,
+  heterogeneityReasonLabel,
+} from '../utils/capture-format.util';
 
 /**
  * One capture, analysed: element split, damage share, crit rate, heal contribution, sustain and
@@ -57,7 +61,7 @@ function Report({ report }: { report: CaptureReport }) {
   return (
     <section>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-xl font-semibold">{report.huntName ?? 'Unknown hunt'}</h1>
+        <h1 className="text-xl font-semibold">{formatHuntName(report)}</h1>
         <span className="text-muted-foreground">
           started {formatCaptureInstant(report.startedAt)}
         </span>

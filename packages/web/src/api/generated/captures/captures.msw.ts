@@ -228,6 +228,7 @@ export const getCaptureControllerReportResponseMock = (
 ): CaptureReportResponseDto => ({
   id: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
   name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 1, max: 20 } }), null]),
+  kind: faker.helpers.arrayElement(Object.values(CaptureKind)),
   huntName: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 1, max: 20 } }), null]),
   startedAt: `${faker.date.past().toISOString().split('.')[0]}Z`,
   endedAt: faker.helpers.arrayElement([`${faker.date.past().toISOString().split('.')[0]}Z`, null]),

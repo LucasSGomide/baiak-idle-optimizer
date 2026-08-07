@@ -83,6 +83,15 @@ describe('CaptureRow', () => {
     expect(screen.getAllByRole('cell', { name: 'Unknown hunt' })).toHaveLength(2);
   });
 
+  it('calls a boss run a boss run rather than an unknown hunt', () => {
+    // Its null hunt is a fact about the capture — a standalone boss is fought outside every hunt —
+    // not a gap in the reference data.
+    renderRow(<CaptureRow capture={aCapture({ kind: 'boss_run', huntName: null, name: null })} />);
+
+    expect(screen.getAllByRole('cell', { name: 'Boss run' })).toHaveLength(2);
+    expect(screen.queryByText('Unknown hunt')).not.toBeInTheDocument();
+  });
+
   it('renders the link the page passes in place of the plain hunt name', () => {
     renderRow(<CaptureRow capture={aCapture()}>{<a href="/captures/1">Troll Cave</a>}</CaptureRow>);
 

@@ -4,6 +4,7 @@
  * tibia-idle API
  * OpenAPI spec version: 0.0.0
  */
+import type { CaptureKind } from './captureKind';
 import type { CaptureReportResponseDtoReason } from './captureReportResponseDtoReason';
 import type { ReportSegmentResponseDto } from './reportSegmentResponseDto';
 
@@ -14,6 +15,8 @@ export interface CaptureReportResponseDto {
    * @nullable
    */
   name: string | null;
+  /** What the file recorded. A `boss_run` was fought outside every hunt, so it names none and its combat is attributed to one phase rather than to waves */
+  kind: CaptureKind;
   /** @nullable */
   huntName: string | null;
   startedAt: string;

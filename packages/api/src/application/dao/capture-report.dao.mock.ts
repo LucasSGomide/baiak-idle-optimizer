@@ -1,3 +1,4 @@
+import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { CaptureSegment } from '../../domain/value-object/capture-segment.enum';
 import { Element } from '../../domain/value-object/element.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
@@ -88,6 +89,7 @@ export function mockCaptureReportReadModelFactory(overrides?: Partial<CaptureRep
     mockCaptureReportReadModel: {
       id: 1,
       name: null,
+      kind: CaptureKind.HUNT,
       huntName: 'Glooth Bandit',
       startedAt: new Date('2026-01-01T00:00:00.000Z'),
       endedAt: new Date('2026-01-01T02:03:00.000Z'),

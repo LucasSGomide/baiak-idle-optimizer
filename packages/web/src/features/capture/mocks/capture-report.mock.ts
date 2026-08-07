@@ -89,6 +89,7 @@ export function aCaptureReport(overrides: Partial<CaptureReport> = {}): CaptureR
   return {
     id: 1,
     name: null,
+    kind: 'hunt',
     huntName: 'Troll Cave',
     startedAt: '2026-01-01T12:00:00.000Z',
     endedAt: '2026-01-01T13:58:00.000Z',

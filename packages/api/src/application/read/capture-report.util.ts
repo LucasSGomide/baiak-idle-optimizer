@@ -1,3 +1,4 @@
+import type { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import type { CaptureSegment } from '../../domain/value-object/capture-segment.enum';
 import type { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 import type {
@@ -38,6 +39,8 @@ export interface CaptureReportSegmentType {
 export interface CaptureReportType {
   id: number;
   name: string | null;
+  /** What the file recorded. A `boss_run` has no hunt, so its `huntName` is null by nature. */
+  kind: CaptureKind;
   huntName: string | null;
   startedAt: Date;
   endedAt: Date | null;
@@ -84,6 +87,7 @@ export function toCaptureReport(report: CaptureReportReadModel): CaptureReportTy
   return {
     id: report.id,
     name: report.name,
+    kind: report.kind,
     huntName: report.huntName,
     startedAt: report.startedAt,
     endedAt: report.endedAt,

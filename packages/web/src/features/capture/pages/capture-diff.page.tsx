@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
 import { DataTable } from '@/shared/ui/data-table.component';
 import type { CaptureDiff, CharacterDelta, Delta, SegmentDiff } from '../types/capture-diff.type';
+import type { Capture } from '../types/capture.type';
+import { formatHuntName } from '../utils/capture-format.util';
 import {
   formatPercent,
   formatPerHour,
@@ -76,7 +78,7 @@ function CaptureChoices({
   before,
   after,
 }: {
-  captures: { id: number; huntName: string | null; startedAt: string }[];
+  captures: { id: number; kind: Capture['kind']; huntName: string | null; startedAt: string }[];
   before: number | undefined;
   after: number | undefined;
 }) {
@@ -92,7 +94,7 @@ function CaptureChoices({
                 before === undefined || before === capture.id ? (after ?? '') : capture.id,
               )}`}
             >
-              {capture.huntName ?? 'Unknown hunt'} #{capture.id}
+              {formatHuntName(capture)} #{capture.id}
               {role !== undefined && <span>({role})</span>}
             </a>
           </Badge>
