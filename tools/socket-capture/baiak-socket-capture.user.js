@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Baiak Idle — Colyseus socket recorder (read-only)
 // @namespace    tibia-idle
-// @version      2.5.0
+// @version      2.6.0
 // @description  Adds a Record button to the game page and tees every frame received on wss://<host>/rt into the local tibia-idle API while it runs. Observe-only: it never sends a frame to the game, never calls room.send, never touches the tRPC API.
 // @author       tibia-idle repo
 // @updateURL    https://raw.githubusercontent.com/LucasSGomide/baiak-idle-optimizer/main/tools/socket-capture/baiak-socket-capture.user.js
@@ -89,22 +89,36 @@
     // Whole message types to drop. `chat` is global player chatter (geral/help/market) — it carries
     // no combat data at all; the Server Log line the game shows you is rendered from `combatlog`.
     skipTypes: ['chat'],
-    // `fx` subtypes to drop — see the fx note in the header. All four of these are decoration or
-    // strictly redundant, and together they are ~80% of stored frames:
-    //   effect/projectile  sprite ids and coordinates, no amounts
-    //   hit                subsumed by combatlog: the dealt half matched it element-for-element,
-    //                      and the taken half (targetId 0) is a SUBSET — 2587 vs 3233, because a
-    //                      hit fully absorbed by Magic Shield renders no number
-    //   death              exactly equals combatlog's `killed` count, and carries only x/y
+    // `fx` subtypes to drop. This list was ALL FOUR of effect/projectile/hit/death until the
+    // `Prison` diagnostic capture (2026-08-06, 11,091 frames, fxDrop emptied). Every one of those
+    // four verdicts had been reached by asking "does it carry damage numbers we do not already
+    // have?", and none by asking "does it carry *identity* we do not have?" — the question doc 08
+    // turns on. Two of the four carry identity, and the capture is written up there. Measured:
     //
-    // DIAGNOSTIC BUILD — TEMPORARY, REVERT AFTER THE RUN. Every one of the verdicts above was
-    // reached by asking "does it carry damage numbers we do not already have?", and none by asking
-    // "does it carry *identity* we do not have?" — see docs/explorations/08-combat-action-model.md.
-    // Emptied to record 2-3 minutes and find out whether `projectile.missileId` / `effect.effectId`
-    // partition by ability and whether `hit.targetId` distinguishes two mobs sharing a name. At
-    // ~5k effect frames per few minutes this is not a config to leave on; narrow or restore it and
-    // bump @version again once the question is answered.
-    fxDrop: [],
+    //   projectile  KEEP. `missileId` IS the ability id the protocol was thought not to have. Four
+    //               spells paired to four ids at a median offset of -3 ms, spread 22-31 ms, over
+    //               the whole capture. A fifth id matched no cast and sat on the paladin's attack
+    //               ticks 79/81 within 200 ms — the basic attack, which is the term attackSpeedPct
+    //               and critChance scale and which nothing could isolate before. `no amount
+    //               attached` was true and beside the point: joining (toX,toY) to a `hit` recovers
+    //               the amount for 191 of 207.
+    //   hit         KEEP for `targetId`, a per-mob id. combatlog names a foe by DISPLAY NAME only,
+    //               so two Plaguesmiths in one wave were one row; here 5 names resolve to 70
+    //               distinct mobs, 1,323 hits matched, zero ids spanning two names. The old verdict
+    //               (`subsumed by combatlog`) was right about damage and never claimed this.
+    //   effect      DROP, now measured rather than assumed. effectIds 12/42/46 recur across nearly
+    //               every cast — party members' effects overlap and damage effects fire per target,
+    //               so it partitions nothing. It was also 7,074 of 11,091 frames: 64% of the
+    //               capture for no attribution value. This is the expensive one and it is the one
+    //               to leave off.
+    //   death       DROP, confirmed exactly: 65 frames, keys `t,x,y` only, against 65 combatlog
+    //               entries with killed=true. It is the death ANIMATION and has nothing to do with
+    //               death-element damage, which is a weapon proc visible in combatlog (the druid's
+    //               underworld rod fired 42 death hits against 42 swings, 1:1, median delta 0 ms).
+    //
+    // Kept costs 17% of frames where all four cost ~80%, and it is what turns hit attribution from
+    // a timing inference into a recorded fact.
+    fxDrop: ['effect', 'death'],
     verbose: false,                // log every decoded message type to the console
   };
 
@@ -114,7 +128,7 @@
   // recorded against the wrong filter. This duplicates @version because the metadata block is not
   // readable from the script body without GM_info, which the selftest's sandbox does not provide —
   // `selftest.mjs` asserts the two match, so a bump that updates only one fails the pre-commit hook.
-  const VERSION = '2.5.0';
+  const VERSION = '2.6.0';
 
   const root = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
   const sessionId = new Date().toISOString().replace(/[:.]/g, '-');
