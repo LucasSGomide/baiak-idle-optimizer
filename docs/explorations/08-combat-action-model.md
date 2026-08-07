@@ -1,6 +1,6 @@
 # 08 — The combat action model: what one action does, and what modifies it
 
-**Depends on:** 07 · **Verdict:** spiked — ability id found on the wire, ingest not built · **Estimate:** 7
+**Depends on:** 07 · **Verdict:** closed — ability id found on the wire, ingest built by [R52](../roadmap/52-attribute-combat-events-by-missile-id.md) · **Estimate:** 7
 
 > **Longer than the template allows, deliberately** (2026-08-06, at the user's instruction). The
 > caps in `/roadmap-plan-item` assume the reader has to be sold on an idea. This one exists to stop
@@ -57,6 +57,29 @@ written about, reproduced in miniature. Equal counts plus ordered matching is wh
 
 `exori dir moe` is **physical**, exactly like the basic attack — so element cannot separate them and
 `missileId` can. That is the mixture that made the paladin's non-crit physical distribution bimodal.
+
+### Missile ids 15 and 9 are monster ranged attacks — confirmed 2026-08-07
+
+Open as "most likely, unconfirmed" until R52's ingest made it cheap to settle. The test is where the
+damage went, and it separates cleanly:
+
+| | hits with `targetId` 0 (the party taking damage) |
+|---|---|
+| **baseline** — every hit in the capture | 16.8% in *both* files |
+| party ids 37 / 38 / 29 / 28 / 35 | **0.0%** — 191 of 191 and 328 of 328 landed on a mob |
+| **ids 15 and 9** | **100%** (15/15) and **96%** (24/25) |
+
+A projectile whose damage lands on the party, never on a mob, at six times the base rate, is
+something shooting *at* us. Both ids also landed a hit on their destination tile **every single
+time** — 19/19, 6/6 and 7/7 — so they were never a join failure.
+
+**Which retires the "16 unmatched projectiles of 207" as a separate mystery: they are these two ids
+and nothing else** (9 + 7 = 16). The join recovers the amount for every party projectile in both
+captures; 191 of 207 was 191 of 191 with sixteen monster attacks counted into the denominator.
+
+Not modelled. `source_kind` describes what a *party* member did, and "which monster ability hit us"
+is a different question with its own vocabulary — worth an item if damage-taken analysis ever needs
+it. The two ids stay out of `missile_ability` on purpose.
 
 ### `targetId` is a clean per-mob identity
 
@@ -116,9 +139,12 @@ is the weapon element, and the gap between 5.5 and 8.8 is a calibration point fo
 
 ### Next
 
-1. **Ingest.** `combat_event` gains `source_kind` and a missile/ability id; the loader stops skipping
-   `projectile`/`hit`; the `userscriptVersion` inference is extended or this generation reads as
-   1.2.0 (see the caveat at the bottom). Its own roadmap item, not an afternoon.
+1. ~~**Ingest.**~~ **Built by [R52](../roadmap/52-attribute-combat-events-by-missile-id.md),
+   2026-08-07.** `combat_event` carries `source_kind`, `ability_id` and `foe_instance_id`; the
+   loader keeps `projectile` and `hit`; the pairings live in a seeded `missile_ability` table.
+   Re-checked against `.captures/70cc338d…`, the first file recorded under 2.7.0: **328 of 353
+   projectiles attributed** — 142 basic and the four spells at 63/55/41/27, every bijection exact —
+   with ids 15 and 9 refused, and every attributed projectile finding its hit.
 2. **Re-run the attack-speed measurement on paladin basic attacks alone.** The question that started
    this.
 
@@ -229,8 +255,8 @@ on n=15–81 and are **not** measurements.
 - **Melee basic attacks still have no id.** The replacement blocker, and narrower: no
   projectile is emitted for them. The knight's 255 physical / 255 ice entries against 70 swings and
   72 `exori` casts are unseparated. The paladin — the character R49 needs — is solved.
-- **Nothing is attributed until the ingest lands.** The fields are recorded but the loader skips
-  `projectile`/`hit`, so no table has them yet.
+- ~~**Nothing is attributed until the ingest lands.**~~ **Resolved 2026-08-07 by R52.** The loader
+  keeps both subtypes and writes the attribution; a hit it cannot attribute stays null.
 - ~~**`fatal` is never set.**~~ Resolved while writing this: 0 of 130,850 dealt hits carry it
   because **no gear rolls Onslaught**. `snapshot_equipment_attr` has 85 `Crit Chance`, 61 `Attack
   Speed`, 19 `Frenzy`, 18 `Execute` and 14 `Crit Damage` rolls, and zero Onslaught, which is exactly
@@ -336,11 +362,16 @@ would have resolved.
 **One constraint carried forward, not yet discharged:**
 
 - **`userscriptVersion` inference must be extended, not replaced.** The loader infers a capture's
-  generation from which `fx` subtypes appear (`capture-frame.mapper.ts:236`): seeing any dropped
-  subtype dates a capture to v1.2.0. A 2.6.0 capture contains `projectile` and `hit`, so it is
-  currently **misread as 1.2.0**. Nothing branches on the field today — it is stored and not
-  consumed — so this is latent rather than broken, and it must be fixed as part of the ingest work
-  or every earlier capture becomes unreadable.
+  generation from which `fx` subtypes appear (`capture-frame.mapper.ts`): seeing any dropped subtype
+  dates a capture to v1.2.0. A 2.6.0 capture contains `projectile` and `hit`, so it is still
+  **misread as 1.2.0**.
+
+  **Still latent after R52, and deliberately.** The ingest gates on `recorder_fx_drop` — what the
+  recorder said it discarded — rather than on the version, so a misdated 2.6.0 capture attributes
+  correctly anyway and nothing branches on the field. Declared beats inferred from 2.7.0 onward,
+  which is the only generation the inference gets wrong. Fixing it would mean re-dating captures on
+  a lookup table somebody has to keep correct forever, which is the thing `recorder_fx_drop` was
+  added to avoid.
 
 **If the leads pay off**, the `source_kind` / `cast_event_id` columns sketched above stop being
 inference and become recorded fact, and both roadmap 38 gaps become measurable rather than

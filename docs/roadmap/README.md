@@ -18,8 +18,8 @@ renumbered**. Ordering lives in this table only.
 - The prose above is hand-written and says **why** the next item is next. The table sorts by
   estimate; that sort is not a priority.
 
-**Next up: [52](52-attribute-combat-events-by-missile-id.md), the last step of a clearing sequence
-agreed 2026-08-06, before returning to the estimate-ordered flow.**
+**Next up: [49](49-attack-speed-on-a-standalone-boss.md) — the question the whole clearing sequence
+was cleared for, now that a paladin's basic attacks can be told from its spells.**
 Nothing in the table is blocked by an unknown — every Blocked row waits on ordinary work. The knot
 is that **everything answering "what is a stat worth" depends on three defects, none of which is the
 main subject of the item it sits in.** In order:
@@ -36,10 +36,11 @@ main subject of the item it sits in.** In order:
 3. ~~[51](51-capture-repository-return-shapes.md)~~ — **done 2026-08-07.** The capture repository
    speaks only aggregates, and the guard that is supposed to enforce that now denies by default
    instead of looking for a `*ReadModel` suffix. 52's writes land on a conforming shape.
-4. [52](52-attribute-combat-events-by-missile-id.md) — the ability id is on the wire and recorded
-   since userscript 2.6.0; the loader still drops it. This is what stops every per-action
-   measurement being a mixture.
-5. Then the measurements it makes interpretable: [49](49-attack-speed-on-a-standalone-boss.md) and
+4. ~~[52](52-attribute-combat-events-by-missile-id.md)~~ — **done 2026-08-07.** A hit now carries
+   the ability that produced it, so a per-action number stops being a ratio over an unknown mixture
+   — for the paladin, which is the character 49 needs. The knight's melee stays unattributed by
+   construction, and says so in a null rather than a bucket.
+5. Now runnable, and the reason for the sequence: [49](49-attack-speed-on-a-standalone-boss.md) and
    [43](43-damage-formula-collection-and-fit.md).
 
 After that, back to the normal flow, starting with [24](24-ai-build-suggestion-foundation.md), the
@@ -101,7 +102,6 @@ the suggestion layer on top of 40.
 | [40](40-build-model-and-stat-registry.md) | Build model, stat registry and the evaluate endpoint | 8 | 03, 23 | not-started |
 | [11](11-hunt-selector.md) | Hunt selector | 7 | 02, 03, 06 | not-started |
 | [43](43-damage-formula-collection-and-fit.md) | Damage formula: collection and fit | 7 | 19, 34 | not-started |
-| [52](52-attribute-combat-events-by-missile-id.md) | Attribute combat events to the ability that produced them | 7 | 51 | not-started |
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
@@ -161,4 +161,5 @@ the suggestion layer on top of 40.
 | [48](48-stat-key-vocabulary-and-imbuement-flattening.md) | Reconcile the stat-key vocabulary and switch imbuement flattening on | 3 | — | done |
 | [50](50-load-wave-less-boss-captures.md) | Load wave-less boss captures, and re-load one from its stored file | 4 | — | done |
 | [51](51-capture-repository-return-shapes.md) | Capture repository return shapes, and a guard that actually checks them | 3 | — | done |
+| [52](52-attribute-combat-events-by-missile-id.md) | Attribute combat events to the ability that produced them | 7 | 51 | done |
 | [53](53-captures-table-revamp.md) | Captures table: paging, filters and a row action menu | 5 | 34, 47 | done |

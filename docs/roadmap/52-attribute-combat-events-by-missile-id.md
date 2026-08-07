@@ -1,6 +1,6 @@
 # 52 — Attribute combat events to the ability that produced them
 
-**Depends on:** 51 · **Status:** not-started · **Estimate:** 7
+**Depends on:** 51 · **Status:** done · **Estimate:** 7
 
 ## Context
 - **`combatlog` never says what produced a hit**, so every per-action number the project has
@@ -60,6 +60,45 @@
   two measurements this makes interpretable.
 - [51](51-capture-repository-return-shapes.md) — the repository shape this writes through.
 
+## As built
+- **Equal counts alone would have passed on a coincidence, so the rule needs both halves.** The plan
+  said "equal counts plus ordered matching" as one idea; they are two tests and each catches what
+  the other misses. Counts alone accept any ability that happens to fire as often; ordered pairing
+  alone accepts a prefix. The rule now requires equal counts **and** every pair inside
+  `CAST_PAIRING_TOLERANCE_MS` (200 ms, against a measured 22–31 ms spread), and fails the whole
+  group otherwise.
+- **The ordered match is a validation, not the lookup.** `missile_ability` already names the
+  ability, so pairing changes no answer — it decides whether this capture's own casts corroborate
+  the map at all. That reading is what makes "measured, not authoritative" enforceable in code
+  rather than a caveat in a comment.
+- **A basic attack cannot be corroborated by anything, because nothing casts a swing.** Its id is
+  honoured on the map's word alone. That asymmetry is why `evidence` is a required column.
+- **`foe_instance_id` needed a second matching rule nobody had planned.** `fx.hit` carries the
+  per-mob id, but `combat_event` rows come from `combatlog`, so the two channels have to be joined
+  before the id can land — on `(amount, element, crit)` within 500 ms. Written as **symmetric
+  uniqueness**: a hit links only when it and its entry are each other's sole candidate. On the real
+  capture that links 1,963 of 2,027 `dealt` entries and never has to break a tie.
+- **The gate is `recorder_fx_drop`, never `userscriptVersion`** — which the item's own title implied
+  and the exploration's carried constraint assumed. Gating on the drop list means the known-wrong
+  version inference for 2.6.0 captures stays harmless, so it was left alone rather than extended.
+- **The map is a DAO read, not a repository one.** Planned as a domain object with a mapper. It is
+  reference data with no invariants and no write path outside its seeder, and the loader hydrates it
+  exactly the way it hydrates the party.
+- **Validated against both captures that carry projectiles, and they are the only two.** `Prison` is
+  on disk after all, as `.captures/72bed046…`; every other file predates 2.6.0 and has none. The
+  rule reproduces the exploration on `Prison` **to the digit** — 191 of 207 attributed, 1,323
+  entries linked to a hit — and on the 2.7.0 file gives 328 of 353, with all four spell bijections
+  exact in both. Two captures is the whole sample, but the pairings replicate across both
+  independently.
+- **The projectile → hit join is not 191 of 207; it is 191 of 191.** Every party projectile in both
+  files found its hit. The sixteen "unmatched" were missile ids 15 and 9 — 9 + 7 — counted into the
+  denominator. See the exploration: they are monster ranged attacks, now confirmed rather than
+  suspected, and deliberately unmodelled.
+- **Two of the item's five blockers were discharged and three were designed around**, which is the
+  correct outcome rather than a shortfall: melee stays unattributed, the map carries `confidence`
+  plus `evidence` so rows can be added later, ids 15 and 9 stay unseeded, volume is covered by a
+  test past the 2,000-row batch, and the 72 pre-2.6.0 captures load exactly as before.
+
 ## Blockers:
 - **Melee basic attacks have no id and this item cannot give them one.** The knight stays
   unattributed. Any acceptance criterion phrased as "every hit is attributed" is unmeetable — it
@@ -68,8 +107,10 @@
   Ids for spells nobody cast that session are unknown, and a wrong row silently mislabels damage,
   which is worse than a null. The map needs a confidence rule and a way to add rows from later
   captures.
-- **The 16 unmatched projectiles of 207 are unexplained**, as are missile ids 15 (n=9) and 9 (n=7),
-  which matched neither cast nor swing — most likely monster ranged attacks, unconfirmed.
+- ~~**The 16 unmatched projectiles of 207 are unexplained**, as are missile ids 15 and 9.~~
+  **Resolved 2026-08-07.** They are the same sixteen: ids 15 and 9 are monster ranged attacks, whose
+  damage lands on the party 96–100% of the time against a 16.8% baseline and never on a mob. Left
+  unmodelled — `source_kind` describes what the party did.
 - **Volume is untested at capture scale.** `hit` was 2,459 frames in a 6,214-line capture; a
   full-length hunt is ~40× that, and `combat_event` already batches at 2,000 rows per statement
   (`capture.drizzle.repository.ts:83`).
