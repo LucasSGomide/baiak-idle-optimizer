@@ -1,39 +1,130 @@
 # 08 — The combat action model: what one action does, and what modifies it
 
-**Depends on:** 07 · **Verdict:** viable, not yet spiked · **Estimate:** 7
+**Depends on:** 07 · **Verdict:** spiked — ability id found on the wire, ingest not built · **Estimate:** 7
 
 > **Longer than the template allows, deliberately** (2026-08-06, at the user's instruction). The
 > caps in `/roadmap-plan-item` assume the reader has to be sold on an idea. This one exists to stop
 > the same investigation being run a third time from scratch, so every measured number that a future
 > session would otherwise re-derive is written down here.
 
-## Pick up here — the fx diagnostic capture
+## Done — the fx diagnostic capture, and what it found
 
-Agreed 2026-08-06, not yet done. Everything else in this doc waits on the answer, and it is ~15
-minutes of work. Full reasoning in *The recorder is a filter* at the bottom.
+Run 2026-08-06 as capture **`Prison`**: userscript 2.4.0 with `CONFIG.fxDrop` emptied, 11,091 frames
+over ~3 minutes, party of paladin (slot 1) / knight (slot 0) / druid (slot 2) against Plaguesmith,
+Demon Outcast, Dark Torturer, Blightwalker and a Demon Outcast Boss. Analysed from the raw NDJSON in
+`.captures/`, never from the database — the loader skips subtypes it does not know, which is what
+made the run safe to take.
 
-1. **Free, no recording.** Open the game with the userscript installed, then in the console:
-   `__baiakCapture.stats.byFx`. It counts every `fx` subtype *before* the denylist, so this confirms
-   which of `effect` / `projectile` / `hit` are actually arriving. If one is absent, stop — there is
-   nothing to keep.
-2. **Diagnostic build.** In `tools/socket-capture/baiak-socket-capture.user.js` set
-   `CONFIG.fxDrop: []` and **bump `@version`** (auto-update only fires when it rises). Keep
-   `skipTypes: ['chat']` as-is.
-3. **Record 2–3 minutes** on any ordinary hunt, named something like `fx diagnostic`. Short on
-   purpose: `effect` alone runs ~115k frames per 15 minutes.
-4. **Inspect the raw NDJSON** in `.captures/`, not the database — the loader skips subtypes it does
-   not know, which is the property that makes this safe and also means the new fields will not
-   appear in any table. The three questions:
-   - does `fx.projectile.missileId` take a small number of distinct values that line up with the
-     spells in `fx.cd` plus one more for the basic attack?
-   - does `fx.effect.effectId` do the same?
-   - does `fx.hit.targetId` distinguish two mobs sharing a display name?
-5. **Revert or narrow `fxDrop`**, bump `@version` again. A permanent change is only justified if
-   step 4 says yes, and even then `effect` may be too expensive to keep at full rate.
+**Two of the three leads paid off, and the main blocker of this exploration is gone.**
 
-If any of the three answers is yes, the attribution this whole exploration is blocked on becomes a
-recorded fact rather than an inference, and roadmap 38's two gaps become measurable. If all three
-are no, the single-ability capture design is the only route left and this doc says so.
+### `missileId` is the ability id — the finding this doc was waiting for
+
+Four spells pair to four missile ids **bijectively**, matched in time order across the whole
+capture:
+
+| missileId | ability | n | median offset | spread |
+|---|---|---:|---:|---:|
+| 38 | `exori dir san` | 32 | −3 ms | 22 ms |
+| 29 | `adori mas frigo` | 41 | −3 ms | 31 ms |
+| 28 | `exori dir moe` | 22 | −3 ms | 31 ms |
+| 35 | `exevo tempo mas san` | 15 | −2 ms | 28 ms |
+
+A spread of 22–31 ms over three minutes is not a correlation, it is the same event on two channels.
+The counts are equal *exactly*, which is what invited the ordered match in the first place.
+
+**The fifth id is the basic attack.** `missileId` 37 (n=81) matched no cast at all, and sits on the
+paladin's own attack ticks — **79 of 81 within 200 ms, median delta 0 ms** against member 1's
+`fx.atk`. That is the term `attackSpeedPct` and `critChance` are documented to scale, isolated for
+the first time. Nothing in `combatlog` could do this.
+
+Note the first attempt at this **failed** and is worth not repeating: attributing each projectile to
+the *nearest preceding cast* returned `exura sio` for 37–64% of every missile id, because the
+healer's 65 casts blanket the timeline. That is the same timing-inference failure this doc was
+written about, reproduced in miniature. Equal counts plus ordered matching is what worked.
+
+### The amount comes back too, via coordinates
+
+`projectile` carries no damage — true, and beside the point. Joining `projectile(toX,toY)` to
+`hit(x,y)` within 400 ms recovers the amount for **191 of 207** projectiles:
+
+| source | n | element | median dmg | crit % |
+|---|---:|---|---:|---:|
+| basic attack (missile 37) | 81 | physical | 774 | 9.9% |
+| `exori dir san` | 32 | holy | 932 | 12.5% |
+| `exori dir moe` | 22 | physical | 808 | 13.6% |
+| `adori mas frigo` | 41 | ice | 674 | 2.4% |
+| `exevo tempo mas san` | 15 | holy | 1313 | 13.3% |
+
+`exori dir moe` is **physical**, exactly like the basic attack — so element cannot separate them and
+`missileId` can. That is the mixture that made the paladin's non-crit physical distribution bimodal.
+
+### `targetId` is a clean per-mob identity
+
+1,323 hits matched unambiguously to `combatlog` entries on `(amount, element, crit)` within 500 ms.
+**Zero target ids span two foe names.** Five display names resolve to **70 distinct mobs**: 20 Demon
+Outcasts, 18 Dark Torturers, 18 Plaguesmiths, 13 Blightwalkers, 1 boss. Every `count(distinct
+foe_name)` in this doc is confirmed an undercount. `targetId` 0 is the party's own damage taken.
+
+### `effectId` does not partition, and it is the expensive one
+
+Effect ids 12, 42 and 46 recur across nearly every cast — party members' effects overlap and damage
+effects fire per target. It was **7,074 of 11,091 frames (64%)** for no attribution value. Dropped,
+now on a measurement rather than an assumption.
+
+### `fx.death` is the death animation, and is unrelated to death damage
+
+65 frames, keys `t,x,y` only, against exactly 65 `combatlog` entries with `killed=true`. Confirmed
+redundant and dropped. It has **nothing to do with death-element damage**, which is a weapon proc:
+the druid's underworld rod fired **42 death hits against 42 swings, 1:1, median delta 0 ms**, damage
+137–243 — landing inside [07](07-damage-formula.md)'s measured 173.3–222.2 normalised range for that
+rod. The druid's 41 *earth* hits are the spell (`exevo gran mas tera`, 10 casts × ~4 targets), not
+the weapon. Doc 07's fourth damage source, now visible per swing instead of inferred.
+
+### What shipped
+
+`fxDrop: ['effect', 'death']` at userscript **2.6.0**. Kept costs 17% of frames where all four cost
+~80%.
+
+### What this does NOT solve
+
+**Projectiles only exist for things that fly.** The paladin's basic attack has one; the druid's rod
+swing produced **no projectile at all**, and the knight is melee so it will not either. The druid is
+still solvable — its death-element proc is 1:1 with its swings, as above. So `missileId` solves
+basic-attack attribution for the **paladin**, which is the character
+[R49](../roadmap/49-attack-speed-on-a-standalone-boss.md) needs, and not in general.
+
+**The knight stays unattributed, and the weapon element does not rescue it.** He runs a cobra axe,
+`8` physical + `44` ice. Checked on the hypothesis that the ice proc would mark his swings the way
+the druid's rod marks hers. It does not, and the contrast is the finding:
+
+- **The druid's rod procs per SWING** — 42 death hits against 42 attack ticks. Her spells are
+  ice/earth and carry no death, so death *is* the basic-attack marker.
+- **The knight's axe procs per HIT** — 255 ice against 255 physical, and the pairing is exact in
+  every one of the 127 frames (`phys=1 ice=1` ×77, `phys=2 ice=2` ×20, `phys=3 ice=3` ×11, …). His
+  `exori` spells are physical too, so the axe element rides them as well and marks nothing.
+
+A weapon element is a basic-attack marker **only when the character's spells do not share its damage
+type.** That is a property of the build, not of weapons, and it should not be generalised.
+
+Burst size does not separate them either: single-hit frames are 66/77 near a swing but also 50/77
+near a cast, because the knight's 2000 ms swing period and his `exori` cooldowns beat together —
+the exact period collision this doc warns about under *Capture design*.
+
+Worth carrying to [07](07-damage-formula.md): the knight's physical median is **76** against an ice
+median of **632**, a ratio of 8.8× where the axe's own `8/44` implies 5.5×. Nearly all of his output
+is the weapon element, and the gap between 5.5 and 8.8 is a calibration point for his ice modifiers.
+
+### Next
+
+1. **Ingest.** `combat_event` gains `source_kind` and a missile/ability id; the loader stops skipping
+   `projectile`/`hit`; the `userscriptVersion` inference is extended or this generation reads as
+   1.2.0 (see the caveat at the bottom). Its own roadmap item, not an afternoon.
+2. **Re-run the attack-speed measurement on paladin basic attacks alone.** The question that started
+   this.
+
+**Sample-size caveat, stated once and meant:** this is one ~3-minute capture. The *mechanism* is
+proven — a 3 ms pairing over three minutes is not luck. The per-source damage and crit numbers are
+on n=15–81 and are **not** measurements.
 
 ## Context
 
@@ -51,13 +142,12 @@ are no, the single-ability capture design is the only route left and this doc sa
   1.88×–2.75× by monster on one character with one weapon. Neither is a property of the build.
 - **`combatlog` does not carry the source.** Verified over 130,850 recorded `dealt` entries: an
   entry has `k, voc, foe{kind,name}, amount, el, crit, fatal, killed, mana, hp, target` and nothing
-  that names the ability. So attribution from *what is stored today* can only be inferred from
-  timing — and the inference is what breaks.
-- **But the recorder is a filter, and the filtered frames were never checked for identity.**
-  `fx.projectile.missileId`, `fx.effect.effectId` and `fx.hit.targetId` are all dropped before
-  storage, each dismissed for not carrying damage numbers. None was assessed for carrying an ability
-  or target id. **See the final section — it is the cheapest thing here and it may remove the main
-  blocker.**
+  that names the ability. Still true, and it is why every capture taken before 2026-08-06 can only
+  be attributed by timing.
+- **~~But the recorder is a filter~~ — and it was, and that was the whole problem.** `missileId` and
+  `targetId` were being dropped before storage, each dismissed for not carrying damage numbers and
+  neither ever assessed for carrying *identity*. The `Prison` capture settled it: see the section
+  above. Attribution is now a recorded fact for ranged sources rather than an inference.
 - **Timing inference breaks in a specific, reproducible way.** On the `p_rapid` 1 arm the paladin's
   swing period is 1951 ms and its effective attack-spell cadence is ~2000 ms. The two beat against
   each other, so a 300 ms cast window catches **82%** of physical hits on that arm and **49%** on
@@ -88,17 +178,17 @@ are no, the single-ability capture design is the only route left and this doc sa
   gap splits a fast arm's swings more often than a slow arm's (measured: 25th-percentile burst gap
   1204 ms fast against 1807 ms slow). Any burst threshold must be validated against both arms or
   derived from the arm's own period.
-- **Back-end** — if a source can be attributed reliably, `combat_event` gains a nullable
-  `source_kind` (`basic | spell | weapon_element`) and a nullable `cast_event_id`. Nullable because
-  attribution is inference: a hit that cannot be attributed must stay unattributed rather than be
-  guessed into a bucket, exactly as `character_id` already is.
-- **Back-end** — no attribution is written until a controlled run validates the rule against a
-  capture where the answer is known by construction (single-spell, or no-spell).
-- **Userscript** — read-only, as always. **Start here**: a two-to-three minute diagnostic capture
-  with `CONFIG.fxDrop` emptied, to find out whether the dropped subtypes carry ability or target
-  identity. Keeping more of what already arrives is the one recording change this project's rules
-  allow, and it is the difference between measuring attribution and inferring it.
-- **Database** — none until a rule is validated.
+- **Back-end** — `combat_event` gains a nullable `source_kind` (`basic | spell | weapon_element`)
+  and a nullable ability id. Still nullable, but for a changed reason: attribution is now *recorded*
+  for ranged sources and remains *absent* for melee ones, so a knight's hit must stay unattributed
+  rather than be guessed into a bucket, exactly as `character_id` already is.
+- **Back-end** — the loader must stop skipping `projectile` and `hit`, and the `userscriptVersion`
+  inference must be extended so a 2.6.0 capture is not misread as 1.2.0.
+- **Userscript** — **done.** `fxDrop: ['effect', 'death']` at 2.6.0. Keeping more of what already
+  arrives was the one recording change this project's rules allow, and it turned out to be the
+  difference between measuring attribution and inferring it.
+- **Database** — a per-mob target id becomes storable for the first time; "targets per action" stops
+  being a `count(distinct foe_name)` undercount.
 
 ### Technical References:
 
@@ -132,9 +222,15 @@ are no, the single-ability capture design is the only route left and this doc sa
 
 ## Blockers:
 
-- **No ability id exists in `combatlog`.** Confirmed over 130,850 `dealt` entries across every
-  capture in `.captures/`. **This is not the same as "not on the wire"** — see *The recorder is a
-  filter* below, which is the first thing to check and may remove this blocker entirely.
+- ~~**No ability id exists in `combatlog`.**~~ **Resolved 2026-08-06 for ranged sources.** It was
+  never the same claim as "not on the wire", and the wire has it: `fx.projectile.missileId` pairs to
+  the ability at −3 ms. Recorded from userscript 2.6.0 onward; the 72 captures taken before it
+  cannot be back-filled, because the frames were dropped before storage.
+- **Melee basic attacks still have no id.** The replacement blocker, and narrower: no
+  projectile is emitted for them. The knight's 255 physical / 255 ice entries against 70 swings and
+  72 `exori` casts are unseparated. The paladin — the character R49 needs — is solved.
+- **Nothing is attributed until the ingest lands.** The fields are recorded but the loader skips
+  `projectile`/`hit`, so no table has them yet.
 - ~~**`fatal` is never set.**~~ Resolved while writing this: 0 of 130,850 dealt hits carry it
   because **no gear rolls Onslaught**. `snapshot_equipment_attr` has 85 `Crit Chance`, 61 `Attack
   Speed`, 19 `Frenzy`, 18 `Execute` and 14 `Crit Damage` rolls, and zero Onslaught, which is exactly
@@ -210,55 +306,41 @@ Overall crit rate across every capture: **3,587 of 130,850** dealt hits, 2.74%.
 the other, and damage-per-attack and dps disagree in sign (−6.0% and −2.2% boss, −10.2% and +3.5%
 trash). Standalone boss runs are the sample that would work.
 
-## The recorder is a filter, and that may be the whole problem
+## The recorder was a filter, and that was the whole problem
 
-Added 2026-08-06, and it is the first thing to test.
+Put 2026-08-06, answered the same day. Kept as the record of *why* the question went unasked through
+two investigations, because the failure mode is reusable.
 
-`tools/socket-capture/baiak-socket-capture.user.js` does not record everything. It drops, **before
-anything is stored**, so nothing here is recoverable from the 72 captures already on disk:
+`tools/socket-capture/baiak-socket-capture.user.js` dropped, **before anything was stored**, so none
+of it is recoverable from the 72 captures already on disk:
 
-| Dropped | Fields | Recorded reason for dropping |
-|---|---|---|
-| `fx.effect` | `effectId` `x` `y` | "sprite id only" — 115,570 frames per 15 min |
-| `fx.projectile` | `missileId` `fromX/Y` `toX/Y` | "no amount attached" |
-| `fx.hit` | `targetId` `amount` `crit` `element` | "subsumed by `combatlog`" |
-| `fx.death` | `x` `y` | equals `combatlog`'s `killed` count |
-| protocol 14/15 | `@colyseus/schema` state patches | needs the room schema; highest volume on the wire |
-| type `chat` | global player chatter | no combat data |
+| Dropped | Fields | Recorded reason | Verdict after `Prison` |
+|---|---|---|---|
+| `fx.effect` | `effectId` `x` `y` | "sprite id only" — 115,570 frames per 15 min | **stays dropped**, now measured: partitions nothing, 64% of frames |
+| `fx.projectile` | `missileId` `fromX/Y` `toX/Y` | "no amount attached" | **wrong — now kept.** `missileId` is the ability id |
+| `fx.hit` | `targetId` `amount` `crit` `element` | "subsumed by `combatlog`" | **wrong — now kept.** `targetId` is a per-mob id |
+| `fx.death` | `x` `y` | equals `combatlog`'s `killed` count | **stays dropped**, confirmed 65 = 65 |
+| protocol 14/15 | `@colyseus/schema` state patches | needs the room schema; highest volume on the wire | unchanged |
+| type `chat` | global player chatter | no combat data | unchanged |
 
 **Every one of those verdicts was reached by asking "does it carry damage numbers we do not already
-have?" None of them was reached by asking "does it carry *identity* we do not have?"** That is the
-question this exploration turns on, and it has never been put.
+have?" None was reached by asking "does it carry *identity* we do not have?"** Both wrong verdicts
+were *correct answers to the question that was asked*. That is the transferable lesson: a filter
+justified against one purpose silently becomes a filter against every later purpose, and the
+justification keeps reading as sound because it was.
 
-Three specific leads, in order of how directly they would answer it:
+The cost of not asking: two investigations (roadmap 38 gaps A and B) produced numbers that reproduce
+and explanations that did not survive review, both failing on a mixture that the dropped frames
+would have resolved.
 
-- **`fx.projectile.missileId`.** A crossbow bolt and a holy spell missile are different sprites. If
-  `missileId` differs by ability, it *is* the ability id the protocol was said not to have — and
-  `fromX/Y`→`toX/Y` gives the target as coordinates on top. Dismissed for having "no amount", which
-  is true and beside the point.
-- **`fx.effect.effectId`.** Same argument, larger volume: spells render distinct impact effects. At
-  115,570 frames per 15 minutes it is the most expensive to keep and potentially the most
-  discriminating.
-- **`fx.hit.targetId`.** `combatlog` identifies a foe only by **display name**, so two Cobra Scouts
-  in one wave are indistinguishable. `targetId` is a per-mob id. Every "targets per action" figure
-  in this doc — including the 1.75/1.89 foes-per-swing above — is a `count(distinct foe_name)` and
-  therefore an **undercount**. `internals.md` proved `hit` was a strictly poorer *damage* source and
-  was right; it never claimed the target ids were redundant, and they are not.
+**One constraint carried forward, not yet discharged:**
 
-**The test is cheap and does not need a permanent change.** Record two or three minutes with
-`CONFIG.fxDrop` emptied, on a hunt, then inspect whether `effectId`/`missileId` partition cleanly by
-ability and whether `targetId` tracks individual mobs. Two or three minutes bounds the volume
-problem — the 80% figure is about hour-long captures, not a diagnostic.
-
-Two constraints on doing it:
-
-- **Bump `@version`.** The header is explicit that auto-update fires only when the version rises and
-  that a behaviour change leaving it alone ships to nobody. A diagnostic build is still a behaviour
-  change.
-- **Mind `userscriptVersion` inference.** The loader infers a capture's userscript generation from
-  which `fx` subtypes appear. A capture containing `effect`/`projectile`/`hit` will not look like
-  any existing generation, and that inference must be extended rather than replaced or every earlier
-  capture becomes unreadable.
+- **`userscriptVersion` inference must be extended, not replaced.** The loader infers a capture's
+  generation from which `fx` subtypes appear (`capture-frame.mapper.ts:236`): seeing any dropped
+  subtype dates a capture to v1.2.0. A 2.6.0 capture contains `projectile` and `hit`, so it is
+  currently **misread as 1.2.0**. Nothing branches on the field today — it is stored and not
+  consumed — so this is latent rather than broken, and it must be fixed as part of the ingest work
+  or every earlier capture becomes unreadable.
 
 **If the leads pay off**, the `source_kind` / `cast_event_id` columns sketched above stop being
 inference and become recorded fact, and both roadmap 38 gaps become measurable rather than
