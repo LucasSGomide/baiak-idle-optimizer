@@ -4,8 +4,12 @@ import type {
   CaptureListItemReadModel,
   PartyLevelRangeReadModel,
 } from '../../../application/dao/capture.dao';
+import type { CaptureKind } from '../../../domain/value-object/capture-kind.enum';
 import type { HeterogeneityReason } from '../../../domain/value-object/heterogeneity-reason.enum';
-import { ApiHeterogeneityReasonProperty } from '../decorator/api-enums.decorator';
+import {
+  ApiCaptureKindProperty,
+  ApiHeterogeneityReasonProperty,
+} from '../decorator/api-enums.decorator';
 
 export class PartyLevelRangeResponseDto {
   @ApiProperty({ example: 118 })
@@ -33,6 +37,9 @@ export class CaptureResponseDto {
     description: "The operator's label for the run. Null when it was never named",
   })
   name!: string | null;
+
+  @ApiCaptureKindProperty()
+  kind!: CaptureKind;
 
   // Every nullable property states its `type` explicitly. `nullable: true` on its own makes Nest
   // emit `"type": "object"`, and Orval turns that into `{ [key: string]: unknown }` — the field
@@ -88,6 +95,7 @@ export class CaptureResponseDto {
     const dto = new CaptureResponseDto();
     dto.id = readModel.id;
     dto.name = readModel.name;
+    dto.kind = readModel.kind;
     dto.huntName = readModel.huntName;
     dto.startedAt = readModel.startedAt;
     dto.endedAt = readModel.endedAt;

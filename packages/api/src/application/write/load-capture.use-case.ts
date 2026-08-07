@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common'
 
 import {
   Capture,
+  type BossDefeatSignalType,
   type CaptureSnapshotLinksType,
   type FxReadingsType,
   type WaveAnnouncementType,
@@ -12,6 +13,7 @@ import {
   CAPTURE_REPOSITORY,
   type CaptureRepository,
 } from '../../domain/repository/capture.repository';
+import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 import type { Vocation } from '../../domain/value-object/vocation.enum';
 import {
@@ -159,6 +161,7 @@ export class LoadCaptureUseCase {
   private async read(sha256: string, path: string, name?: string): Promise<CaptureReadingsType> {
     const mapper = new CaptureFrameMapper();
     const announcements: WaveAnnouncementType[] = [];
+    const bossDefeats: BossDefeatSignalType[] = [];
     const entries: CombatlogEntryType[] = [];
     const casts: FxCastType[] = [];
     const heals: FxHealType[] = [];
@@ -192,6 +195,8 @@ export class LoadCaptureUseCase {
         });
         huntName = this.sameHunt(huntName, reading.wave.hunt);
       }
+
+      if (reading.bossDefeat !== undefined) bossDefeats.push(reading.bossDefeat);
 
       huntGameKey ??= reading.joined?.huntId;
       entries.push(...reading.entries);
@@ -234,7 +239,9 @@ export class LoadCaptureUseCase {
       throw new BadRequestException('Capture file contains no readable frames');
     }
 
-    if (announcements.length === 0) {
+    const kind = Capture.inferKind(bossDefeats, announcements);
+
+    if (announcements.length === 0 && kind === CaptureKind.HUNT) {
       this.logger.warn('Capture announced no waves — nothing can be attributed to a wave', {
         sha256,
       });
@@ -242,15 +249,26 @@ export class LoadCaptureUseCase {
 
     // A null hunt is what let roadmap 19's regression ship silently. Both sources missing means the
     // recording cannot be attributed to a hunt at all, so it is refused rather than half-loaded.
-    if (huntGameKey === undefined && huntName === undefined) {
+    //
+    // A boss run is the one capture that legitimately names no hunt — it was fought outside every
+    // hunt — so the refusal would reject exactly the files roadmap 50 exists to load.
+    if (kind === CaptureKind.HUNT && huntGameKey === undefined && huntName === undefined) {
       throw new BadRequestException(
         'Capture names no hunt: it carries neither a joined frame nor a wave announcement',
       );
     }
 
+    if (kind === CaptureKind.BOSS_RUN) {
+      this.logger.log('Capture recorded a standalone boss run — loading it with no hunt', {
+        sha256,
+        bosses: bossDefeats.map((defeat) => defeat.name),
+      });
+    }
+
     return {
       capture: Capture.create({
         fileSha256: sha256,
+        kind,
         name,
         filePath: path,
         userscriptVersion: mapper.userscriptVersion,

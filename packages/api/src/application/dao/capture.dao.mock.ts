@@ -1,9 +1,11 @@
+import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 import type { CaptureDao, CaptureListItemReadModel } from './capture.dao';
 
 const defaultCaptureListItemReadModel: CaptureListItemReadModel = {
   id: 1,
   name: null,
+  kind: CaptureKind.HUNT,
   huntName: 'any-hunt',
   startedAt: new Date('2026-01-01T00:00:00.000Z'),
   endedAt: new Date('2026-01-01T02:03:00.000Z'),

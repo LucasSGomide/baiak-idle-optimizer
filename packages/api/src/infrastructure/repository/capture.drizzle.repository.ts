@@ -41,6 +41,7 @@ import type {
   SaveCaptureResultType,
 } from '../../domain/repository/capture.repository';
 import type { Wave } from '../../domain/entity/wave.entity';
+import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import {
   toAttackTickValues,
   toCapture,
@@ -109,7 +110,11 @@ export class DrizzleCaptureRepository implements CaptureRepository {
         .where(eq(wave.captureId, row.capture.id))
         .orderBy(asc(wave.startedAt), asc(wave.id));
 
-      return toCapture(row.capture, row.hunt, waveRows);
+      return toCapture(
+        { ...row.capture, kind: row.capture.kind as CaptureKind },
+        row.hunt,
+        waveRows,
+      );
     } catch (error) {
       throw this.rethrow(error, 'Failed to look up capture by sha256', { sha256 });
     }
@@ -160,7 +165,12 @@ export class DrizzleCaptureRepository implements CaptureRepository {
     try {
       return await withTransaction(this.db, async (tx) => {
         const gameSnapshotId = await this.latestGameSnapshotId(tx);
-        const huntId = await this.resolveHuntId(tx, source.huntGameKey, source.huntName);
+        // A boss run carries no hunt at all — the aggregate already dropped the announcements that
+        // named the wrong one — so there is nothing to resolve and nothing to refuse (roadmap 50).
+        const huntId =
+          source.kind === CaptureKind.BOSS_RUN
+            ? null
+            : await this.resolveHuntId(tx, source.huntGameKey, source.huntName);
         const links = source.snapshotLinks;
 
         const rows = await tx

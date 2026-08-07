@@ -1223,6 +1223,14 @@
           "deduplicated"
         ]
       },
+      "CaptureKind": {
+        "type": "string",
+        "enum": [
+          "hunt",
+          "boss_run"
+        ],
+        "description": "What the file recorded. A `boss_run` was fought outside every hunt, so it names none and its combat is attributed to one phase rather than to waves"
+      },
       "HeterogeneityReason": {
         "type": "string",
         "enum": [
@@ -1261,6 +1269,14 @@
             "example": "respec A — full magic",
             "nullable": true,
             "description": "The operator's label for the run. Null when it was never named"
+          },
+          "kind": {
+            "description": "What the file recorded. A `boss_run` was fought outside every hunt, so it names none and its combat is attributed to one phase rather than to waves",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaptureKind"
+              }
+            ]
           },
           "huntName": {
             "type": "string",
@@ -1315,6 +1331,7 @@
         "required": [
           "id",
           "name",
+          "kind",
           "huntName",
           "startedAt",
           "endedAt",

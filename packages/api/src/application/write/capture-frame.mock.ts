@@ -64,6 +64,26 @@ export function mockRecorderConfigFrame(props?: {
   });
 }
 
+/**
+ * The `notify` frame the game emits the instant a boss dies, copied from capture 68. The stage-boss
+ * form of it appends `" Boss"` to the monster's name (`Draken Warmaster Boss`); a standalone boss
+ * is named outright, which is half of what tells the two apart.
+ */
+export function mockBossDefeatFrame(props?: { at?: number; name?: string }): string {
+  return JSON.stringify({
+    kind: 'msg',
+    socket: 1,
+    type: 'notify',
+    payload: {
+      kind: 'boss',
+      text: '{name} derrotado!',
+      params: { name: props?.name ?? 'Rupture' },
+    },
+    seq: 15505,
+    t: props?.at ?? MOCK_CAPTURE_START_MS,
+  });
+}
+
 export function mockJoinedFrame(props?: { at?: number; huntId?: string }): string {
   return JSON.stringify({
     kind: 'msg',

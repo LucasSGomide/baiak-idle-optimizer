@@ -9,6 +9,7 @@ import type {
   YieldEvent,
   YieldKind,
 } from '../../domain/entity/fx-event.entity';
+import type { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import type { CombatEventKind } from '../../domain/value-object/combat-event-kind.enum';
 import type { Element } from '../../domain/value-object/element.enum';
 
@@ -19,6 +20,8 @@ import type { Element } from '../../domain/value-object/element.enum';
  */
 export interface CaptureRowValuesType {
   fileSha256: string;
+  /** The domain enum, not `string` — its values are byte-identical to the Postgres enum by design. */
+  kind: CaptureKind;
   name: string | null;
   filePath: string;
   userscriptVersion: string | null;
@@ -39,6 +42,7 @@ export interface WaveRowValuesType {
 export function toCaptureValues(capture: Capture): CaptureRowValuesType {
   return {
     fileSha256: capture.fileSha256,
+    kind: capture.kind,
     name: capture.name ?? null,
     filePath: capture.filePath,
     userscriptVersion: capture.userscriptVersion ?? null,
@@ -194,6 +198,7 @@ export function toLevelupEventValues(
  */
 export interface CaptureRowType {
   fileSha256: string;
+  kind: CaptureKind;
   name: string | null;
   filePath: string;
   userscriptVersion: string | null;
@@ -217,6 +222,7 @@ export function toCapture(
 ): Capture {
   return Capture.create({
     fileSha256: row.fileSha256,
+    kind: row.kind,
     name: row.name ?? undefined,
     filePath: row.filePath,
     userscriptVersion: row.userscriptVersion ?? undefined,

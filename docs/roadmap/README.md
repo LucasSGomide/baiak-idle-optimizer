@@ -99,7 +99,7 @@ the suggestion layer on top of 40.
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
-| [50](50-load-wave-less-boss-captures.md) | Load wave-less boss captures, and re-load one from its stored file | 4 | — | not-started |
+| [50](50-load-wave-less-boss-captures.md) | Load wave-less boss captures, and re-load one from its stored file | 4 | — | in-progress |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [48](48-stat-key-vocabulary-and-imbuement-flattening.md) | Reconcile the stat-key vocabulary and switch imbuement flattening on | 3 | — | not-started |
 | [51](51-capture-repository-return-shapes.md) | Capture repository return shapes, and a guard that actually checks them | 3 | — | not-started |

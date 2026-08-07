@@ -29,6 +29,20 @@ export interface WaveLogParamsType {
   isBoss: boolean;
 }
 
+/**
+ * A `notify` frame with `payload.kind: "boss"` — `{"kind":"boss","text":"{name} derrotado!",
+ * "params":{"name":"Rupture"}}`. The game emits exactly one per boss killed, on the instant of the
+ * kill, for both the stage boss of a hunt and a standalone boss run.
+ *
+ * The name is what tells the two apart, and the convention holds across all 95 stored captures: a
+ * stage boss is the wave's monster with `" Boss"` appended (`Draken Warmaster Boss`), a standalone
+ * boss is named outright (`Rupture`). Deciding what that means is `Capture`'s job, not this file's.
+ */
+export interface BossDefeatType {
+  name: string;
+  at: Date;
+}
+
 /** `joined` frame payload — `{huntId, wave, group}`; one hunt per capture observed so far. */
 export interface JoinedPayloadType {
   huntId: string;

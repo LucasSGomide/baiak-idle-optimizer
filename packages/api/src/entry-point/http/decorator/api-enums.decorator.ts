@@ -4,6 +4,7 @@ import { IsEnum } from 'class-validator';
 
 import { CharacterPresence } from '../../../application/read/character-presence.enum';
 import { BossRarity } from '../../../domain/value-object/boss-rarity.enum';
+import { CaptureKind } from '../../../domain/value-object/capture-kind.enum';
 import { CaptureSegment } from '../../../domain/value-object/capture-segment.enum';
 import {
   ComparabilityReason,
@@ -57,6 +58,18 @@ export const ApiCaptureSegmentProperty = () =>
       description: 'Boss and trash are reported side by side; `all` is their sum',
     }),
     IsEnum(CaptureSegment),
+  );
+
+export const ApiCaptureKindProperty = () =>
+  applyDecorators(
+    ApiProperty({
+      enum: CaptureKind,
+      enumName: 'CaptureKind',
+      description:
+        'What the file recorded. A `boss_run` was fought outside every hunt, so it names none ' +
+        'and its combat is attributed to one phase rather than to waves',
+    }),
+    IsEnum(CaptureKind),
   );
 
 export const ApiCharacterPresenceProperty = () =>

@@ -9,6 +9,7 @@ import {
   USERSCRIPT_V1_2_0,
   USERSCRIPT_V1_3_0,
   V1_2_0_FX_SUBTYPES,
+  type BossDefeatType,
   type CaptureFrameType,
   type JoinedPayloadType,
   type WaveLogParamsType,
@@ -104,12 +105,17 @@ export interface CaptureFrameReadingType {
   yielded: FxYieldType | undefined;
   levelup: FxLevelupType | undefined;
   heal: FxHealType | undefined;
+  /** The `notify` frame announcing a boss kill — what tells a boss run from a hunt (roadmap 50). */
+  bossDefeat: BossDefeatType | undefined;
 }
 
 const DROPPED_FX_SUBTYPES = new Set<string>(V1_2_0_FX_SUBTYPES);
 
 /** The game marks the stage boss by appending this to the wave announcement. */
 const BOSS_MARKER = '(BOSS)';
+
+/** `notify.payload.kind` for a boss kill. The other kind observed is `achievement`. */
+const BOSS_NOTIFY_KIND = 'boss';
 
 /**
  * Frames arrive as untrusted JSON, so every read goes through a record guard and bracket access —
@@ -222,6 +228,7 @@ export class CaptureFrameMapper {
       yielded: this.readFxYield(frame),
       levelup: this.readFxLevelup(frame),
       heal: this.readFxHeal(frame),
+      bossDefeat: this.readBossDefeat(frame),
     };
   }
 
@@ -349,6 +356,26 @@ export class CaptureFrameMapper {
     if (name === undefined || level === undefined) return undefined;
 
     return { name, level, at: new Date(frame.t) };
+  }
+
+  /**
+   * The boss-kill announcement, or undefined for the other `notify` kinds — `achievement` is the
+   * only other one in the stored captures, and a kind added later must not read as a boss.
+   *
+   * A `notify` with no `params.name` names nobody and is skipped: the name is the whole content of
+   * this reading, and half of it is worse than none.
+   */
+  private readBossDefeat(frame: CaptureFrameType): BossDefeatType | undefined {
+    if (frame.type !== 'notify' || !isRecord(frame.payload)) return undefined;
+    if (readString(frame.payload, 'kind') !== BOSS_NOTIFY_KIND) return undefined;
+
+    const params = frame.payload['params'];
+
+    if (!isRecord(params)) return undefined;
+
+    const name = readString(params, 'name');
+
+    return name === undefined ? undefined : { name, at: new Date(frame.t) };
   }
 
   private logParams(frame: CaptureFrameType): Record<string, unknown> | undefined {

@@ -13,6 +13,7 @@ import {
 
 import { character, characterSnapshot } from './character.schema';
 import {
+  captureKindEnum,
   captureSegmentEnum,
   combatEventKindEnum,
   heterogeneityReasonEnum,
@@ -55,8 +56,18 @@ export const capture = pgTable(
      * capture recorded before 2.7.0, which is not the same as "dropped nothing".
      */
     recorderFxDrop: jsonb('recorder_fx_drop').$type<string[]>(),
+    /**
+     * What the file recorded, inferred at load and never asked of the operator. Defaults to `hunt`
+     * so every capture written before roadmap 50 keeps the only kind that existed.
+     */
+    kind: captureKindEnum('kind').notNull().default('hunt'),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
     endedAt: timestamp('ended_at', { withTimezone: true }),
+    /**
+     * Null on a `boss_run`, always. A standalone boss is fought outside every hunt, and the wave
+     * announcements around the fight belong to the hunt the player returned to afterwards — reading
+     * one off them attributed four boss runs to `Cobras` (roadmap 50).
+     */
     huntId: bigint('hunt_id', { mode: 'number' }).references(() => hunt.id),
     gameSnapshotId: bigint('game_snapshot_id', { mode: 'number' })
       .notNull()

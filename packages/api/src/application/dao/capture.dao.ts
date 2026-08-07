@@ -1,3 +1,4 @@
+import type { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import type { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 
 /**
@@ -24,6 +25,8 @@ export interface CaptureListItemReadModel {
   id: number;
   /** The operator's label. Null when the run was never named — a label, never an identity. */
   name: string | null;
+  /** What the file recorded. A `boss_run` was fought outside every hunt and names none. */
+  kind: CaptureKind;
   /** Null when the capture's `joined` frame named a hunt the reference data does not know. */
   huntName: string | null;
   startedAt: Date;

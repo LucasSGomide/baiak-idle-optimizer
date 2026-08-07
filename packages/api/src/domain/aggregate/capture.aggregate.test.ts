@@ -4,6 +4,7 @@ import { CombatEvent } from '../entity/combat-event.entity';
 import { SpellGroup, YieldKind } from '../entity/fx-event.entity';
 import { Roster } from '../entity/roster.entity';
 import { Wave } from '../entity/wave.entity';
+import { CaptureKind } from '../value-object/capture-kind.enum';
 import { CombatEventKind } from '../value-object/combat-event-kind.enum';
 import { Vocation } from '../value-object/vocation.enum';
 import {
@@ -59,6 +60,7 @@ function makeSut(props?: MakeSutPropsType) {
 
   const mockProps: CapturePropsType = {
     fileSha256: 'a'.repeat(64),
+    kind: CaptureKind.HUNT,
     name: undefined,
     filePath: '/any-capture-root/aaaa.ndjson',
     userscriptVersion: '1.3.0',
@@ -120,6 +122,30 @@ describe('Capture', () => {
       ).toThrow(BadRequestException);
     });
 
+    it('should drop the hunt a boss run carries, whichever source named it', () => {
+      // Captures 68–71 all resolved `Cobras` from announcements that arrived once the fight was
+      // over. A boss run has no hunt, so neither source is kept (roadmap 50).
+      const { sut } = makeSut({
+        overrides: {
+          kind: CaptureKind.BOSS_RUN,
+          huntGameKey: 'glooth-cave',
+          huntName: 'Cobras',
+        },
+      });
+
+      expect(sut.kind).toBe(CaptureKind.BOSS_RUN);
+      expect(sut.huntGameKey).toBeUndefined();
+      expect(sut.huntName).toBeUndefined();
+    });
+
+    it('should keep the hunt a hunt capture carries', () => {
+      const { sut } = makeSut();
+
+      expect(sut.kind).toBe(CaptureKind.HUNT);
+      expect(sut.huntGameKey).toBe('glooth-cave');
+      expect(sut.huntName).toBe('Glooth Bandit');
+    });
+
     it('should accept a capture with no end, which is how a killed recording looks', () => {
       const { sut } = makeSut({ overrides: { endedAt: undefined } });
 
@@ -167,6 +193,41 @@ describe('Capture', () => {
       const { sut } = makeSut({ overrides: { waves: [] } });
 
       expect(sut.waves).toEqual([]);
+    });
+  });
+
+  describe('inferKind', () => {
+    it('should read a capture whose waves are announced as a hunt', () => {
+      expect(Capture.inferKind([], cycleAnnouncements(0))).toBe(CaptureKind.HUNT);
+    });
+
+    it('should read a stage boss killed inside the announced run as a hunt', () => {
+      // Wave 10 of 10 of an ordinary stage — the name carries the ` Boss` suffix, and the kill
+      // lands well after wave 1 was announced.
+      const defeats = [{ name: 'Draken Warmaster Boss', at: new Date(START_MS + 90_000) }];
+
+      expect(Capture.inferKind(defeats, cycleAnnouncements(0))).toBe(CaptureKind.HUNT);
+    });
+
+    it('should read a standalone boss killed before any wave was announced as a boss run', () => {
+      // Capture 68's shape: eight minutes of Rupture, then the game returns the player to the hunt
+      // and announces wave 1 on the same millisecond as the kill.
+      const killedAt = new Date(START_MS + 500_000);
+      const defeats = [{ name: 'Rupture', at: killedAt }];
+
+      expect(Capture.inferKind(defeats, [announcement({ at: killedAt })])).toBe(
+        CaptureKind.BOSS_RUN,
+      );
+    });
+
+    it('should read a standalone boss in a file that announced no wave at all as a boss run', () => {
+      const defeats = [{ name: 'Vladrukh', at: new Date(START_MS + 60_000) }];
+
+      expect(Capture.inferKind(defeats, [])).toBe(CaptureKind.BOSS_RUN);
+    });
+
+    it('should read a capture with no boss kill at all as a hunt', () => {
+      expect(Capture.inferKind([], [])).toBe(CaptureKind.HUNT);
     });
   });
 

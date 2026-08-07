@@ -11,6 +11,7 @@ import {
   mockCaptureRepositoryFactory,
   mockSaveCaptureResult,
 } from '../../domain/repository/capture.repository.mock';
+import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 import { CHARACTER_DAO, type CharacterBracketReadModel } from '../dao/character.dao';
 import { mockCharacterDaoFactory } from '../dao/character.dao.mock';
@@ -117,6 +118,7 @@ async function makeSut(props?: MakeSutPropsType) {
 function alreadyLoadedCapture(): Capture {
   return Capture.create({
     fileSha256: 'a'.repeat(64),
+    kind: CaptureKind.HUNT,
     name: undefined,
     filePath: '/any-capture-root/aaaa.ndjson',
     userscriptVersion: '1.3.0',

@@ -33,6 +33,7 @@ import { CombatEvent } from '../../domain/entity/combat-event.entity';
 import { YieldKind } from '../../domain/entity/fx-event.entity';
 import { Roster } from '../../domain/entity/roster.entity';
 import { Wave } from '../../domain/entity/wave.entity';
+import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { CombatEventKind } from '../../domain/value-object/combat-event-kind.enum';
 import { Element } from '../../domain/value-object/element.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
@@ -130,6 +131,7 @@ async function makeSut(props?: MakeSutPropsType) {
 
     const built = Capture.create({
       fileSha256: 'a'.repeat(64),
+      kind: CaptureKind.HUNT,
       name: undefined,
       filePath: '/any-capture-root/aaaa.ndjson',
       userscriptVersion: '1.3.0',
@@ -258,7 +260,9 @@ describe('DrizzleCaptureRepository', () => {
         expect.objectContaining({
           fileSha256: 'a'.repeat(64),
           userscriptVersion: '1.3.0',
-          recorderFxDrop: undefined,
+          // The aggregate's `undefined` becomes a null column — a capture older than the
+          // declaration dropped nothing it knows of, which is not the same as dropping nothing.
+          recorderFxDrop: null,
           startedAt: START,
         }),
       );

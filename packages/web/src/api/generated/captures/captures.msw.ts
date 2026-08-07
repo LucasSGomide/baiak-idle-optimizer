@@ -10,6 +10,7 @@ import { HttpResponse, http } from 'msw';
 import type { RequestHandlerOptions } from 'msw';
 
 import {
+  CaptureKind,
   CaptureSegment,
   CharacterPresence,
   ComparabilityReason,
@@ -32,6 +33,7 @@ export const getCaptureControllerListResponseMock = (): CaptureResponseDto[] =>
   Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
     name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 1, max: 20 } }), null]),
+    kind: faker.helpers.arrayElement(Object.values(CaptureKind)),
     huntName: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 1, max: 20 } }),
       null,

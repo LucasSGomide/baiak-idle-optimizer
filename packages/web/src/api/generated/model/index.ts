@@ -14,6 +14,7 @@ export * from './bossSummonResponseDto';
 export * from './captureControllerDiffParams';
 export * from './captureControllerPairParams';
 export * from './captureDiffResponseDto';
+export * from './captureKind';
 export * from './captureReportResponseDto';
 export * from './captureReportResponseDtoReason';
 export * from './captureResponseDto';

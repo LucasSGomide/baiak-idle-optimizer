@@ -20,6 +20,7 @@ import type { LoadCaptureResultType } from './load-capture.use-case';
 import type { EnvironmentConfig } from '../../config/environment.config';
 import { DATABASE } from '../../config/modules/database.module';
 import { CAPTURE_REPOSITORY } from '../../domain/repository/capture.repository';
+import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
 import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
@@ -27,6 +28,7 @@ import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.
 import { CHARACTER_DAO } from '../dao/character.dao';
 import { CAPTURE_PORT } from '../port/capture.port';
 import {
+  mockBossDefeatFrame,
   mockCombatlogFrame,
   mockJoinedFrame,
   mockLogTextFrame,
@@ -79,10 +81,47 @@ function fixtureLines(combatEntries?: Record<string, unknown>[]): string[] {
   return lines;
 }
 
+/**
+ * Capture 68's shape, as `.captures/` holds it: eight minutes of combat with no wave announced at
+ * all, then the boss dies and the game returns the player to the hunt they came from — announcing
+ * wave 1 of `Cobras` on the same millisecond as the kill.
+ *
+ * The real file is gitignored (it is a 2.4 MB recording), so the fixture reproduces its frames
+ * rather than reading it; the file itself is checked by hand in task 04.
+ */
+function bossRunFixtureLines(): string[] {
+  const lines: string[] = [];
+
+  for (let tick = 0; tick < 8; tick += 1) {
+    const at = MOCK_CAPTURE_START_MS + tick * 60_000;
+
+    lines.push(...mockSharedFxFrames(at));
+    lines.push(
+      mockCombatlogFrame(
+        [
+          { ...MOCK_COMBATLOG_ENTRIES.dealt, foe: { kind: 'mob', name: 'Rupture' } },
+          { ...MOCK_COMBATLOG_ENTRIES.taken, foe: { kind: 'mob', name: 'Rupture' } },
+        ],
+        at + 1_000,
+      ),
+    );
+  }
+
+  const killedAt = MOCK_CAPTURE_START_MS + 8 * 60_000;
+
+  lines.push(mockLogTextFrame({ at: killedAt, text: 'Boss derrotado!' }));
+  lines.push(mockBossDefeatFrame({ at: killedAt, name: 'Rupture' }));
+  // The hunt the player was returned to. This is the announcement that used to make the capture a
+  // `Cobras` hunt — it names the wrong hunt, and it arrives after every hit on the boss.
+  lines.push(mockLogWaveFrame({ at: killedAt, w: 1, hunt: MOCK_HUNT.name }));
+
+  return lines;
+}
+
 /** The window every test loads. Each `makeSut` gets its own temp root, so the name may be fixed. */
 const MOCK_WINDOW_UUID = '0f3c1d9e-6a2b-4c8f-9d10-7e5b4a2c1f66';
 
-async function makeSut(props?: { combatEntries?: Record<string, unknown>[] }) {
+async function makeSut(props?: { combatEntries?: Record<string, unknown>[]; lines?: string[] }) {
   const harness = await IntegrationTestSetup.getInstance();
   const workspace = await mkdtemp(join(tmpdir(), 'capture-load-'));
   const mockStorageRoot = join(workspace, 'stored');
@@ -92,7 +131,7 @@ async function makeSut(props?: { combatEntries?: Record<string, unknown>[] }) {
   // Written where a recording window would have built it up, so the loader's only input is a uuid.
   await writeFile(
     join(mockTempRoot, `${MOCK_WINDOW_UUID}.ndjson`),
-    `${fixtureLines(props?.combatEntries).join('\n')}\n`,
+    `${(props?.lines ?? fixtureLines(props?.combatEntries)).join('\n')}\n`,
     'utf8',
   );
 
@@ -196,6 +235,29 @@ describe('LoadCaptureUseCase (integration)', () => {
 
       expect(await db.select().from(capture)).toHaveLength(1);
       expect(await db.select().from(wave)).toHaveLength(CYCLES * WAVES_PER_CYCLE);
+    });
+
+    it('should store a hunt capture as a hunt, with the hunt it named', async () => {
+      const { sut, db, mockWindowUuid } = await makeSut();
+      await seedWorld(db);
+
+      const captureId = loadedId(await sut.execute(mockWindowUuid));
+
+      const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
+      expect(row.kind).toBe(CaptureKind.HUNT);
+      expect(row.huntId).not.toBeNull();
+    });
+
+    it('should store a standalone boss run as a boss run, with no hunt', async () => {
+      const { sut, db, mockWindowUuid } = await makeSut({ lines: bossRunFixtureLines() });
+      await seedWorld(db);
+
+      const captureId = loadedId(await sut.execute(mockWindowUuid));
+
+      const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
+      // The file names `Cobras` — in an announcement that arrives once the boss is already dead.
+      expect(row.kind).toBe(CaptureKind.BOSS_RUN);
+      expect(row.huntId).toBeNull();
     });
 
     it('should bound each wave by the next announcement and leave the last one open', async () => {

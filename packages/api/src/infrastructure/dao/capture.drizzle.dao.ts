@@ -11,6 +11,7 @@ import { capture, captureMember } from '../../config/database/schemas/capture.sc
 import { characterSnapshot } from '../../config/database/schemas/character.schema';
 import { hunt } from '../../config/database/schemas/hunt.schema';
 import { DATABASE, resolveHandle, type AppDatabase } from '../../config/modules/database.module';
+import type { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import type { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 
 @Injectable()
@@ -37,6 +38,7 @@ export class DrizzleCaptureDao implements CaptureDao {
       .select({
         id: capture.id,
         name: capture.name,
+        kind: capture.kind,
         huntName: hunt.name,
         startedAt: capture.startedAt,
         endedAt: capture.endedAt,
@@ -52,6 +54,7 @@ export class DrizzleCaptureDao implements CaptureDao {
 
     return rows.map((row) => ({
       ...row,
+      kind: row.kind as CaptureKind,
       reason: row.reason as HeterogeneityReason | null,
       partyLevelRange: levelRanges.get(row.id) ?? null,
     }));

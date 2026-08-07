@@ -76,6 +76,13 @@ export const MEMBER_RESOLUTION_VALUES = ['cast_vote', 'heal_target', 'levelup'] 
 export const CAPTURE_SEGMENT_VALUES = ['boss', 'trash', 'all'] as const;
 
 /**
+ * What a capture recorded. A `hunt` announces waves; a `boss_run` is a standalone boss fought
+ * outside them, which announces none — the case whose combat the loader used to drop entirely
+ * (roadmap 50). Doc 12's wider taxonomy stops at the two kinds that exist.
+ */
+export const CAPTURE_KIND_VALUES = ['hunt', 'boss_run'] as const;
+
+/**
  * Why a capture's character state is not uniform across its window. `imbuement_expiry` is a
  * `build_change` the loader can attribute precisely; `build_change` is the catch-all for a
  * `build_hash` that moved for any other reason (a respec, new gear).
@@ -124,6 +131,7 @@ export const spellGroupEnum = pgEnum('SpellGroup', SPELL_GROUP_VALUES);
 export const yieldKindEnum = pgEnum('YieldKind', YIELD_KIND_VALUES);
 export const memberResolutionEnum = pgEnum('MemberResolution', MEMBER_RESOLUTION_VALUES);
 export const captureSegmentEnum = pgEnum('CaptureSegment', CAPTURE_SEGMENT_VALUES);
+export const captureKindEnum = pgEnum('CaptureKind', CAPTURE_KIND_VALUES);
 export const heterogeneityReasonEnum = pgEnum('HeterogeneityReason', HETEROGENEITY_REASON_VALUES);
 export const bossRarityEnum = pgEnum('BossRarity', BOSS_RARITY_VALUES);
 export const plannerObjectiveEnum = pgEnum('PlannerObjective', PLANNER_OBJECTIVE_VALUES);

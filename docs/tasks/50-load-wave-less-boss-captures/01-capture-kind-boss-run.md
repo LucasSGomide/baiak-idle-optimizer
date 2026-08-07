@@ -28,16 +28,16 @@
   property. An unclassifiable file loads as `hunt`, never throws.
 
 ## Acceptance criteria
-- [ ] `(unit)` a frame set with wave announcements infers `kind: 'hunt'`
-- [ ] `(unit)` a frame set with no wave announcements and boss frames present infers `kind: 'boss_run'`
-- [ ] `(unit)` a boss-run capture is built with a null hunt, even when wave announcements naming a
+- [x] `(unit)` a frame set with wave announcements infers `kind: 'hunt'`
+- [x] `(unit)` a frame set with no wave announcements and boss frames present infers `kind: 'boss_run'`
+- [x] `(unit)` a boss-run capture is built with a null hunt, even when wave announcements naming a
       hunt appear after the fight
-- [ ] `(integration)` the migration adds `capture.kind` with every pre-existing row set to `hunt`
+- [x] `(integration)` the migration adds `capture.kind` with every pre-existing row set to `hunt`
       and leaves `hunt_id` populated on them
-- [ ] `(integration)` loading capture 68's file persists `kind = 'boss_run'` and `hunt_id = null`
-- [ ] `(integration)` the migration creates exactly one named pg enum type for capture kind, and
+- [x] `(integration)` loading capture 68's file persists `kind = 'boss_run'` and `hunt_id = null`
+- [x] `(integration)` the migration creates exactly one named pg enum type for capture kind, and
       every column storing it references that same type (gotcha #2)
-- [ ] `(unit)` the capture domain object exposes `kind` and a nullable hunt without importing the
+- [x] `(unit)` the capture domain object exposes `kind` and a nullable hunt without importing the
       Drizzle schema; the mapper is what crosses the boundary (gotcha #3)
 
 ## References

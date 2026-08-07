@@ -11,6 +11,7 @@ import {
 } from '../entity/fx-event.entity';
 import { CO_TIMED_WINDOW_MS, type Roster } from '../entity/roster.entity';
 import { Wave } from '../entity/wave.entity';
+import { CaptureKind } from '../value-object/capture-kind.enum';
 import type { Vocation } from '../value-object/vocation.enum';
 
 /**
@@ -24,9 +25,20 @@ export interface WaveAnnouncementType {
   at: Date;
 }
 
+/**
+ * One boss-kill announcement the file carried, with the instant it happened. Both a hunt's stage
+ * boss and a standalone boss produce one; `inferKind` is what decides which this capture recorded.
+ */
+export interface BossDefeatSignalType {
+  name: string;
+  at: Date;
+}
+
 export interface CapturePropsType {
   /** The file's sha256 — its natural key. Re-loading the same file is a no-op, not a duplicate. */
   fileSha256: string;
+  /** What the file recorded, from `inferKind` — never supplied by the operator. */
+  kind: CaptureKind;
   /**
    * The operator's label for the run. A label, never an identity: nothing groups, dedupes or joins
    * on it, and two captures may carry the same one.
@@ -127,6 +139,13 @@ export interface CaptureSnapshotLinksType {
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
 
 /**
+ * What the game appends to a monster's name for the stage-boss variant of it, and therefore what a
+ * standalone boss's name never ends with. Also why `monster_id` misses on those rows — there is no
+ * `monster` row called `Draken Warmaster Boss` (see `combat_event`'s schema comment).
+ */
+const STAGE_BOSS_NAME_SUFFIX = ' Boss';
+
+/**
  * One loaded NDJSON capture and the waves it was cut into. The aggregate spans both because they
  * are always persisted together — a capture without its waves cannot attribute a single event.
  */
@@ -152,7 +171,51 @@ export class Capture {
 
     Capture.rejectUnorderedWaves(props.waves);
 
+    // A boss run has no hunt, and the announcements it carries are evidence of the wrong one — they
+    // arrive when the fight ends and the player is returned to the hunt they came from. Nulled here
+    // rather than at the caller so no path can persist the guess (roadmap 50).
+    if (props.kind === CaptureKind.BOSS_RUN) {
+      return new Capture({ ...props, huntGameKey: undefined, huntName: undefined });
+    }
+
     return new Capture(props);
+  }
+
+  /**
+   * What the file recorded, from the frames alone. The operator is never asked to classify a file.
+   *
+   * A boss kill announces itself with a `notify`, in a hunt and in a standalone run alike, so two
+   * facts separate them:
+   *
+   * - **The name.** A hunt's stage boss is its monster with `" Boss"` appended — `Draken Warmaster
+   *   Boss`. A standalone boss is named outright — `Rupture`, `Vladrukh`. The convention holds for
+   *   every boss kill in all 95 stored captures.
+   * - **The timing.** A standalone boss is fought outside the wave loop, so its kill lands at or
+   *   before the first wave announcement — the game announces wave 1 on the same millisecond,
+   *   returning the player to the hunt. A stage boss dies deep inside an announced run.
+   *
+   * Either test alone misfires: the timing one on a window that opens on a stage-boss kill, the
+   * name one on a hunt that ends the moment its boss dies. Together they classify exactly the four
+   * known boss runs and none of the other 91 files.
+   */
+  static inferKind(
+    defeats: readonly BossDefeatSignalType[],
+    announcements: readonly WaveAnnouncementType[],
+  ): CaptureKind {
+    const firstAnnouncedAt = announcements
+      .map((each) => each.at.getTime())
+      .reduce<number | undefined>(
+        (earliest, at) => (earliest === undefined || at < earliest ? at : earliest),
+        undefined,
+      );
+
+    const standalone = defeats.some(
+      (defeat) =>
+        !defeat.name.endsWith(STAGE_BOSS_NAME_SUFFIX) &&
+        (firstAnnouncedAt === undefined || defeat.at.getTime() <= firstAnnouncedAt),
+    );
+
+    return standalone ? CaptureKind.BOSS_RUN : CaptureKind.HUNT;
   }
 
   /**
@@ -216,6 +279,10 @@ export class Capture {
 
   get fileSha256(): string {
     return this.props.fileSha256;
+  }
+
+  get kind(): CaptureKind {
+    return this.props.kind;
   }
 
   get filePath(): string {

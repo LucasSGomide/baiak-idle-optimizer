@@ -114,6 +114,52 @@ describe('capture, wave and event schema', () => {
       expect(named).toHaveLength(2);
     });
 
+    /**
+     * `hunt` is the only kind that existed before roadmap 50, so the column defaults to it and
+     * every row written by the migration reads as one — a boss run is only ever the loader's
+     * verdict about a file, never a backfill's guess.
+     */
+    it('should default the kind to hunt, as every row predating the migration reads', async () => {
+      const { sut } = await makeSut();
+      const { captureId } = await seedCapture(sut);
+
+      // `seedCapture` never mentions a kind, exactly like the rows the migration ran over.
+      expect(firstRow(await sut.select().from(capture).where(eq(capture.id, captureId))).kind).toBe(
+        'hunt',
+      );
+    });
+
+    it('should reject a kind outside the CaptureKind enum', async () => {
+      const { sut, mockCapture } = await makeSut();
+      const { gameSnapshotId } = await seedCapture(sut);
+
+      const error = await rejectedDatabaseError(
+        sut.execute(sql`
+          INSERT INTO ${capture} (file_sha256, file_path, kind, started_at, game_snapshot_id)
+          VALUES ('f${sql.raw('f'.repeat(63))}', 'any.ndjson', 'raid', ${mockCapture.startedAt},
+                  ${gameSnapshotId})
+        `),
+      );
+
+      expect(error.code).toBe(PG_ERROR.INVALID_TEXT_REPRESENTATION);
+    });
+
+    /**
+     * One Postgres type, shared by every column that stores a capture kind — the same `enumName`
+     * gotcha #2 requires end to end, so Orval emits one `CaptureKind` rather than one per usage.
+     */
+    it('should store every capture kind column on the one CaptureKind type', async () => {
+      const { sut } = await makeSut();
+
+      const columns = await sut.execute(sql`
+        SELECT c.table_name, c.udt_name
+        FROM information_schema.columns c
+        WHERE c.udt_name = 'CaptureKind'
+      `);
+
+      expect(columns.rows).toEqual([{ table_name: 'capture', udt_name: 'CaptureKind' }]);
+    });
+
     it('should reject a second capture with the same file sha256', async () => {
       const { sut, mockCapture } = await makeSut();
       const { gameSnapshotId } = await seedCapture(sut);
