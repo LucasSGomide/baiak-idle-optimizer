@@ -55,8 +55,13 @@
   the same thing.
 
 ## Blockers:
-- **No standalone boss run has been captured.** Nothing in this feature's second half can start
-  until one exists.
+- ~~**No standalone boss run has been captured.** Nothing in this feature's second half can start
+  until one exists.~~ **Discharged 2026-08-06 by [50](50-load-wave-less-boss-captures.md).** Four
+  runs are recorded *and now loaded*: captures 68–71, 8,786 combat entries and 2,533 attack ticks,
+  written up in `docs/knowledge-base/boss-runs/`. Two things this feature inherits from that item:
+  capture 71 holds a boss and six Cobras waves in one file and loads as one capture, and the
+  synthetic phase carries `is_boss = false` deliberately, so a standalone boss's damage currently
+  reports under the `trash` segment. Both are modelling decisions this item owns.
 - Boss HP/def scaling is unexplained; every boss number stays bracketed until it is resolved. The
   ×4.5 / ×9.0 hypothesis above is one bosstiary reading and one capture — enough for 37's display
   constant, not enough for a planner.

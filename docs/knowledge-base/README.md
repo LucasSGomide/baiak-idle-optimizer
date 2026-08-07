@@ -17,6 +17,7 @@ apart on purpose, because the knowledge base is meant to serve any player.
 | `tools/socket-capture/` | Read-only capture of the game's Colyseus socket → measured combat numbers | Generic |
 | `party.md` | **This party**: roster, measured damage profile, hunt choice, open decisions | Specific |
 | `builds/` | Per-character builds — allocation, import code, attribute tier list, imbuement priorities | Specific |
+| `boss-runs/` | One record per standalone boss run — the four fought on 2026-08-02 | Specific |
 | `stat-weights.md` | The measured A/B stat weights. **The source of truth for any measured number** | Specific |
 | `.claude/skills/` | Skills: build creation, wiki scraping, character snapshots | — |
 
