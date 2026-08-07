@@ -18,8 +18,8 @@ renumbered**. Ordering lives in this table only.
 - The prose above is hand-written and says **why** the next item is next. The table sorts by
   estimate; that sort is not a priority.
 
-**Next up: [51](51-capture-repository-return-shapes.md), step 3 of a clearing sequence agreed
-2026-08-06, before returning to the estimate-ordered flow.**
+**Next up: [52](52-attribute-combat-events-by-missile-id.md), the last step of a clearing sequence
+agreed 2026-08-06, before returning to the estimate-ordered flow.**
 Nothing in the table is blocked by an unknown — every Blocked row waits on ordinary work. The knot
 is that **everything answering "what is a stat worth" depends on three defects, none of which is the
 main subject of the item it sits in.** In order:
@@ -33,8 +33,9 @@ main subject of the item it sits in.** In order:
    with its terms in it. Two keys stay deliberately unpriced (`onslaught`, `mpRegenPct`) and say so
    rather than scoring zero in silence. It discharged two of
    [40](40-build-model-and-stat-registry.md)'s four blockers.
-3. [51](51-capture-repository-return-shapes.md) — before 52, not after: 52 adds writes to the same
-   repository, and landing them on a non-conforming shape doubles the later change.
+3. ~~[51](51-capture-repository-return-shapes.md)~~ — **done 2026-08-07.** The capture repository
+   speaks only aggregates, and the guard that is supposed to enforce that now denies by default
+   instead of looking for a `*ReadModel` suffix. 52's writes land on a conforming shape.
 4. [52](52-attribute-combat-events-by-missile-id.md) — the ability id is on the wire and recorded
    since userscript 2.6.0; the loader still drops it. This is what stops every per-action
    measurement being a mixture.
@@ -100,12 +101,12 @@ the suggestion layer on top of 40.
 | [40](40-build-model-and-stat-registry.md) | Build model, stat registry and the evaluate endpoint | 8 | 03, 23 | not-started |
 | [11](11-hunt-selector.md) | Hunt selector | 7 | 02, 03, 06 | not-started |
 | [43](43-damage-formula-collection-and-fit.md) | Damage formula: collection and fit | 7 | 19, 34 | not-started |
+| [52](52-attribute-combat-events-by-missile-id.md) | Attribute combat events to the ability that produced them | 7 | 51 | not-started |
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
 | [49](49-attack-speed-on-a-standalone-boss.md) | Does attack speed pay on a boss? The context-dependent weight | 5 | 50 | not-started |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
-| [51](51-capture-repository-return-shapes.md) | Capture repository return shapes, and a guard that actually checks them | 3 | — | in-progress |
 
 ## Blocked
 
@@ -114,7 +115,6 @@ the suggestion layer on top of 40.
 | [41](41-builds-tab.md) | The Builds tab: characters folded in, live totals | 9 | 33, 40 | not-started |
 | [09](09-imbuement-planner.md) | Imbuement planner | 7 | 02, 03, 06, 08, 23 | not-started |
 | [44](44-damage-and-survivability-prediction.md) | Damage output and survivability prediction | 7 | 41, 43 | not-started |
-| [52](52-attribute-combat-events-by-missile-id.md) | Attribute combat events to the ability that produced them | 7 | 51 | not-started |
 | [25](25-ai-build-suggestion-talents.md) | AI build suggestion: talents | 6 | 10, 24 | not-started |
 | [27](27-ai-build-suggestion-rotation.md) | AI build suggestion: spell rotation | 6 | 07, 24 | not-started |
 | [28](28-ai-build-suggestion-gear.md) | AI build suggestion: gear | 6 | 08, 24 | not-started |
@@ -160,4 +160,5 @@ the suggestion layer on top of 40.
 | [47](47-boss-filter-and-grid-polish.md) | Boss filter controls and grid polish | 3 | 37 | done |
 | [48](48-stat-key-vocabulary-and-imbuement-flattening.md) | Reconcile the stat-key vocabulary and switch imbuement flattening on | 3 | — | done |
 | [50](50-load-wave-less-boss-captures.md) | Load wave-less boss captures, and re-load one from its stored file | 4 | — | done |
+| [51](51-capture-repository-return-shapes.md) | Capture repository return shapes, and a guard that actually checks them | 3 | — | done |
 | [53](53-captures-table-revamp.md) | Captures table: paging, filters and a row action menu | 5 | 34, 47 | done |

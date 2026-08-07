@@ -1,6 +1,6 @@
 # 51 — Capture repository return shapes, and a guard that actually checks them
 
-**Depends on:** — · **Status:** in-progress · **Estimate:** 3
+**Depends on:** — · **Status:** done · **Estimate:** 3
 
 ## Context
 - **Three methods break the repository standard** (`docs/architecture-api.md:144`, "returns
@@ -54,6 +54,33 @@
   consumer of the counts.
 - CLAUDE.md non-negotiable 7 — repositories speak only domain objects; bespoke shapes come from a
   read-only DAO.
+
+## As built
+- **Four methods, not three.** `reload()` returned `SaveCaptureResultType` too and the item did not
+  name it. It had to move with `save()` or the widened guard would have failed on it.
+- **The aggregate had no identity at all.** `Capture` carried no id and `capture.mapper.ts` rebuilt
+  it without one, so "return the aggregate" would have silently dropped `captureId` — the handle
+  `make capture-report id=` is run with. It gained an `assignId`, set by the repository on save and
+  by the mapper on read, which refuses a second different id. That was the real work of task 01; the
+  return type was the easy half.
+- **The counts question resolved to "count the aggregate", against the item's own framing.** The
+  blocker offered a value object of drop tallies or a separately reported difference. Neither
+  survived the rule that a repository returns the aggregate: the drops are a *bug*, not a fact worth
+  publishing — the parity suite asserts every combatlog entry is attributed — and the combat-event
+  drop was **silent**, with no log at all, unlike the member drop beside it. Making it loud is what
+  let the counts move without losing information.
+- **`rename()` is the acknowledged exception to mutating through the aggregate**, and stays a
+  targeted update. No aggregate constraint bears on a label, and the aggregate spans ~34k combat
+  events a text column change should not rewrite.
+- **The widened guard caught exactly one thing, and it was the predicted one.**
+  `SaveSnapshotResultType` — whose `characterId` and `snapshotId` nothing read, only `deduplicated`.
+  So `save()` returns the `CharacterSnapshot` and the dedupe outcome is carried on the aggregate.
+- **Value objects needed their own type list.** `domainClassNames()` answers "did a DAO leak a domain
+  type", where value objects are not the question; the return check needs them, since the standard's
+  wording is "aggregates and value objects". Two lists, deliberately.
+- **Mocks that returned invented tallies were hiding real numbers.** Once the capture repository mock
+  handed back the aggregate, a load test asserting `castCount: 0` turned out to have a cast, a tick
+  and a yield in its frames all along.
 
 ## Blockers:
 - **The counts are persisted counts, not aggregate counts.** `insertCombatEvents` drops any event
