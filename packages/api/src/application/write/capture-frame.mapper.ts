@@ -13,6 +13,7 @@ import {
   combatEventKindFromGameValue,
   CombatEventKind,
 } from '../../domain/value-object/combat-event-kind.enum';
+import type { CombatSourceKind } from '../../domain/value-object/combat-source-kind.enum';
 import { Element } from '../../domain/value-object/element.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
 import {
@@ -32,6 +33,8 @@ export const FX_XP = 'xp';
 export const FX_GOLD = 'gold';
 export const FX_LEVELUP = 'levelup';
 export const FX_HEAL = 'heal';
+export const FX_PROJECTILE = 'projectile';
+export const FX_HIT = 'hit';
 
 /**
  * A parsed combatlog entry, still unattributed. The vocation is kept as the raw string so the caller
@@ -92,6 +95,43 @@ export interface FxHealType {
 }
 
 /**
+ * `fx.projectile` — `{missileId, fromX, fromY, toX, toY}`.
+ *
+ * **`missileId` is the ability id**, the one thing `combatlog` never carries. Four spells paired to
+ * four ids bijectively at a median offset of −3 ms, and a fifth sits on the paladin's attack ticks —
+ * the basic attack, isolated for the first time (explorations/08).
+ *
+ * The frame carries no damage. `(toX, toY)` is what recovers it: the `fx.hit` landing on the same
+ * tile within 400 ms is the same event on the other channel.
+ */
+export interface FxProjectileType {
+  missileId: number;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  at: Date;
+}
+
+/**
+ * `fx.hit` — `{targetId, x, y, amount, crit, element}`.
+ *
+ * **`targetId` is a per-mob identity**, not a per-name one: five display names resolved to 70
+ * distinct mobs over 1,323 matched hits, with zero ids spanning two names. `targetId` 0 is the
+ * party's own damage taken.
+ */
+export interface FxHitType {
+  targetId: number;
+  x: number;
+  y: number;
+  amount: number | undefined;
+  crit: boolean;
+  /** The raw game string (`holy`, `physical`), narrowed against `Element` only where it is used. */
+  element: string | undefined;
+  at: Date;
+}
+
+/**
  * The level from a `log` frame reading "{name} subiu para level {level}", which the game emits on
  * the same millisecond as `fx.levelup`. Carries the character *name*, which is what makes it
  * corroborating signal 3 for the roster.
@@ -115,6 +155,8 @@ export interface CaptureFrameReadingType {
   yielded: FxYieldType | undefined;
   levelup: FxLevelupType | undefined;
   heal: FxHealType | undefined;
+  projectile: FxProjectileType | undefined;
+  hit: FxHitType | undefined;
   /** The `notify` frame announcing a boss kill — what tells a boss run from a hunt (roadmap 50). */
   bossDefeat: BossDefeatType | undefined;
 }
@@ -238,6 +280,8 @@ export class CaptureFrameMapper {
       yielded: this.readFxYield(frame),
       levelup: this.readFxLevelup(frame),
       heal: this.readFxHeal(frame),
+      projectile: this.readFxProjectile(frame),
+      hit: this.readFxHit(frame),
       bossDefeat: this.readBossDefeat(frame),
     };
   }
@@ -529,6 +573,57 @@ export class CaptureFrameMapper {
 
     return { targetId, amount: readNumber(payload, 'amount'), at: new Date(frame.t) };
   }
+
+  /**
+   * A projectile with no `missileId` names no ability and a projectile with no destination cannot be
+   * joined to its hit, so either missing makes the whole reading worthless — skipped, never partial.
+   */
+  private readFxProjectile(frame: CaptureFrameType): FxProjectileType | undefined {
+    const payload = this.fxPayload(frame);
+
+    if (payload?.['t'] !== FX_PROJECTILE) return undefined;
+
+    const missileId = readNumber(payload, 'missileId');
+    const toX = readNumber(payload, 'toX');
+    const toY = readNumber(payload, 'toY');
+
+    if (missileId === undefined || toX === undefined || toY === undefined) return undefined;
+
+    return {
+      missileId,
+      fromX: readNumber(payload, 'fromX') ?? toX,
+      fromY: readNumber(payload, 'fromY') ?? toY,
+      toX,
+      toY,
+      at: new Date(frame.t),
+    };
+  }
+
+  /**
+   * `amount` is read but not required: the tile and the target id are what this frame is kept for,
+   * and a hit with no amount still says which mob was struck.
+   */
+  private readFxHit(frame: CaptureFrameType): FxHitType | undefined {
+    const payload = this.fxPayload(frame);
+
+    if (payload?.['t'] !== FX_HIT) return undefined;
+
+    const targetId = readNumber(payload, 'targetId');
+    const x = readNumber(payload, 'x');
+    const y = readNumber(payload, 'y');
+
+    if (targetId === undefined || x === undefined || y === undefined) return undefined;
+
+    return {
+      targetId,
+      x,
+      y,
+      amount: readNumber(payload, 'amount'),
+      crit: readBoolean(payload, 'crit'),
+      element: readString(payload, 'element'),
+      at: new Date(frame.t),
+    };
+  }
 }
 
 /** Everything one pass over a capture file yielded, before any of it is attributed. */
@@ -541,6 +636,13 @@ export interface CaptureReadingsType {
   heals: FxHealType[];
   levelups: FxLevelupType[];
   levelupLogs: LevelupLogType[];
+  /**
+   * The two subtypes the recorder kept from 2.6.0 and the loader dropped until roadmap 52. Empty
+   * for every older capture, and empty for a capture whose `recorder_fx_drop` names them — which is
+   * not the same fact, and is why the drop list is stored rather than inferred from a version.
+   */
+  projectiles: FxProjectileType[];
+  hits: FxHitType[];
   skippedLines: number;
   /** True when the file announced no wave at all — worth one warning line, never fatal. */
   announcedNoWave: boolean;
@@ -574,6 +676,8 @@ export async function readCapture(
   const heals: FxHealType[] = [];
   const levelups: FxLevelupType[] = [];
   const levelupLogs: LevelupLogType[] = [];
+  const projectiles: FxProjectileType[] = [];
+  const hits: FxHitType[] = [];
   const fx: FxReadingsType = { casts: [], attacks: [], yields: [], levelups: [], levelupLogs: [] };
   let firstAt: number | undefined;
   let lastAt: number | undefined;
@@ -621,6 +725,8 @@ export async function readCapture(
 
     if (reading.attack !== undefined) fx.attacks.push(reading.attack);
     if (reading.heal !== undefined) heals.push(reading.heal);
+    if (reading.projectile !== undefined) projectiles.push(reading.projectile);
+    if (reading.hit !== undefined) hits.push(reading.hit);
 
     if (reading.levelup !== undefined) {
       levelups.push(reading.levelup);
@@ -678,6 +784,8 @@ export async function readCapture(
     heals,
     levelups,
     levelupLogs,
+    projectiles,
+    hits,
     skippedLines: mapper.skippedLines,
     announcedNoWave: announcements.length === 0 && kind === CaptureKind.HUNT,
     bossNames: kind === CaptureKind.BOSS_RUN ? bossDefeats.map((defeat) => defeat.name) : [],
@@ -703,8 +811,30 @@ function sameHunt(current: string | undefined, announced: string): string | unde
   return announced;
 }
 
-/** Narrows the raw strings onto the domain enums, or undefined when the game used a value we lack. */
-export function toCombatEvent(entry: CombatlogEntryType): CombatEvent | undefined {
+/**
+ * What the `fx` channel added to one `combatlog` entry, once the whole file has been read.
+ *
+ * Separate from the entry because none of it is a property of the entry: the per-mob id and the
+ * source both come from the `fx.hit` this line pairs with, and finding that hit needs every frame
+ * in the capture. Every field is independently absent — a hit can be identified without its source
+ * being known, which is the melee case.
+ */
+export interface CombatEventSourceType {
+  foeInstanceId: number | undefined;
+  sourceKind: CombatSourceKind | undefined;
+  abilityId: number | undefined;
+}
+
+/**
+ * Narrows the raw strings onto the domain enums, or undefined when the game used a value we lack.
+ *
+ * The `fx`-derived half comes from the caller for the reason above; omitting it produces exactly
+ * the unattributed row every pre-2.6.0 capture already writes.
+ */
+export function toCombatEvent(
+  entry: CombatlogEntryType,
+  source?: CombatEventSourceType,
+): CombatEvent | undefined {
   const vocation = (Object.values(Vocation) as string[]).includes(entry.vocation)
     ? (entry.vocation as Vocation)
     : undefined;
@@ -719,6 +849,9 @@ export function toCombatEvent(entry: CombatlogEntryType): CombatEvent | undefine
     kind: entry.kind,
     vocation,
     foeName: entry.foeName,
+    foeInstanceId: source?.foeInstanceId,
+    sourceKind: source?.sourceKind,
+    abilityId: source?.abilityId,
     element,
     amount: entry.amount,
     hp: entry.hp,

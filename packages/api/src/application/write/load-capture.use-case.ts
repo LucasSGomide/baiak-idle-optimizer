@@ -12,6 +12,7 @@ import {
   type CharacterBracketReadModel,
   type CharacterDao,
 } from '../dao/character.dao';
+import { MISSILE_ABILITY_DAO, type MissileAbilityDao } from '../dao/missile-ability.dao';
 import { CAPTURE_PORT, type CapturePort, type StoredCaptureType } from '../port/capture.port';
 import { attributeCapture } from './capture-attribution.util';
 import { captureRowCounts } from './capture-row-counts.util';
@@ -32,6 +33,12 @@ export interface LoadCaptureResultType {
   skippedLines: number;
   /** Entries that resolved to no wave or no character. Counted, never silently dropped. */
   droppedEvents: number;
+  /**
+   * Combat events that came out carrying the ability that produced them. Zero is the correct
+   * result for a capture recorded before the recorder kept `fx.projectile`, and for a melee-only
+   * party — attribution is partial by construction (roadmap 52).
+   */
+  attributedSources: number;
   /** True when the file had already been loaded and nothing was written. */
   alreadyLoaded: boolean;
 }
@@ -46,6 +53,7 @@ const EMPTY_RESULT = {
   memberCount: 0,
   skippedLines: 0,
   droppedEvents: 0,
+  attributedSources: 0,
 } as const;
 
 /**
@@ -69,6 +77,7 @@ export class LoadCaptureUseCase {
     @Inject(CAPTURE_PORT) private readonly storage: CapturePort,
     @Inject(CAPTURE_REPOSITORY) private readonly repository: CaptureRepository,
     @Inject(CHARACTER_DAO) private readonly characters: CharacterDao,
+    @Inject(MISSILE_ABILITY_DAO) private readonly missileAbilities: MissileAbilityDao,
   ) {}
 
   /**
@@ -113,14 +122,18 @@ export class LoadCaptureUseCase {
     const party = await this.characters.listPartyMembers();
     const { capture } = readings;
 
-    const { report, roster } = attributeCapture(readings, party);
+    const { report, roster, attributedSources } = attributeCapture(
+      readings,
+      party,
+      await this.missileAbilities.listAll(),
+    );
 
     capture.assignSnapshotLinks(await this.link(readings));
 
     this.reportReadings(readings, roster);
     this.reportAttribution(report, readings.entries.length);
 
-    return await this.persist(capture, readings, report.droppedEvents);
+    return await this.persist(capture, readings, report.droppedEvents, attributedSources);
   }
 
   /** What the file said about itself, in one line each — never one per row. */
@@ -300,6 +313,7 @@ export class LoadCaptureUseCase {
     capture: Capture,
     readings: CaptureReadingsType,
     droppedEvents: number,
+    attributedSources: number,
   ): Promise<LoadCaptureResultType> {
     const saved = await this.repository.save(capture);
     const counts = captureRowCounts(saved);
@@ -311,6 +325,7 @@ export class LoadCaptureUseCase {
       isHeterogeneous: links?.isHeterogeneous,
       heterogeneityReason: links?.reason,
       droppedEvents,
+      attributedSources,
       skippedLines: readings.skippedLines,
       huntGameKey: capture.huntGameKey,
       userscriptVersion: capture.userscriptVersion,
@@ -321,6 +336,7 @@ export class LoadCaptureUseCase {
       ...counts,
       skippedLines: readings.skippedLines,
       droppedEvents,
+      attributedSources,
       alreadyLoaded: false,
     };
   }

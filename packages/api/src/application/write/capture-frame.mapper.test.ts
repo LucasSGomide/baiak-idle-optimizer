@@ -183,7 +183,48 @@ describe('CaptureFrameMapper', () => {
       });
     });
 
-    it('should read an unknown subtype into none of the five shapes rather than failing', () => {
+    it('should read an fx.projectile frame into its missile id and destination tile', () => {
+      const { readFx, mockPayloads } = makeSut();
+
+      expect(readFx(mockPayloads.projectile)?.projectile).toEqual({
+        missileId: 38,
+        fromX: 13,
+        fromY: 4,
+        toX: 7,
+        toY: 3,
+        at: new Date(MOCK_CAPTURE_START_MS),
+      });
+    });
+
+    it('should read an fx.hit frame into its target, tile and amount', () => {
+      const { readFx, mockPayloads } = makeSut();
+
+      expect(readFx(mockPayloads.hit)?.hit).toEqual({
+        targetId: 336,
+        x: 7,
+        y: 3,
+        amount: 1067,
+        crit: false,
+        element: 'holy',
+        at: new Date(MOCK_CAPTURE_START_MS),
+      });
+    });
+
+    it.each([
+      ['a projectile with no missile id', { t: 'projectile', fromX: 1, fromY: 2, toX: 3, toY: 4 }],
+      ['a projectile with no destination', { t: 'projectile', missileId: 38, fromX: 1, fromY: 2 }],
+      ['a hit with no target id', { t: 'hit', x: 7, y: 3, amount: 12, crit: false }],
+      ['a hit with no tile', { t: 'hit', targetId: 336, amount: 12, crit: false }],
+    ])('should skip %s rather than reading half of it', (_case, payload) => {
+      const { readFx } = makeSut();
+
+      const reading = readFx(payload);
+
+      expect(reading).toBeDefined();
+      expect([reading?.projectile, reading?.hit]).toEqual([undefined, undefined]);
+    });
+
+    it('should read an unknown subtype into none of the seven shapes rather than failing', () => {
       const { readFx } = makeSut();
 
       const reading = readFx({ t: 'someFutureFx', whatever: 1 });
@@ -195,7 +236,9 @@ describe('CaptureFrameMapper', () => {
         reading?.yielded,
         reading?.levelup,
         reading?.heal,
-      ]).toEqual([undefined, undefined, undefined, undefined, undefined]);
+        reading?.projectile,
+        reading?.hit,
+      ]).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
     });
   });
 

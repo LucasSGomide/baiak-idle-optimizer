@@ -11,6 +11,7 @@ import { seedServerConfig } from './reference/server-config.seeder';
 import { seedSpells } from './reference/spells.seeder';
 import { seedTalentNodes } from './reference/talent-nodes.seeder';
 import { seedFilterPresets } from './filter-preset.seeder';
+import { seedMissileAbilities } from './missile-ability.seeder';
 import { seedStatCalibrations } from './stat-calibration.seeder';
 
 /**
@@ -49,6 +50,9 @@ const seeders: Seeder[] = [
   // Not game reference data — our own A/B measurements. It ignores `sources` and `snapshotId`, and
   // rides here so one command loads everything a planner needs to rank.
   seedStatCalibrations,
+  // Ours as well, and for the same reason: the missile → ability pairings are measured from a
+  // capture rather than published by the game, so they are diffable next to the run behind them.
+  seedMissileAbilities,
   // Also ours rather than the game's: the named filters the talent planner ranks under. Seeded so
   // that adding one never touches `packages/web`.
   seedFilterPresets,

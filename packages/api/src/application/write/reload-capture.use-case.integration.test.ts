@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { eq, sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 
 import {
   attackTick,
@@ -16,6 +16,8 @@ import {
 } from '../../config/database/schemas/capture.schema';
 import { character, characterSnapshot } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
+import { seedMissileAbilities } from '../../config/database/seeders/missile-ability.seeder';
+import type { ReferenceSources } from '../../config/database/seeders/reference-source.type';
 import { hunt } from '../../config/database/schemas/hunt.schema';
 import { seedHuntFactory } from '../../config/database/schemas/hunt.schema.integration.mock';
 import { firstRow, IntegrationTestSetup } from '../../config/database/integration-test.setup';
@@ -26,12 +28,15 @@ import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
 import { DrizzleCaptureDao } from '../../infrastructure/dao/capture.drizzle.dao';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
+import { DrizzleMissileAbilityDao } from '../../infrastructure/dao/missile-ability.drizzle.dao';
 import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
 import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.adapter';
 import { CAPTURE_DAO } from '../dao/capture.dao';
 import { CHARACTER_DAO } from '../dao/character.dao';
+import { MISSILE_ABILITY_DAO } from '../dao/missile-ability.dao';
 import { CAPTURE_PORT } from '../port/capture.port';
 import {
+  attributedHuntFixtureLines,
   bossRunFixtureLines,
   huntFixtureLines,
   BOSS_ATTACK_TICK_COUNT,
@@ -67,6 +72,7 @@ async function makeSut(props?: { lines?: string[] }) {
       { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },
       { provide: CAPTURE_DAO, useClass: DrizzleCaptureDao },
       { provide: CHARACTER_DAO, useClass: DrizzleCharacterDao },
+      { provide: MISSILE_ABILITY_DAO, useClass: DrizzleMissileAbilityDao },
       { provide: DATABASE, useValue: harness.db },
       {
         provide: ConfigService,
@@ -93,6 +99,7 @@ type DbType = Awaited<ReturnType<typeof makeSut>>['db'];
 async function seedWorld(db: DbType) {
   const { seedSnapshotId } = await seedGameSnapshotFactory(db);
   await seedHuntFactory(db, seedSnapshotId);
+  await seedMissileAbilities({ db, sources: {} as ReferenceSources, snapshotId: seedSnapshotId });
 
   await db
     .insert(character)
@@ -154,6 +161,31 @@ describe('ReloadCaptureUseCase (integration)', () => {
       expect(after.startSnapshotId).toBe(snapshotId);
       expect(after.endSnapshotId).toBe(snapshotId);
       expect(after.fileSha256).toBe(before.fileSha256);
+    });
+
+    /**
+     * A re-load re-derives everything the loader computes, so it re-runs attribution too. One row
+     * per event, and the same verdict on each — a re-loaded capture that attributed differently
+     * from a freshly loaded one would make the column unusable.
+     */
+    it('should re-derive the same attribution rather than duplicating or clearing it', async () => {
+      const { sut, load, db, mockWindowUuid } = await makeSut({
+        lines: attributedHuntFixtureLines(),
+      });
+      await seedWorld(db);
+
+      const captureId = (await load.execute(mockWindowUuid)).captureId ?? 0;
+      const attributionOf = async () =>
+        (
+          await db.select().from(combatEvent).orderBy(asc(combatEvent.at), asc(combatEvent.amount))
+        ).map((row) => [row.sourceKind, row.abilityId, row.foeInstanceId]);
+      const before = await attributionOf();
+
+      await sut.execute(captureId);
+
+      const after = await attributionOf();
+      expect(before.filter(([kind]) => kind !== null).length).toBeGreaterThan(0);
+      expect(after).toEqual(before);
     });
 
     it('should replace the derived rows rather than appending to them', async () => {

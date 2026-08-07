@@ -90,6 +90,27 @@ export const CAPTURE_KIND_VALUES = ['hunt', 'boss_run'] as const;
 export const HETEROGENEITY_REASON_VALUES = ['levelup', 'imbuement_expiry', 'build_change'] as const;
 
 /**
+ * What produced a hit. `combatlog` never says, so this is only ever known through
+ * `fx.projectile.missileId` — which means it is known for things that fly and unknown for melee.
+ *
+ * `weapon_element` is the fourth damage source of explorations/07: a proc that rides the swing
+ * rather than being one. It has no measured missile id yet and must not be misfiled as `basic` —
+ * the druid's rod procs per swing, the knight's axe procs per hit, and only the first marks a
+ * basic attack.
+ */
+export const COMBAT_SOURCE_KIND_VALUES = ['basic', 'spell', 'weapon_element'] as const;
+
+/**
+ * How well a `missile_ability` row is known. `measured` means a capture paired the id to the
+ * ability by equal counts and a few milliseconds of offset; `unconfirmed` means it was written down
+ * from something weaker and must not silently label damage.
+ *
+ * The distinction exists because the map is **five ids from one ~3-minute capture**. A wrong row
+ * mislabels damage, which is worse than the null it replaces.
+ */
+export const MISSILE_CONFIDENCE_VALUES = ['measured', 'unconfirmed'] as const;
+
+/**
  * How rare a standalone boss is, as `data/bosses.json` states it — 78 archfoe, 14 nemesis, 4 bane.
  * Nothing derives it: the source names the rarity outright on 90 of the 96.
  */
@@ -133,6 +154,8 @@ export const memberResolutionEnum = pgEnum('MemberResolution', MEMBER_RESOLUTION
 export const captureSegmentEnum = pgEnum('CaptureSegment', CAPTURE_SEGMENT_VALUES);
 export const captureKindEnum = pgEnum('CaptureKind', CAPTURE_KIND_VALUES);
 export const heterogeneityReasonEnum = pgEnum('HeterogeneityReason', HETEROGENEITY_REASON_VALUES);
+export const combatSourceKindEnum = pgEnum('CombatSourceKind', COMBAT_SOURCE_KIND_VALUES);
+export const missileConfidenceEnum = pgEnum('MissileConfidence', MISSILE_CONFIDENCE_VALUES);
 export const bossRarityEnum = pgEnum('BossRarity', BOSS_RARITY_VALUES);
 export const plannerObjectiveEnum = pgEnum('PlannerObjective', PLANNER_OBJECTIVE_VALUES);
 export const calibrationObservableEnum = pgEnum(

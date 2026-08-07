@@ -11,6 +11,9 @@ import { capture, combatEvent, wave, waveStat } from '../../config/database/sche
 import { character, characterSnapshot } from '../../config/database/schemas/character.schema';
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { hunt } from '../../config/database/schemas/hunt.schema';
+import { missileAbility } from '../../config/database/schemas/missile-ability.schema';
+import { seedMissileAbilities } from '../../config/database/seeders/missile-ability.seeder';
+import type { ReferenceSources } from '../../config/database/seeders/reference-source.type';
 import {
   MOCK_HUNT,
   seedHuntFactory,
@@ -23,9 +26,11 @@ import { CAPTURE_REPOSITORY } from '../../domain/repository/capture.repository';
 import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { Vocation } from '../../domain/value-object/vocation.enum';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
+import { DrizzleMissileAbilityDao } from '../../infrastructure/dao/missile-ability.drizzle.dao';
 import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
 import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.adapter';
 import { CHARACTER_DAO } from '../dao/character.dao';
+import { MISSILE_ABILITY_DAO } from '../dao/missile-ability.dao';
 import { CAPTURE_PORT } from '../port/capture.port';
 import {
   mockLogTextFrame,
@@ -34,8 +39,15 @@ import {
   MOCK_COMBATLOG_ENTRIES,
 } from './capture-frame.mock';
 import {
+  attributedHuntFixtureLines,
   bossRunFixtureLines,
   huntFixtureLines,
+  ATTRIBUTED_BASIC_AMOUNT,
+  ATTRIBUTED_BASIC_MISSILE_ID,
+  ATTRIBUTED_BASIC_TARGET_ID,
+  ATTRIBUTED_SPELL_AMOUNT,
+  ATTRIBUTED_SPELL_MISSILE_ID,
+  ATTRIBUTED_SPELL_TARGET_ID,
   BOSS_ATTACK_TICK_COUNT,
   BOSS_COMBAT_ENTRY_COUNT,
   BOSS_KILL_AT_MS,
@@ -76,6 +88,7 @@ async function makeSut(props?: { combatEntries?: Record<string, unknown>[]; line
       { provide: CAPTURE_PORT, useClass: LocalCaptureAdapter },
       { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },
       { provide: CHARACTER_DAO, useClass: DrizzleCharacterDao },
+      { provide: MISSILE_ABILITY_DAO, useClass: DrizzleMissileAbilityDao },
       { provide: DATABASE, useValue: harness.db },
       {
         provide: ConfigService,
@@ -146,6 +159,9 @@ async function seedSnapshot(
 async function seedWorld(db: Awaited<ReturnType<typeof makeSut>>['db']) {
   const { seedSnapshotId } = await seedGameSnapshotFactory(db);
   await seedHuntFactory(db, seedSnapshotId);
+  // The measured missile → ability map. Without it nothing is attributable, which is a real state
+  // and the one every capture loaded before roadmap 52 was in.
+  await seedMissileAbilities({ db, sources: {} as ReferenceSources, snapshotId: seedSnapshotId });
 
   return seedSnapshotId;
 }
@@ -313,6 +329,7 @@ describe('LoadCaptureUseCase (integration)', () => {
         memberCount: 0,
         skippedLines: 0,
         droppedEvents: 0,
+        attributedSources: 0,
         alreadyLoaded: true,
       });
       expect(await db.select().from(capture)).toHaveLength(1);
@@ -517,6 +534,182 @@ describe('LoadCaptureUseCase (integration)', () => {
 
       const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
       expect(row.huntId).toBe(huntRow.id);
+    });
+
+    /**
+     * `combat_event` batches at 2,000 rows per statement to stay under Postgres's bind-parameter
+     * ceiling, and `foe_instance_id` widened the row. A hunt is ~40× the diagnostic capture, so the
+     * chunking is exercised rather than assumed.
+     */
+    it('should load a capture whose events exceed one insert batch', async () => {
+      const entriesPerWave = 101;
+      const { sut, db, mockWindowUuid } = await makeSut({
+        combatEntries: Array.from({ length: entriesPerWave }, (_each, index) => ({
+          ...MOCK_COMBATLOG_ENTRIES.dealt,
+          amount: 100 + index,
+        })),
+      });
+      await seedWorld(db);
+      await seedParty(db);
+
+      const expected = HUNT_CYCLES * HUNT_WAVES_PER_CYCLE * entriesPerWave;
+      const result = await sut.execute(mockWindowUuid);
+
+      expect(expected).toBeGreaterThan(2_000);
+      expect(result.combatEventCount).toBe(expected);
+      expect(await db.select().from(combatEvent)).toHaveLength(expected);
+    });
+
+    it('should write the per-mob id onto every hit a combatlog entry matched', async () => {
+      const { sut, db, mockWindowUuid } = await makeSut({ lines: attributedHuntFixtureLines() });
+      await seedWorld(db);
+      await seedParty(db);
+
+      await sut.execute(mockWindowUuid);
+
+      const rows = await db.select().from(combatEvent);
+      const byAmount = (amount: number) => rows.filter((row) => row.amount === amount);
+
+      expect(
+        byAmount(ATTRIBUTED_SPELL_AMOUNT).every(
+          (row) => row.foeInstanceId === ATTRIBUTED_SPELL_TARGET_ID,
+        ),
+      ).toBe(true);
+      expect(
+        byAmount(ATTRIBUTED_BASIC_AMOUNT).every(
+          (row) => row.foeInstanceId === ATTRIBUTED_BASIC_TARGET_ID,
+        ),
+      ).toBe(true);
+      // `taken` is the party being hit — its `fx.hit` names no mob, so it stays null.
+      expect(
+        rows.filter((row) => row.kind === 'taken').every((row) => row.foeInstanceId === null),
+      ).toBe(true);
+    });
+
+    it('should separate two mobs sharing a display name into two foe instance ids', async () => {
+      const { sut, db, mockWindowUuid } = await makeSut({ lines: attributedHuntFixtureLines() });
+      await seedWorld(db);
+      await seedParty(db);
+
+      await sut.execute(mockWindowUuid);
+
+      const dealt = (await db.select().from(combatEvent)).filter((row) => row.kind === 'dealt');
+
+      expect(new Set(dealt.map((row) => row.foeName))).toEqual(new Set(['Glooth Brigand']));
+      expect(new Set(dealt.map((row) => row.foeInstanceId))).toEqual(
+        new Set([ATTRIBUTED_SPELL_TARGET_ID, ATTRIBUTED_BASIC_TARGET_ID]),
+      );
+    });
+
+    /**
+     * A capture whose recorder discarded `hit` is not a capture whose game sent none, and the
+     * difference has to survive the load: it carries the same rows it always did, with nothing
+     * invented in the new column.
+     */
+    it('should leave every foe instance id null when the recorder dropped fx.hit', async () => {
+      const { sut, db, mockWindowUuid } = await makeSut({
+        lines: attributedHuntFixtureLines({ fxDrop: ['effect', 'death', 'projectile', 'hit'] }),
+      });
+      await seedWorld(db);
+      await seedParty(db);
+
+      const result = await sut.execute(mockWindowUuid);
+
+      const rows = await db.select().from(combatEvent);
+      expect(result.combatEventCount).toBe(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE * 3);
+      expect(rows.every((row) => row.foeInstanceId === null)).toBe(true);
+    });
+
+    it('should attribute the spell and the swing, and leave the melee entry unattributed', async () => {
+      const { sut, db, mockWindowUuid } = await makeSut({ lines: attributedHuntFixtureLines() });
+      await seedWorld(db);
+      await seedParty(db);
+      const spellRow = firstRow(
+        await db
+          .select()
+          .from(missileAbility)
+          .where(eq(missileAbility.missileId, ATTRIBUTED_SPELL_MISSILE_ID)),
+      );
+      const basicRow = firstRow(
+        await db
+          .select()
+          .from(missileAbility)
+          .where(eq(missileAbility.missileId, ATTRIBUTED_BASIC_MISSILE_ID)),
+      );
+
+      const result = await sut.execute(mockWindowUuid);
+
+      const rows = await db.select().from(combatEvent);
+      const perWave = HUNT_CYCLES * HUNT_WAVES_PER_CYCLE;
+      const attributedAs = (kind: string, abilityId: number) =>
+        rows.filter((row) => row.sourceKind === kind && row.abilityId === abilityId);
+
+      expect(result.attributedSources).toBe(perWave * 2);
+      expect(attributedAs('spell', spellRow.id)).toHaveLength(perWave);
+      expect(attributedAs('basic', basicRow.id)).toHaveLength(perWave);
+      // `taken` is the party being hit. No projectile, no source — and that is the correct answer,
+      // not a gap: the knight's melee hits come out exactly like this.
+      expect(
+        rows
+          .filter((row) => row.kind === 'taken')
+          .every((row) => row.sourceKind === null && row.abilityId === null),
+      ).toBe(true);
+    });
+
+    /**
+     * The gate. A capture whose recorder discarded `projectile` cannot be attributed and must load
+     * exactly as it does today — same rows, both new columns null.
+     */
+    it('should attribute nothing when the recorder dropped fx.projectile', async () => {
+      const { sut, db, mockWindowUuid } = await makeSut({
+        lines: attributedHuntFixtureLines({ fxDrop: ['effect', 'death', 'projectile'] }),
+      });
+      await seedWorld(db);
+      await seedParty(db);
+
+      const result = await sut.execute(mockWindowUuid);
+
+      const rows = await db.select().from(combatEvent);
+      expect(result.attributedSources).toBe(0);
+      expect(result.combatEventCount).toBe(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE * 3);
+      expect(rows.every((row) => row.sourceKind === null && row.abilityId === null)).toBe(true);
+    });
+
+    /**
+     * The 72 captures recorded before 2.6.0. The frames were dropped before storage, so they can
+     * never be attributed — and loading one must still produce exactly what it always has.
+     */
+    it('should load a pre-2.6.0 capture unchanged, attributing nothing', async () => {
+      const { sut, db, mockWindowUuid } = await makeSut();
+      await seedWorld(db);
+      await seedParty(db);
+
+      const result = await sut.execute(mockWindowUuid);
+
+      const rows = await db.select().from(combatEvent);
+      expect(result.attributedSources).toBe(0);
+      expect(result.combatEventCount).toBe(HUNT_CYCLES * HUNT_WAVES_PER_CYCLE * 2);
+      expect(
+        rows.every(
+          (row) => row.sourceKind === null && row.abilityId === null && row.foeInstanceId === null,
+        ),
+      ).toBe(true);
+    });
+
+    it('should attribute nothing when the missile map has not been seeded', async () => {
+      const { sut, db, mockWindowUuid } = await makeSut({ lines: attributedHuntFixtureLines() });
+      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      await seedHuntFactory(db, seedSnapshotId);
+      await seedParty(db);
+
+      const result = await sut.execute(mockWindowUuid);
+
+      const rows = await db.select().from(combatEvent);
+      expect(result.attributedSources).toBe(0);
+      // The per-mob id does not depend on the map, so it is still there — the two halves of the
+      // `fx` channel are independently useful.
+      expect(rows.some((row) => row.foeInstanceId !== null)).toBe(true);
+      expect(rows.every((row) => row.sourceKind === null)).toBe(true);
     });
 
     it('should refuse a capture that names no hunt rather than storing a null one', async () => {

@@ -5,6 +5,7 @@ import { CAPTURE_REPORT_DAO } from '../../application/dao/capture-report.dao';
 import { CRIT_MULTIPLIER_DAO } from '../../application/dao/crit-multiplier.dao';
 import { CAPTURE_DAO } from '../../application/dao/capture.dao';
 import { CHARACTER_DAO } from '../../application/dao/character.dao';
+import { MISSILE_ABILITY_DAO } from '../../application/dao/missile-ability.dao';
 import { RUN_PAIR_DAO } from '../../application/dao/run-pair.dao';
 import { SEGMENT_DAMAGE_DAO } from '../../application/dao/segment-damage.dao';
 import { CAPTURE_PORT } from '../../application/port/capture.port';
@@ -32,6 +33,7 @@ import { DrizzleCaptureReportDao } from '../../infrastructure/dao/capture-report
 import { DrizzleCritMultiplierDao } from '../../infrastructure/dao/crit-multiplier.drizzle.dao';
 import { DrizzleCaptureDao } from '../../infrastructure/dao/capture.drizzle.dao';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
+import { DrizzleMissileAbilityDao } from '../../infrastructure/dao/missile-ability.drizzle.dao';
 import { DrizzleRunPairDao } from '../../infrastructure/dao/run-pair.drizzle.dao';
 import { DrizzleSegmentDamageDao } from '../../infrastructure/dao/segment-damage.drizzle.dao';
 import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
@@ -75,6 +77,9 @@ import { CharacterModule } from './character.module';
     // Reference lookup for actor resolution, not aggregate loading — same shape as the snapshot
     // use case reading STAT_REFERENCE_DAO.
     { provide: CHARACTER_DAO, useClass: DrizzleCharacterDao },
+    // The measured missile → ability map. Reference data the loader hydrates to attribute hits,
+    // read the same way the party is (roadmap 52).
+    { provide: MISSILE_ABILITY_DAO, useClass: DrizzleMissileAbilityDao },
   ],
 })
 export class CaptureModule {}

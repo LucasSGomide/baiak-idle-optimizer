@@ -19,6 +19,7 @@ import {
   yieldEvent,
 } from './capture.schema';
 import { character } from './character.schema';
+import { missileAbility } from './missile-ability.schema';
 import { seedGameSnapshotFactory } from './game-snapshot.schema.integration.mock';
 
 async function makeSut() {
@@ -174,6 +175,117 @@ describe('capture, wave and event schema', () => {
 
       expect(error.code).toBe(PG_ERROR.UNIQUE_VIOLATION);
       expect(error.constraint).toBe('capture_file_sha256_key');
+    });
+
+    /**
+     * The 72 captures loaded before the recorder kept `fx.hit` have no per-mob id and never will —
+     * the frames were dropped before storage. A row written without one has to stay writable.
+     */
+    it('should store a combat event with no foe instance id', async () => {
+      const { sut } = await makeSut();
+      const { waveId } = await seedCapture(sut);
+
+      await sut.insert(combatEvent).values({
+        waveId,
+        kind: 'dealt',
+        foeName: 'Glooth Bandit',
+        amount: 1200,
+        at: new Date('2026-01-01T00:02:22.000Z'),
+      });
+
+      expect(await sut.select().from(combatEvent)).toEqual([
+        expect.objectContaining({ foeInstanceId: null }),
+      ]);
+    });
+
+    it('should keep two mobs behind one display name apart by their foe instance id', async () => {
+      const { sut } = await makeSut();
+      const { waveId } = await seedCapture(sut);
+      const row = {
+        waveId,
+        kind: 'dealt' as const,
+        foeName: 'Glooth Bandit',
+        at: new Date('2026-01-01T00:02:22.000Z'),
+      };
+
+      await sut.insert(combatEvent).values([
+        { ...row, foeInstanceId: 336, amount: 247 },
+        { ...row, foeInstanceId: 341, amount: 512 },
+      ]);
+
+      const rows = await sut.select().from(combatEvent);
+      expect(new Set(rows.map((each) => each.foeInstanceId))).toEqual(new Set([336, 341]));
+      expect(new Set(rows.map((each) => each.foeName))).toEqual(new Set(['Glooth Bandit']));
+    });
+
+    /**
+     * Melee has no missile, so the knight's every hit lands here — and so does every row of the 72
+     * captures recorded before the frames were kept. Unattributed is the normal state, not an edge.
+     */
+    it('should store a combat event with no source at all', async () => {
+      const { sut } = await makeSut();
+      const { waveId } = await seedCapture(sut);
+
+      await sut.insert(combatEvent).values({
+        waveId,
+        kind: 'dealt',
+        amount: 76,
+        at: new Date('2026-01-01T00:02:22.000Z'),
+      });
+
+      expect(await sut.select().from(combatEvent)).toEqual([
+        expect.objectContaining({ sourceKind: null, abilityId: null }),
+      ]);
+    });
+
+    it('should store an attributed combat event against the missile_ability row that named it', async () => {
+      const { sut } = await makeSut();
+      const { waveId } = await seedCapture(sut);
+      const ability = firstRow(
+        await sut
+          .insert(missileAbility)
+          .values({
+            missileId: 38,
+            sourceKind: 'spell',
+            ability: 'exori dir san',
+            confidence: 'measured',
+            evidence: 'n=32, median offset −3 ms',
+          })
+          .returning({ id: missileAbility.id }),
+      );
+
+      await sut.insert(combatEvent).values({
+        waveId,
+        kind: 'dealt',
+        amount: 932,
+        sourceKind: 'spell',
+        abilityId: ability.id,
+        at: new Date('2026-01-01T00:02:22.000Z'),
+      });
+
+      expect(await sut.select().from(combatEvent)).toEqual([
+        expect.objectContaining({ sourceKind: 'spell', abilityId: ability.id }),
+      ]);
+    });
+
+    /**
+     * One Postgres type, shared by every column that stores a combat source — the same `enumName`
+     * gotcha #2 requires end to end, so Orval emits one `CombatSourceKind` rather than one per use.
+     */
+    it('should store every combat source column on the one CombatSourceKind type', async () => {
+      const { sut } = await makeSut();
+
+      const columns = await sut.execute(sql`
+        SELECT c.table_name, c.udt_name
+        FROM information_schema.columns c
+        WHERE c.udt_name = 'CombatSourceKind'
+        ORDER BY c.table_name
+      `);
+
+      expect(columns.rows).toEqual([
+        { table_name: 'combat_event', udt_name: 'CombatSourceKind' },
+        { table_name: 'missile_ability', udt_name: 'CombatSourceKind' },
+      ]);
     });
 
     it('should cascade a capture delete through its waves to their events', async () => {

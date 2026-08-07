@@ -1,9 +1,13 @@
 import { SpellGroup } from '../../../domain/entity/fx-event.entity';
+import { CombatSourceKind } from '../../../domain/value-object/combat-source-kind.enum';
 import { Element } from '../../../domain/value-object/element.enum';
 import { ImbuementTier } from '../../../domain/value-object/imbuement-tier.enum';
+import { MissileConfidence } from '../../../domain/value-object/missile-confidence.enum';
 import {
+  COMBAT_SOURCE_KIND_VALUES,
   ELEMENT_VALUES,
   IMBUEMENT_TIER_VALUES,
+  MISSILE_CONFIDENCE_VALUES,
   SPELL_ELEMENT_VALUES,
   SPELL_GROUP_VALUES,
 } from './enums.schema';
@@ -19,6 +23,14 @@ describe('shared enum vocabulary', () => {
 
   it('should keep IMBUEMENT_TIER_VALUES identical to the ImbuementTier domain twin', () => {
     expect([...IMBUEMENT_TIER_VALUES]).toEqual(Object.values(ImbuementTier));
+  });
+
+  it('should keep COMBAT_SOURCE_KIND_VALUES identical to the CombatSourceKind domain twin', () => {
+    expect([...COMBAT_SOURCE_KIND_VALUES]).toEqual(Object.values(CombatSourceKind));
+  });
+
+  it('should keep MISSILE_CONFIDENCE_VALUES identical to the MissileConfidence domain twin', () => {
+    expect([...MISSILE_CONFIDENCE_VALUES]).toEqual(Object.values(MissileConfidence));
   });
 
   it('should keep ELEMENT_VALUES identical to the Element domain twin', () => {

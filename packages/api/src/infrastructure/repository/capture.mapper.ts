@@ -11,6 +11,7 @@ import type {
 } from '../../domain/entity/fx-event.entity';
 import type { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import type { CombatEventKind } from '../../domain/value-object/combat-event-kind.enum';
+import type { CombatSourceKind } from '../../domain/value-object/combat-source-kind.enum';
 import type { Element } from '../../domain/value-object/element.enum';
 
 /**
@@ -64,6 +65,14 @@ export interface CombatEventRowValuesType {
   kind: CombatEventKind;
   foeName: string | null;
   monsterId: number | null;
+  /** The game's per-mob id, straight off the aggregate — nothing resolves it, it references nothing. */
+  foeInstanceId: number | null;
+  /**
+   * What produced the hit, and the `missile_ability` row that said so. Both null together, and null
+   * whenever the source could not be recorded — melee, or a capture older than the frames.
+   */
+  sourceKind: CombatSourceKind | null;
+  abilityId: number | null;
   element: Element | null;
   amount: number | null;
   hp: number | null;
@@ -93,6 +102,9 @@ export function toCombatEventValues(
     kind: event.kind,
     foeName: event.foeName ?? null,
     monsterId,
+    foeInstanceId: event.foeInstanceId ?? null,
+    sourceKind: event.sourceKind ?? null,
+    abilityId: event.abilityId ?? null,
     element: event.element ?? null,
     amount: event.amount ?? null,
     hp: event.hp ?? null,

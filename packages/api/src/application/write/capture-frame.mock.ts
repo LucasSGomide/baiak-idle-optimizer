@@ -184,6 +184,10 @@ export const MOCK_FX_PAYLOADS = {
   gold: { t: 'gold', x: 4, y: 3, amount: 127 },
   levelup: { t: 'levelup', memberId: 1 },
   heal: { t: 'heal', targetId: 0, amount: 498, x: 2, y: 4, kind: 'hp' },
+  // Both copied from capture 70cc338d, the first file recorded under userscript 2.7.0. `missileId`
+  // 38 is `exori dir san`; the `hit` is the same strike landing on the tile the projectile flew to.
+  projectile: { t: 'projectile', fromX: 13, fromY: 4, toX: 7, toY: 3, missileId: 38 },
+  hit: { t: 'hit', targetId: 336, x: 7, y: 3, amount: 1067, crit: false, element: 'holy' },
 } satisfies Record<string, Record<string, unknown>>;
 
 /** `fx` subtypes both userscript versions emit. */

@@ -16,6 +16,7 @@ import {
   captureKindEnum,
   captureSegmentEnum,
   combatEventKindEnum,
+  combatSourceKindEnum,
   heterogeneityReasonEnum,
   elementEnum,
   memberResolutionEnum,
@@ -24,6 +25,7 @@ import {
 } from './enums.schema';
 import { gameSnapshot } from './game-snapshot.schema';
 import { hunt } from './hunt.schema';
+import { missileAbility } from './missile-ability.schema';
 import { monster } from './monster.schema';
 
 /**
@@ -150,6 +152,30 @@ export const combatEvent = pgTable(
     kind: combatEventKindEnum('kind').notNull(),
     foeName: text('foe_name'),
     monsterId: bigint('monster_id', { mode: 'number' }).references(() => monster.id),
+    /**
+     * **Which mob**, from `fx.hit.targetId` — not which kind of mob, which is what `foe_name` and
+     * `monster_id` already say. Five display names resolved to 70 distinct ids over 1,323 matched
+     * hits with zero ids spanning two names, so every "targets per action" computed before this
+     * column existed is a `count(distinct foe_name)` undercount (explorations/08).
+     *
+     * The game's own id, not a surrogate key: it is unique within a session and means nothing across
+     * captures, so it references nothing and is never joined on outside one capture. Null for the
+     * 72 captures recorded before the recorder kept `fx.hit`, for every non-`dealt` row, and for a
+     * hit no `combatlog` entry matched unambiguously.
+     */
+    foeInstanceId: integer('foe_instance_id'),
+    /**
+     * What produced this hit, and which `missile_ability` row said so.
+     *
+     * **Both nullable, and they must stay so.** `combatlog` never names the source, so attribution
+     * comes from `fx.projectile.missileId` — which exists for things that fly and not for melee.
+     * The paladin is solved and the knight is not, so a hit that cannot be attributed stays
+     * unattributed rather than being guessed into a bucket, exactly as `character_id` already is.
+     * Null also covers the 72 captures recorded before the frames were kept: those can never be
+     * back-filled, because the frames were dropped before storage.
+     */
+    sourceKind: combatSourceKindEnum('source_kind'),
+    abilityId: bigint('ability_id', { mode: 'number' }).references(() => missileAbility.id),
     element: elementEnum('element'),
     amount: integer('amount'),
     hp: integer('hp'),

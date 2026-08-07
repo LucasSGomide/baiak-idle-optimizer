@@ -1,0 +1,1 @@
+ALTER TABLE "combat_event" ADD COLUMN "foe_instance_id" integer;

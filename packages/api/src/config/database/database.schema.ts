@@ -11,6 +11,7 @@ import * as gameSnapshot from './schemas/game-snapshot.schema';
 import * as hunt from './schemas/hunt.schema';
 import * as imbuement from './schemas/imbuement.schema';
 import * as item from './schemas/item.schema';
+import * as missileAbility from './schemas/missile-ability.schema';
 import * as monster from './schemas/monster.schema';
 import * as rarityAttribute from './schemas/rarity-attribute.schema';
 import * as spell from './schemas/spell.schema';
@@ -28,6 +29,7 @@ export const databaseSchema = {
   ...hunt,
   ...imbuement,
   ...item,
+  ...missileAbility,
   ...monster,
   ...rarityAttribute,
   ...spell,

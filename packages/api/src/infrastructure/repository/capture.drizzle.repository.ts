@@ -69,7 +69,7 @@ interface ResolvedCharactersType {
  */
 const WAVE_INSERT_CHUNK = 1000;
 
-/** Same ceiling, thirteen columns per combat event — ~34k rows land in about seventeen statements. */
+/** Same ceiling, sixteen columns per combat event — ~34k rows land in about seventeen statements. */
 const COMBAT_EVENT_INSERT_CHUNK = 2000;
 
 /** The `fx` tables are narrower still; one chunk size for all four keeps the batching uniform. */

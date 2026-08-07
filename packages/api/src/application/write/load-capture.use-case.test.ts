@@ -15,6 +15,8 @@ import { CaptureKind } from '../../domain/value-object/capture-kind.enum';
 import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 import { CHARACTER_DAO, type CharacterBracketReadModel } from '../dao/character.dao';
 import { mockCharacterDaoFactory } from '../dao/character.dao.mock';
+import { MISSILE_ABILITY_DAO } from '../dao/missile-ability.dao';
+import { mockMissileAbilityDaoFactory } from '../dao/missile-ability.dao.mock';
 import { CAPTURE_PORT } from '../port/capture.port';
 import { mockCaptureLines, mockCapturePortFactory } from '../port/capture.port.mock';
 import {
@@ -92,6 +94,7 @@ async function makeSut(props?: MakeSutPropsType) {
   const { mockCapturePort } = mockCapturePortFactory();
   const { mockCaptureRepository } = mockCaptureRepositoryFactory();
   const { mockCharacterDao } = mockCharacterDaoFactory();
+  const { mockMissileAbilityDao } = mockMissileAbilityDaoFactory();
 
   mockCapturePort.readLines.mockReturnValue(mockCaptureLines(props?.lines ?? v1_3_0Lines()));
   mockCharacterDao.listSnapshotBrackets.mockResolvedValue(props?.brackets ?? [bracket()]);
@@ -102,11 +105,13 @@ async function makeSut(props?: MakeSutPropsType) {
       { provide: CAPTURE_PORT, useValue: mockCapturePort },
       { provide: CAPTURE_REPOSITORY, useValue: mockCaptureRepository },
       { provide: CHARACTER_DAO, useValue: mockCharacterDao },
+      { provide: MISSILE_ABILITY_DAO, useValue: mockMissileAbilityDao },
     ],
   }).compile();
 
   return {
     sut: module.get(LoadCaptureUseCase),
+    mockMissileAbilityDao,
     mockCapturePort,
     mockCaptureRepository,
     mockCharacterDao,
@@ -183,6 +188,7 @@ describe('LoadCaptureUseCase', () => {
         memberCount: 0,
         skippedLines: 0,
         droppedEvents: 0,
+        attributedSources: 0,
         alreadyLoaded: false,
       });
     });
@@ -291,6 +297,7 @@ describe('LoadCaptureUseCase', () => {
         memberCount: 0,
         skippedLines: 0,
         droppedEvents: 0,
+        attributedSources: 0,
         alreadyLoaded: true,
       });
       expect(mockCaptureRepository.save).not.toHaveBeenCalled();

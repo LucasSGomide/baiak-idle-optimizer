@@ -1,4 +1,5 @@
 import type { CombatEventKind } from '../value-object/combat-event-kind.enum';
+import type { CombatSourceKind } from '../value-object/combat-source-kind.enum';
 import type { Element } from '../value-object/element.enum';
 import type { Vocation } from '../value-object/vocation.enum';
 
@@ -11,6 +12,25 @@ export interface CombatEventPropsType {
    * it resolves to no `monster` row: boss variants append ` Boss` and have no reference row.
    */
   foeName: string | undefined;
+  /**
+   * The **per-mob** id from `fx.hit.targetId` — which Demon Outcast, not which kind of one. Two mobs
+   * sharing a display name are two ids, so "targets per action" stops being a
+   * `count(distinct foe_name)` undercount (explorations/08: five names, 70 distinct mobs).
+   *
+   * Undefined whenever the link could not be made without guessing: a capture recorded before the
+   * frames were kept, a hit the combatlog entry could not be matched to unambiguously, or an entry
+   * that is not `dealt`.
+   */
+  foeInstanceId: number | undefined;
+  /**
+   * What produced this hit, and the `missile_ability` row that said so.
+   *
+   * Both undefined together, and undefined is the normal case: `combatlog` never names the source,
+   * so attribution comes from `fx.projectile.missileId` — present for things that fly, absent for
+   * melee. A knight's hit stays unattributed rather than being guessed into a bucket.
+   */
+  sourceKind: CombatSourceKind | undefined;
+  abilityId: number | undefined;
   element: Element | undefined;
   /** Absent fields stay undefined and persist as null — never coerced to zero. */
   amount: number | undefined;
@@ -47,6 +67,18 @@ export class CombatEvent {
 
   get foeName(): string | undefined {
     return this.props.foeName;
+  }
+
+  get foeInstanceId(): number | undefined {
+    return this.props.foeInstanceId;
+  }
+
+  get sourceKind(): CombatSourceKind | undefined {
+    return this.props.sourceKind;
+  }
+
+  get abilityId(): number | undefined {
+    return this.props.abilityId;
   }
 
   get element(): Element | undefined {

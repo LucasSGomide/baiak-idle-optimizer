@@ -12,6 +12,7 @@ describe('seederNames', () => {
       'seedTalentNodes',
       'seedSpells',
       'seedStatCalibrations',
+      'seedMissileAbilities',
       'seedFilterPresets',
     ]);
   });

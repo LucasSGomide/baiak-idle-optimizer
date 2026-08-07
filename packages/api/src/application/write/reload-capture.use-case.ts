@@ -6,6 +6,7 @@ import {
 } from '../../domain/repository/capture.repository';
 import { CAPTURE_DAO, type CaptureDao } from '../dao/capture.dao';
 import { CHARACTER_DAO, type CharacterDao } from '../dao/character.dao';
+import { MISSILE_ABILITY_DAO, type MissileAbilityDao } from '../dao/missile-ability.dao';
 import { CAPTURE_PORT, type CapturePort } from '../port/capture.port';
 import { attributeCapture } from './capture-attribution.util';
 import { captureRowCounts } from './capture-row-counts.util';
@@ -51,6 +52,7 @@ export class ReloadCaptureUseCase {
     @Inject(CAPTURE_REPOSITORY) private readonly repository: CaptureRepository,
     @Inject(CAPTURE_DAO) private readonly captures: CaptureDao,
     @Inject(CHARACTER_DAO) private readonly characters: CharacterDao,
+    @Inject(MISSILE_ABILITY_DAO) private readonly missileAbilities: MissileAbilityDao,
   ) {}
 
   async execute(captureId: number): Promise<ReloadCaptureResultType> {
@@ -70,7 +72,11 @@ export class ReloadCaptureUseCase {
     // touched: a capture whose bytes are gone from `.captures/` keeps everything it already has.
     const readings = await this.read(identity.fileSha256, existing.filePath);
     const party = await this.characters.listPartyMembers();
-    const { report } = attributeCapture(readings, party);
+    const { report, attributedSources } = attributeCapture(
+      readings,
+      party,
+      await this.missileAbilities.listAll(),
+    );
 
     const saved = await this.repository.reload(readings.capture);
 
@@ -86,6 +92,7 @@ export class ReloadCaptureUseCase {
       kind: readings.capture.kind,
       bosses: readings.bossNames,
       droppedEvents: report.droppedEvents,
+      attributedSources,
       noWave: report.noWave,
       skippedLines: readings.skippedLines,
     });
