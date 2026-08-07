@@ -15,3 +15,5 @@ test-results/
 packages/api/temp/
 # `make db-dump` output. The database it protects holds game-API pulls nothing can regenerate.
 .dumps/
+# Personal research notebook for a future idle-RPG project. Unrelated to this repo's application.
+IDLE-GAME-GUIDE.md
