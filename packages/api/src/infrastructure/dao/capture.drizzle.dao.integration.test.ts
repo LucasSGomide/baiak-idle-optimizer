@@ -70,6 +70,35 @@ describe('DrizzleCaptureDao', () => {
       expect(result[0]?.endedAt).toBeNull();
     });
 
+    it('should return the recorder generation a capture was recorded with', async () => {
+      const { sut, db } = await makeSut();
+      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      await seedCaptureFactory(db, {
+        gameSnapshotId: seedSnapshotId,
+        fileSha256: 'e'.repeat(64),
+        startedAt: CAPTURE_START,
+        userscriptVersion: '2.7.0',
+      });
+
+      const result = await sut.listCaptures();
+
+      expect(result[0]?.userscriptVersion).toBe('2.7.0');
+    });
+
+    it('should return a null version for a capture recorded before userscript 2.7.0', async () => {
+      const { sut, db } = await makeSut();
+      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      await seedCaptureFactory(db, {
+        gameSnapshotId: seedSnapshotId,
+        fileSha256: 'f'.repeat(64),
+        startedAt: CAPTURE_START,
+      });
+
+      const result = await sut.listCaptures();
+
+      expect(result[0]?.userscriptVersion).toBeNull();
+    });
+
     it('should carry the heterogeneity flag with its reason and change timestamp', async () => {
       const { sut, db } = await makeSut();
       const { seedSnapshotId } = await seedGameSnapshotFactory(db);

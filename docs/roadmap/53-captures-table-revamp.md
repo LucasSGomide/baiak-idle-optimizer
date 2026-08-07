@@ -1,6 +1,6 @@
 # 53 — Captures table: paging, filters and a row action menu
 
-**Depends on:** 34, 47 · **Status:** not-started · **Estimate:** 5
+**Depends on:** 34, 47 · **Status:** in-progress · **Estimate:** 5
 
 ## Context
 - The captures list renders every row at once (`captures.page.tsx:116`) and the table only grows —

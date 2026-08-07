@@ -39,6 +39,11 @@ export interface CaptureListItemReadModel {
   heterogeneousAt: Date | null;
   /** Null when no party member has a snapshot taken at or before the capture started. */
   partyLevelRange: PartyLevelRangeReadModel | null;
+  /**
+   * Which recorder generation produced the file. Null for every capture loaded before userscript
+   * 2.7.0, which sent no `recorder-config` frame — the common case among existing rows.
+   */
+  userscriptVersion: string | null;
 }
 
 /** A capture reduced to the handle the write side takes. */

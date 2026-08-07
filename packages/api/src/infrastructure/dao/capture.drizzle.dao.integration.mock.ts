@@ -80,6 +80,8 @@ export async function seedCaptureFactory(
     heterogeneousAt?: Date | null;
     startSnapshotId?: number | null;
     memberCharacterIds?: number[];
+    /** Omitted seeds the pre-2.7.0 shape: a capture whose file carried no `recorder-config`. */
+    userscriptVersion?: string | null;
   },
 ) {
   const row = firstRow(
@@ -97,6 +99,7 @@ export async function seedCaptureFactory(
         heterogeneityReason: (options.reason ?? null) as HeterogeneityReasonColumn | null,
         heterogeneousAt: options.heterogeneousAt ?? null,
         startSnapshotId: options.startSnapshotId ?? null,
+        userscriptVersion: options.userscriptVersion ?? null,
       })
       .returning({ id: capture.id }),
   );

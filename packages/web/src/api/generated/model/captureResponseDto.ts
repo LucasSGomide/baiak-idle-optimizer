@@ -45,4 +45,9 @@ export interface CaptureResponseDto {
    * @nullable
    */
   partyLevelRange: CaptureResponseDtoPartyLevelRange;
+  /**
+   * Which recorder generation produced the file. Null for captures loaded before userscript 2.7.0
+   * @nullable
+   */
+  userscriptVersion: string | null;
 }

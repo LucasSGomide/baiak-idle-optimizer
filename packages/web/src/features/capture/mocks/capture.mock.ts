@@ -24,6 +24,7 @@ export function aCapture(overrides: Partial<Capture> = {}): Capture {
     reason: null,
     heterogeneousAt: null,
     partyLevelRange: { min: 118, max: 120 },
+    userscriptVersion: '2.7.0',
     ...overrides,
   };
 }

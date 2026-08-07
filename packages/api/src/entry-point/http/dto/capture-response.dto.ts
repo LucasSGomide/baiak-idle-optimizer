@@ -91,6 +91,15 @@ export class CaptureResponseDto {
   })
   partyLevelRange!: PartyLevelRangeResponseDto | null;
 
+  @ApiProperty({
+    type: String,
+    example: '2.7.0',
+    nullable: true,
+    description:
+      'Which recorder generation produced the file. Null for captures loaded before userscript 2.7.0',
+  })
+  userscriptVersion!: string | null;
+
   static from(readModel: CaptureListItemReadModel): CaptureResponseDto {
     const dto = new CaptureResponseDto();
     dto.id = readModel.id;
@@ -102,6 +111,7 @@ export class CaptureResponseDto {
     dto.isHeterogeneous = readModel.isHeterogeneous;
     dto.reason = readModel.reason;
     dto.heterogeneousAt = readModel.heterogeneousAt;
+    dto.userscriptVersion = readModel.userscriptVersion;
     dto.partyLevelRange =
       readModel.partyLevelRange === null
         ? null

@@ -1326,6 +1326,12 @@
                 "$ref": "#/components/schemas/PartyLevelRangeResponseDto"
               }
             ]
+          },
+          "userscriptVersion": {
+            "type": "string",
+            "example": "2.7.0",
+            "nullable": true,
+            "description": "Which recorder generation produced the file. Null for captures loaded before userscript 2.7.0"
           }
         },
         "required": [
@@ -1338,7 +1344,8 @@
           "isHeterogeneous",
           "reason",
           "heterogeneousAt",
-          "partyLevelRange"
+          "partyLevelRange",
+          "userscriptVersion"
         ]
       },
       "CaptureSegment": {

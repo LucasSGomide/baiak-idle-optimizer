@@ -55,6 +55,10 @@ export const getCaptureControllerListResponseMock = (): CaptureResponseDto[] =>
         max: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
       },
     },
+    userscriptVersion: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 1, max: 20 } }),
+      null,
+    ]),
   }));
 
 export const getCaptureControllerDiffResponseMock = (

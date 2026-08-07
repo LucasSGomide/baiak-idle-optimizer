@@ -27,15 +27,15 @@
   committed; `make codegen-check` fails the gate if they are stale.
 
 ## Acceptance criteria
-- [ ] `(integration)` `listCaptures` returns `userscriptVersion` for a capture persisted with one
-- [ ] `(integration)` `listCaptures` returns `null` for `userscriptVersion` on a capture persisted
+- [x] `(integration)` `listCaptures` returns `userscriptVersion` for a capture persisted with one
+- [x] `(integration)` `listCaptures` returns `null` for `userscriptVersion` on a capture persisted
       without a `recorder-config` frame
-- [ ] `(unit)` `CaptureResponseDto` exposes `userscriptVersion` as an optional/nullable string
-- [ ] `(unit)` the `userscriptVersion` `@ApiProperty` passes `type: String` beside `nullable: true`,
+- [x] `(unit)` `CaptureResponseDto` exposes `userscriptVersion` as an optional/nullable string
+- [x] `(unit)` the `userscriptVersion` `@ApiProperty` passes `type: String` beside `nullable: true`,
       so the emitted schema is a nullable string and not `"type": "object"` (gotcha #7)
-- [ ] `(unit)` the generated web client types `userscriptVersion` as `string | null`, not as an
+- [x] `(unit)` the generated web client types `userscriptVersion` as `string | null`, not as an
       index-signature object
-- [ ] `(manual)` `make codegen` leaves `openapi.json` and the generated web client committed and
+- [x] `(manual)` `make codegen` leaves `openapi.json` and the generated web client committed and
       `make codegen-check` passes
 
 ## References

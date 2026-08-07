@@ -45,6 +45,7 @@ export class DrizzleCaptureDao implements CaptureDao {
         isHeterogeneous: capture.isHeterogeneous,
         reason: capture.heterogeneityReason,
         heterogeneousAt: capture.heterogeneousAt,
+        userscriptVersion: capture.userscriptVersion,
       })
       .from(capture)
       .leftJoin(hunt, eq(capture.huntId, hunt.id))

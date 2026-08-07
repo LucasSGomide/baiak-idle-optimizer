@@ -26,4 +26,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [53](53-captures-table-revamp/) | Captures table: paging, filters and a row action menu | 5 | 0/5 | not-started |
+| [53](53-captures-table-revamp/) | Captures table: paging, filters and a row action menu | 5 | 1/5 | in-progress |

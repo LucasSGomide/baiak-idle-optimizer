@@ -13,6 +13,7 @@ const defaultCaptureListItemReadModel: CaptureListItemReadModel = {
   reason: null,
   heterogeneousAt: null,
   partyLevelRange: { min: 118, max: 120 },
+  userscriptVersion: '2.7.0',
 };
 
 export function mockCaptureListItemReadModelFactory(
