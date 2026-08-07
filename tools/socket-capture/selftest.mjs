@@ -280,6 +280,8 @@ const context = vm.createContext({
 // The same file the browser loads — and, since @downloadURL points at it on `main`, the same file
 // auto-update ships. The metadata block is asserted from this text further down.
 const source = readFileSync(join(here, 'baiak-socket-capture.user.js'), 'utf8');
+// Read up here because the widget assertions need it long before the metadata block is parsed.
+const tagVersion = source.match(/^\/\/ @version\s+(\S+)$/m)?.[1];
 vm.runInContext(source, context);
 
 /** Lets the script's promise callbacks run. Every API call it makes settles within a few ticks. */
@@ -493,6 +495,11 @@ check('the name input is mounted after the controls row, not inside it',
 check('the countdown sits in the controls row beside the minutes field',
   fakeDocument.body.children[0]?.children?.[1]?.children?.length === 3,
   fakeDocument.body.children[0]?.children?.[1]?.children?.map?.((c) => c.tagName));
+// Last child, so it reads below the status line rather than competing with it. Asserting the
+// position and not just the text is what catches the element being built and never appended.
+check('the version is the panel\'s last line, below the status',
+  fakeDocument.body.children[0]?.children?.at(-1)?.textContent === 'v' + tagVersion,
+  fakeDocument.body.children[0]?.children?.map?.((c) => c.textContent));
 check('the panel is back to its pre-name width',
   fakeDocument.body.children[0]?.style?.cssText.includes('min-width:210px'),
   fakeDocument.body.children[0]?.style?.cssText);
@@ -642,6 +649,15 @@ check('@updateURL points at the raw file on main', tag('updateURL') === RAW_URL,
 check('@downloadURL points at the same file', tag('downloadURL') === RAW_URL, tag('downloadURL'));
 // Auto-update only fires on a *higher* version, and Tampermonkey compares segment by segment.
 check('@version is three numeric segments', /^\d+\.\d+\.\d+$/.test(tag('version') || ''), tag('version'));
+// The panel prints the version so the operator can see which build is running without opening the
+// Tampermonkey dashboard. That is only worth anything if it is true: a bump that touches @version
+// and forgets the constant makes the panel lie about the filter a run was recorded under, which is
+// the exact failure the display exists to prevent.
+check(
+  'the version shown in the panel matches @version',
+  source.match(/const VERSION = '([^']+)'/)?.[1] === tagVersion,
+  { shown: source.match(/const VERSION = '([^']+)'/)?.[1], tag: tagVersion },
+);
 
 // ---- nothing is ever sent to the game ----------------------------------------------------------
 // `FakeWebSocket.send` throws, so any attempt would already have failed the run — this states it.

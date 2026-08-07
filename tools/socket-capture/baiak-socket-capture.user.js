@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Baiak Idle — Colyseus socket recorder (read-only)
 // @namespace    tibia-idle
-// @version      2.4.0
+// @version      2.5.0
 // @description  Adds a Record button to the game page and tees every frame received on wss://<host>/rt into the local tibia-idle API while it runs. Observe-only: it never sends a frame to the game, never calls room.send, never touches the tRPC API.
 // @author       tibia-idle repo
 // @updateURL    https://raw.githubusercontent.com/LucasSGomide/baiak-idle-optimizer/main/tools/socket-capture/baiak-socket-capture.user.js
@@ -97,7 +97,7 @@
     //                      hit fully absorbed by Magic Shield renders no number
     //   death              exactly equals combatlog's `killed` count, and carries only x/y
     //
-    // DIAGNOSTIC BUILD 2.4.0 — TEMPORARY, REVERT AFTER THE RUN. Every one of the verdicts above was
+    // DIAGNOSTIC BUILD — TEMPORARY, REVERT AFTER THE RUN. Every one of the verdicts above was
     // reached by asking "does it carry damage numbers we do not already have?", and none by asking
     // "does it carry *identity* we do not have?" — see docs/explorations/08-combat-action-model.md.
     // Emptied to record 2-3 minutes and find out whether `projectile.missileId` / `effect.effectId`
@@ -107,6 +107,14 @@
     fxDrop: [],
     verbose: false,                // log every decoded message type to the console
   };
+
+  // Shown in the panel so the running build is readable from the game page, without opening the
+  // Tampermonkey dashboard. That matters because auto-update is silent and only fires on a *higher*
+  // @version: a diagnostic build that did not land looks exactly like one that did, and the run gets
+  // recorded against the wrong filter. This duplicates @version because the metadata block is not
+  // readable from the script body without GM_info, which the selftest's sandbox does not provide —
+  // `selftest.mjs` asserts the two match, so a bump that updates only one fails the pre-commit hook.
+  const VERSION = '2.5.0';
 
   const root = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
   const sessionId = new Date().toISOString().replace(/[:.]/g, '-');
@@ -638,7 +646,15 @@
 
   // ----------------------------------------------------------------- widget --
   // A floating panel on the game page. The control belongs where you are while hunting.
-  const ui = { root: null, status: null, countdown: null, toggle: null, minutes: null, name: null };
+  const ui = {
+    root: null,
+    status: null,
+    countdown: null,
+    toggle: null,
+    minutes: null,
+    name: null,
+    version: null,
+  };
 
   const PANEL_CSS =
     'position:fixed;left:12px;bottom:12px;z-index:2147483647;' +
@@ -701,6 +717,9 @@
 
     ui.countdown = el('div', 'font-variant-numeric:tabular-nums;font-size:16px');
     ui.status = el('div', 'opacity:.7');
+    // Static, so it is set once here rather than in `render()` — the version cannot change while
+    // the page is open, and a re-render every poll second has nothing to say about it.
+    ui.version = el('div', 'opacity:.45;font-size:11px;margin-top:4px', 'v' + VERSION);
 
     controls.appendChild(ui.minutes);
     controls.appendChild(ui.countdown);
@@ -709,6 +728,7 @@
     panel.appendChild(controls);
     panel.appendChild(ui.name);
     panel.appendChild(ui.status);
+    panel.appendChild(ui.version);
     document.body.appendChild(panel);
     ui.root = panel;
 
