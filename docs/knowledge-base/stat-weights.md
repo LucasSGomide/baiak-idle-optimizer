@@ -300,11 +300,14 @@ Two flattening defects fall out of looking:
   `Protect *` attribute, all of which weigh 0 today.~~ **Fixed by roadmap 48** — rolled attributes
   are keyed on `game_id` through an explicit map, and all thirteen spellings now land on the key
   everything else uses.
-- **The largest source is dropped outright.** `CharacterSnapshot.flatten()` produces no
+- ~~**The largest source is dropped outright.** `CharacterSnapshot.flatten()` produces no
   imbuement-sourced entries at all (roadmap 02 gap). The paladin's crossbow carries
   `strike:powerful`, which `wiki/03-imbuements.md` puts at **+40% crit damage** — bigger than the
   4.5 + 1.5 the snapshot does record, put together. The druid carries no imbuements on any piece.
-  That single term is most of the paladin-versus-druid gap.
+  That single term is most of the paladin-versus-druid gap.~~ **Fixed by roadmap 48** — imbuements
+  flatten under `StatSource.IMBUEMENT` at the recorded tier's own value, along with Strike's flat
+  `critChance` +5. Note this does not close the gap by itself: `StatVector` sums sources additively,
+  and whether crit damage really stacks that way is still unproven (roadmap 40).
 
 **What still does not fit, and why the measure is the problem.** Recorded sources plus the 1.50 base
 predict 1.90–1.96× for the paladin against 2.25–2.39× measured. More damning, **the ratio is not
@@ -451,10 +454,15 @@ row was *created* (a refreshed `captured_at` on an existing row means it did not
    `FLAT_WEIGHTS` has no way to express a weight that varies by holder.
 3. **`dmg_holy`'s coefficient is open**, bounded to roughly +10–17% per 15 pp. Three more full
    Crusader 0 runs close it (§6b).
-4. **What else is the flattening mispricing?** Gap B found `Crit Damage` landing under `critDamage`
-   while everything else says `critDmg`, and the same collision hits `spellDamage`, `attackSpeed`,
-   `defense`, `maxMana`, `mpRegen` and every `Protect *` attribute — all weighted 0 today. Separate
-   from imbuements being dropped wholesale, which is roadmap 02's gap.
+4. ~~**What else is the flattening mispricing?** Gap B found `Crit Damage` landing under
+   `critDamage` while everything else says `critDmg`, and the same collision hits `spellDamage`,
+   `attackSpeed`, `defense`, `maxMana`, `mpRegen` and every `Protect *` attribute — all weighted 0
+   today. Separate from imbuements being dropped wholesale, which is roadmap 02's gap.~~ **Closed by
+   roadmap 48**, which left two keys deliberately unpriced rather than guessed: `onslaught` (a
+   fatal-blow proc, and `combat_event.fatal` is false on every loaded capture) and `mpRegenPct`.
+   Both now report as unweighted instead of scoring zero in silence. Two spellings outside 48's
+   scope are still unreconciled and belong to roadmap 40: `item_attr`'s `bonus.critChance` against
+   `critChance`, and imbuement skill keys (`melee`, `distance`) against `skills.melee`.
 5. **Does Battle Tactics reduce the *variance* rather than the mean?** Two of 17 runs blew up on
    knight aggro. Detecting a change in a ~12% failure rate needs on the order of a hundred runs per
    side, so no realistic 5-minute-run design can see it. The +5% mean effect is real and separate

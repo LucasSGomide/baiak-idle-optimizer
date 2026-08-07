@@ -20,6 +20,16 @@ export interface RarityAttributeReadModel {
   perLevel: number;
 }
 
+export interface ImbuementEffectReadModel {
+  /** `<game_id>:<tier>` — the row *is* the tier, so this resolves an applied imbuement outright. */
+  gameKey: string;
+  effectKey: string;
+  value: number;
+  /** Strike only: a second effect that does not move with the tier. Null on the other 21. */
+  bonusEffectKey: string | null;
+  bonusValue: number | null;
+}
+
 export interface ItemBaseStatReadModel {
   itemGameKey: string;
   /** The dotted path from the item's stat blocks (`absorb.energy`, `skills.melee`) or a scalar. */
@@ -30,5 +40,6 @@ export interface ItemBaseStatReadModel {
 export interface StatReferenceDao {
   findTalentEffects(nodeGameKeys: string[]): Promise<TalentEffectReadModel[]>;
   findRarityAttributes(gameIds: number[]): Promise<RarityAttributeReadModel[]>;
+  findImbuementEffects(gameKeys: string[]): Promise<ImbuementEffectReadModel[]>;
   findItemBaseStats(itemGameKeys: string[]): Promise<ItemBaseStatReadModel[]>;
 }

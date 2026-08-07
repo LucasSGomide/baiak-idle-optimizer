@@ -231,6 +231,37 @@ describe('DrizzleCharacterSnapshotRepository', () => {
       );
     });
 
+    /**
+     * The `snapshot_stat.source` Postgres enum has carried `imbuement` since the vocabulary was
+     * written, but nothing ever produced one. This is the first row that does.
+     */
+    it('should persist an imbuement-sourced entry against the real source enum', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot } = mockFlattenedCharacterSnapshotFactory(undefined, {
+        talentEffects: [],
+        rarityAttributes: [],
+        imbuementEffects: [
+          {
+            gameKey: 'strike:powerful',
+            effectKey: 'critDmg',
+            value: 40,
+            bonusEffectKey: 'critChance',
+            bonusValue: 5,
+          },
+        ],
+        itemBaseStats: [],
+      });
+
+      await sut.save(mockCharacterSnapshot);
+
+      expect(await db.select().from(snapshotStat)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ statKey: 'critDmg', value: 40, source: 'imbuement' }),
+          expect.objectContaining({ statKey: 'critChance', value: 5, source: 'imbuement' }),
+        ]),
+      );
+    });
+
     it('should replace the vector wholesale rather than adding to it', async () => {
       const { sut, db } = await makeSut();
       // A different build, so this inserts a second snapshot rather than deduping.
@@ -242,6 +273,7 @@ describe('DrizzleCharacterSnapshotRepository', () => {
             { nodeGameKey: 'p_might', effectKey: 'atkPct', value: 1.5, isPerRank: true },
           ],
           rarityAttributes: [],
+          imbuementEffects: [],
           itemBaseStats: [],
         },
       );

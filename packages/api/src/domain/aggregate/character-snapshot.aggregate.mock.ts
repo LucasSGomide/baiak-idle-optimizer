@@ -52,6 +52,7 @@ const defaultProps: CharacterSnapshotPropsType = {
 export const mockStatReferenceValues: StatReferenceValuesType = {
   talentEffects: [{ nodeGameKey: 'p_might', effectKey: 'atkPct', value: 1.5, isPerRank: true }],
   rarityAttributes: [{ gameId: 5, name: 'Crit Chance', perLevel: 0.35 }],
+  imbuementEffects: [],
   itemBaseStats: [],
 };
 

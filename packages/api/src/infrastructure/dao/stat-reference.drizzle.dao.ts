@@ -1,11 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq, inArray } from 'drizzle-orm';
 
+import { imbuement } from '../../config/database/schemas/imbuement.schema';
 import { item, itemAttr } from '../../config/database/schemas/item.schema';
 import { rarityAttribute } from '../../config/database/schemas/rarity-attribute.schema';
 import { talentNode, talentNodeEffect } from '../../config/database/schemas/talent-node.schema';
 import { DATABASE, resolveHandle, type AppDatabase } from '../../config/modules/database.module';
 import type {
+  ImbuementEffectReadModel,
   ItemBaseStatReadModel,
   RarityAttributeReadModel,
   StatReferenceDao,
@@ -47,6 +49,25 @@ export class DrizzleStatReferenceDao implements StatReferenceDao {
       })
       .from(rarityAttribute)
       .where(inArray(rarityAttribute.gameId, gameIds));
+  }
+
+  /**
+   * Resolved on `game_key`, which encodes the tier — `strike:powerful` is its own row carrying 40,
+   * so nothing here does tier arithmetic.
+   */
+  async findImbuementEffects(gameKeys: string[]): Promise<ImbuementEffectReadModel[]> {
+    if (gameKeys.length === 0) return [];
+
+    return this.handle
+      .select({
+        gameKey: imbuement.gameKey,
+        effectKey: imbuement.effectKey,
+        value: imbuement.value,
+        bonusEffectKey: imbuement.bonusEffectKey,
+        bonusValue: imbuement.bonusValue,
+      })
+      .from(imbuement)
+      .where(inArray(imbuement.gameKey, gameKeys));
   }
 
   /**

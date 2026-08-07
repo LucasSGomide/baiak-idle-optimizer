@@ -70,6 +70,14 @@ export interface CharacterSnapshotPropsType {
 export interface StatReferenceValuesType {
   talentEffects: TalentEffectType[];
   rarityAttributes: { gameId: number; name: string; perLevel: number }[];
+  /** Keyed `<gameId>:<tier>` — the row is the tier, so no tier arithmetic happens downstream. */
+  imbuementEffects: {
+    gameKey: string;
+    effectKey: string;
+    value: number;
+    bonusEffectKey: string | null;
+    bonusValue: number | null;
+  }[];
   itemBaseStats: { itemGameKey: string; statKey: string; value: number }[];
 }
 
@@ -82,6 +90,8 @@ export interface FlattenReportType {
    * from the above: the row exists, its key is the thing missing, and the fix is a map entry.
    */
   unmappedAttributeGameIds: number[];
+  /** Applied imbuements the reference bundle does not know — `<gameId>:<tier>`, skipped. */
+  unknownImbuementGameKeys: string[];
 }
 
 /**
@@ -176,13 +186,9 @@ export class CharacterSnapshot {
   }
 
   /**
-   * Derives the flat stat vector: talent effects × rank, rolled attributes `perLevel × level`, and
-   * item base stats — one entry per `(statKey, source)`, so every total stays explainable by where
-   * it came from.
-   *
-   * `source = imbuement` entries are deliberately not produced: imbuement effect values are not
-   * seeded yet (roadmap 02 gap). Applied imbuements are skipped without failing; the source stays
-   * in the `StatSource` vocabulary for when the values land.
+   * Derives the flat stat vector: talent effects × rank, rolled attributes `perLevel × level`,
+   * applied imbuements at the recorded tier's value, and item base stats — one entry per
+   * `(statKey, source)`, so every total stays explainable by where it came from.
    *
    * Encapsulation is the payoff: the caller sees the vector, never the intermediate multiplications.
    */
@@ -191,11 +197,12 @@ export class CharacterSnapshot {
 
     this.addTalentContributions(reference, totals);
     const attributeReport = this.addRarityAttributeContributions(reference, totals);
+    const unknownImbuementGameKeys = this.addImbuementContributions(reference, totals);
     this.addItemBaseContributions(reference, totals);
 
     this.flattened = totals.toRows();
 
-    return attributeReport;
+    return { ...attributeReport, unknownImbuementGameKeys };
   }
 
   private addTalentContributions(reference: StatReferenceValuesType, totals: StatVector): void {
@@ -255,6 +262,49 @@ export class CharacterSnapshot {
       unknownAttributeGameIds: [...unknown],
       unmappedAttributeGameIds: [...unmapped],
     };
+  }
+
+  /**
+   * Mirrors the rarity-attribute path. The imbuement row *is* the tier — `strike:basic`,
+   * `strike:intricate` and `strike:powerful` are three rows carrying 5, 15 and 40 — so the value is
+   * taken as recorded and never scaled by a tier index.
+   *
+   * `msRemaining` is not consulted. An expired imbuement is a build question, not a flattening one,
+   * and it stays outside the build hash for the same reason.
+   */
+  private addImbuementContributions(
+    reference: StatReferenceValuesType,
+    totals: StatVector,
+  ): string[] {
+    const referenceByGameKey = new Map(
+      reference.imbuementEffects.map((each) => [each.gameKey, each]),
+    );
+    const unknown = new Set<string>();
+
+    for (const piece of this.props.equipment) {
+      for (const applied of piece.imbuements) {
+        const gameKey = `${applied.imbuementGameId}:${applied.tier}`;
+        const known = referenceByGameKey.get(gameKey);
+
+        if (known === undefined) {
+          unknown.add(gameKey);
+          continue;
+        }
+
+        for (const statKey of expandEffectKey(known.effectKey)) {
+          totals.add(statKey, StatSource.IMBUEMENT, known.value);
+        }
+
+        // Strike's flat `critChance` +5, which does not move with the tier. Null on the other 21.
+        if (known.bonusEffectKey !== null && known.bonusValue !== null) {
+          for (const statKey of expandEffectKey(known.bonusEffectKey)) {
+            totals.add(statKey, StatSource.IMBUEMENT, known.bonusValue);
+          }
+        }
+      }
+    }
+
+    return [...unknown];
   }
 
   private addItemBaseContributions(reference: StatReferenceValuesType, totals: StatVector): void {

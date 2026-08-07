@@ -14,7 +14,13 @@ import { CharacterSnapshot } from './character-snapshot.aggregate';
 
 /** Empty by default — each test supplies only the reference values it is about. */
 function reference(overrides?: Partial<StatReferenceValuesType>): StatReferenceValuesType {
-  return { talentEffects: [], rarityAttributes: [], itemBaseStats: [], ...overrides };
+  return {
+    talentEffects: [],
+    rarityAttributes: [],
+    imbuementEffects: [],
+    itemBaseStats: [],
+    ...overrides,
+  };
 }
 
 /**
@@ -323,11 +329,132 @@ describe('CharacterSnapshot', () => {
       );
     });
 
-    it('should produce no imbuement-sourced entries, without failing on applied imbuements', () => {
-      const { snapshot, stats } = flattened();
+    it('should contribute the recorded tier’s value with source imbuement', () => {
+      const { stats } = flattened({
+        imbuementEffects: [
+          {
+            gameKey: 'strike:powerful',
+            effectKey: 'critDmg',
+            value: 40,
+            bonusEffectKey: null,
+            bonusValue: null,
+          },
+        ],
+      });
 
-      expect(snapshot.equipment.some((piece) => piece.imbuements.length > 0)).toBe(true);
+      expect(stats).toContainEqual({
+        statKey: 'critDmg',
+        source: StatSource.IMBUEMENT,
+        value: 40,
+      });
+    });
+
+    it.each([
+      [ImbuementTier.BASIC, 5],
+      [ImbuementTier.INTRICATE, 15],
+      [ImbuementTier.POWERFUL, 40],
+    ])('should take Strike at %s as the row’s own %i, with no tier arithmetic', (tier, value) => {
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory({
+        equipment: [
+          {
+            slot: EquipSlot.WEAPON,
+            itemGameKey: 'crossbow',
+            tier: Tier.EPIC,
+            attributes: [],
+            imbuements: [{ imbuementGameId: 'strike', tier, msRemaining: 1 }],
+          },
+        ],
+      });
+
+      mockCharacterSnapshot.flatten(
+        reference({
+          imbuementEffects: [
+            {
+              gameKey: `strike:${tier}`,
+              effectKey: 'critDmg',
+              value,
+              bonusEffectKey: null,
+              bonusValue: null,
+            },
+          ],
+        }),
+      );
+
+      expect(mockCharacterSnapshot.stats).toEqual([
+        { statKey: 'critDmg', source: StatSource.IMBUEMENT, value },
+      ]);
+    });
+
+    it('should contribute an imbuement’s tier-independent bonus effect as well', () => {
+      const { stats } = flattened({
+        imbuementEffects: [
+          {
+            gameKey: 'strike:powerful',
+            effectKey: 'critDmg',
+            value: 40,
+            // Flat across all three tiers — the only reason the column exists.
+            bonusEffectKey: 'critChance',
+            bonusValue: 5,
+          },
+        ],
+      });
+
+      expect(stats).toContainEqual({
+        statKey: 'critChance',
+        source: StatSource.IMBUEMENT,
+        value: 5,
+      });
+    });
+
+    it('should report an applied imbuement the reference bundle does not know', () => {
+      const { stats, report } = flattened();
+
+      // The mock build wears strike:powerful and vampirism:intricate, neither supplied above.
+      expect(report.unknownImbuementGameKeys).toEqual(['strike:powerful', 'vampirism:intricate']);
       expect(stats.filter((each) => each.source === StatSource.IMBUEMENT)).toEqual([]);
+    });
+
+    it('should sum an imbuement into the same key as talents and rolled attributes', () => {
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory({
+        equipment: [
+          {
+            slot: EquipSlot.WEAPON,
+            itemGameKey: 'crossbow',
+            tier: Tier.EPIC,
+            attributes: [{ attributeGameId: 6, level: 1 }],
+            imbuements: [
+              { imbuementGameId: 'strike', tier: ImbuementTier.POWERFUL, msRemaining: 1 },
+            ],
+          },
+        ],
+      });
+
+      mockCharacterSnapshot.flatten(
+        reference({
+          talentEffects: [
+            { nodeGameKey: 'p_might', effectKey: 'critDmg', value: 0.45, isPerRank: true },
+          ],
+          rarityAttributes: [{ gameId: 6, name: 'Crit Damage', perLevel: 1.5 }],
+          imbuementEffects: [
+            {
+              gameKey: 'strike:powerful',
+              effectKey: 'critDmg',
+              value: 40,
+              bonusEffectKey: null,
+              bonusValue: null,
+            },
+          ],
+        }),
+      );
+
+      // Three sources, three explainable entries, one additive total. Whether crit damage really
+      // stacks additively is roadmap 40's question — the vector states the sources either way.
+      const critDmg = mockCharacterSnapshot.stats.filter((each) => each.statKey === 'critDmg');
+
+      expect(critDmg.map((each) => each.source).sort()).toEqual(
+        [StatSource.IMBUEMENT, StatSource.RARITY_ATTR, StatSource.TALENT].sort(),
+      );
+      expect(critDmg.reduce((total, each) => total + each.value, 0)).toBe(0.45 * 10 + 1.5 + 40);
     });
 
     it('should keep the same stat key from two sources as two entries', () => {
@@ -378,9 +505,10 @@ describe('CharacterSnapshot', () => {
      * - the rarity attribute is literally named `Crit Damage` and used to flatten to `critDamage`
      *   while talents and item attributes spell the same concept `critDmg`. **Fixed by roadmap 48**:
      *   all three sources now land on `critDmg` and sum.
-     * - the **imbuement is dropped entirely** (roadmap 02 gap), and Strike is by far the largest
+     * - the imbuement was **dropped entirely** (roadmap 02 gap), and Strike is by far the largest
      *   crit-damage source on the paladin's build — the wiki puts it at +40% at `powerful` against
-     *   the 4.5 + 1.5 the snapshot does record.
+     *   the 4.5 + 1.5 the snapshot did record. **Also fixed by roadmap 48**, along with the flat
+     *   `critChance` +5 Strike carries at every tier.
      */
     it('should flatten crit damage from all three sources under one key', () => {
       const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory({
@@ -410,6 +538,15 @@ describe('CharacterSnapshot', () => {
             { gameId: 5, name: 'Crit Chance', perLevel: 0.35 },
             { gameId: 6, name: 'Crit Damage', perLevel: 1.5 },
           ],
+          imbuementEffects: [
+            {
+              gameKey: 'strike:powerful',
+              effectKey: 'critDmg',
+              value: 40,
+              bonusEffectKey: 'critChance',
+              bonusValue: 5,
+            },
+          ],
           itemBaseStats: [{ itemGameKey: 'crossbow', statKey: 'critDmg', value: 2 }],
         }),
       );
@@ -423,6 +560,8 @@ describe('CharacterSnapshot', () => {
           { statKey: 'critChance', source: StatSource.RARITY_ATTR, value: 0.35 * 2 },
           { statKey: 'critDmg', source: StatSource.RARITY_ATTR, value: 1.5 },
           { statKey: 'critDmg', source: StatSource.ITEM_BASE, value: 2 },
+          { statKey: 'critDmg', source: StatSource.IMBUEMENT, value: 40 },
+          { statKey: 'critChance', source: StatSource.IMBUEMENT, value: 5 },
         ]),
       );
 
@@ -430,11 +569,10 @@ describe('CharacterSnapshot', () => {
       expect(keys).not.toContain('critDamage');
       expect(new Set(keys)).toEqual(new Set(['critChance', 'critDmg']));
 
-      // Still dropped at this point: Strike contributes nothing until imbuement flattening is on.
-      expect(
-        mockCharacterSnapshot.stats.filter((each) => each.source === StatSource.IMBUEMENT),
-      ).toEqual([]);
-      expect(keys).toHaveLength(5);
+      // Strike is now the largest term rather than an absent one — the finding, closed.
+      const critDmg = mockCharacterSnapshot.stats.filter((each) => each.statKey === 'critDmg');
+      expect(critDmg.reduce((total, each) => total + each.value, 0)).toBe(4.5 + 1.5 + 2 + 40);
+      expect(keys).toHaveLength(7);
     });
 
     it('should hold no stats until it has been flattened', () => {

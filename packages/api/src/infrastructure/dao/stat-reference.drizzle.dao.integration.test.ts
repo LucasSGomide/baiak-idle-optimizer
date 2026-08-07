@@ -42,4 +42,41 @@ describe('DrizzleStatReferenceDao', () => {
       ).toEqual([]);
     });
   });
+
+  describe('findImbuementEffects', () => {
+    /**
+     * The row *is* the tier. `flatten()` used to assert these values were unseeded; they are, and
+     * this is the assertion that keeps that claim from coming back.
+     */
+    it('should resolve each Strike tier to its own recorded value', async () => {
+      const { sut } = await makeSut();
+
+      const effects = await sut.findImbuementEffects([
+        'strike:basic',
+        'strike:intricate',
+        'strike:powerful',
+      ]);
+
+      expect(effects).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ gameKey: 'strike:basic', effectKey: 'critDmg', value: 5 }),
+          expect.objectContaining({ gameKey: 'strike:intricate', effectKey: 'critDmg', value: 15 }),
+          expect.objectContaining({
+            gameKey: 'strike:powerful',
+            effectKey: 'critDmg',
+            value: 40,
+            // Flat across all three tiers, which is the whole reason the column exists.
+            bonusEffectKey: 'critChance',
+            bonusValue: 5,
+          }),
+        ]),
+      );
+    });
+
+    it('should return nothing for an imbuement key that is not seeded', async () => {
+      const { sut } = await makeSut();
+
+      expect(await sut.findImbuementEffects(['strike:mythical'])).toEqual([]);
+    });
+  });
 });

@@ -66,6 +66,13 @@ export class SnapshotCharactersUseCase {
         });
       }
 
+      if (report.unknownImbuementGameKeys.length > 0) {
+        this.logger.warn('Unknown imbuements skipped while flattening', {
+          gameId: snapshot.gameId,
+          imbuementGameKeys: report.unknownImbuementGameKeys,
+        });
+      }
+
       const result = await this.characterSnapshotRepository.save(snapshot);
 
       if (result.deduplicated) deduplicated += 1;
@@ -92,6 +99,14 @@ export class SnapshotCharactersUseCase {
       ),
     ];
     const itemGameKeys = [...new Set(snapshot.equipment.map((piece) => piece.itemGameKey))];
+    // `<gameId>:<tier>` is the imbuement row's own identity — the tier is not applied afterwards.
+    const imbuementGameKeys = [
+      ...new Set(
+        snapshot.equipment.flatMap((piece) =>
+          piece.imbuements.map((each) => `${each.imbuementGameId}:${each.tier}`),
+        ),
+      ),
+    ];
 
     return {
       talentEffects:
@@ -102,6 +117,10 @@ export class SnapshotCharactersUseCase {
         attributeGameIds.length === 0
           ? []
           : await this.statReferenceDao.findRarityAttributes(attributeGameIds),
+      imbuementEffects:
+        imbuementGameKeys.length === 0
+          ? []
+          : await this.statReferenceDao.findImbuementEffects(imbuementGameKeys),
       itemBaseStats:
         itemGameKeys.length === 0
           ? []

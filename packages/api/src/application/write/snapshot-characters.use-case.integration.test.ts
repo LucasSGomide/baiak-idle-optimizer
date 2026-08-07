@@ -79,7 +79,15 @@ describe('SnapshotCharactersUseCase (integration)', () => {
     expect(statRows.some((row) => row.source === 'talent')).toBe(true);
     expect(statRows.some((row) => row.source === 'rarity_attr')).toBe(true);
     expect(statRows.some((row) => row.source === 'item_base')).toBe(true);
-    expect(statRows.some((row) => row.source === 'imbuement')).toBe(false);
+    expect(statRows.some((row) => row.source === 'imbuement')).toBe(true);
+
+    // The build wears strike:powerful, whose +40% crit damage was invisible to every total the app
+    // computed before roadmap 48 — end to end, from the game payload to the persisted row.
+    expect(statRows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ statKey: 'critDmg', value: 40, source: 'imbuement' }),
+      ]),
+    );
   });
 
   it('should refresh the name of a renamed but unchanged character without adding a snapshot', async () => {
