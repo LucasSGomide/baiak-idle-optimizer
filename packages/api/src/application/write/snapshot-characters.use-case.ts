@@ -73,9 +73,9 @@ export class SnapshotCharactersUseCase {
         });
       }
 
-      const result = await this.characterSnapshotRepository.save(snapshot);
+      const saved = await this.characterSnapshotRepository.save(snapshot);
 
-      if (result.deduplicated) deduplicated += 1;
+      if (saved.deduplicated) deduplicated += 1;
       else inserted += 1;
     }
 

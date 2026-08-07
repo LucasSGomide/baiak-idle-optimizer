@@ -29,10 +29,7 @@ import {
   type TransactionType,
 } from '../../config/modules/database.module';
 import type { CharacterSnapshot } from '../../domain/aggregate/character-snapshot.aggregate';
-import type {
-  CharacterSnapshotRepository,
-  SaveSnapshotResultType,
-} from '../../domain/repository/character-snapshot.repository';
+import type { CharacterSnapshotRepository } from '../../domain/repository/character-snapshot.repository';
 import {
   toCharacterValues,
   toEquipmentAttrRows,
@@ -49,7 +46,7 @@ export class DrizzleCharacterSnapshotRepository implements CharacterSnapshotRepo
 
   constructor(@Inject(DATABASE) private readonly db: AppDatabase) {}
 
-  async save(snapshot: CharacterSnapshot): Promise<SaveSnapshotResultType> {
+  async save(snapshot: CharacterSnapshot): Promise<CharacterSnapshot> {
     try {
       return await withTransaction(this.db, async (tx) => {
         const gameSnapshotId = await this.latestGameSnapshotId(tx);
@@ -58,13 +55,15 @@ export class DrizzleCharacterSnapshotRepository implements CharacterSnapshotRepo
 
         if (latest !== undefined && latest.buildHash === snapshot.buildHash) {
           await this.refreshVolatile(tx, snapshot, latest.id);
-          return { characterId, snapshotId: latest.id, deduplicated: true };
+          snapshot.markDeduplicated();
+
+          return snapshot;
         }
 
         const snapshotId = await this.insertSnapshot(tx, snapshot, characterId, gameSnapshotId);
         await this.replaceStats(tx, snapshot, snapshotId);
 
-        return { characterId, snapshotId, deduplicated: false };
+        return snapshot;
       });
     } catch (error) {
       throw this.rethrow(error, 'Failed to persist character snapshot', {

@@ -73,9 +73,12 @@ describe('SnapshotCharactersUseCase', () => {
       const { mockParsedCharacter: first } = mockParsedCharacterFactory({ gameId: 'id-1' });
       const { mockParsedCharacter: second } = mockParsedCharacterFactory({ gameId: 'id-2' });
       mockBaiakGamePort.listCharacters.mockResolvedValue([first, second]);
-      mockCharacterSnapshotRepository.save
-        .mockResolvedValueOnce({ characterId: 1, snapshotId: 11, deduplicated: false })
-        .mockResolvedValueOnce({ characterId: 2, snapshotId: 12, deduplicated: true });
+      // The second character's build was already stored, so its save takes the dedupe path.
+      mockCharacterSnapshotRepository.save.mockImplementation(async (snapshot) => {
+        if (snapshot.gameId === 'id-2') snapshot.markDeduplicated();
+
+        return snapshot;
+      });
 
       await expect(sut.execute()).resolves.toEqual({ seen: 2, inserted: 1, deduplicated: 1 });
     });

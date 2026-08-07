@@ -98,7 +98,31 @@ function surrogateIdParams(params: string): string[] {
     .filter((name) => name === 'id' || /Id$/.test(name));
 }
 
-function repositoryViolations(file: string, source: string): string[] {
+/** `{ id: number }` — the one non-domain shape a write may hand back (roadmap 51). */
+const ID_HANDLE = /^\{\s*id:\s*number;?\s*\}$/;
+
+/**
+ * Every shape a repository method may return, and nothing else.
+ *
+ * **Deny by default.** This replaced an allowlist of two offences — a surrogate-id param and a
+ * `/ReadModel/` return — under which a `boolean` was not checked at all and `SaveCaptureResultType`
+ * escaped on its name alone. Eight row counts crossed the boundary for months because the guard was
+ * looking for a suffix rather than for a shape (roadmap 51).
+ */
+function isAllowedReturn(returns: string, domainTypes: string[]): boolean {
+  const inner = returns.replace(/^Promise<([\s\S]*)>$/, '$1').trim();
+
+  return inner.split('|').every((part) => {
+    const each = part.trim();
+
+    if (each === 'void' || each === 'undefined') return true;
+    if (ID_HANDLE.test(each)) return true;
+
+    return domainTypes.includes(each.replace(/\[\]$/, ''));
+  });
+}
+
+function repositoryViolations(file: string, source: string, domainTypes: string[]): string[] {
   return interfaceMethods(source).flatMap((method) => {
     const offences: string[] = [];
     const ids = surrogateIdParams(method.params);
@@ -109,9 +133,9 @@ function repositoryViolations(file: string, source: string): string[] {
       );
     }
 
-    if (/ReadModel/.test(method.returns)) {
+    if (!isAllowedReturn(method.returns, domainTypes)) {
       offences.push(
-        `${file} — ${method.name}() returns ${method.returns}, a read model. ${STANDARD}. That read belongs on a DAO.`,
+        `${file} — ${method.name}() returns ${method.returns}. ${STANDARD}. A repository returns void, a domain class, an array of one, { id }, or those with undefined — anything else belongs on a DAO.`,
       );
     }
 
@@ -145,6 +169,26 @@ function domainClassNames(): string[] {
   );
 }
 
+/**
+ * What a repository is allowed to hand back: aggregates, entities and value objects.
+ *
+ * Wider than {@link domainClassNames} on purpose — that one answers "did a DAO leak a domain
+ * type", where value objects are not the question. The standard's own wording is "aggregates and
+ * value objects", so the return check has to know about both.
+ */
+function domainReturnTypes(): string[] {
+  return ['aggregate', 'entity', 'value-object'].flatMap((folder) =>
+    sourceFiles(
+      join(DOMAIN_ROOT, folder),
+      (name) => !name.includes('.test.') && !name.includes('.mock.'),
+    ).flatMap((path) =>
+      [...readFileSync(path, 'utf8').matchAll(/^export class (\w+)/gm)].map(
+        ([, name = '']) => name,
+      ),
+    ),
+  );
+}
+
 describe('the repository / DAO standard', () => {
   const repositories = sourceFiles(REPOSITORY_ROOT, (name) => name.endsWith('.repository.ts'));
   const daos = sourceFiles(DAO_ROOT, (name) => name.endsWith('.dao.ts'));
@@ -155,7 +199,7 @@ describe('the repository / DAO standard', () => {
   saveCombatEvents(captureId: number, events: AttributedCombatEventType[]): Promise<number>;
 }`;
 
-      const [violation] = repositoryViolations('capture.repository.ts', offending);
+      const [violation] = repositoryViolations('capture.repository.ts', offending, ['Capture']);
 
       expect(violation).toContain('saveCombatEvents() takes the surrogate id captureId');
       expect(violation).toContain(STANDARD);
@@ -167,11 +211,57 @@ describe('the repository / DAO standard', () => {
   listCaptures(): Promise<CaptureListItemReadModel[]>;
 }`;
 
-      const [violation] = repositoryViolations('capture.repository.ts', offending);
+      const [violation] = repositoryViolations('capture.repository.ts', offending, ['Capture']);
 
       expect(violation).toContain('listCaptures() returns');
       expect(violation).toContain('read model');
       expect(violation).toContain(STANDARD);
+    });
+
+    /**
+     * The shape the old predicate let through: not a `*ReadModel`, so it was never looked at.
+     * `rename()` and `deleteBySha256()` both returned one for months (roadmap 51).
+     */
+    it('should fail a repository method returning boolean', () => {
+      const offending = `export interface CaptureRepository {
+  rename(fileSha256: string, name: string | null): Promise<boolean>;
+}`;
+
+      const [violation] = repositoryViolations('capture.repository.ts', offending, ['Capture']);
+
+      expect(violation).toContain('rename() returns Promise<boolean>');
+      expect(violation).toContain(STANDARD);
+    });
+
+    /**
+     * The other shape it let through, and the reason the predicate denies by default: a bespoke
+     * tally escapes a name-based check simply by not being called `*ReadModel`.
+     */
+    it('should fail a repository method returning an unrecognised bespoke type', () => {
+      const offending = `export interface CaptureRepository {
+  save(capture: Capture): Promise<SaveCaptureResultType>;
+}`;
+
+      const [violation] = repositoryViolations('capture.repository.ts', offending, ['Capture']);
+
+      expect(violation).toContain('save() returns Promise<SaveCaptureResultType>');
+      expect(violation).toContain(STANDARD);
+    });
+
+    it.each([
+      'Promise<void>',
+      'void',
+      'Promise<Capture>',
+      'Promise<Capture[]>',
+      'Promise<Capture | undefined>',
+      'Promise<{ id: number }>',
+      'Promise<{ id: number } | undefined>',
+    ])('should allow a repository method returning %s', (returns: string) => {
+      const legal = `export interface CaptureRepository {
+  doIt(capture: Capture): ${returns};
+}`;
+
+      expect(repositoryViolations('capture.repository.ts', legal, ['Capture'])).toEqual([]);
     });
 
     it('should fail a DAO method returning an aggregate or entity type', () => {
@@ -199,7 +289,9 @@ describe('the repository / DAO standard', () => {
     it('should hold for every domain repository', () => {
       expect(repositories.length).toBeGreaterThan(0);
       expect(
-        repositories.flatMap((path) => repositoryViolations(path, readFileSync(path, 'utf8'))),
+        repositories.flatMap((path) =>
+          repositoryViolations(path, readFileSync(path, 'utf8'), domainReturnTypes()),
+        ),
       ).toEqual([]);
     });
 
@@ -221,6 +313,12 @@ describe('the repository / DAO standard', () => {
 
       // If the parse silently stops matching, every assertion above passes on an empty list.
       expect(parsed(repositories)).toEqual(expect.arrayContaining(['save', 'findBySha256']));
+      // The return check is only as real as the returns it actually parsed.
+      expect(
+        repositories.flatMap((path) =>
+          interfaceMethods(readFileSync(path, 'utf8')).map((method) => method.returns),
+        ),
+      ).toEqual(expect.arrayContaining(['Promise<Capture>', 'Promise<{ id: number }>']));
       expect(parsed(daos)).toEqual(
         expect.arrayContaining(['listCaptures', 'findReport', 'listPartyMembers']),
       );

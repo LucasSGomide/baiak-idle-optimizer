@@ -69,7 +69,7 @@ describe('DrizzleCharacterSnapshotRepository', () => {
       expect(characterRow.vocation).toBe('paladin');
 
       const snapshotRow = firstRow(await db.select().from(characterSnapshot));
-      expect(snapshotRow.id).toBe(result.snapshotId);
+      expect(result.deduplicated).toBe(false);
       expect(snapshotRow.level).toBe(120);
       expect(snapshotRow.buildHash).toBe(mockCharacterSnapshot.buildHash);
 
@@ -110,7 +110,10 @@ describe('DrizzleCharacterSnapshotRepository', () => {
       const firstResult = await sut.save(first);
       const secondResult = await sut.save(second);
 
-      expect(secondResult).toEqual({ ...firstResult, deduplicated: true });
+      // Same build hash, so the second save took the dedupe path and inserted nothing.
+      expect(firstResult.deduplicated).toBe(false);
+      expect(secondResult.deduplicated).toBe(true);
+      expect(secondResult.buildHash).toBe(firstResult.buildHash);
 
       const snapshotRows = await db.select().from(characterSnapshot);
       expect(snapshotRows).toHaveLength(1);
@@ -138,8 +141,8 @@ describe('DrizzleCharacterSnapshotRepository', () => {
       const firstResult = await sut.save(first);
       const secondResult = await sut.save(respecced);
 
+      expect(firstResult.deduplicated).toBe(false);
       expect(secondResult.deduplicated).toBe(false);
-      expect(secondResult.snapshotId).not.toBe(firstResult.snapshotId);
       expect(await db.select().from(characterSnapshot)).toHaveLength(2);
       expect(await db.select().from(character)).toHaveLength(1);
     });
@@ -303,7 +306,8 @@ describe('DrizzleCharacterSnapshotRepository', () => {
     it('should cascade a character_snapshot delete to all four child tables', async () => {
       const { sut, db } = await makeSut();
       const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
-      const { snapshotId } = await sut.save(mockCharacterSnapshot);
+      await sut.save(mockCharacterSnapshot);
+      const snapshotId = firstRow(await db.select().from(characterSnapshot)).id;
 
       await db.delete(characterSnapshot).where(eq(characterSnapshot.id, snapshotId));
 
@@ -316,7 +320,8 @@ describe('DrizzleCharacterSnapshotRepository', () => {
     it('should reject a snapshot_talent row referencing an unknown talent_node', async () => {
       const { sut, db } = await makeSut();
       const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory();
-      const { snapshotId } = await sut.save(mockCharacterSnapshot);
+      await sut.save(mockCharacterSnapshot);
+      const snapshotId = firstRow(await db.select().from(characterSnapshot)).id;
 
       const error = await rejectedDatabaseError(
         db.insert(snapshotTalent).values({ snapshotId, nodeId: 999_999, rank: 1 }),

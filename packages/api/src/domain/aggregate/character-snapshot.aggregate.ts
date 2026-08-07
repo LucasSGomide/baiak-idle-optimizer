@@ -105,6 +105,7 @@ export interface FlattenReportType {
 export class CharacterSnapshot {
   private hash: string | undefined;
   private flattened: StatEntryType[] = [];
+  private wasDeduplicated = false;
 
   private constructor(private readonly props: CharacterSnapshotPropsType) {}
 
@@ -175,6 +176,23 @@ export class CharacterSnapshot {
   get buildHash(): string {
     this.hash ??= this.computeBuildHash();
     return this.hash;
+  }
+
+  /**
+   * True when the save found this character's most recent snapshot already carrying this
+   * `buildHash` — no row was inserted; the existing row's volatile fields and imbuement
+   * `ms_remaining` were refreshed instead.
+   *
+   * Carried on the aggregate rather than returned as a tally, because the repository's whole API is
+   * the aggregate (roadmap 51). It is a fact about what the save did to *this* snapshot.
+   */
+  get deduplicated(): boolean {
+    return this.wasDeduplicated;
+  }
+
+  /** Set by the repository when the upsert took the dedupe path. */
+  markDeduplicated(): void {
+    this.wasDeduplicated = true;
   }
 
   /**
