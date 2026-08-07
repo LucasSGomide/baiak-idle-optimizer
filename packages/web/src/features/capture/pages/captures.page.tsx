@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import type { ColumnDef } from '@tanstack/react-table';
+import { useMemo, useState } from 'react';
 
 import {
   getCaptureControllerListQueryKey,
@@ -9,32 +10,165 @@ import {
   useCaptureControllerRename,
 } from '@/api/generated/captures/captures';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+import { DataTable } from '@/shared/ui/data-table.component';
 import { CaptureDeleteButton } from '../components/capture-delete-button.component';
+import { CapturePartyLevelsCell, CaptureStateCell } from '../components/capture-cells.component';
 import { CaptureNameCell } from '../components/capture-name-cell.component';
-import { CaptureRow } from '../components/capture-row.component';
-import { formatCaptureName, formatHuntName } from '../utils/capture-format.util';
+import type { Capture } from '../types/capture.type';
+import {
+  formatCaptureDuration,
+  formatCaptureInstant,
+  formatCaptureName,
+  formatHuntName,
+} from '../utils/capture-format.util';
+import {
+  CAPTURE_PAGE_SIZES,
+  capturesSearchState,
+  withCapturePage,
+  withCapturePageSize,
+} from '../utils/captures-search.util';
 
 /** What a failed mutation says when the client gives nothing more specific. */
 function failureMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message !== '' ? error.message : fallback;
 }
 
+/** Everything the columns need from the page: which row is open, and what to do about it. */
+type CaptureColumnState = {
+  editingId: number | null;
+  renameError: string | null;
+  confirmingId: number | null;
+  deleteError: string | null;
+  rename: {
+    isPending: boolean;
+    mutate: (variables: { id: number; data: { name: string } }) => void;
+  };
+  remove: { isPending: boolean; mutate: (variables: { id: number }) => void };
+  setEditingId: (id: number | null) => void;
+  setRenameError: (message: string | null) => void;
+  setConfirmingId: (id: number | null) => void;
+  setDeleteError: (message: string | null) => void;
+};
+
+/**
+ * The captures table's columns.
+ *
+ * Module-level and parameterised rather than declared inside the page: a `cell` written in the
+ * component body is a component defined during render, which oxlint rejects and which remounts the
+ * cell on every keystroke. `deltaColumns` in `capture-diff.page.tsx` is the same shape.
+ */
+function captureColumns(state: CaptureColumnState): ColumnDef<Capture, unknown>[] {
+  return [
+    {
+      id: 'name',
+      header: 'Name',
+      cell: ({ row }) => (
+        <CaptureNameCell
+          displayed={formatCaptureName(row.original)}
+          storedName={row.original.name ?? ''}
+          isEditing={state.editingId === row.original.id}
+          isSaving={state.rename.isPending && state.editingId === row.original.id}
+          error={state.editingId === row.original.id ? state.renameError : null}
+          onEdit={() => {
+            state.setEditingId(row.original.id);
+            state.setRenameError(null);
+          }}
+          onSubmit={(name) => {
+            state.rename.mutate({ id: row.original.id, data: { name } });
+          }}
+          onCancel={() => {
+            state.setEditingId(null);
+            state.setRenameError(null);
+          }}
+        />
+      ),
+    },
+    {
+      id: 'hunt',
+      header: 'Hunt',
+      // The link lives in the column rather than in a cell component: a cell renders from props
+      // and stays router-free, so a component test can pass it a capture without mounting a
+      // route tree (architecture-web.md, Data access).
+      cell: ({ row }) => (
+        <Link
+          to="/captures/$captureId"
+          params={{ captureId: String(row.original.id) }}
+          className="font-medium underline-offset-4 hover:underline"
+        >
+          {formatHuntName(row.original)}
+        </Link>
+      ),
+    },
+    {
+      id: 'startedAt',
+      header: 'Started',
+      cell: ({ row }) => (
+        <span className="text-muted-foreground">
+          {formatCaptureInstant(row.original.startedAt)}
+        </span>
+      ),
+    },
+    {
+      id: 'duration',
+      header: 'Duration',
+      cell: ({ row }) => formatCaptureDuration(row.original),
+    },
+    {
+      id: 'partyLevels',
+      header: 'Party levels',
+      cell: ({ row }) => <CapturePartyLevelsCell capture={row.original} />,
+    },
+    {
+      id: 'state',
+      header: 'State',
+      cell: ({ row }) => <CaptureStateCell capture={row.original} />,
+    },
+    {
+      id: 'actions',
+      header: 'Actions',
+      cell: ({ row }) => (
+        <CaptureDeleteButton
+          label={formatCaptureName(row.original)}
+          isConfirming={state.confirmingId === row.original.id}
+          isDeleting={state.remove.isPending && state.confirmingId === row.original.id}
+          error={state.confirmingId === row.original.id ? state.deleteError : null}
+          onAsk={() => {
+            state.setConfirmingId(row.original.id);
+            state.setDeleteError(null);
+          }}
+          onConfirm={() => {
+            state.remove.mutate({ id: row.original.id });
+          }}
+          onCancel={() => {
+            state.setConfirmingId(null);
+            state.setDeleteError(null);
+          }}
+        />
+      ),
+    },
+  ];
+}
+
 /**
  * The only read surface roadmap 04 owns: which captures exist, what they cover, and which ones are
- * unsafe to compare. The query lives here, not in the row, so a later detail screen can reuse the
- * row with a capture it already holds.
+ * unsafe to compare. The query lives here, not in the cells, so a later detail screen can reuse
+ * them with a capture it already holds.
  *
  * Roadmap 34 adds the two writes a spoiled or unlabelled run needs. They live here for the same
  * reason the query does — a component may not reach the generated client — and both invalidate the
  * list rather than patching a row, so what is on screen is always what the database answered.
+ *
+ * Roadmap 53 pages the table, because it only ever grows. Paging is in the URL, so coming back
+ * from a report lands where the user left rather than at the top.
  */
 export function CapturesPage() {
   const { data: captures, isPending, isError, error } = useCaptureControllerList();
   const queryClient = useQueryClient();
+  const search = useSearch({ from: '/captures' });
+  const { pageIndex, pageSize } = capturesSearchState(search);
+  const navigate = useNavigate();
 
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [draft, setDraft] = useState('');
   const [confirmingId, setConfirmingId] = useState<number | null>(null);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -71,6 +205,23 @@ export function CapturesPage() {
     },
   });
 
+  const columns = useMemo(
+    () =>
+      captureColumns({
+        editingId,
+        renameError,
+        confirmingId,
+        deleteError,
+        rename,
+        remove,
+        setEditingId,
+        setRenameError,
+        setConfirmingId,
+        setDeleteError,
+      }),
+    [confirmingId, deleteError, editingId, remove, rename, renameError],
+  );
+
   return (
     <section>
       <h1 className="text-xl font-semibold">Captures</h1>
@@ -100,80 +251,28 @@ export function CapturesPage() {
             <CardContent>
               {/* `Table` brings its own scroll container, so a wide row scrolls here and never
                   pushes the page body sideways. */}
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Hunt</TableHead>
-                    <TableHead>Started</TableHead>
-                    <TableHead>Duration</TableHead>
-                    <TableHead>Party levels</TableHead>
-                    <TableHead>State</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {captures.map((capture) => (
-                    <CaptureRow
-                      key={capture.id}
-                      capture={capture}
-                      nameCell={
-                        <CaptureNameCell
-                          displayed={formatCaptureName(capture)}
-                          draft={editingId === capture.id ? draft : null}
-                          isSaving={rename.isPending && editingId === capture.id}
-                          error={editingId === capture.id ? renameError : null}
-                          onEdit={() => {
-                            setEditingId(capture.id);
-                            setDraft(capture.name ?? '');
-                            setRenameError(null);
-                          }}
-                          onDraftChange={setDraft}
-                          onSubmit={() => {
-                            rename.mutate({ id: capture.id, data: { name: draft } });
-                          }}
-                          onCancel={() => {
-                            setEditingId(null);
-                            setRenameError(null);
-                          }}
-                        />
-                      }
-                      actions={
-                        <CaptureDeleteButton
-                          label={formatCaptureName(capture)}
-                          isConfirming={confirmingId === capture.id}
-                          isDeleting={remove.isPending && confirmingId === capture.id}
-                          error={confirmingId === capture.id ? deleteError : null}
-                          onAsk={() => {
-                            setConfirmingId(capture.id);
-                            setDeleteError(null);
-                          }}
-                          onConfirm={() => {
-                            remove.mutate({ id: capture.id });
-                          }}
-                          onCancel={() => {
-                            setConfirmingId(null);
-                            setDeleteError(null);
-                          }}
-                        />
-                      }
-                    >
-                      {/*
-                        The link lives here rather than inside the row: a row renders from props and
-                        stays router-free, so a component test can pass it a capture without
-                        mounting a route tree (architecture-web.md, Data access).
-                      */}
-                      <Link
-                        to="/captures/$captureId"
-                        params={{ captureId: String(capture.id) }}
-                        className="underline-offset-4 hover:underline"
-                      >
-                        {formatHuntName(capture)}
-                      </Link>
-                    </CaptureRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable
+                columns={columns}
+                data={captures}
+                rowAriaLabel={(capture) => `${formatHuntName(capture)} capture`}
+                pagination={{
+                  pageIndex,
+                  pageSize,
+                  pageSizeOptions: [...CAPTURE_PAGE_SIZES],
+                  onPageIndexChange: (nextIndex) => {
+                    void navigate({
+                      to: '/captures',
+                      search: withCapturePage(search, nextIndex + 1),
+                    });
+                  },
+                  onPageSizeChange: (nextSize) => {
+                    void navigate({
+                      to: '/captures',
+                      search: withCapturePageSize(search, nextSize),
+                    });
+                  },
+                }}
+              />
             </CardContent>
           </Card>
         )}

@@ -4,6 +4,10 @@ import { BossesPage } from '@/features/boss/pages/bosses.page';
 import { CaptureDiffPage } from '@/features/capture/pages/capture-diff.page';
 import { CaptureReportPage } from '@/features/capture/pages/capture-report.page';
 import { CapturesPage } from '@/features/capture/pages/captures.page';
+import {
+  parseCapturesSearch,
+  type CapturesSearch,
+} from '@/features/capture/utils/captures-search.util';
 import { CharactersPage } from '@/features/character/pages/characters.page';
 import { HomePage } from '@/features/home/pages/home.page';
 import { TalentPlannerPage } from '@/features/planner/pages/talent-planner.page';
@@ -28,10 +32,15 @@ const charactersRoute = createRoute({
   component: CharactersPage,
 });
 
+/**
+ * Paging lives in the URL rather than in page state, so returning from a capture's report lands on
+ * the page the user left rather than back at the top of a growing table.
+ */
 const capturesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/captures',
   component: CapturesPage,
+  validateSearch: (search: Record<string, unknown>): CapturesSearch => parseCapturesSearch(search),
 });
 
 /**

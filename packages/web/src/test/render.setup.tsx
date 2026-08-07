@@ -39,9 +39,14 @@ export function renderRouteTree(rootRoute: AnyRoute, initialEntry: string) {
     history: createMemoryHistory({ initialEntries: [initialEntry] }),
   });
 
-  return render(
-    <QueryClientProvider client={makeQueryClient()}>
-      <RouterProvider router={router as never} />
-    </QueryClientProvider>,
-  );
+  // The router comes back so a test can assert on the URL a screen navigated to — state a screen
+  // keeps in the search params is only observable there.
+  return {
+    ...render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <RouterProvider router={router as never} />
+      </QueryClientProvider>,
+    ),
+    router,
+  };
 }

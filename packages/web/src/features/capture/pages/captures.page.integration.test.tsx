@@ -16,8 +16,15 @@ import {
 } from '../mocks/capture.mock';
 
 /** Each row links to its report, so the list needs the route tree to render at all. */
-function renderPage() {
-  return renderRouteTree(captureRouteTree(), '/captures');
+function renderPage(initialEntry = '/captures') {
+  return renderRouteTree(captureRouteTree(), initialEntry);
+}
+
+/** More captures than one page holds, each identifiable by its hunt. */
+function manyCaptures(count: number): Capture[] {
+  return Array.from({ length: count }, (_, index) =>
+    aCapture({ id: index + 1, huntName: `Hunt ${String(index + 1)}` }),
+  );
 }
 
 describe('CapturesPage', () => {
@@ -210,5 +217,71 @@ describe('CapturesPage — deleting a run', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('DELETE /captures/7 failed');
     expect(screen.getByRole('row', { name: /Troll Cave capture/ })).toBeInTheDocument();
+  });
+});
+
+/**
+ * The table only ever grows, so it pages — and the page lives in the URL rather than in component
+ * state, which is what makes coming back from a report land where the user left.
+ */
+describe('CapturesPage — paging', () => {
+  it('shows the first ten captures at the default page size', async () => {
+    server.use(capturesHandler(manyCaptures(25)));
+
+    renderPage();
+
+    const table = await screen.findByRole('table');
+    // One header row plus ten captures.
+    expect(within(table).getAllByRole('row')).toHaveLength(11);
+    expect(within(table).getByRole('row', { name: /Hunt 1 capture/ })).toBeInTheDocument();
+    expect(within(table).queryByRole('row', { name: /Hunt 11 capture/ })).not.toBeInTheDocument();
+  });
+
+  it('writes the page into the URL when the user moves forward', async () => {
+    server.use(capturesHandler(manyCaptures(25)));
+    const { router } = renderPage();
+
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ page: 2 });
+    });
+    expect(screen.getByRole('row', { name: /Hunt 11 capture/ })).toBeInTheDocument();
+  });
+
+  it('opens on the page and size the URL asks for', async () => {
+    server.use(capturesHandler(manyCaptures(60)));
+
+    renderPage('/captures?page=2&pageSize=25');
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getAllByRole('row')).toHaveLength(26);
+    expect(within(table).getByRole('row', { name: /Hunt 26 capture/ })).toBeInTheDocument();
+  });
+
+  it('returns to the first page when the page size changes', async () => {
+    server.use(capturesHandler(manyCaptures(60)));
+    const { router } = renderPage('/captures?page=3');
+
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.click(screen.getByRole('option', { name: '25' }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ pageSize: 25 });
+    });
+    expect(screen.getByRole('row', { name: /Hunt 1 capture/ })).toBeInTheDocument();
+  });
+
+  it('clamps a page past the end rather than showing an empty table', async () => {
+    server.use(capturesHandler(manyCaptures(12)));
+
+    renderPage('/captures?page=9');
+
+    const table = await screen.findByRole('table');
+    // The last page holds the two captures that spill past the first ten.
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(within(table).getByRole('row', { name: /Hunt 11 capture/ })).toBeInTheDocument();
   });
 });

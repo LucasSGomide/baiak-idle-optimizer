@@ -3,6 +3,7 @@ import { createRootRoute, createRoute } from '@tanstack/react-router';
 import { CaptureDiffPage } from '../pages/capture-diff.page';
 import { CaptureReportPage } from '../pages/capture-report.page';
 import { CapturesPage } from '../pages/captures.page';
+import { parseCapturesSearch, type CapturesSearch } from '../utils/captures-search.util';
 
 /**
  * The capture routes as the app declares them, for mounting in memory.
@@ -19,6 +20,8 @@ export function captureRouteTree() {
     getParentRoute: () => rootRoute,
     path: '/captures',
     component: CapturesPage,
+    validateSearch: (search: Record<string, unknown>): CapturesSearch =>
+      parseCapturesSearch(search),
   });
   const compareRoute = createRoute({
     getParentRoute: () => rootRoute,

@@ -24,17 +24,17 @@
   and belongs here; nothing rule-shaped is introduced.
 
 ## Acceptance criteria
-- [ ] `(unit)` `DataTable` with `pagination` renders only the rows of the current page
-- [ ] `(unit)` `DataTable` without `pagination` renders every row and no pager controls
-- [ ] `(unit)` the page-size selector offers 10 / 25 / 50
-- [ ] `(unit)` `DataTable` with `onRowClick` invokes it with the clicked row, and renders without
+- [x] `(unit)` `DataTable` with `pagination` renders only the rows of the current page
+- [x] `(unit)` `DataTable` without `pagination` renders every row and no pager controls
+- [x] `(unit)` the page-size selector offers 10 / 25 / 50
+- [x] `(unit)` `DataTable` with `onRowClick` invokes it with the clicked row, and renders without
       error when the prop is omitted
-- [ ] `(unit)` changing page size resets the page index to the first page
-- [ ] `(unit)` a page index past the end of the list clamps to the last page instead of rendering
+- [x] `(unit)` changing page size resets the page index to the first page
+- [x] `(unit)` a page index past the end of the list clamps to the last page instead of rendering
       an empty body
-- [ ] `(integration)` `/captures` reads page and page size from the URL search params and defaults
+- [x] `(integration)` `/captures` reads page and page size from the URL search params and defaults
       to page 1, size 10
-- [ ] `(integration)` moving to page 2 on `/captures` writes the page into the URL
+- [x] `(integration)` moving to page 2 on `/captures` writes the page into the URL
 
 ## References
 - `packages/web/src/shared/ui/data-table.component.tsx` — "no sorting, filtering or pagination
