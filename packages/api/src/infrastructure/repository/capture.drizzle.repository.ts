@@ -109,15 +109,20 @@ export class DrizzleCaptureRepository implements CaptureRepository {
     }
   }
 
-  async rename(fileSha256: string, name: string | null): Promise<boolean> {
+  async rename(fileSha256: string, name: string | null): Promise<{ id: number }> {
     try {
       const rows = await this.db
         .update(capture)
         .set({ name })
         .where(eq(capture.fileSha256, fileSha256))
         .returning({ id: capture.id });
+      const [row] = rows;
 
-      return rows.length > 0;
+      if (row === undefined) {
+        throw new NotFoundException(`No capture carries the sha256 ${fileSha256}`);
+      }
+
+      return row;
     } catch (error) {
       throw this.rethrow(error, 'Failed to rename capture', { fileSha256 });
     }
@@ -132,14 +137,19 @@ export class DrizzleCaptureRepository implements CaptureRepository {
    * correct behaviour: the unique constraint exists to stop an accidental double-load, and a
    * deliberate delete-then-reload is the operator saying otherwise.
    */
-  async deleteBySha256(fileSha256: string): Promise<boolean> {
+  async deleteBySha256(fileSha256: string): Promise<{ id: number }> {
     try {
       const rows = await this.db
         .delete(capture)
         .where(eq(capture.fileSha256, fileSha256))
         .returning({ id: capture.id });
+      const [row] = rows;
 
-      return rows.length > 0;
+      if (row === undefined) {
+        throw new NotFoundException(`No capture carries the sha256 ${fileSha256}`);
+      }
+
+      return row;
     } catch (error) {
       throw this.rethrow(error, 'Failed to delete capture', { fileSha256 });
     }

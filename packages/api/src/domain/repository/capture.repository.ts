@@ -60,7 +60,9 @@ export interface CaptureRepository {
   reload(capture: Capture): Promise<Capture | undefined>;
 
   /**
-   * Sets the capture's label, or clears it with `null`. False when nothing carries that sha256.
+   * Sets the capture's label, or clears it with `null`. Returns the renamed row's id, and throws
+   * `NotFoundException` when nothing carries that sha256 — a rename that matched nothing is a
+   * caller error, not a value to branch on.
    *
    * Keyed by the natural key, like `findBySha256` and unlike the route that leads here: no
    * surrogate id crosses this boundary inward (the repository / DAO standard). Resolving the
@@ -70,11 +72,12 @@ export interface CaptureRepository {
    * reading and rewriting all of them to change one text column would be pure cost. The name is a
    * label the row owns on its own — no wave, event or rollup derives from it.
    */
-  rename(fileSha256: string, name: string | null): Promise<boolean>;
+  rename(fileSha256: string, name: string | null): Promise<{ id: number }>;
 
   /**
    * Removes the capture and, by the cascades already declared on every child, its waves, combat
-   * events, `fx` rows, roster and rollups. False when nothing carries that sha256.
+   * events, `fx` rows, roster and rollups. Returns the deleted row's id, and throws
+   * `NotFoundException` when nothing carries that sha256.
    *
    * **Hard delete, not a soft-delete flag** (roadmap 34's resolved blocker): a flag would have to be
    * filtered on in every aggregate and every listing forever, and forgetting it once silently
@@ -86,5 +89,5 @@ export interface CaptureRepository {
    * No aggregate is loaded first: the children go by cascade, so reading them to delete them would
    * buy nothing.
    */
-  deleteBySha256(fileSha256: string): Promise<boolean>;
+  deleteBySha256(fileSha256: string): Promise<{ id: number }>;
 }

@@ -30,14 +30,14 @@
 - **Database** — none.
 
 ## Acceptance criteria
-- [ ] `(integration)` `rename()` returns `{ id }` for the capture carrying that sha256
-- [ ] `(integration)` `rename()` throws `NotFoundException` when no capture carries the sha256
-- [ ] `(integration)` `deleteBySha256()` returns `{ id }` and removes the capture with its cascaded
+- [x] `(integration)` `rename()` returns `{ id }` for the capture carrying that sha256
+- [x] `(integration)` `rename()` throws `NotFoundException` when no capture carries the sha256
+- [x] `(integration)` `deleteBySha256()` returns `{ id }` and removes the capture with its cascaded
       children
-- [ ] `(integration)` `deleteBySha256()` throws `NotFoundException` when no capture carries the
+- [x] `(integration)` `deleteBySha256()` throws `NotFoundException` when no capture carries the
       sha256
-- [ ] `(integration)` deleting a capture leaves `character_snapshot` rows untouched
-- [ ] `(unit)` neither use case branches on the result, and a `NotFoundException` reaches the caller
+- [x] `(integration)` deleting a capture leaves `character_snapshot` rows untouched
+- [x] `(unit)` neither use case branches on the result, and a `NotFoundException` reaches the caller
 
 ## References
 - `docs/architecture-api.md:138` — the repository / DAO standard, and its closing rule that the fix

@@ -1,4 +1,4 @@
-import { BadRequestException, Logger } from '@nestjs/common';
+import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { asc, eq, inArray } from 'drizzle-orm';
 
 import {
@@ -1019,7 +1019,7 @@ describe('DrizzleCaptureRepository', () => {
       await seedGameSnapshot(db);
       const captureId = idOf(await sut.save(mockCapture));
 
-      await expect(sut.rename('a'.repeat(64), 'respec A')).resolves.toBe(true);
+      await expect(sut.rename('a'.repeat(64), 'respec A')).resolves.toEqual({ id: captureId });
 
       const row = firstRow(await db.select().from(capture).where(eq(capture.id, captureId)));
       expect(row.name).toBe('respec A');
@@ -1048,11 +1048,11 @@ describe('DrizzleCaptureRepository', () => {
       expect(rows.map((row) => row.name)).toEqual(['respec A', 'respec A']);
     });
 
-    it('should report false for a sha256 no capture carries', async () => {
+    it('should throw for a sha256 no capture carries', async () => {
       const { sut, db } = await makeSut();
       await seedGameSnapshot(db);
 
-      await expect(sut.rename('f'.repeat(64), 'respec A')).resolves.toBe(false);
+      await expect(sut.rename('f'.repeat(64), 'respec A')).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -1114,7 +1114,7 @@ describe('DrizzleCaptureRepository', () => {
       const { sut, saved } = await seedWholeCapture();
       expect(saved.combatEvents).toHaveLength(1);
 
-      await expect(sut.deleteBySha256('a'.repeat(64))).resolves.toBe(true);
+      await expect(sut.deleteBySha256('a'.repeat(64))).resolves.toEqual({ id: expect.any(Number) });
 
       expect(await db.select().from(capture)).toEqual([]);
       expect(await db.select().from(wave)).toEqual([]);
@@ -1188,11 +1188,11 @@ describe('DrizzleCaptureRepository', () => {
       expect(await db.select().from(yieldEvent)).toHaveLength(1);
     });
 
-    it('should report false for a sha256 no capture carries', async () => {
+    it('should throw for a sha256 no capture carries', async () => {
       const { sut, db } = await makeSut();
       await seedGameSnapshot(db);
 
-      await expect(sut.deleteBySha256('f'.repeat(64))).resolves.toBe(false);
+      await expect(sut.deleteBySha256('f'.repeat(64))).rejects.toThrow(NotFoundException);
     });
 
     /**

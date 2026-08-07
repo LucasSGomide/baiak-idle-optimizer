@@ -26,4 +26,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [51](51-capture-repository-return-shapes/) | Capture repository return shapes, and a guard that actually checks them | 3 | 1/3 | in-progress |
+| [51](51-capture-repository-return-shapes/) | Capture repository return shapes, and a guard that actually checks them | 3 | 2/3 | in-progress |
