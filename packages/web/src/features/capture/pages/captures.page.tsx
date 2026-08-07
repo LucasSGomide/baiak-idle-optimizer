@@ -13,8 +13,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 import { DataTable } from '@/shared/ui/data-table.component';
 import { CaptureDeleteButton } from '../components/capture-delete-button.component';
 import { CapturePartyLevelsCell, CaptureStateCell } from '../components/capture-cells.component';
+import { CaptureFilters } from '../components/capture-filters.component';
 import { CaptureNameCell } from '../components/capture-name-cell.component';
 import type { Capture } from '../types/capture.type';
+import { selectCaptures } from '../utils/capture-filter.util';
 import {
   formatCaptureDuration,
   formatCaptureInstant,
@@ -23,9 +25,11 @@ import {
 } from '../utils/capture-format.util';
 import {
   CAPTURE_PAGE_SIZES,
+  capturesSearchQuery,
   capturesSearchState,
   withCapturePage,
   withCapturePageSize,
+  withCaptureQuery,
 } from '../utils/captures-search.util';
 
 /** What a failed mutation says when the client gives nothing more specific. */
@@ -166,7 +170,15 @@ export function CapturesPage() {
   const queryClient = useQueryClient();
   const search = useSearch({ from: '/captures' });
   const { pageIndex, pageSize } = capturesSearchState(search);
+  const query = capturesSearchQuery(search);
   const navigate = useNavigate();
+
+  // Selection over what is already loaded — the query never reaches the API. Memoised on the URL's
+  // own values rather than on `query`, which is a fresh object every render.
+  const matched = useMemo(
+    () => (captures === undefined ? [] : selectCaptures(captures, capturesSearchQuery(search))),
+    [captures, search],
+  );
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [confirmingId, setConfirmingId] = useState<number | null>(null);
@@ -246,14 +258,25 @@ export function CapturesPage() {
           <Card>
             <CardHeader>
               <CardTitle>Loaded captures</CardTitle>
-              <CardDescription>{captures.length} in total</CardDescription>
+              <CardDescription>
+                {matched.length === captures.length
+                  ? `${String(captures.length)} in total`
+                  : `${String(matched.length)} of ${String(captures.length)}`}
+              </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
+              <CaptureFilters
+                query={query}
+                onChange={(next) => {
+                  void navigate({ to: '/captures', search: withCaptureQuery(search, next) });
+                }}
+              />
               {/* `Table` brings its own scroll container, so a wide row scrolls here and never
                   pushes the page body sideways. */}
               <DataTable
                 columns={columns}
-                data={captures}
+                data={matched}
+                emptyMessage="No capture matches this filter."
                 rowAriaLabel={(capture) => `${formatHuntName(capture)} capture`}
                 pagination={{
                   pageIndex,

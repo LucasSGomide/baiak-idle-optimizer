@@ -25,14 +25,14 @@
   passes it down (non-negotiable 9).
 
 ## Acceptance criteria
-- [ ] `(unit)` `capture-filter.util` matches the capture name case-insensitively
-- [ ] `(unit)` `capture-filter.util` matches the hunt name case-insensitively
-- [ ] `(unit)` an empty `kinds` selection returns every capture, and selecting `boss_run` returns
+- [x] `(unit)` `capture-filter.util` matches the capture name case-insensitively
+- [x] `(unit)` `capture-filter.util` matches the hunt name case-insensitively
+- [x] `(unit)` an empty `kinds` selection returns every capture, and selecting `boss_run` returns
       only boss runs
-- [ ] `(unit)` `search` and `kinds` combine — a capture must satisfy both to survive
-- [ ] `(integration)` typing in the search box on `/captures` writes `search` into the URL and
+- [x] `(unit)` `search` and `kinds` combine — a capture must satisfy both to survive
+- [x] `(integration)` typing in the search box on `/captures` writes `search` into the URL and
       narrows the rendered rows
-- [ ] `(integration)` changing a filter resets the page index to the first page
+- [x] `(integration)` changing a filter resets the page index to the first page
 
 ## References
 - `packages/web/src/features/boss/utils/boss-filter.util.ts` and

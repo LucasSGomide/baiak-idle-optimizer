@@ -1,4 +1,5 @@
 import type {
+  CaptureKind as GeneratedCaptureKind,
   CaptureResponseDto,
   HeterogeneityReason,
   PartyLevelRangeResponseDto,
@@ -12,3 +13,4 @@ import type {
 export type Capture = CaptureResponseDto;
 export type PartyLevelRange = PartyLevelRangeResponseDto;
 export type CaptureHeterogeneityReason = HeterogeneityReason;
+export type CaptureKind = GeneratedCaptureKind;

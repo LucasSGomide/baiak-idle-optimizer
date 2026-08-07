@@ -285,3 +285,68 @@ describe('CapturesPage — paging', () => {
     expect(within(table).getByRole('row', { name: /Hunt 11 capture/ })).toBeInTheDocument();
   });
 });
+
+/**
+ * The filters narrow what is already loaded — nothing refetches — and live in the URL beside the
+ * page, so a filtered view survives a trip into a report and back.
+ */
+describe('CapturesPage — filtering', () => {
+  it('narrows the table to what the search matches, and says so in the URL', async () => {
+    server.use(
+      capturesHandler([
+        aCapture({ id: 1, name: 'respec A', huntName: 'Troll Cave' }),
+        aCapture({ id: 2, name: null, huntName: 'Glooth Bandits' }),
+      ]),
+    );
+    const { router } = renderPage();
+
+    await screen.findByRole('table');
+    await userEvent.type(screen.getByRole('searchbox', { name: /Search/ }), 'glooth');
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ search: 'glooth' });
+    });
+    const table = screen.getByRole('table');
+    expect(within(table).getByRole('row', { name: /Glooth Bandits capture/ })).toBeInTheDocument();
+    expect(
+      within(table).queryByRole('row', { name: /Troll Cave capture/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens already filtered when the URL says so', async () => {
+    server.use(
+      capturesHandler([
+        aCapture({ id: 1, huntName: 'Troll Cave' }),
+        aCapture({ id: 2, name: 'Ferumbras', kind: 'boss_run', huntName: null }),
+      ]),
+    );
+
+    renderPage('/captures?kinds=boss_run');
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(within(table).getByRole('row', { name: /Boss run capture/ })).toBeInTheDocument();
+  });
+
+  it('returns to the first page when a filter changes', async () => {
+    server.use(capturesHandler(manyCaptures(25)));
+    const { router } = renderPage('/captures?page=3');
+
+    await screen.findByRole('table');
+    await userEvent.type(screen.getByRole('searchbox', { name: /Search/ }), 'Hunt 1');
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ search: 'Hunt 1' });
+    });
+    // Hunt 1 and Hunt 1x — the first page of the matches, not page 3 of nothing.
+    expect(screen.getByRole('row', { name: /Hunt 1 capture/ })).toBeInTheDocument();
+  });
+
+  it('says nothing matched rather than showing an empty table', async () => {
+    server.use(capturesHandler([aCapture({ id: 1, huntName: 'Troll Cave' })]));
+
+    renderPage('/captures?search=nothing-matches-this');
+
+    expect(await screen.findByText('No capture matches this filter.')).toBeInTheDocument();
+  });
+});
