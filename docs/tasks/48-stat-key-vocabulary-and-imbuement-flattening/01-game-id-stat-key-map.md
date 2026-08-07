@@ -37,16 +37,16 @@
   `docs/knowledge-base/stat-weights.md`.
 
 ## Acceptance criteria
-- [ ] `(unit)` a `Crit Damage` rolled attribute flattens to `critDmg`, the same key talents and item
+- [x] `(unit)` a `Crit Damage` rolled attribute flattens to `critDmg`, the same key talents and item
       stats use
-- [ ] `(unit)` each of the 13 other colliding attributes (`attackSpeed`, `spellDamage`, `defense`,
+- [x] `(unit)` each of the 13 other colliding attributes (`attackSpeed`, `spellDamage`, `defense`,
       `maxMana`, `mpRegen`, `frenzy`, `onslaught`, six `protect*`) flattens to its decided key
-- [ ] `(unit)` flattening an attribute whose `game_id` is not in the map emits no stat entry and logs
+- [x] `(unit)` flattening an attribute whose `game_id` is not in the map emits no stat entry and logs
       once with the `game_id` in structured context
-- [ ] `(unit)` `statKeyFromAttributeName` no longer exists and no key is derived from a display name
-- [ ] `(integration)` every `game_id` in the seeded `rarity_attribute` table (32 rows) resolves to a
+- [x] `(unit)` `statKeyFromAttributeName` no longer exists and no key is derived from a display name
+- [x] `(integration)` every `game_id` in the seeded `rarity_attribute` table (32 rows) resolves to a
       mapped stat key
-- [ ] `(unit)` the map and the aggregate import no Drizzle schema (gotcha #3)
+- [x] `(unit)` the map and the aggregate import no Drizzle schema (gotcha #3)
 
 ## References
 - `packages/api/src/domain/aggregate/character-snapshot.aggregate.ts:287` —

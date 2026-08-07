@@ -59,6 +59,13 @@ export class SnapshotCharactersUseCase {
         });
       }
 
+      if (report.unmappedAttributeGameIds.length > 0) {
+        this.logger.warn('Rarity attributes with no stat-key mapping skipped while flattening', {
+          gameId: snapshot.gameId,
+          attributeGameIds: report.unmappedAttributeGameIds,
+        });
+      }
+
       const result = await this.characterSnapshotRepository.save(snapshot);
 
       if (result.deduplicated) deduplicated += 1;

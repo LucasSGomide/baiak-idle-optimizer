@@ -1,6 +1,6 @@
 # 48 — Reconcile the stat-key vocabulary and switch imbuement flattening on
 
-**Depends on:** — · **Status:** not-started · **Estimate:** 3
+**Depends on:** — · **Status:** in-progress · **Estimate:** 3
 
 ## Context
 - **14 of the 32 rolled attributes are worth zero to every scorer.** `statKeyFromAttributeName`

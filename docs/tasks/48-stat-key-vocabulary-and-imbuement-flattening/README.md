@@ -7,6 +7,6 @@ they can land in either order.
 
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
-| [01](01-game-id-stat-key-map.md) | Explicit `gameId → statKey` map | back-end | — | 0/6 | not-started |
+| [01](01-game-id-stat-key-map.md) | Explicit `gameId → statKey` map | back-end | — | 6/6 | done |
 | [02](02-protection-aliases-and-unweighted-keys.md) | Reconcile protections and surface unweighted keys | back-end | 01 | 0/5 | not-started |
 | [03](03-imbuement-contributions.md) | Imbuement contributions under `StatSource.IMBUEMENT` | back-end | 01 | 0/7 | not-started |

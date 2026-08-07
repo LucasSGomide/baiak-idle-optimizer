@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
 import { CHARACTER_SNAPSHOT_REPOSITORY } from '../../domain/repository/character-snapshot.repository';
@@ -96,6 +97,35 @@ describe('SnapshotCharactersUseCase', () => {
       expect(snapshot?.stats).toEqual([
         { statKey: 'atkPct', value: 15, source: StatSource.TALENT },
       ]);
+    });
+
+    it('should warn once, with the ids, when an attribute has no stat-key mapping', async () => {
+      const { sut, mockBaiakGamePort, mockStatReferenceDao } = await makeSut();
+      const { mockParsedCharacter } = mockParsedCharacterFactory({
+        equipment: [
+          {
+            slot: 'weapon',
+            itemGameKey: 'falcon bow',
+            tier: 3,
+            // Seeded and known, but outside the map — what a newly added attribute produces.
+            attributes: [{ attributeGameId: 404, level: 2 }],
+            imbuements: [],
+          },
+        ],
+      });
+      mockBaiakGamePort.listCharacters.mockResolvedValue([mockParsedCharacter]);
+      mockStatReferenceDao.findRarityAttributes.mockResolvedValue([
+        { gameId: 404, name: 'Newly Seeded', perLevel: 1 },
+      ]);
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+
+      await sut.execute();
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        'Rarity attributes with no stat-key mapping skipped while flattening',
+        { gameId: 'any-game-id', attributeGameIds: [404] },
+      );
     });
 
     it('should flatten before saving, so the vector commits with the snapshot', async () => {

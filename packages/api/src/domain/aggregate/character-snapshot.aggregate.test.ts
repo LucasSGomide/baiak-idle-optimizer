@@ -222,10 +222,74 @@ describe('CharacterSnapshot', () => {
         value: 0.35 * 3,
       });
       expect(stats).toContainEqual({
-        statKey: 'attackSpeed',
+        statKey: 'attackSpeedPct',
         source: StatSource.RARITY_ATTR,
         value: 1,
       });
+    });
+
+    it('should key a rolled attribute on its game id, never on its display name', () => {
+      const { stats } = flattened({
+        // The name is deliberately nothing like the key. Deriving from a label is the defect.
+        rarityAttributes: [{ gameId: 5, name: 'Whatever The Row Says', perLevel: 0.35 }],
+      });
+
+      expect(stats).toContainEqual({
+        statKey: 'critChance',
+        source: StatSource.RARITY_ATTR,
+        value: 0.35 * 3,
+      });
+    });
+
+    it('should expand Protect All into one absorb entry per element', () => {
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory({
+        equipment: [
+          {
+            slot: EquipSlot.HELMET,
+            itemGameKey: 'golden helmet',
+            tier: Tier.RARE,
+            attributes: [{ attributeGameId: 11, level: 4 }],
+            imbuements: [],
+          },
+        ],
+      });
+
+      mockCharacterSnapshot.flatten(
+        reference({ rarityAttributes: [{ gameId: 11, name: 'Protect All', perLevel: 0.17 }] }),
+      );
+
+      const absorb = mockCharacterSnapshot.stats.filter((each) =>
+        each.statKey.startsWith('absorb_'),
+      );
+
+      expect(absorb).toHaveLength(7);
+      expect(absorb).toContainEqual({
+        statKey: 'absorb_fire',
+        source: StatSource.RARITY_ATTR,
+        value: 0.17 * 4,
+      });
+    });
+
+    it('should report an attribute with no stat-key mapping rather than guessing one', () => {
+      const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory({
+        equipment: [
+          {
+            slot: EquipSlot.HELMET,
+            itemGameKey: 'golden helmet',
+            tier: Tier.RARE,
+            attributes: [{ attributeGameId: 404, level: 2 }],
+            imbuements: [],
+          },
+        ],
+      });
+
+      const report = mockCharacterSnapshot.flatten(
+        reference({ rarityAttributes: [{ gameId: 404, name: 'Newly Seeded', perLevel: 1 }] }),
+      );
+
+      expect(report.unmappedAttributeGameIds).toEqual([404]);
+      expect(report.unknownAttributeGameIds).toEqual([]);
+      expect(mockCharacterSnapshot.stats).toEqual([]);
     });
 
     it('should contribute item base stats with source item_base', () => {
@@ -311,15 +375,14 @@ describe('CharacterSnapshot', () => {
      * that what survives and what does not is stated rather than assumed. Two of these are the
      * finding:
      *
-     * - the rarity attribute is literally named `Crit Damage`, so it flattens to **`critDamage`**
-     *   while talents and item attributes spell the same concept **`critDmg`**. Nothing sums the
-     *   two and `objective-weighting.vo.ts` knows only the second, so the rolled one is priced at
-     *   zero.
+     * - the rarity attribute is literally named `Crit Damage` and used to flatten to `critDamage`
+     *   while talents and item attributes spell the same concept `critDmg`. **Fixed by roadmap 48**:
+     *   all three sources now land on `critDmg` and sum.
      * - the **imbuement is dropped entirely** (roadmap 02 gap), and Strike is by far the largest
      *   crit-damage source on the paladin's build — the wiki puts it at +40% at `powerful` against
      *   the 4.5 + 1.5 the snapshot does record.
      */
-    it('should flatten crit chance and crit damage under different keys, and drop the imbuement', () => {
+    it('should flatten crit damage from all three sources under one key', () => {
       const { mockCharacterSnapshot } = mockCharacterSnapshotAggregateFactory({
         equipment: [
           {
@@ -353,26 +416,21 @@ describe('CharacterSnapshot', () => {
 
       const keys = mockCharacterSnapshot.stats.map((each) => each.statKey);
 
-      // Survives: both talent keys, both rolled attributes, the item base stat.
       expect(mockCharacterSnapshot.stats).toEqual(
         expect.arrayContaining([
           { statKey: 'critChance', source: StatSource.TALENT, value: 0.5 * 5 },
           { statKey: 'critDmg', source: StatSource.TALENT, value: 0.45 * 10 },
           { statKey: 'critChance', source: StatSource.RARITY_ATTR, value: 0.35 * 2 },
-          { statKey: 'critDamage', source: StatSource.RARITY_ATTR, value: 1.5 },
+          { statKey: 'critDmg', source: StatSource.RARITY_ATTR, value: 1.5 },
           { statKey: 'critDmg', source: StatSource.ITEM_BASE, value: 2 },
         ]),
       );
 
-      // The collision, stated as an assertion: the rolled attribute never lands under `critDmg`.
-      expect(keys).toContain('critDamage');
-      expect(
-        mockCharacterSnapshot.stats.filter(
-          (each) => each.statKey === 'critDmg' && each.source === StatSource.RARITY_ATTR,
-        ),
-      ).toEqual([]);
+      // The collision, stated as an assertion: the old camel-cased spelling is gone for good.
+      expect(keys).not.toContain('critDamage');
+      expect(new Set(keys)).toEqual(new Set(['critChance', 'critDmg']));
 
-      // Dropped: Strike contributes nothing under any key.
+      // Still dropped at this point: Strike contributes nothing until imbuement flattening is on.
       expect(
         mockCharacterSnapshot.stats.filter((each) => each.source === StatSource.IMBUEMENT),
       ).toEqual([]);

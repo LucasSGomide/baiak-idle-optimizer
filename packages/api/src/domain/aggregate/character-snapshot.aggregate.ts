@@ -4,6 +4,7 @@ import { BadRequestException } from '@nestjs/common';
 
 import type { EquipSlot } from '../value-object/equip-slot.enum';
 import type { ImbuementTier } from '../value-object/imbuement-tier.enum';
+import { statKeyForAttributeGameId } from '../value-object/rarity-attribute-stat-key.vo';
 import { StatSource } from '../value-object/stat-source.enum';
 import {
   expandEffectKey,
@@ -76,6 +77,11 @@ export interface StatReferenceValuesType {
 export interface FlattenReportType {
   /** Rarity attributes the reference bundle does not know — skipped, never guessed. */
   unknownAttributeGameIds: number[];
+  /**
+   * Rarity attributes the reference bundle knows but the stat-key map does not. A distinct failure
+   * from the above: the row exists, its key is the thing missing, and the fix is a map entry.
+   */
+  unmappedAttributeGameIds: number[];
 }
 
 /**
@@ -184,12 +190,12 @@ export class CharacterSnapshot {
     const totals = new StatVector();
 
     this.addTalentContributions(reference, totals);
-    const unknownAttributeGameIds = this.addRarityAttributeContributions(reference, totals);
+    const attributeReport = this.addRarityAttributeContributions(reference, totals);
     this.addItemBaseContributions(reference, totals);
 
     this.flattened = totals.toRows();
 
-    return { unknownAttributeGameIds };
+    return attributeReport;
   }
 
   private addTalentContributions(reference: StatReferenceValuesType, totals: StatVector): void {
@@ -215,11 +221,12 @@ export class CharacterSnapshot {
   private addRarityAttributeContributions(
     reference: StatReferenceValuesType,
     totals: StatVector,
-  ): number[] {
+  ): Pick<FlattenReportType, 'unknownAttributeGameIds' | 'unmappedAttributeGameIds'> {
     const referenceByGameId = new Map(
       reference.rarityAttributes.map((each) => [each.gameId, each]),
     );
     const unknown = new Set<number>();
+    const unmapped = new Set<number>();
 
     for (const piece of this.props.equipment) {
       for (const attribute of piece.attributes) {
@@ -230,15 +237,24 @@ export class CharacterSnapshot {
           continue;
         }
 
-        totals.add(
-          statKeyFromAttributeName(known.name),
-          StatSource.RARITY_ATTR,
-          known.perLevel * attribute.level,
-        );
+        const statKey = statKeyForAttributeGameId(attribute.attributeGameId);
+
+        if (statKey === undefined) {
+          unmapped.add(attribute.attributeGameId);
+          continue;
+        }
+
+        // `absorb_all` is one attribute standing for six, exactly as the talent of that name is.
+        for (const expanded of expandEffectKey(statKey)) {
+          totals.add(expanded, StatSource.RARITY_ATTR, known.perLevel * attribute.level);
+        }
       }
     }
 
-    return [...unknown];
+    return {
+      unknownAttributeGameIds: [...unknown],
+      unmappedAttributeGameIds: [...unmapped],
+    };
   }
 
   private addItemBaseContributions(reference: StatReferenceValuesType, totals: StatVector): void {
@@ -281,15 +297,4 @@ export class CharacterSnapshot {
 
     return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
   }
-}
-
-/** `Crit Chance` → `critChance`, `HP Regen` → `hpRegen` — deterministic lower camel case. */
-function statKeyFromAttributeName(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .map((word, index) =>
-      index === 0 ? word.toLowerCase() : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
-    )
-    .join('');
 }

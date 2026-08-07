@@ -291,13 +291,15 @@ crits.
 
 Two flattening defects fall out of looking:
 
-- **The same concept lands under two keys.** The rarity attribute is named `Crit Damage`, and
+- ~~**The same concept lands under two keys.** The rarity attribute is named `Crit Damage`, and
   `statKeyFromAttributeName` turns that into **`critDamage`** while talents and item base stats
   spell it **`critDmg`**. Nothing sums them and `objective-weighting.vo.ts` knows only the second,
   so a rolled crit-damage attribute is currently priced at zero. It is a family, not a one-off:
   `Spell Damage` → `spellDamage` against `spellDmgPct`, `Attack Speed` → `attackSpeed` against
   `attackSpeedPct`, `Defense` → `defense` against `def`, plus `maxMana`, `mpRegen` and every
-  `Protect *` attribute, all of which weigh 0 today.
+  `Protect *` attribute, all of which weigh 0 today.~~ **Fixed by roadmap 48** — rolled attributes
+  are keyed on `game_id` through an explicit map, and all thirteen spellings now land on the key
+  everything else uses.
 - **The largest source is dropped outright.** `CharacterSnapshot.flatten()` produces no
   imbuement-sourced entries at all (roadmap 02 gap). The paladin's crossbow carries
   `strike:powerful`, which `wiki/03-imbuements.md` puts at **+40% crit damage** — bigger than the
