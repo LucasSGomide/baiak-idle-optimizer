@@ -30,18 +30,18 @@
   arrived in task 04.
 
 ## Acceptance criteria
-- [ ] `(unit)` the Actions cell renders a single ⋯ trigger, and Rename and Delete appear only once
+- [x] `(unit)` the Actions cell renders a single ⋯ trigger, and Rename and Delete appear only once
       the menu is open
-- [ ] `(integration)` opening the ⋯ menu does **not** navigate away from `/captures`
-- [ ] `(integration)` picking Rename puts focus in the Name cell's input, and typing then pressing
+- [x] `(integration)` opening the ⋯ menu does **not** navigate away from `/captures`
+- [x] `(integration)` picking Rename puts focus in the Name cell's input, and typing then pressing
       Enter saves without navigating
-- [ ] `(integration)` pressing Escape while renaming cancels and leaves the original name
-- [ ] `(integration)` clicking Save on the rename input saves without navigating
-- [ ] `(integration)` picking Delete opens the alert dialog naming the capture, and cancelling
+- [x] `(integration)` pressing Escape while renaming cancels and leaves the original name
+- [x] `(integration)` clicking Save on the rename input saves without navigating
+- [x] `(integration)` picking Delete opens the alert dialog naming the capture, and cancelling
       leaves the row in place
-- [ ] `(integration)` dismissing the dialog with Escape restores focus to the ⋯ trigger
-- [ ] `(integration)` confirming the delete dialog calls the delete mutation the page passed in
-- [ ] `(unit)` neither the action menu nor the dialog component imports the generated API client
+- [x] `(integration)` dismissing the dialog with Escape restores focus to the ⋯ trigger
+- [x] `(integration)` confirming the delete dialog calls the delete mutation the page passed in
+- [x] `(unit)` neither the action menu nor the dialog component imports the generated API client
 
 ## References
 - `packages/web/src/features/capture/components/capture-delete-button.component.tsx:23` — states

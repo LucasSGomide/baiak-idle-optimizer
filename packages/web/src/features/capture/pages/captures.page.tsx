@@ -1,8 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Pencil } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import {
   getCaptureControllerListQueryKey,
@@ -10,13 +9,12 @@ import {
   useCaptureControllerRemove,
   useCaptureControllerRename,
 } from '@/api/generated/captures/captures';
-import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { DataTable } from '@/shared/ui/data-table.component';
-import { CaptureDeleteButton } from '../components/capture-delete-button.component';
+import { CaptureRowActions } from '../components/capture-row-actions.component';
 import { CapturePartyLevelsCell, CaptureStateCell } from '../components/capture-cells.component';
 import { CaptureFilters } from '../components/capture-filters.component';
-import { CaptureNameCell, stopRowNavigation } from '../components/capture-name-cell.component';
+import { CaptureNameCell } from '../components/capture-name-cell.component';
 import type { Capture } from '../types/capture.type';
 import { selectCaptures } from '../utils/capture-filter.util';
 import {
@@ -60,10 +58,15 @@ type CaptureColumnState = {
  * The captures table's columns.
  *
  * Module-level and parameterised rather than declared inside the page: a `cell` written in the
- * component body is a component defined during render, which oxlint rejects and which remounts the
- * cell on every keystroke. `deltaColumns` in `capture-diff.page.tsx` is the same shape.
+ * component body is a component defined during render, which oxlint rejects. `deltaColumns` in
+ * `capture-diff.page.tsx` is the same shape.
+ *
+ * It takes a **ref**, not the state itself, so the column list is built once and never changes
+ * identity. Rebuilding it makes Tanstack rebuild its column model, which remounts every cell —
+ * that dropped the rename draft on each keystroke and reset the action menu's focus tracking. The
+ * cells still see fresh values, because the page re-rendering re-invokes them.
  */
-function captureColumns(state: CaptureColumnState): ColumnDef<Capture, unknown>[] {
+function captureColumns(stateRef: { current: CaptureColumnState }): ColumnDef<Capture, unknown>[] {
   return [
     {
       id: 'name',
@@ -73,15 +76,19 @@ function captureColumns(state: CaptureColumnState): ColumnDef<Capture, unknown>[
           captureId={row.original.id}
           displayed={formatCaptureName(row.original)}
           storedName={row.original.name ?? ''}
-          isEditing={state.editingId === row.original.id}
-          isSaving={state.rename.isPending && state.editingId === row.original.id}
-          error={state.editingId === row.original.id ? state.renameError : null}
+          isEditing={stateRef.current.editingId === row.original.id}
+          isSaving={
+            stateRef.current.rename.isPending && stateRef.current.editingId === row.original.id
+          }
+          error={
+            stateRef.current.editingId === row.original.id ? stateRef.current.renameError : null
+          }
           onSubmit={(name) => {
-            state.rename.mutate({ id: row.original.id, data: { name } });
+            stateRef.current.rename.mutate({ id: row.original.id, data: { name } });
           }}
           onCancel={() => {
-            state.setEditingId(null);
-            state.setRenameError(null);
+            stateRef.current.setEditingId(null);
+            stateRef.current.setRenameError(null);
           }}
         />
       ),
@@ -120,40 +127,32 @@ function captureColumns(state: CaptureColumnState): ColumnDef<Capture, unknown>[
     {
       id: 'actions',
       header: 'Actions',
-      // Rename moved here from the name cell, which is now the row's link. Both stop propagation:
-      // they sit inside a row that opens the capture on click.
       cell: ({ row }) => (
-        <span className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={(event) => {
-              stopRowNavigation(event);
-              state.setEditingId(row.original.id);
-              state.setRenameError(null);
-            }}
-          >
-            <Pencil aria-hidden="true" className="size-4" />
-            Rename
-          </Button>
-          <CaptureDeleteButton
-            label={formatCaptureName(row.original)}
-            isConfirming={state.confirmingId === row.original.id}
-            isDeleting={state.remove.isPending && state.confirmingId === row.original.id}
-            error={state.confirmingId === row.original.id ? state.deleteError : null}
-            onAsk={() => {
-              state.setConfirmingId(row.original.id);
-              state.setDeleteError(null);
-            }}
-            onConfirm={() => {
-              state.remove.mutate({ id: row.original.id });
-            }}
-            onCancel={() => {
-              state.setConfirmingId(null);
-              state.setDeleteError(null);
-            }}
-          />
-        </span>
+        <CaptureRowActions
+          label={formatCaptureName(row.original)}
+          isConfirming={stateRef.current.confirmingId === row.original.id}
+          isDeleting={
+            stateRef.current.remove.isPending && stateRef.current.confirmingId === row.original.id
+          }
+          error={
+            stateRef.current.confirmingId === row.original.id ? stateRef.current.deleteError : null
+          }
+          onRename={() => {
+            stateRef.current.setEditingId(row.original.id);
+            stateRef.current.setRenameError(null);
+          }}
+          onAsk={() => {
+            stateRef.current.setConfirmingId(row.original.id);
+            stateRef.current.setDeleteError(null);
+          }}
+          onConfirm={() => {
+            stateRef.current.remove.mutate({ id: row.original.id });
+          }}
+          onCancel={() => {
+            stateRef.current.setConfirmingId(null);
+            stateRef.current.setDeleteError(null);
+          }}
+        />
       ),
     },
   ];
@@ -223,22 +222,33 @@ export function CapturesPage() {
     },
   });
 
-  const columns = useMemo(
-    () =>
-      captureColumns({
-        editingId,
-        renameError,
-        confirmingId,
-        deleteError,
-        rename,
-        remove,
-        setEditingId,
-        setRenameError,
-        setConfirmingId,
-        setDeleteError,
-      }),
-    [confirmingId, deleteError, editingId, remove, rename, renameError],
-  );
+  // Refreshed every render and read by the cells; see `captureColumns`.
+  const stateRef = useRef<CaptureColumnState>({
+    editingId,
+    renameError,
+    confirmingId,
+    deleteError,
+    rename,
+    remove,
+    setEditingId,
+    setRenameError,
+    setConfirmingId,
+    setDeleteError,
+  });
+  stateRef.current = {
+    editingId,
+    renameError,
+    confirmingId,
+    deleteError,
+    rename,
+    remove,
+    setEditingId,
+    setRenameError,
+    setConfirmingId,
+    setDeleteError,
+  };
+
+  const columns = useMemo(() => captureColumns(stateRef), []);
 
   return (
     <section>

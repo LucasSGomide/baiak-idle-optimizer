@@ -20,10 +20,10 @@ roadmap doc, so implementing it never requires opening the parent.
   read as open work. Anything the breakdown learned that the plan did not already say goes into an
   `## As built` section on the roadmap doc before the folder goes.
 
-Items 01–06, 10, 15–19, 21–23, 30–34, 36–38, 45–47 and 50 are `done`; each folder was deleted with its item, and what
+Items 01–06, 10, 15–19, 21–23, 30–34, 36–38, 45–47, 50 and 53 are `done`; each folder was deleted with its item, and what
 the breakdown learned lives in an `## As built` section on the roadmap doc — see
 [../roadmap/](../roadmap/).
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [53](53-captures-table-revamp/) | Captures table: paging, filters and a row action menu | 5 | 4/5 | in-progress |
+| [53](53-captures-table-revamp/) | Captures table: paging, filters and a row action menu | 5 | 5/5 | done |

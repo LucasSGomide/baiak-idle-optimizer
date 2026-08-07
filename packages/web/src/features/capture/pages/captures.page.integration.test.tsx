@@ -20,6 +20,11 @@ function renderPage(initialEntry = '/captures') {
   return renderRouteTree(captureRouteTree(), initialEntry);
 }
 
+/** Rename and Delete live behind the row's ⋯ trigger. */
+async function openMenu() {
+  await userEvent.click(await screen.findByRole('button', { name: /Actions for/ }));
+}
+
 /** More captures than one page holds, each identifiable by its hunt. */
 function manyCaptures(count: number): Capture[] {
   return Array.from({ length: count }, (_, index) =>
@@ -118,7 +123,8 @@ describe('CapturesPage — naming a run', () => {
     );
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Rename' }));
+    await openMenu();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
     await userEvent.type(screen.getByRole('textbox', { name: /Name for/ }), 'respec A');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -133,7 +139,8 @@ describe('CapturesPage — naming a run', () => {
     );
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Rename' }));
+    await openMenu();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
     await userEvent.type(screen.getByRole('textbox', { name: /Name for/ }), ' rewritten');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -159,7 +166,8 @@ describe('CapturesPage — deleting a run', () => {
     );
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await openMenu();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
 
     expect(screen.getByRole('alertdialog', { name: 'Delete respec A' })).toBeInTheDocument();
     expect(requests).toEqual([]);
@@ -176,7 +184,8 @@ describe('CapturesPage — deleting a run', () => {
     );
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await openMenu();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
@@ -195,7 +204,8 @@ describe('CapturesPage — deleting a run', () => {
     );
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await openMenu();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => {
@@ -210,10 +220,15 @@ describe('CapturesPage — deleting a run', () => {
     );
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await openMenu();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
+    // The dialog stays open over its own error rather than closing and losing it.
     expect(await screen.findByRole('alert')).toHaveTextContent('DELETE /captures/7 failed');
+
+    // The modal hides the table from the accessibility tree, so the row is checked once it closes.
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('row', { name: /Troll Cave capture/ })).toBeInTheDocument();
   });
 });
@@ -419,7 +434,8 @@ describe('CapturesPage — the row', () => {
     const { router } = renderPage();
 
     await screen.findByRole('table');
-    await userEvent.click(screen.getByRole('button', { name: /Rename/ }));
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
 
     expect(router.state.location.pathname).toBe('/captures');
     expect(screen.getByRole('textbox', { name: /Name for/ })).toBeInTheDocument();
@@ -430,7 +446,8 @@ describe('CapturesPage — the row', () => {
     const { router } = renderPage();
 
     await screen.findByRole('table');
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
 
     expect(router.state.location.pathname).toBe('/captures');
     expect(screen.getByRole('alertdialog', { name: 'Delete respec A' })).toBeInTheDocument();
@@ -441,10 +458,99 @@ describe('CapturesPage — the row', () => {
     const { router } = renderPage();
 
     await screen.findByRole('table');
-    await userEvent.click(screen.getByRole('button', { name: /Rename/ }));
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
     await userEvent.type(screen.getByRole('textbox', { name: /Name for/ }), ' rewritten');
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(router.state.location.pathname).toBe('/captures');
+  });
+});
+
+/**
+ * Rename and Delete sit behind a `⋯` trigger rather than as two always-visible buttons. The menu,
+ * the dialog and the rename editor all live inside a row that opens the capture on click, so the
+ * thing worth proving is that none of them navigates.
+ */
+describe('CapturesPage — the row action menu', () => {
+  it('hides Rename and Delete behind a single trigger', async () => {
+    server.use(capturesHandler([aCapture({ id: 7, name: 'respec A' })]));
+
+    renderPage();
+
+    await screen.findByRole('table');
+    expect(screen.queryByRole('menuitem', { name: 'Rename' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument();
+
+    await openMenu();
+
+    expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
+  });
+
+  it('does not navigate when the menu is opened', async () => {
+    server.use(capturesHandler([aCapture({ id: 7, name: 'respec A' })]));
+    const { router } = renderPage();
+
+    await openMenu();
+
+    expect(router.state.location.pathname).toBe('/captures');
+  });
+
+  it('puts focus in the name input when Rename is picked, and saves on Enter', async () => {
+    const stored = [aCapture({ id: 7, name: null })];
+    const requests: unknown[] = [];
+    server.use(
+      http.get('*/captures', () => HttpResponse.json(stored)),
+      http.patch('*/captures/:id/name', async ({ request, params }) => {
+        requests.push({ id: params['id'], body: await request.json() });
+        stored[0] = aCapture({ id: 7, name: 'respec A' });
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { router } = renderPage();
+
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+
+    const input = screen.getByRole('textbox', { name: /Name for/ });
+    await waitFor(() => {
+      expect(input).toHaveFocus();
+    });
+
+    await userEvent.keyboard('respec A{Enter}');
+
+    expect(requests).toEqual([{ id: '7', body: { name: 'respec A' } }]);
+    expect(router.state.location.pathname).toBe('/captures');
+  });
+
+  it('cancels the rename on Escape, leaving the stored name', async () => {
+    server.use(capturesHandler([aCapture({ id: 7, name: 'respec A' })]));
+
+    renderPage();
+
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+    await userEvent.type(screen.getByRole('textbox', { name: /Name for/ }), ' rewritten');
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('textbox', { name: /Name for/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'respec A' })).toBeInTheDocument();
+  });
+
+  it('returns focus to the trigger once the delete dialog is dismissed', async () => {
+    server.use(capturesHandler([aCapture({ id: 7, name: 'respec A' })]));
+
+    renderPage();
+
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Actions for/ })).toHaveFocus();
+    });
   });
 });

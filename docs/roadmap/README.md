@@ -102,7 +102,6 @@ the suggestion layer on top of 40.
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
 | [49](49-attack-speed-on-a-standalone-boss.md) | Does attack speed pay on a boss? The context-dependent weight | 5 | 50 | not-started |
-| [53](53-captures-table-revamp.md) | Captures table: paging, filters and a row action menu | 5 | 34, 47 | in-progress |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 | [48](48-stat-key-vocabulary-and-imbuement-flattening.md) | Reconcile the stat-key vocabulary and switch imbuement flattening on | 3 | — | not-started |
 | [51](51-capture-repository-return-shapes.md) | Capture repository return shapes, and a guard that actually checks them | 3 | — | not-started |
@@ -159,3 +158,4 @@ the suggestion layer on top of 40.
 | [46](46-sprite-images.md) | Item and monster sprites on every screen that names one | 3 | 02, 16, 37 | done |
 | [47](47-boss-filter-and-grid-polish.md) | Boss filter controls and grid polish | 3 | 37 | done |
 | [50](50-load-wave-less-boss-captures.md) | Load wave-less boss captures, and re-load one from its stored file | 4 | — | done |
+| [53](53-captures-table-revamp.md) | Captures table: paging, filters and a row action menu | 5 | 34, 47 | done |

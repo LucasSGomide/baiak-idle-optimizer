@@ -98,7 +98,19 @@ function CaptureNameEditor({
         <input
           className="border-input bg-background w-40 rounded-md border px-2 py-1 text-sm"
           aria-label={`Name for ${displayed}`}
+          // Picking Rename from the menu is the only way in, and the menu item is gone by the time
+          // this mounts — so the editor takes focus itself rather than inheriting it.
+          // eslint-disable-next-line jsx-a11y/no-autofocus
+          autoFocus
           value={draft}
+          // Escape abandons the edit. The row is in a table, not a dialog, so nothing else is
+          // listening for it — without this the key would do nothing at all.
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              onCancel();
+            }
+          }}
           onChange={(event) => {
             setDraft(event.target.value);
           }}

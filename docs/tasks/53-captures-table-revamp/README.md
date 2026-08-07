@@ -11,4 +11,4 @@ own integration coverage.
 | [02](02-data-table-pagination.md) | Data-table pagination and URL page state on `/captures` | front-end | — | 8/8 | done |
 | [03](03-capture-filters.md) | Capture search and kind filter | front-end | 02 | 6/6 | done |
 | [04](04-column-trim-and-clickable-row.md) | Column trim, Version cell and a clickable row | front-end | 01, 02 | 8/8 | done |
-| [05](05-row-action-menu.md) | Alert-dialog primitive and the ⋯ row action menu | front-end | 04 | 0/9 | not-started |
+| [05](05-row-action-menu.md) | Alert-dialog primitive and the ⋯ row action menu | front-end | 04 | 9/9 | done |
