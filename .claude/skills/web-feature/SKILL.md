@@ -6,7 +6,8 @@ description: Scaffold or extend a front-end feature in packages/web — pages, c
 # Front-end feature
 
 Read [docs/architecture-web.md](../../../docs/architecture-web.md), [docs/naming.md](../../../docs/naming.md)
-and [docs/gotchas.md](../../../docs/gotchas.md).
+and [docs/gotchas.md](../../../docs/gotchas.md). Anything that renders markup is also held to
+[docs/design.md](../../../docs/design.md) — colour tokens, the four query states, keyboard and focus.
 
 ## First question, every time: does this belong on the back-end?
 

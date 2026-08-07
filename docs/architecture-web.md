@@ -164,4 +164,8 @@ never adding an override.
 ## Styling
 
 Tailwind utilities in markup; Shadcn primitives in `shared/ui`. No CSS modules, no styled-components.
-Design tokens live in the Tailwind config, not in per-component constants.
+Design tokens live in `src/styles.css`, not in per-component constants.
+
+Everything else — what a colour is allowed to be, how a page is laid out, what the four query states
+say, keyboard and focus, table and formatting conventions — is [design.md](design.md). Its rules 1–3
+are enforced by `pnpm lint:tokens`, which bans Tailwind palette classes outside `styles.css`.
