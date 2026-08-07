@@ -202,6 +202,54 @@ export class Capture {
     defeats: readonly BossDefeatSignalType[],
     announcements: readonly WaveAnnouncementType[],
   ): CaptureKind {
+    return Capture.standaloneDefeats(defeats, announcements).length > 0
+      ? CaptureKind.BOSS_RUN
+      : CaptureKind.HUNT;
+  }
+
+  /**
+   * A boss run's wave list: one synthetic phase for the fight, then whatever the game announced
+   * afterwards.
+   *
+   * The phase runs from the first frame of the recording to the kill. **The kill is the end, not
+   * the last combat entry** — the file states it outright in the `notify` frame that classified the
+   * capture, which is a better answer than the last thing that happened to be logged. The
+   * `autobossstate` frame doc 12 hoped for is not in any of the four files at userscript 1.3.0, so
+   * there is nothing more precise to read.
+   *
+   * The announced waves are kept rather than discarded: in captures 69 and 71 they are the ordinary
+   * hunt the player walked back into, and they already hold real combat. They stay waves; only the
+   * capture's own hunt is dropped, because the *run* was not one of them.
+   *
+   * Two standalone bosses in one window would share one phase, ending at the later kill. No stored
+   * file does that, and splitting them is roadmap 12's modelling decision, not this one's.
+   */
+  static segmentBossRun(
+    startedAt: Date,
+    defeats: readonly BossDefeatSignalType[],
+    announcements: readonly WaveAnnouncementType[],
+  ): Wave[] {
+    const endedAt = Capture.standaloneDefeats(defeats, announcements)
+      .map((defeat) => defeat.at)
+      .reduce<Date | undefined>(
+        (latest, at) => (latest === undefined || at > latest ? at : latest),
+        undefined,
+      );
+
+    if (endedAt === undefined) return Capture.segment(announcements);
+
+    return [Wave.bossPhase({ startedAt, endedAt }), ...Capture.segment(announcements)];
+  }
+
+  /**
+   * The boss kills that were *not* a hunt's stage boss — a name without the ` Boss` suffix, landing
+   * at or before the first wave announcement. Both `inferKind` and `segmentBossRun` turn on exactly
+   * this set, so it is derived once.
+   */
+  private static standaloneDefeats(
+    defeats: readonly BossDefeatSignalType[],
+    announcements: readonly WaveAnnouncementType[],
+  ): BossDefeatSignalType[] {
     const firstAnnouncedAt = announcements
       .map((each) => each.at.getTime())
       .reduce<number | undefined>(
@@ -209,13 +257,11 @@ export class Capture {
         undefined,
       );
 
-    const standalone = defeats.some(
+    return defeats.filter(
       (defeat) =>
         !defeat.name.endsWith(STAGE_BOSS_NAME_SUFFIX) &&
         (firstAnnouncedAt === undefined || defeat.at.getTime() <= firstAnnouncedAt),
     );
-
-    return standalone ? CaptureKind.BOSS_RUN : CaptureKind.HUNT;
   }
 
   /**
@@ -231,7 +277,7 @@ export class Capture {
    * This is behaviour on the aggregate that owns waves, not a builder a caller drives — every
    * attribution keys off `waveAt()`, so the wave list has to be cut by the thing that guarantees it.
    */
-  static segment(announcements: WaveAnnouncementType[]): Wave[] {
+  static segment(announcements: readonly WaveAnnouncementType[]): Wave[] {
     let cycle = 1;
     let previousWaveNo = 0;
 
@@ -321,6 +367,10 @@ export class Capture {
    * The wave live at an instant, or undefined when the instant precedes the first announced wave.
    * Events from before the first `log` frame belong to no wave and are dropped rather than being
    * attached to wave 1, which would silently inflate it.
+   *
+   * On a boss run the first "wave" is the synthetic phase covering the fight, so the instants that
+   * used to resolve to nothing — every hit on the boss — now resolve to it. The drop rule is
+   * unchanged; what changed is that a boss run finally has somewhere for its combat to go.
    */
   waveAt(at: Date): Wave | undefined {
     return this.props.waves.find((wave) => wave.contains(at));

@@ -93,7 +93,15 @@ export const capture = pgTable(
   (table) => [unique('capture_file_sha256_key').on(table.fileSha256)],
 );
 
-/** ~500 waves per two-hour capture. `is_boss` marks wave 10 of 10, the stage boss. */
+/**
+ * ~500 waves per two-hour capture. `is_boss` marks wave 10 of 10, the stage boss.
+ *
+ * A `boss_run` capture also carries one row with `cycle = 0` and `wave_no = 0`: the synthetic phase
+ * covering the fight, from the first frame to the kill. Announcements are 1-based, so the sentinel
+ * cannot collide with one. **It is deliberately not `is_boss`** — that flag means "stage boss"
+ * everywhere it is read, and setting it here would fold standalone bosses into every existing boss
+ * average with no query changing (roadmap 50).
+ */
 export const wave = pgTable(
   'wave',
   {

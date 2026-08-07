@@ -277,7 +277,10 @@ export class LoadCaptureUseCase {
         huntName,
         startedAt: new Date(firstAt),
         endedAt: lastAt === undefined ? undefined : new Date(lastAt),
-        waves: Capture.segment(announcements),
+        waves:
+          kind === CaptureKind.BOSS_RUN
+            ? Capture.segmentBossRun(new Date(firstAt), bossDefeats, announcements)
+            : Capture.segment(announcements),
       }),
       entries,
       fx,

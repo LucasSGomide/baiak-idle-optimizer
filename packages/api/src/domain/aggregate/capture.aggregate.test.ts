@@ -76,6 +76,39 @@ function makeSut(props?: MakeSutPropsType) {
   return { sut: Capture.create(mockProps), mockProps, mockWaves };
 }
 
+/** How long capture 68's Rupture fight ran before the kill — 470 seconds, to the second. */
+const BOSS_KILL_OFFSET_MS = 470_000;
+
+/**
+ * Capture 68's shape: no wave announced while the boss is fought, one synthetic phase covering the
+ * fight, and the single announcement the game makes when the player is returned to the hunt.
+ */
+function makeBossRunSut() {
+  const killedAt = new Date(START_MS + BOSS_KILL_OFFSET_MS);
+  const waves = Capture.segmentBossRun(
+    START,
+    [{ name: 'Rupture', at: killedAt }],
+    [announcement({ at: killedAt })],
+  );
+
+  return {
+    sut: Capture.create({
+      fileSha256: 'a'.repeat(64),
+      kind: CaptureKind.BOSS_RUN,
+      name: 'Rupture - 1',
+      filePath: '/any-capture-root/aaaa.ndjson',
+      userscriptVersion: '1.3.0',
+      recorderFxDrop: undefined,
+      huntGameKey: undefined,
+      huntName: 'Cobras',
+      startedAt: START,
+      endedAt: killedAt,
+      waves,
+    }),
+    killedAt,
+  };
+}
+
 /** The reference captures' party — paladin and druid, one character per vocation. */
 const mockParty: PartyShapeType = {
   vocations: new Set([Vocation.PALADIN, Vocation.DRUID]),
@@ -231,6 +264,53 @@ describe('Capture', () => {
     });
   });
 
+  describe('segmentBossRun', () => {
+    const killedAt = new Date(START_MS + 470_000);
+    const bossDefeats = [{ name: 'Rupture', at: killedAt }];
+
+    it('should cover the fight with one phase running from the first frame to the kill', () => {
+      const [phase] = Capture.segmentBossRun(START, bossDefeats, []);
+
+      expect(phase?.startedAt).toEqual(START);
+      expect(phase?.endedAt).toEqual(killedAt);
+    });
+
+    it('should not mark the phase as a boss wave, which means a hunt stage boss', () => {
+      const [phase] = Capture.segmentBossRun(START, bossDefeats, []);
+
+      expect(phase?.isBoss).toBe(false);
+      expect([phase?.cycle, phase?.waveNo]).toEqual([0, 0]);
+    });
+
+    it('should keep the waves announced after the kill, which are the hunt walked back into', () => {
+      // Capture 71's shape: the boss, then six announced Cobras waves.
+      const announcements = [
+        announcement({ waveNo: 1, at: killedAt }),
+        announcement({ waveNo: 2, at: new Date(START_MS + 500_000) }),
+      ];
+
+      const waves = Capture.segmentBossRun(START, bossDefeats, announcements);
+
+      expect(waves).toHaveLength(3);
+      expect(waves.map((each) => [each.cycle, each.waveNo])).toEqual([
+        [0, 0],
+        [1, 1],
+        [1, 2],
+      ]);
+    });
+
+    it('should end the phase at the later kill when one window recorded two bosses', () => {
+      const laterKill = new Date(START_MS + 900_000);
+      const waves = Capture.segmentBossRun(
+        START,
+        [...bossDefeats, { name: 'Vladrukh', at: laterKill }],
+        [],
+      );
+
+      expect(waves[0]?.endedAt).toEqual(laterKill);
+    });
+  });
+
   describe('segment', () => {
     it('should close each wave at the next announcement and leave the last one open', () => {
       const waves = Capture.segment([
@@ -303,6 +383,16 @@ describe('Capture', () => {
 
       expect(sut.waveAt(new Date('2025-12-31T23:59:59.000Z'))).toBeUndefined();
     });
+
+    it('should return the synthetic phase throughout a boss run', () => {
+      const { sut } = makeBossRunSut();
+
+      // The instants that used to resolve to nothing: the start of the fight, the middle of it, and
+      // the millisecond before the kill.
+      for (const offsetMs of [0, 235_000, BOSS_KILL_OFFSET_MS - 1]) {
+        expect(sut.waveAt(new Date(START_MS + offsetMs))?.waveNo).toBe(0);
+      }
+    });
   });
 
   describe('attribute', () => {
@@ -330,6 +420,23 @@ describe('Capture', () => {
       expect(sut.combatEvents).toHaveLength(1);
       expect(report.noWave).toBe(1);
       expect(report.droppedEvents).toBe(1);
+    });
+
+    /**
+     * The assertion that proves roadmap 50. Every one of these entries used to be counted into
+     * `noWave` and thrown away — 1,375 hits on Rupture, 1,360 on Vladrukh, none of them loaded.
+     */
+    it('should drop nothing from a boss run, where no wave was ever announced', () => {
+      const { sut } = makeBossRunSut();
+
+      const report = sut.attribute(
+        [combatEntry(0), combatEntry(235_000), combatEntry(BOSS_KILL_OFFSET_MS - 1)],
+        mockParty,
+      );
+
+      expect(report.noWave).toBe(0);
+      expect(report.droppedEvents).toBe(0);
+      expect(sut.combatEvents).toHaveLength(3);
     });
 
     it('should count an entry whose vocation the party does not cover and drop it', () => {

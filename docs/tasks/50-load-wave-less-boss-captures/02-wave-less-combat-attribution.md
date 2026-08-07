@@ -43,17 +43,18 @@
   capture's wave-cutting is unchanged, and `noWave` must keep counting drops there.
 
 ## Acceptance criteria
-- [ ] `(unit)` `waveAt()` on a boss-run capture returns the synthetic phase for an entry at any
+- [x] `(unit)` `waveAt()` on a boss-run capture returns the synthetic phase for an entry at any
       timestamp inside the capture
-- [ ] `(unit)` aggregating a boss-run capture reports `noWave: 0`
-- [ ] `(unit)` aggregating a hunt capture still counts entries outside every wave into `noWave`
-- [ ] `(unit)` the synthetic phase is created with `is_boss` false, so no existing report split
+- [x] `(unit)` aggregating a boss-run capture reports `noWave: 0`
+- [x] `(unit)` aggregating a hunt capture still counts entries outside every wave into `noWave`
+- [x] `(unit)` the synthetic phase is created with `is_boss` false, so no existing report split
       picks it up
-- [ ] `(unit)` the synthetic phase's `started_at`/`ended_at` bound the capture's combat entries when
+- [x] `(unit)` the synthetic phase's `started_at`/`ended_at` bound the capture's combat entries when
       no boss-session frame is present
-- [ ] `(integration)` loading capture 68's file persists 2,423 combat events and 717 attack ticks,
-      all pointing at the one synthetic phase
-- [ ] `(integration)` `wave_capture_boss_idx` returns no synthetic phase for a boss-run capture
+- [x] `(integration)` loading capture 68's file persists 2,423 combat events and 717 attack ticks,
+      all pointing at the one synthetic phase — proven on a fixture reproducing 68's frames, since
+      the real file is gitignored; the counts against the file itself are task 04's
+- [x] `(integration)` `wave_capture_boss_idx` returns no synthetic phase for a boss-run capture
 
 ## References
 - `packages/api/src/domain/aggregate/capture.aggregate.ts:97` — `noWave`, the counter that has been

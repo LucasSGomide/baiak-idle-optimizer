@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import { capture, combatEvent, wave, waveStat } from '../../config/database/schemas/capture.schema';
 import { character, characterSnapshot } from '../../config/database/schemas/character.schema';
@@ -258,6 +258,51 @@ describe('LoadCaptureUseCase (integration)', () => {
       // The file names `Cobras` — in an announcement that arrives once the boss is already dead.
       expect(row.kind).toBe(CaptureKind.BOSS_RUN);
       expect(row.huntId).toBeNull();
+    });
+
+    /**
+     * Roadmap 50's whole point. The fixture holds 16 combat entries and 8 attack ticks, none of
+     * them inside an announced wave — before the synthetic phase existed every one was counted into
+     * `noWave` and dropped, which is how captures 68 and 70 loaded as literally zero events.
+     */
+    it('should attribute a boss run’s combat to the one synthetic phase, dropping none', async () => {
+      const { sut, db, mockWindowUuid } = await makeSut({ lines: bossRunFixtureLines() });
+      await seedWorld(db);
+      await seedParty(db);
+
+      const result = await sut.execute(mockWindowUuid);
+      const captureId = loadedId(result);
+
+      expect(result.droppedEvents).toBe(0);
+      expect(result.combatEventCount).toBe(16);
+      expect(result.attackTickCount).toBe(8);
+
+      const waveRows = await db.select().from(wave).where(eq(wave.captureId, captureId));
+      const phase = firstRow(waveRows.filter((row) => row.waveNo === 0));
+
+      expect(phase.startedAt).toEqual(new Date(MOCK_CAPTURE_START_MS));
+      expect(phase.endedAt).toEqual(new Date(MOCK_CAPTURE_START_MS + 8 * 60_000));
+
+      const events = await db
+        .select()
+        .from(combatEvent)
+        .where(inArray(combatEvent.waveId, [phase.id]));
+      expect(events).toHaveLength(16);
+    });
+
+    it('should not mark the synthetic phase as a boss wave, which every report splits on', async () => {
+      const { sut, db, mockWindowUuid } = await makeSut({ lines: bossRunFixtureLines() });
+      await seedWorld(db);
+      await seedParty(db);
+
+      const captureId = loadedId(await sut.execute(mockWindowUuid));
+
+      const bossWaves = await db
+        .select()
+        .from(wave)
+        .where(and(eq(wave.captureId, captureId), eq(wave.isBoss, true)));
+
+      expect(bossWaves).toEqual([]);
     });
 
     it('should bound each wave by the next announcement and leave the last one open', async () => {

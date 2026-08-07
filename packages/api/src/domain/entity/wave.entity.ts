@@ -15,6 +15,15 @@ export interface WavePropsType {
   endedAt: Date | undefined;
 }
 
+/**
+ * `cycle` and `wave_no` of the one phase a boss run's combat is attributed to. Zero is the sentinel
+ * for "not an announced wave": announcements are 1-based, so nothing the game says can collide with
+ * it, and `(capture_id, cycle, wave_no)` stays unique on a file that announces waves after the
+ * fight — captures 69 and 71 both do.
+ */
+export const BOSS_PHASE_CYCLE = 0;
+export const BOSS_PHASE_WAVE_NO = 0;
+
 /** One announced wave. Boundaries come from the game's own `log` frames, never from inference. */
 export class Wave {
   private constructor(private readonly props: WavePropsType) {}
@@ -33,6 +42,32 @@ export class Wave {
     }
 
     return new Wave(props);
+  }
+
+  /**
+   * The single phase a standalone boss run's combat belongs to. A boss run announces no wave while
+   * it is fought, so every hit on the boss matched no wave and was dropped — 4,515 of them across
+   * captures 68–71 (roadmap 50). This is the row they now hang off.
+   *
+   * It is **not** `is_boss`. That flag means "wave 10 of 10 of a hunt stage" everywhere it is read
+   * — `wave_capture_boss_idx`, every report split — and setting it here would fold standalone
+   * bosses into every existing boss average without a single query changing.
+   *
+   * Its numbering bypasses the 1-based rule on purpose: the phase was never announced, so it has no
+   * number of its own, and `create`'s guards exist to catch an announcement that was misread.
+   */
+  static bossPhase(props: { startedAt: Date; endedAt: Date }): Wave {
+    if (props.endedAt < props.startedAt) {
+      throw new BadRequestException('Boss phase ended before it started');
+    }
+
+    return new Wave({
+      cycle: BOSS_PHASE_CYCLE,
+      waveNo: BOSS_PHASE_WAVE_NO,
+      isBoss: false,
+      startedAt: props.startedAt,
+      endedAt: props.endedAt,
+    });
   }
 
   get cycle(): number {
