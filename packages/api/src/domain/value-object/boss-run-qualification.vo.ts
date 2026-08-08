@@ -20,10 +20,16 @@ export const BOSS_SEGMENT_FLOOR_SECONDS = 60;
  * their pair, flattering the buff in two separate experiments — but captures 32 and 46 sit at
  * 80.4–80.5%, a middle band a 70% threshold waves through.
  *
- * **Hits and not damage, because the damage is not recorded.** Every `taken` event in the database
- * carries a null `amount` — 0 measured out of 331 on capture 68, and the same on every hunt capture
- * checked. The published shares were always hit counts; summing amounts gives a share of zero over
- * zero for every run ever recorded.
+ * **Hits, because that is what the 88% was calibrated on.** A `taken` event carries a null `amount`
+ * — its damage is in `hp` (roadmap 35) — and the published shares reproduce exactly from hit
+ * counts: 91.3% on capture 30, 80.4 and 80.5 on 32 and 46, 25.6 on 37. By damage those same runs
+ * read 92.9, 85.2, 83.5 and 35.2, so a threshold set at 88% means a different thing on each basis.
+ *
+ * **The two disagree most where it matters.** Capture 68 is 86.4% by hits and 97.7% by damage: the
+ * knight takes the boss's big hits while the backline takes small chip damage, so a single-target
+ * fight pulls them apart in a way a hunt does not. Which basis a boss run should be judged on is
+ * open, and switching this to `hp` is a one-line change here plus a recalibrated threshold — not a
+ * change to make silently, because it flips the verdict on half the boss captures on hand.
  *
  * **Whether this means the same thing against one boss is untested** (roadmap 49's fourth blocker).
  * It is the hunt number until a boss run contradicts it, and moving it is a visible diff here

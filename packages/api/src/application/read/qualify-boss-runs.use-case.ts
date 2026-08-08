@@ -64,10 +64,10 @@ export class QualifyBossRunsUseCase {
       // By vocation, because a party holds one of each (there is no "is the tank" flag) and the
       // knight is the only member whose share of incoming damage means anything.
       //
-      // `events` and not `amount`: a `taken` event never carries one. Capture 68 holds 331 of them
-      // and zero measured amounts, and so does every hunt capture — the 91%/80.5%/25% shares in
-      // `stat-weights.md` were hit counts all along. Summing amounts would make every run in the
-      // database unjudgeable.
+      // `events` and not `amount`: a `taken` event never carries an amount — its damage is in `hp`
+      // (roadmap 35) — and the 91%/80.5%/25% shares in `stat-weights.md` reproduce exactly from hit
+      // counts, which is what the 88% threshold was calibrated against. The DAO does not expose
+      // `hp`, and adding it is the change a damage-weighted share would need.
       tankHitsTaken: sum(
         taken.filter((group) => group.vocation === Vocation.KNIGHT),
         (group) => group.events,

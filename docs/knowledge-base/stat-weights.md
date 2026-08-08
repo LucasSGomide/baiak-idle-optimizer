@@ -382,13 +382,26 @@ judgement made per run.
 | Party was never hit | disqualified | There is no share to judge the pull by, and passing it silently is worse than refusing it |
 | Nothing bounds the window | disqualified | No `ended_at` and no heterogeneity instant is not a segment |
 
-**The tanking share is a share of hits, not of damage — because the damage is not recorded.** A
-`taken` event carries a null `amount` in every capture in the database: 331 of them and zero
-measured on capture 68, and the same on captures 30, 31, 37, 45 and 64. The 91% / 80.4–80.5% / 25%
-figures above were hit counts all along, and a share taken from summed amounts is zero over zero for
-every run ever recorded. Measured on the four boss captures, whole-capture: 68 at 86.4%, 70 at
-100%, 71 at 84.7% — so two of the three would fail the hunt threshold, which is the untested part
-above showing its teeth before a single new run exists.
+**The tanking share is a share of hits, and the wording above ("damage taken") was always loose.** A
+`taken` event carries a null `amount`; its magnitude is in `hp` (roadmap 35). The published figures
+reproduce exactly from **hit counts** — 91.3% on capture 30, 80.4 and 80.5 on 32 and 46, 25.6 on 37
+— so 88% is a hit-count threshold, and `boss:qualify` applies it as one.
+
+**On a boss the two bases come apart, and the choice decides the verdict.** Measured whole-capture:
+
+| capture | by hits | by damage (`hp`) |
+|---|---|---|
+| 30 (hunt) | 91.3% | 92.9% |
+| 37 (hunt, aggro lost) | 25.6% | 35.2% |
+| 68 | **86.4%** | **97.7%** |
+| 69 | **78.9%** | **89.5%** |
+| 70 | 100% | 100% |
+| 71 | 84.7% | 82.8% |
+
+The knight takes the boss's big hits while the backline takes small chip damage, so a single-target
+fight separates the two measures in a way a hunt does not — 11 points on capture 68. Against the 88%
+floor, captures 68 and 69 fail on hits and pass on damage. **Which basis a boss run should be judged
+on is unresolved**, and it has to be settled before the runs, not after.
 
 Two things it deliberately does **not** do. `emptyTickShare` is reported and never disqualifies — it
 is the observable roadmap 49 is testing, and a rule that threw out the runs where the extra attacks
