@@ -18,8 +18,9 @@ renumbered**. Ordering lives in this table only.
 - The prose above is hand-written and says **why** the next item is next. The table sorts by
   estimate; that sort is not a priority.
 
-**Next up: [49](49-attack-speed-on-a-standalone-boss.md) — the question the whole clearing sequence
-was cleared for, now that a paladin's basic attacks can be told from its spells.**
+**Next up: [43](43-damage-formula-collection-and-fit.md) — the other half of what the clearing
+sequence was cleared for, now that [49](49-attack-speed-on-a-standalone-boss.md) is parked on a
+recording constraint rather than on code.**
 Nothing in the table is blocked by an unknown — every Blocked row waits on ordinary work. The knot
 is that **everything answering "what is a stat worth" depends on three defects, none of which is the
 main subject of the item it sits in.** In order:
@@ -40,25 +41,28 @@ main subject of the item it sits in.** In order:
    the ability that produced it, so a per-action number stops being a ratio over an unknown mixture
    — for the paladin, which is the character 49 needs. The knight's melee stays unattributed by
    construction, and says so in a null rather than a bucket.
-5. Now runnable, and the reason for the sequence: [49](49-attack-speed-on-a-standalone-boss.md) and
-   [43](43-damage-formula-collection-and-fit.md).
+5. Now runnable, and the reason for the sequence: [43](43-damage-formula-collection-and-fit.md).
+   [49](49-attack-speed-on-a-standalone-boss.md) is code-ready but **parked**: each boss can only be
+   fought once per day, so its A/B has to be recorded as matched pairs across two days, and that
+   session has not happened. Its own Blockers section carries the design.
 
 After that, back to the normal flow, starting with [24](24-ai-build-suggestion-foundation.md), the
 AI build suggester's foundation: 25–29 each add one section on top of it, in the order talents →
 resistances → rotation → gear → imbuements, and it consumes [10](10-talent-planner.md)'s
 deterministic core, which is now `done`.
 
-[54](54-snapshot-links-decay-as-captured-at-moves.md) is small and jumps the queue on merit:
-`captured_at` moves under a frozen `start_snapshot_id`, so a capture's provenance rots with nothing
-looking wrong. **Its breakdown is open, and the damage is now measured rather than suspected — 77
-of the 79 captures with a start link have a rotted one, collapsed onto 29 distinct snapshots.** The
-freeze stops it spreading; the existing links cannot be repaired, because the timestamps they were
-chosen against are gone. Every measurement item downstream reads those links.
+~~[54](54-snapshot-links-decay-as-captured-at-moves.md)~~ — **done.** `captured_at` is frozen, so a
+capture's provenance stops rotting under it. The damage already done is permanent: 77 of the 79
+captures with a start link have a rotted one, collapsed onto 29 distinct snapshots, and they cannot
+be repaired because the timestamps they were chosen against are gone. Every measurement item
+downstream reads those links.
 [`known-limitations.md`](../knowledge-base/known-limitations.md) is the register of what else to
 distrust in the meantime.
 
-**[49](49-attack-speed-on-a-standalone-boss.md)'s breakdown is open**, at 2 of 5 tasks: the two
-analysis tools are built and the next task is a recording session, not code.
+**[49](49-attack-speed-on-a-standalone-boss.md)'s breakdown stays open while parked**, at 2 of 5
+tasks: the two analysis tools are built and everything left waits on a recording session. A first
+attempt (captures 88–94) is recorded and unusable; why, and the matched-pairs design that replaces
+it, are in that item's Blockers.
 
 [22](22-seed-spells.md) and [23](23-seed-imbuements.md) seeded 107 spells
 and 22 imbuements × 3 tiers from the bundle, which is what made [07](07-rotation-analysis.md) and
@@ -117,7 +121,6 @@ the suggestion layer on top of 40.
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
-| [49](49-attack-speed-on-a-standalone-boss.md) | Does attack speed pay on a boss? The context-dependent weight | 5 | 50 | in-progress |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 
 ## Blocked
@@ -138,6 +141,7 @@ the suggestion layer on top of 40.
 
 | # | Item | Est | Depends on | Status |
 |---|---|---|---|---|
+| [49](49-attack-speed-on-a-standalone-boss.md) | Does attack speed pay on a boss? The context-dependent weight | 5 | 50 | parked |
 | [13](13-pvp-arena.md) | PVP / arena support | 3 | 04, 06 | parked |
 
 ## Done

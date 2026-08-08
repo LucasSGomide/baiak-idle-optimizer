@@ -1,6 +1,6 @@
 # 49 — Does attack speed pay on a boss? The context-dependent weight
 
-**Depends on:** 50 · **Status:** in-progress · **Estimate:** 5
+**Depends on:** 50 · **Status:** parked · **Estimate:** 5
 
 ## Context
 - Roadmap 38 gap A measured `attackSpeedPct` at **0% damage per point** and did **not** explain it.
@@ -84,10 +84,16 @@
   say when the objective is a boss run.
 
 ## Blockers:
-- **Boss availability may not allow a clean A/B.** Doc 12 records `autobossstate {until, list,
-  running, pos, kills, deaths}` and a token-gated `boss.activeFor`, so boss runs appear to be
-  session- and timer-bound. Whether the same boss can be fought four times a side, close enough
-  together for the controls to hold, is unknown and decides whether this design is runnable at all.
+- **Boss availability is resolved, and it rules out the original design.** Each boss can be fought
+  **once per day**; several different bosses can be fought in one session (captures 88, 89, 91 and
+  93 are four bosses inside one hour). So "four qualifying runs a side against the same boss" is
+  not runnable — it would take eight days.
+  The replacement is a **matched-pairs** design: day 1 fights bosses A–D on one arm, day 2 fights
+  the same A–D on the other. Each boss is its own pair, so the unexplained boss defence scaling
+  cancels within the pair rather than needing a model. Levelling between the days is harmless —
+  §*Level does not affect damage*. This changes the analysis: pool the four per-boss **ratios**,
+  not summed damage over summed seconds, because §*Method*'s pooling rule was written for repeated
+  runs of one hunt. Task 04 still says the latter and must be updated before any measurement.
 - **A boss fight may be too short for four runs a side.** Captures 68–71 ran 255–599 seconds, which
   is comparable to a hunt capture, but §*Disqualifying runs* rules out any segment under ~60s and a
   failed boss pull may end far sooner than that. The disqualification rule needs a boss equivalent
@@ -99,3 +105,21 @@
 - **The knight losing aggro invalidated two of seventeen hunt runs** and the detection threshold is
   a tanking share around 88%. Whether tanking share means the same thing against a single boss, and
   what threshold disqualifies a boss run, is undefined.
+- **The 88% tanking floor may be wrong for bosses, and it is now the binding constraint.** It has
+  rejected **5 of 8** boss runs recorded so far — 68, 69, 71 and then 91 (0.689) and 93 (0.781). It
+  was carried over from hunts unchanged and is flagged untested against a single aggro table. Decide
+  whether it comes down before the next recording session, as a deliberate diff to
+  `boss-run-qualification.vo.ts` — it is pre-registered, so changing it after seeing an arm is not
+  available.
+- **A first attempt was recorded on 2026-08-08 and is unusable.** Captures 88–94. Three faults, kept
+  here so they are not repeated: the fast arm had **no qualifying runs**; every run was a
+  **different boss**, so no pair exists; and the nine `p_rapid` points were taken partly from
+  `p_relentless`, which is `atkPct` 2.5/rank — the fast arm ran ~4% down on physical damage against
+  a predicted ~+5% effect, which would have made a null unreadable. Donor points must come from the
+  `hpPct` nodes (`p_grace`, `p_sanctuary_p`, `p_vitality`) only.
+  Not a fault: the knight's amulet and ring moved mid-arm. Those items are `absorb.*` mitigation
+  plus 3 melee skill, so they cannot reach the paladin's basic-hit damage per attack, and gear
+  swaps between runs are forced by survival anyway.
+- **Capture 89's `emptyTickShare` was 14.6%**, against ~0 on every other boss run. Unexplained, and
+  it is the one signal that would mean "the extra attacks are wasted" rather than "attack speed pays
+  here". Watch for it recurring before committing a full arm to that boss.
