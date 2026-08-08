@@ -50,6 +50,8 @@
       ~1.7% floor rather than as a zero
 - [ ] `(manual)` §4a's "solo or not target-limited is untested" caveat is struck or confirmed by
       name, and *Open questions* #1 is updated
+- [ ] `(manual)` §4b states in one sentence whether the weight differs by encounter, which is the
+      gate task 05 is conditional on — the context column is not added before this says it is needed
 - [ ] `(integration)` the seeder still upserts to one `attackSpeedPct` row after re-running, with
       the boss capture ids present in `capture_ids`
 - [ ] `(unit)` `attackSpeedPct` stays in `UNVERIFIED_STAT_KEYS` while `isExplained` is false

@@ -39,6 +39,8 @@
       the knight or the druid
 - [ ] `(manual)` task 01's qualification report is recorded for every run, and disqualified runs
       are named with their reason before any damage number is read
+- [ ] `(manual)` a `make db-dump` was taken before the first load, and no `make db-reset` or
+      `docker compose down -v` was run at any point
 - [ ] `(manual)` `docs/knowledge-base/boss-runs/` holds one file per loaded run and
       `stat-weights.md` §*Data index* carries the experiment row with both arms' capture ids
 
