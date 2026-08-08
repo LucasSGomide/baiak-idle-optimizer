@@ -886,7 +886,7 @@
     },
     "/bosses": {
       "get": {
-        "description": "All 96 in one response — the screen filters and sorts in memory. Effective HP is the base HP the bundle states times a single named factor; base HP ships alongside it.",
+        "description": "All 96 in one response — the screen filters and sorts in memory. Effective HP is the base HP the bundle states times a single named factor; base HP ships alongside it. Every item any of them drops ships once in `items`, keyed by the loot row’s `itemKey`.",
         "operationId": "BossCatalogController_bosses",
         "parameters": [],
         "responses": {
@@ -3700,6 +3700,140 @@
           "summons"
         ]
       },
+      "BossLootItemAttrResponseDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "skills.melee",
+            "description": "The dotted path in the source stat block"
+          },
+          "value": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ]
+      },
+      "BossLootItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "gameKey": {
+            "type": "string",
+            "example": "falcon shield",
+            "description": "Matches `itemKey` on every loot row that drops it"
+          },
+          "slot": {
+            "nullable": true,
+            "description": "Null on anything that is not equipment — a coin, a potion, a crafting material",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipSlot"
+              }
+            ]
+          },
+          "tier": {
+            "nullable": true,
+            "description": "The rarity the catalog fixes the item at. Null when the game defines none",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Tier"
+              }
+            ]
+          },
+          "vocs": {
+            "type": "array",
+            "nullable": true,
+            "description": "The vocations that can use it. Null on an equippable item means any vocation can — it is not the same as the item having no slot at all",
+            "items": {
+              "$ref": "#/components/schemas/Vocation"
+            }
+          },
+          "level": {
+            "type": "number",
+            "nullable": true,
+            "example": 100,
+            "description": "The level required to equip it"
+          },
+          "atk": {
+            "type": "number",
+            "nullable": true,
+            "example": 55
+          },
+          "def": {
+            "type": "number",
+            "nullable": true,
+            "example": 38
+          },
+          "wt": {
+            "type": "string",
+            "nullable": true,
+            "example": "82.00",
+            "description": "Weight, as the source states it — a display string, never arithmetic"
+          },
+          "twoHanded": {
+            "type": "boolean",
+            "nullable": true,
+            "example": false
+          },
+          "range": {
+            "type": "number",
+            "nullable": true,
+            "example": 5,
+            "description": "Set on ranged weapons only"
+          },
+          "value": {
+            "type": "number",
+            "nullable": true,
+            "example": 1,
+            "description": "Gold value — on the 330 coins, potions and materials this is the only field set"
+          },
+          "imbSlots": {
+            "type": "number",
+            "nullable": true,
+            "example": 2,
+            "description": "How many imbuements it takes"
+          },
+          "imbCats": {
+            "nullable": true,
+            "example": [
+              "damage",
+              "protection"
+            ],
+            "description": "Which imbuement categories those slots accept",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "attrs": {
+            "description": "`absorb.*`, `skills.*` and `bonus.*` flattened. Empty, never absent",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossLootItemAttrResponseDto"
+            }
+          }
+        },
+        "required": [
+          "gameKey",
+          "slot",
+          "tier",
+          "vocs",
+          "level",
+          "atk",
+          "def",
+          "wt",
+          "twoHanded",
+          "range",
+          "value",
+          "imbSlots",
+          "imbCats",
+          "attrs"
+        ]
+      },
       "BossCatalogResponseDto": {
         "type": "object",
         "properties": {
@@ -3708,10 +3842,18 @@
             "items": {
               "$ref": "#/components/schemas/BossResponseDto"
             }
+          },
+          "items": {
+            "description": "Every item any of the bosses drops, deduped and ordered by `gameKey` — 754 rows against 2,498 loot rows, so a loot row names its key and the client looks it up here",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossLootItemResponseDto"
+            }
           }
         },
         "required": [
-          "bosses"
+          "bosses",
+          "items"
         ]
       }
     }

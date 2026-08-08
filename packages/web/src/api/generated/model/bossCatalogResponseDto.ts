@@ -5,7 +5,10 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { BossResponseDto } from './bossResponseDto';
+import type { BossLootItemResponseDto } from './bossLootItemResponseDto';
 
 export interface BossCatalogResponseDto {
   bosses: BossResponseDto[];
+  /** Every item any of the bosses drops, deduped and ordered by `gameKey` — 754 rows against 2,498 loot rows, so a loot row names its key and the client looks it up here */
+  items: BossLootItemResponseDto[];
 }

@@ -2,7 +2,7 @@ import { HttpResponse, http } from 'msw';
 
 import { getBossCatalogControllerBossesMockHandler } from '@/api/generated/bosses/bosses.msw';
 
-import type { Boss, BossCatalog, BossResist } from '../types/boss.type';
+import type { Boss, BossCatalog, BossLootItem, BossResist } from '../types/boss.type';
 
 /**
  * Builders for the boss shapes, typed as the generated contract so an API change breaks the
@@ -70,9 +70,56 @@ export function aLonelyBoss(overrides: Partial<Boss> = {}): Boss {
   });
 }
 
-/** The catalog as the API orders it: min level ascending. */
+/** A shield: the shape of a loot item that fills every section of the detail panel. */
+export function aLootItem(overrides: Partial<BossLootItem> = {}): BossLootItem {
+  return {
+    gameKey: 'falcon shield',
+    slot: 'shield',
+    tier: 'legendary',
+    vocs: ['knight'],
+    level: 100,
+    atk: null,
+    def: 38,
+    wt: '82.00',
+    twoHanded: false,
+    range: null,
+    value: 50_000,
+    imbSlots: 2,
+    imbCats: ['protection'],
+    attrs: [
+      { key: 'absorb.physical', value: 5 },
+      { key: 'skills.shielding', value: 3 },
+    ],
+    ...overrides,
+  };
+}
+
+/** A coin: the shape of the 330 loot items carrying a `value` and nothing else. */
+export function aLootCoin(overrides: Partial<BossLootItem> = {}): BossLootItem {
+  return aLootItem({
+    gameKey: 'gold coin',
+    slot: null,
+    tier: null,
+    vocs: null,
+    level: null,
+    def: null,
+    wt: null,
+    twoHanded: null,
+    value: 1,
+    imbSlots: null,
+    imbCats: null,
+    attrs: [],
+    ...overrides,
+  });
+}
+
+/** The catalog as the API orders it: bosses by min level ascending, items by game key. */
 export function aBossCatalog(overrides: Partial<BossCatalog> = {}): BossCatalog {
-  return { bosses: [aLonelyBoss(), aBoss()], ...overrides };
+  return {
+    bosses: [aLonelyBoss(), aBoss()],
+    items: [aLootCoin(), aLootItem()],
+    ...overrides,
+  };
 }
 
 export function bossesHandler(catalog: BossCatalog) {

@@ -6,6 +6,10 @@
  */
 
 export * from './bossCatalogResponseDto';
+export * from './bossLootItemAttrResponseDto';
+export * from './bossLootItemResponseDto';
+export * from './bossLootItemResponseDtoSlot';
+export * from './bossLootItemResponseDtoTier';
 export * from './bossLootResponseDto';
 export * from './bossRarity';
 export * from './bossResistResponseDto';

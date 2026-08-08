@@ -9,6 +9,6 @@ are parallel; only 04 needs both.
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
 | [01](01-drop-percent-on-the-loot-dto.md) | `dropPercent` on the boss loot DTO | back-end | — | 6/6 | done |
-| [02](02-item-catalog-join-on-the-boss-response.md) | Item catalog join on the boss catalog response | back-end | — | 0/8 | not-started |
+| [02](02-item-catalog-join-on-the-boss-response.md) | Item catalog join on the boss catalog response | back-end | — | 8/8 | done |
 | [03](03-fixed-height-card-and-loot-list.md) | Fixed-height boss card with a scrolling loot list | front-end | 01 | 0/6 | not-started |
 | [04](04-hover-card-item-details.md) | Hover card with item details on each drop | front-end | 02, 03 | 0/7 | not-started |

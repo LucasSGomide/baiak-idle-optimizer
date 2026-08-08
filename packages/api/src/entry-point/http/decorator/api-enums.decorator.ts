@@ -32,14 +32,34 @@ import { Vocation } from '../../../domain/value-object/vocation.enum';
  * Postgres enum type names in `enums.schema.ts`, keeping one type per concept end to end.
  */
 
-export const ApiVocationProperty = () =>
-  applyDecorators(ApiProperty({ enum: Vocation, enumName: 'Vocation' }), IsEnum(Vocation));
+/**
+ * What a call site may vary without touching `enum` or `enumName` — nullability and a description.
+ * The wrapper stays the single declaration of the name, so gotcha #2 holds even where the same enum
+ * is required on one DTO and nullable on another.
+ */
+type ApiEnumOptions = { nullable?: boolean; description?: string };
 
-export const ApiEquipSlotProperty = () =>
-  applyDecorators(ApiProperty({ enum: EquipSlot, enumName: 'EquipSlot' }), IsEnum(EquipSlot));
+export const ApiVocationProperty = (options: ApiEnumOptions = {}) =>
+  applyDecorators(
+    ApiProperty({ enum: Vocation, enumName: 'Vocation', ...options }),
+    IsEnum(Vocation),
+  );
 
-export const ApiTierProperty = () =>
-  applyDecorators(ApiProperty({ enum: Tier, enumName: 'Tier' }), IsEnum(Tier));
+/** A list of vocations: an item is usable by some of the five, or by all of them and states none. */
+export const ApiVocationArrayProperty = (options: ApiEnumOptions = {}) =>
+  applyDecorators(
+    ApiProperty({ enum: Vocation, enumName: 'Vocation', isArray: true, ...options }),
+    IsEnum(Vocation, { each: true }),
+  );
+
+export const ApiEquipSlotProperty = (options: ApiEnumOptions = {}) =>
+  applyDecorators(
+    ApiProperty({ enum: EquipSlot, enumName: 'EquipSlot', ...options }),
+    IsEnum(EquipSlot),
+  );
+
+export const ApiTierProperty = (options: ApiEnumOptions = {}) =>
+  applyDecorators(ApiProperty({ enum: Tier, enumName: 'Tier', ...options }), IsEnum(Tier));
 
 export const ApiImbuementTierProperty = () =>
   applyDecorators(

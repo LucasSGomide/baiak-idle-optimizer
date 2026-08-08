@@ -22,7 +22,7 @@ import type { BossCatalogResponseDto } from '.././model';
 import { apiFetch } from '../../client';
 
 /**
- * All 96 in one response — the screen filters and sorts in memory. Effective HP is the base HP the bundle states times a single named factor; base HP ships alongside it.
+ * All 96 in one response — the screen filters and sorts in memory. Effective HP is the base HP the bundle states times a single named factor; base HP ships alongside it. Every item any of them drops ships once in `items`, keyed by the loot row’s `itemKey`.
  * @summary Every standalone boss, with its stats, resists, loot and summons
  */
 export const bossCatalogControllerBosses = (signal?: AbortSignal) => {

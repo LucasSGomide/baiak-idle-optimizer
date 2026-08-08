@@ -2,10 +2,16 @@ import { ApiProperty } from '@nestjs/swagger';
 
 import type { BossRarity } from '../../../domain/value-object/boss-rarity.enum';
 import type { Element } from '../../../domain/value-object/element.enum';
+import type { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
+import type { Tier } from '../../../domain/value-object/tier.enum';
+import type { Vocation } from '../../../domain/value-object/vocation.enum';
 import {
   ApiBossRarityProperty,
   ApiElementArrayProperty,
   ApiElementProperty,
+  ApiEquipSlotProperty,
+  ApiTierProperty,
+  ApiVocationArrayProperty,
 } from '../decorator/api-enums.decorator';
 
 /**
@@ -138,10 +144,115 @@ export class BossResponseDto {
 }
 
 /**
+ * The tuple annotation is load-bearing: `@ApiProperty` takes `[Function]`, and both `as const` and
+ * plain inference widen `[String]` into something it rejects.
+ */
+const NULLABLE_STRING_ARRAY: { type: [Function]; nullable: true } = {
+  type: [String],
+  nullable: true,
+};
+
+export class BossLootItemAttrResponseDto {
+  @ApiProperty({ example: 'skills.melee', description: 'The dotted path in the source stat block' })
+  key!: string;
+
+  @ApiProperty({ example: 3 })
+  value!: number;
+}
+
+/**
+ * What a loot key resolves to in the item catalog. Almost every field is nullable, because one table
+ * holds gear, coins, potions and materials alike — 330 of the 754 carry a `value` and nothing else.
+ * Null is "this item has nothing to say here", so the screen can leave a section out rather than
+ * print a labelled blank.
+ */
+export class BossLootItemResponseDto {
+  @ApiProperty({
+    example: 'falcon shield',
+    description: 'Matches `itemKey` on every loot row that drops it',
+  })
+  gameKey!: string;
+
+  @ApiEquipSlotProperty({
+    nullable: true,
+    description: 'Null on anything that is not equipment — a coin, a potion, a crafting material',
+  })
+  slot!: EquipSlot | null;
+
+  @ApiTierProperty({
+    nullable: true,
+    description: 'The rarity the catalog fixes the item at. Null when the game defines none',
+  })
+  tier!: Tier | null;
+
+  @ApiVocationArrayProperty({
+    nullable: true,
+    description:
+      'The vocations that can use it. Null on an equippable item means any vocation can — it is ' +
+      'not the same as the item having no slot at all',
+  })
+  vocs!: Vocation[] | null;
+
+  @ApiProperty({ ...NULLABLE_NUMBER, example: 100, description: 'The level required to equip it' })
+  level!: number | null;
+
+  @ApiProperty({ ...NULLABLE_NUMBER, example: 55 })
+  atk!: number | null;
+
+  @ApiProperty({ ...NULLABLE_NUMBER, example: 38 })
+  def!: number | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '82.00',
+    description: 'Weight, as the source states it — a display string, never arithmetic',
+  })
+  wt!: string | null;
+
+  @ApiProperty({ type: Boolean, nullable: true, example: false })
+  twoHanded!: boolean | null;
+
+  @ApiProperty({ ...NULLABLE_NUMBER, example: 5, description: 'Set on ranged weapons only' })
+  range!: number | null;
+
+  @ApiProperty({
+    ...NULLABLE_NUMBER,
+    example: 1,
+    description: 'Gold value — on the 330 coins, potions and materials this is the only field set',
+  })
+  value!: number | null;
+
+  @ApiProperty({ ...NULLABLE_NUMBER, example: 2, description: 'How many imbuements it takes' })
+  imbSlots!: number | null;
+
+  @ApiProperty({
+    ...NULLABLE_STRING_ARRAY,
+    example: ['damage', 'protection'],
+    description: 'Which imbuement categories those slots accept',
+  })
+  imbCats!: string[] | null;
+
+  @ApiProperty({
+    type: [BossLootItemAttrResponseDto],
+    description: '`absorb.*`, `skills.*` and `bonus.*` flattened. Empty, never absent',
+  })
+  attrs!: BossLootItemAttrResponseDto[];
+}
+
+/**
  * All 96 standalone bosses in one response. The screen filters and sorts in memory, so there is no
  * query parameter and no pagination — one Tanstack Query cache entry of roughly 200KB.
  */
 export class BossCatalogResponseDto {
   @ApiProperty({ type: [BossResponseDto] })
   bosses!: BossResponseDto[];
+
+  @ApiProperty({
+    type: [BossLootItemResponseDto],
+    description:
+      'Every item any of the bosses drops, deduped and ordered by `gameKey` — 754 rows against ' +
+      '2,498 loot rows, so a loot row names its key and the client looks it up here',
+  })
+  items!: BossLootItemResponseDto[];
 }

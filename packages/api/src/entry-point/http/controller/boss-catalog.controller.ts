@@ -25,10 +25,16 @@ export class BossCatalogController {
     summary: 'Every standalone boss, with its stats, resists, loot and summons',
     description:
       'All 96 in one response — the screen filters and sorts in memory. Effective HP is the base ' +
-      'HP the bundle states times a single named factor; base HP ships alongside it.',
+      'HP the bundle states times a single named factor; base HP ships alongside it. Every item ' +
+      'any of them drops ships once in `items`, keyed by the loot row’s `itemKey`.',
   })
   @ApiOkResponse({ type: BossCatalogResponseDto })
   async bosses(): Promise<BossCatalogResponseDto> {
-    return toBossCatalogResponse(await this.bossCatalogDao.listBosses());
+    const [bosses, lootItems] = await Promise.all([
+      this.bossCatalogDao.listBosses(),
+      this.bossCatalogDao.listLootItems(),
+    ]);
+
+    return toBossCatalogResponse(bosses, lootItems);
   }
 }

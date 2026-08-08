@@ -1,6 +1,17 @@
-import { mockBossCatalogItem } from '../../../application/dao/boss-catalog.dao.mock';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import {
+  mockBossCatalogItem,
+  mockBossLootCoin,
+  mockBossLootItem,
+} from '../../../application/dao/boss-catalog.dao.mock';
 import { Element } from '../../../domain/value-object/element.enum';
-import { toBossCatalogResponse, toBossResponse } from './boss-catalog.mapper';
+import {
+  toBossCatalogResponse,
+  toBossLootItemResponse,
+  toBossResponse,
+} from './boss-catalog.mapper';
 
 function makeSut() {
   return { sut: toBossResponse, mockItem: mockBossCatalogItem() };
@@ -77,16 +88,78 @@ describe('toBossResponse', () => {
   });
 });
 
+describe('toBossLootItemResponse', () => {
+  it('should carry a gear item’s stats, imbuements and flattened attributes', () => {
+    const dto = toBossLootItemResponse(mockBossLootItem());
+
+    expect(dto).toMatchObject({
+      gameKey: 'falcon shield',
+      slot: 'shield',
+      tier: 'legendary',
+      vocs: ['knight'],
+      level: 100,
+      def: 38,
+      wt: '82.00',
+      imbSlots: 2,
+      imbCats: ['protection'],
+    });
+    expect(dto.attrs).toEqual([
+      { key: 'absorb.physical', value: 5 },
+      { key: 'skills.shielding', value: 3 },
+    ]);
+  });
+
+  it('should leave a coin’s absent stats null rather than defaulting them to zero', () => {
+    const dto = toBossLootItemResponse(mockBossLootCoin());
+
+    expect(dto).toMatchObject({ gameKey: 'gold coin', value: 1, slot: null, tier: null });
+    expect([dto.vocs, dto.level, dto.atk, dto.def, dto.imbSlots, dto.imbCats]).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect(dto.attrs).toEqual([]);
+  });
+
+  it('should drop the surrogate row id the DAO grouped the attributes by', () => {
+    const withRowId = mockBossLootItem({
+      attrs: [{ itemId: 7, key: 'skills.melee', value: 3 }] as never,
+    });
+
+    expect(toBossLootItemResponse(withRowId).attrs).toEqual([{ key: 'skills.melee', value: 3 }]);
+  });
+
+  it('should import nothing from config/database/schemas (gotcha #3)', () => {
+    const source = readFileSync(join(__dirname, 'boss-catalog.mapper.ts'), 'utf8');
+
+    expect(source).not.toMatch(/config\/database\/schemas/);
+  });
+});
+
 describe('toBossCatalogResponse', () => {
   it('should return every boss it was handed, including the ones that summon nothing', () => {
     const { mockItem } = makeSut();
     const alone = mockBossCatalogItem({ bossId: 2, gameKey: 'shadowpelt', summons: [] });
 
-    const response = toBossCatalogResponse([mockItem, alone]);
+    const response = toBossCatalogResponse([mockItem, alone], []);
 
     expect(response.bosses.map((entry) => entry.gameKey)).toEqual([
       'grand_master_oberon',
       'shadowpelt',
     ]);
+  });
+
+  it('should carry the deduped item catalog through in the order the DAO returned it', () => {
+    const { mockItem } = makeSut();
+
+    const response = toBossCatalogResponse(
+      [mockItem],
+      [mockBossLootCoin(), mockBossLootItem({ gameKey: 'zaoan robe' })],
+    );
+
+    expect(response.items.map((entry) => entry.gameKey)).toEqual(['gold coin', 'zaoan robe']);
   });
 });

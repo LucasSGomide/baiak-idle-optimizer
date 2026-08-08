@@ -9,7 +9,7 @@ import { faker } from '@faker-js/faker';
 import { HttpResponse, http } from 'msw';
 import type { RequestHandlerOptions } from 'msw';
 
-import { BossRarity, Element } from '.././model';
+import { BossRarity, Element, EquipSlot, Tier, Vocation } from '.././model';
 import type { BossCatalogResponseDto } from '.././model';
 
 export const getBossCatalogControllerBossesResponseMock = (
@@ -65,6 +65,47 @@ export const getBossCatalogControllerBossesResponseMock = (
       ),
     }),
   ),
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    gameKey: faker.string.alpha({ length: { min: 1, max: 20 } }),
+    slot: faker.helpers.arrayElement(Object.values(EquipSlot)),
+    tier: faker.helpers.arrayElement(Object.values(Tier)),
+    vocs: faker.helpers.arrayElements(Object.values(Vocation)),
+    level: faker.helpers.arrayElement([
+      faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      null,
+    ]),
+    atk: faker.helpers.arrayElement([
+      faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      null,
+    ]),
+    def: faker.helpers.arrayElement([
+      faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      null,
+    ]),
+    wt: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 1, max: 20 } }), null]),
+    twoHanded: faker.datatype.boolean(),
+    range: faker.helpers.arrayElement([
+      faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      null,
+    ]),
+    value: faker.helpers.arrayElement([
+      faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      null,
+    ]),
+    imbSlots: faker.helpers.arrayElement([
+      faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      null,
+    ]),
+    imbCats: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.string.alpha({ length: { min: 1, max: 20 } }),
+    ),
+    attrs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        key: faker.string.alpha({ length: { min: 1, max: 20 } }),
+        value: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+      }),
+    ),
+  })),
   ...overrideResponse,
 });
 

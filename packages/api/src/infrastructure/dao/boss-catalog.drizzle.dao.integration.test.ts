@@ -2,6 +2,7 @@ import { IntegrationTestSetup } from '../../config/database/integration-test.set
 import { seedGameSnapshotFactory } from '../../config/database/schemas/game-snapshot.schema.integration.mock';
 import { loadReferenceSources } from '../../config/database/seeders/reference-source.util';
 import { seedBosses } from '../../config/database/seeders/reference/bosses.seeder';
+import { seedItems } from '../../config/database/seeders/reference/items.seeder';
 import { seedMonsters } from '../../config/database/seeders/reference/monsters.seeder';
 import { Element } from '../../domain/value-object/element.enum';
 import { DrizzleBossCatalogDao } from './boss-catalog.drizzle.dao';
@@ -19,6 +20,7 @@ async function makeSut() {
 
   await seedMonsters(context);
   await seedBosses(context);
+  await seedItems(context);
 
   return { sut: new DrizzleBossCatalogDao(harness.db), harness };
 }
@@ -107,5 +109,66 @@ describe('DrizzleBossCatalogDao', () => {
 
     expect(rows.filter((row) => row.summons.length > 0)).toHaveLength(3);
     expect(rows.every((row) => Array.isArray(row.summons))).toBe(true);
+  });
+
+  describe('listLootItems', () => {
+    it('should resolve every loot key the bosses reference, with none left over', async () => {
+      const { sut } = await makeSut();
+
+      const [bosses, items] = await Promise.all([sut.listBosses(), sut.listLootItems()]);
+      const dropped = new Set(bosses.flatMap((row) => row.loot.map((entry) => entry.itemKey)));
+      const resolved = new Set(items.map((row) => row.gameKey));
+
+      expect([...dropped].filter((key) => !resolved.has(key))).toEqual([]);
+      expect(resolved.size).toBe(dropped.size);
+    });
+
+    it('should return an item dropped by more than one boss exactly once', async () => {
+      const { sut } = await makeSut();
+
+      const items = await sut.listLootItems();
+      const keys = items.map((row) => row.gameKey);
+
+      // `gold coin` is on nearly every table — if the read fanned out, it would be here 90+ times.
+      expect(keys.filter((key) => key === 'gold coin')).toHaveLength(1);
+      expect(new Set(keys).size).toBe(keys.length);
+    });
+
+    it('should order by game key, identically across two reads', async () => {
+      const { sut } = await makeSut();
+
+      const [first, second] = await Promise.all([sut.listLootItems(), sut.listLootItems()]);
+      const keys = first.map((row) => row.gameKey);
+
+      expect(keys).toEqual([...keys].sort());
+      expect(second.map((row) => row.gameKey)).toEqual(keys);
+    });
+
+    it('should carry every flattened attribute of an item that has them', async () => {
+      const { sut } = await makeSut();
+
+      const shield = (await sut.listLootItems()).find((row) => row.gameKey === 'falcon shield');
+
+      expect(shield?.slot).toBe('shield');
+      expect(shield?.attrs.length).toBeGreaterThan(0);
+      expect(shield?.attrs.every((attr) => attr.key.includes('.'))).toBe(true);
+    });
+
+    it('should leave a plain material’s stat fields null rather than zero', async () => {
+      const { sut } = await makeSut();
+
+      const coin = (await sut.listLootItems()).find((row) => row.gameKey === 'gold coin');
+
+      expect(coin?.value).not.toBeNull();
+      expect([coin?.slot, coin?.tier, coin?.vocs, coin?.level, coin?.atk, coin?.def]).toEqual([
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+      ]);
+      expect(coin?.attrs).toEqual([]);
+    });
   });
 });

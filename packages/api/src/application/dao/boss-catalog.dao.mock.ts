@@ -1,6 +1,9 @@
 import { BossRarity } from '../../domain/value-object/boss-rarity.enum';
 import { Element } from '../../domain/value-object/element.enum';
-import type { BossCatalogItemReadModel } from './boss-catalog.dao';
+import { EquipSlot } from '../../domain/value-object/equip-slot.enum';
+import { Tier } from '../../domain/value-object/tier.enum';
+import { Vocation } from '../../domain/value-object/vocation.enum';
+import type { BossCatalogItemReadModel, BossLootItemReadModel } from './boss-catalog.dao';
 
 /** Every element at zero — the 61 bosses that declare no negative resist look exactly like this. */
 export const mockFlatResists = Object.values(Element).map((element) => ({ element, value: 0 }));
@@ -35,4 +38,51 @@ export function mockBossCatalogItem(
     ],
     ...overrides,
   };
+}
+
+/** A shield: the shape of the 424 loot items that are gear and fill every section. */
+export function mockBossLootItem(
+  overrides?: Partial<BossLootItemReadModel>,
+): BossLootItemReadModel {
+  return {
+    gameKey: 'falcon shield',
+    slot: EquipSlot.SHIELD,
+    tier: Tier.LEGENDARY,
+    vocs: [Vocation.KNIGHT],
+    level: 100,
+    atk: null,
+    def: 38,
+    wt: '82.00',
+    twoHanded: false,
+    range: null,
+    value: 50_000,
+    imbSlots: 2,
+    imbCats: ['protection'],
+    attrs: [
+      { key: 'absorb.physical', value: 5 },
+      { key: 'skills.shielding', value: 3 },
+    ],
+    ...overrides,
+  };
+}
+
+/** A coin: the shape of the 330 loot items carrying a `value` and nothing else. */
+export function mockBossLootCoin(
+  overrides?: Partial<BossLootItemReadModel>,
+): BossLootItemReadModel {
+  return mockBossLootItem({
+    gameKey: 'gold coin',
+    slot: null,
+    tier: null,
+    vocs: null,
+    level: null,
+    def: null,
+    wt: null,
+    twoHanded: null,
+    value: 1,
+    imbSlots: null,
+    imbCats: null,
+    attrs: [],
+    ...overrides,
+  });
 }

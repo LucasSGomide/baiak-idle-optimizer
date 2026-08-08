@@ -1,11 +1,14 @@
 import type {
   BossCatalogItemReadModel,
+  BossLootItemReadModel,
   BossLootReadModel,
   BossSummonReadModel,
 } from '../../../application/dao/boss-catalog.dao';
 import { effectiveBossHp, toDealtElements } from '../../../domain/value-object/boss-stats.vo';
 import {
   BossCatalogResponseDto,
+  BossLootItemAttrResponseDto,
+  BossLootItemResponseDto,
   BossLootResponseDto,
   BossResistResponseDto,
   BossResponseDto,
@@ -71,9 +74,41 @@ export function toBossResponse(item: BossCatalogItemReadModel): BossResponseDto 
   return dto;
 }
 
-export function toBossCatalogResponse(items: BossCatalogItemReadModel[]): BossCatalogResponseDto {
+export function toBossLootItemResponse(item: BossLootItemReadModel): BossLootItemResponseDto {
+  const dto = new BossLootItemResponseDto();
+  dto.gameKey = item.gameKey;
+  dto.slot = item.slot;
+  dto.tier = item.tier;
+  dto.vocs = item.vocs;
+  dto.level = item.level;
+  dto.atk = item.atk;
+  dto.def = item.def;
+  dto.wt = item.wt;
+  dto.twoHanded = item.twoHanded;
+  dto.range = item.range;
+  dto.value = item.value;
+  dto.imbSlots = item.imbSlots;
+  dto.imbCats = item.imbCats;
+  // Field by field rather than a spread: the DAO row carries the surrogate `item_id` it was
+  // grouped by, and the response contract is not a database row (gotcha #3).
+  dto.attrs = item.attrs.map((attr) => {
+    const attrDto = new BossLootItemAttrResponseDto();
+    attrDto.key = attr.key;
+    attrDto.value = attr.value;
+
+    return attrDto;
+  });
+
+  return dto;
+}
+
+export function toBossCatalogResponse(
+  bosses: BossCatalogItemReadModel[],
+  lootItems: BossLootItemReadModel[],
+): BossCatalogResponseDto {
   const dto = new BossCatalogResponseDto();
-  dto.bosses = items.map(toBossResponse);
+  dto.bosses = bosses.map(toBossResponse);
+  dto.items = lootItems.map(toBossLootItemResponse);
 
   return dto;
 }

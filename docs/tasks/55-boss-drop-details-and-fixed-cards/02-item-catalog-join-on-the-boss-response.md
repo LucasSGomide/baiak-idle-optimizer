@@ -29,19 +29,19 @@
 - **Back-end** — regenerate the OpenAPI document and the web client (`make codegen`).
 
 ## Acceptance criteria
-- [ ] `(integration)` the DAO's item read returns one row per distinct key referenced by
+- [x] `(integration)` the DAO's item read returns one row per distinct key referenced by
       `monster_loot`, with no key appearing twice
-- [ ] `(integration)` an item with several `item_attr` rows comes back with all of them, keyed by
+- [x] `(integration)` an item with several `item_attr` rows comes back with all of them, keyed by
       the dotted path
-- [ ] `(integration)` an item referenced by two different bosses appears exactly once in `items`
-- [ ] `(integration)` `items` is ordered by `gameKey` across two consecutive calls
-- [ ] `(unit)` the mapper builds `BossLootItemResponseDto` without importing a Drizzle schema
+- [x] `(integration)` an item referenced by two different bosses appears exactly once in `items`
+- [x] `(integration)` `items` is ordered by `gameKey` across two consecutive calls
+- [x] `(unit)` the mapper builds `BossLootItemResponseDto` without importing a Drizzle schema
       (gotcha #3)
-- [ ] `(unit)` `slot` and `vocs` on the item DTO use the shared enums with their `enumName`
+- [x] `(unit)` `slot` and `vocs` on the item DTO use the shared enums with their `enumName`
       (non-negotiable 3)
-- [ ] `(unit)` an item with no `slot`, no `vocs` and only a `value` maps to a DTO whose optional
+- [x] `(unit)` an item with no `slot`, no `vocs` and only a `value` maps to a DTO whose optional
       stat fields are absent rather than zero
-- [ ] `(manual)` `make codegen-check` passes with the regenerated `openapi.json` and web client
+- [x] `(manual)` `make codegen-check` passes with the regenerated `openapi.json` and web client
       committed
 
 ## References

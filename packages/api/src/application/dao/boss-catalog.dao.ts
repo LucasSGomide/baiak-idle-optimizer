@@ -1,5 +1,8 @@
 import type { BossRarity } from '../../domain/value-object/boss-rarity.enum';
 import type { Element } from '../../domain/value-object/element.enum';
+import type { EquipSlot } from '../../domain/value-object/equip-slot.enum';
+import type { Tier } from '../../domain/value-object/tier.enum';
+import type { Vocation } from '../../domain/value-object/vocation.enum';
 
 /**
  * The whole standalone-boss catalog, read in one go: 96 bosses with the monster stats, resists,
@@ -18,7 +21,7 @@ export interface BossResistReadModel {
 }
 
 export interface BossLootReadModel {
-  /** The raw display name — `monster_loot.item_key` is never joined to `item`. */
+  /** The raw display name. Resolves to an `item.game_key` — see `listLootItems`. */
   itemKey: string;
   /** Lower is rarer. Ties are frequent, so the caller orders by `item_key` after it. */
   chance: number;
@@ -59,7 +62,53 @@ export interface BossCatalogItemReadModel {
   summons: BossSummonReadModel[];
 }
 
+/** One flattened `item_attr` row: the dotted path in the source block and its number. */
+export interface BossLootItemAttrReadModel {
+  key: string;
+  value: number;
+}
+
+/**
+ * An item a boss can drop. Every one of the 754 distinct boss loot keys resolves to an `item` row —
+ * 0 misses — so this is a plain join rather than a lookup that can fail.
+ *
+ * Nearly every field is nullable because the catalog is one table for coins, potions, materials and
+ * gear alike: 330 of the 754 carry a `value` and nothing else. Null means "the item has nothing to
+ * say here", which is what lets the screen leave the section out instead of printing a blank label.
+ */
+export interface BossLootItemReadModel {
+  /** `item.game_key`, which is what `monster_loot.item_key` holds. */
+  gameKey: string;
+  slot: EquipSlot | null;
+  tier: Tier | null;
+  vocs: Vocation[] | null;
+  level: number | null;
+  atk: number | null;
+  def: number | null;
+  /** Text in the source — weights arrive as `"15.50"` and are never arithmetic. */
+  wt: string | null;
+  twoHanded: boolean | null;
+  range: number | null;
+  /** Gold value. The only field the 330 coins, potions and materials carry. */
+  value: number | null;
+  imbSlots: number | null;
+  imbCats: string[] | null;
+  /**
+   * `absorb.*`, `skills.*`, `bonus.*` flattened. Read from `item_attr` rather than the jsonb columns
+   * the same numbers also live in — those rows are already dotted-path key/value, so neither side
+   * walks a blob. Empty, never absent.
+   */
+  attrs: BossLootItemAttrReadModel[];
+}
+
 export interface BossCatalogDao {
   /** All 96, ordered `min_level asc, name asc` — the order the grid renders in. */
   listBosses(): Promise<BossCatalogItemReadModel[]>;
+
+  /**
+   * One row per distinct loot key across all 96 bosses, ordered `game_key asc`. Deduped rather than
+   * inlined per loot row: 754 items against 2,498 loot rows, so inlining would repeat them more
+   * than three times over for ~138KB of payload that the caller looks up by key instead.
+   */
+  listLootItems(): Promise<BossLootItemReadModel[]>;
 }

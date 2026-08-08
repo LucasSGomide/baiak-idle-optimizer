@@ -1,5 +1,7 @@
 import type {
   BossCatalogResponseDto,
+  BossLootItemAttrResponseDto,
+  BossLootItemResponseDto,
   BossLootResponseDto,
   BossRarity,
   BossResistResponseDto,
@@ -17,6 +19,8 @@ export type BossCatalog = BossCatalogResponseDto;
 export type Boss = BossResponseDto;
 export type BossResist = BossResistResponseDto;
 export type BossLoot = BossLootResponseDto;
+export type BossLootItem = BossLootItemResponseDto;
+export type BossLootItemAttr = BossLootItemAttrResponseDto;
 export type BossSummon = BossSummonResponseDto;
 export type Rarity = BossRarity;
 export type BossElement = Element;

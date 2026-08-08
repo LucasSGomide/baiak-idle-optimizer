@@ -4,14 +4,20 @@ import { asc, eq, inArray } from 'drizzle-orm';
 import type {
   BossCatalogDao,
   BossCatalogItemReadModel,
+  BossLootItemAttrReadModel,
+  BossLootItemReadModel,
   BossLootReadModel,
   BossSummonReadModel,
 } from '../../application/dao/boss-catalog.dao';
 import { boss, bossSummon } from '../../config/database/schemas/boss.schema';
+import { item, itemAttr } from '../../config/database/schemas/item.schema';
 import { monster, monsterLoot, monsterResist } from '../../config/database/schemas/monster.schema';
 import { DATABASE, resolveHandle, type AppDatabase } from '../../config/modules/database.module';
 import type { BossRarity } from '../../domain/value-object/boss-rarity.enum';
 import type { Element } from '../../domain/value-object/element.enum';
+import type { EquipSlot } from '../../domain/value-object/equip-slot.enum';
+import type { Tier } from '../../domain/value-object/tier.enum';
+import type { Vocation } from '../../domain/value-object/vocation.enum';
 
 /**
  * `monster.abilities` is the source blob held verbatim. Only the element names are read here — what
@@ -140,6 +146,72 @@ export class DrizzleBossCatalogDao implements BossCatalogDao {
       .orderBy(asc(monsterLoot.chance), asc(monsterLoot.itemKey));
 
     return groupBy(rows, (row) => row.monsterId);
+  }
+
+  /**
+   * The distinct loot keys the 96 bosses reference, resolved against `item`. The `in` list is a
+   * subquery rather than a join back onto `monster_loot`, which would return the item once per boss
+   * that drops it — the whole point of this read is that it is deduped.
+   */
+  async listLootItems(): Promise<BossLootItemReadModel[]> {
+    const droppedKeys = this.handle
+      .selectDistinct({ itemKey: monsterLoot.itemKey })
+      .from(monsterLoot)
+      .innerJoin(boss, eq(boss.monsterId, monsterLoot.monsterId));
+
+    const rows = await this.handle
+      .select({
+        id: item.id,
+        gameKey: item.gameKey,
+        slot: item.slot,
+        tier: item.tier,
+        vocs: item.vocs,
+        level: item.level,
+        atk: item.atk,
+        def: item.def,
+        wt: item.wt,
+        twoHanded: item.twoHanded,
+        range: item.range,
+        value: item.value,
+        imbSlots: item.imbSlots,
+        imbCats: item.imbCats,
+      })
+      .from(item)
+      .where(inArray(item.gameKey, droppedKeys))
+      .orderBy(asc(item.gameKey));
+
+    const attrs = await this.findItemAttrs(rows.map((row) => row.id));
+
+    return rows.map((row) => ({
+      gameKey: row.gameKey,
+      slot: row.slot as EquipSlot | null,
+      tier: row.tier as Tier | null,
+      vocs: row.vocs as Vocation[] | null,
+      level: row.level,
+      atk: row.atk,
+      def: row.def,
+      wt: row.wt,
+      twoHanded: row.twoHanded,
+      range: row.range,
+      value: row.value,
+      imbSlots: row.imbSlots,
+      imbCats: row.imbCats,
+      attrs: attrs.get(row.id) ?? [],
+    }));
+  }
+
+  private async findItemAttrs(
+    itemIds: number[],
+  ): Promise<Map<number, BossLootItemAttrReadModel[]>> {
+    if (itemIds.length === 0) return new Map();
+
+    const rows = await this.handle
+      .select({ itemId: itemAttr.itemId, key: itemAttr.attrKey, value: itemAttr.value })
+      .from(itemAttr)
+      .where(inArray(itemAttr.itemId, itemIds))
+      .orderBy(asc(itemAttr.attrKey));
+
+    return groupBy(rows, (row) => row.itemId);
   }
 
   private async findSummons(): Promise<Map<number, BossSummonReadModel[]>> {

@@ -3,7 +3,11 @@ import { join } from 'node:path';
 
 import { BossRarity } from '../../../domain/value-object/boss-rarity.enum';
 import { Element } from '../../../domain/value-object/element.enum';
+import { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
+import { Tier } from '../../../domain/value-object/tier.enum';
+import { Vocation } from '../../../domain/value-object/vocation.enum';
 import {
+  BossLootItemResponseDto,
   BossLootResponseDto,
   BossResistResponseDto,
   BossResponseDto,
@@ -73,6 +77,32 @@ describe('BossResponseDto', () => {
 
       expect(itemKey).not.toMatch(/never joined/);
       expect(chance).not.toMatch(/never joined/);
+    });
+  });
+
+  describe('the loot item’s exposed enums (gotcha #2)', () => {
+    it('should reuse the shared EquipSlot name rather than inlining a second one', () => {
+      const schema = schemaOf(BossLootItemResponseDto.prototype, 'slot');
+
+      expect(schema['enumName']).toBe('EquipSlot');
+      expect(schema['enum']).toEqual(Object.values(EquipSlot));
+      expect(schema['nullable']).toBe(true);
+    });
+
+    it('should reuse the shared Tier name', () => {
+      const schema = schemaOf(BossLootItemResponseDto.prototype, 'tier');
+
+      expect(schema['enumName']).toBe('Tier');
+      expect(schema['enum']).toEqual(Object.values(Tier));
+      expect(schema['nullable']).toBe(true);
+    });
+
+    it('should reuse the shared Vocation name on the vocation list', () => {
+      const schema = schemaOf(BossLootItemResponseDto.prototype, 'vocs');
+
+      expect(schema['enumName']).toBe('Vocation');
+      expect(schema['isArray']).toBe(true);
+      expect(schema['items']).toEqual({ type: 'string', enum: Object.values(Vocation) });
     });
   });
 
