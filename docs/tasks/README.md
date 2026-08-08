@@ -26,4 +26,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
-| [49](49-attack-speed-on-a-standalone-boss/) | Does attack speed pay on a boss? The context-dependent weight | 5 | 0/5 | not-started |
+| [49](49-attack-speed-on-a-standalone-boss/) | Does attack speed pay on a boss? The context-dependent weight | 5 | 1/5 | in-progress |

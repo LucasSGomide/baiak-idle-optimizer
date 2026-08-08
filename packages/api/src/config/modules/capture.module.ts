@@ -16,6 +16,7 @@ import { GetCaptureReportUseCase } from '../../application/read/get-capture-repo
 import { GetRecordingStatusUseCase } from '../../application/read/get-recording-status.use-case';
 import { GetSegmentDamageRateUseCase } from '../../application/read/get-segment-damage-rate.use-case';
 import { ListCapturesUseCase } from '../../application/read/list-captures.use-case';
+import { QualifyBossRunsUseCase } from '../../application/read/qualify-boss-runs.use-case';
 import { AppendRecordingFramesUseCase } from '../../application/write/append-recording-frames.use-case';
 import { DeleteCaptureUseCase } from '../../application/write/delete-capture.use-case';
 import { LoadCaptureUseCase } from '../../application/write/load-capture.use-case';
@@ -55,6 +56,9 @@ import { CharacterModule } from './character.module';
     GetCaptureReportUseCase,
     GetSegmentDamageRateUseCase,
     CompareRunPairUseCase,
+    // Roadmap 49 task 01's pre-registration. No controller reads it — `boss:qualify` does, and it
+    // is judged against the same wiring the app reads its damage through.
+    QualifyBossRunsUseCase,
     DiffCapturesUseCase,
     StartRecordingUseCase,
     StopRecordingUseCase,

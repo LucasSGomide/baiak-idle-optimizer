@@ -4,11 +4,15 @@ import {
 } from '../../config/database/integration-test.setup';
 import { capture, captureMember } from '../../config/database/schemas/capture.schema';
 import { character, characterSnapshot } from '../../config/database/schemas/character.schema';
-import type { HETEROGENEITY_REASON_VALUES } from '../../config/database/schemas/enums.schema';
+import type {
+  CAPTURE_KIND_VALUES,
+  HETEROGENEITY_REASON_VALUES,
+} from '../../config/database/schemas/enums.schema';
 import { hunt } from '../../config/database/schemas/hunt.schema';
 import type { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
 
 type HeterogeneityReasonColumn = (typeof HETEROGENEITY_REASON_VALUES)[number];
+type CaptureKindColumn = (typeof CAPTURE_KIND_VALUES)[number];
 
 /**
  * Seeds the rows `GET /captures` reads, without going through the loader — the read slice is what
@@ -82,6 +86,8 @@ export async function seedCaptureFactory(
     memberCharacterIds?: number[];
     /** Omitted seeds the pre-2.7.0 shape: a capture whose file carried no `recorder-config`. */
     userscriptVersion?: string | null;
+    /** Omitted seeds a hunt, which is what every capture before roadmap 50 is. */
+    kind?: CaptureKindColumn;
   },
 ) {
   const row = firstRow(
@@ -100,6 +106,7 @@ export async function seedCaptureFactory(
         heterogeneousAt: options.heterogeneousAt ?? null,
         startSnapshotId: options.startSnapshotId ?? null,
         userscriptVersion: options.userscriptVersion ?? null,
+        kind: options.kind ?? 'hunt',
       })
       .returning({ id: capture.id }),
   );

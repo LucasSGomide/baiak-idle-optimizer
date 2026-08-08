@@ -1,6 +1,6 @@
 # 49 — Does attack speed pay on a boss? The context-dependent weight
 
-**Depends on:** 50 · **Status:** not-started · **Estimate:** 5
+**Depends on:** 50 · **Status:** in-progress · **Estimate:** 5
 
 ## Context
 - Roadmap 38 gap A measured `attackSpeedPct` at **0% damage per point** and did **not** explain it.

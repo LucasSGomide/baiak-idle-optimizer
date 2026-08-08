@@ -17,6 +17,7 @@
     "capture:reload": "node -r ts-node/register src/entry-point/cli/reload-capture.cli.ts",
     "attack:reconcile": "node -r ts-node/register src/entry-point/cli/reconcile-attack-ticks.cli.ts",
     "crit:multiplier": "node -r ts-node/register src/entry-point/cli/measure-crit-multiplier.cli.ts",
+    "boss:qualify": "node -r ts-node/register src/entry-point/cli/qualify-boss-runs.cli.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "lint:suffix": "! find src -type f \\( -name '*.client.ts' -o -name '*.storage.ts' -o -name '*.interface.ts' -o -name '*.reader.ts' -o -name '*.loader.ts' -o -name '*.harness.ts' -o -name '*.fixture.json' \\) | grep ."

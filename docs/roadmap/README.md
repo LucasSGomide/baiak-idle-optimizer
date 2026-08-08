@@ -105,7 +105,7 @@ the suggestion layer on top of 40.
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
-| [49](49-attack-speed-on-a-standalone-boss.md) | Does attack speed pay on a boss? The context-dependent weight | 5 | 50 | not-started |
+| [49](49-attack-speed-on-a-standalone-boss.md) | Does attack speed pay on a boss? The context-dependent weight | 5 | 50 | in-progress |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 
 ## Blocked

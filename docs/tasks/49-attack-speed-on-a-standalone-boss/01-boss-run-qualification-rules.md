@@ -33,17 +33,17 @@
   and the date they were fixed, before any run is recorded.
 
 ## Acceptance criteria
-- [ ] `(unit)` a capture whose homogeneous segment is under the boss floor is reported as
+- [x] `(unit)` a capture whose homogeneous segment is under the boss floor is reported as
       disqualified, carrying the reason and the measured seconds
-- [ ] `(unit)` a capture whose knight tanking share falls below the threshold is disqualified, and
+- [x] `(unit)` a capture whose knight tanking share falls below the threshold is disqualified, and
       one exactly at the threshold is not
-- [ ] `(unit)` every capture id asked for appears in the report, disqualified ones included
-- [ ] `(unit)` the segment is computed from `heterogeneous_at` when it is set, and from `ended_at`
+- [x] `(unit)` every capture id asked for appears in the report, disqualified ones included
+- [x] `(unit)` the segment is computed from `heterogeneous_at` when it is set, and from `ended_at`
       when it is null
-- [ ] `(integration)` the DAO returns segment seconds and the party damage-taken split for a
+- [x] `(integration)` the DAO returns segment seconds and the party damage-taken split for a
       `boss_run` capture, counting its synthetic boss phase
-- [ ] `(integration)` a capture id no capture carries yields no row rather than throwing
-- [ ] `(manual)` `stat-weights.md` §*Disqualifying runs* carries the boss addendum with both
+- [x] `(integration)` a capture id no capture carries yields no row rather than throwing
+- [x] `(manual)` `stat-weights.md` §*Disqualifying runs* carries the boss addendum with both
       thresholds, committed before task 03 records anything
 
 ## References

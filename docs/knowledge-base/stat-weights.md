@@ -367,6 +367,27 @@ Excluding capture 37 dropped Rapid Fire's apparent effect from +7.5% to +2.3%.
 Captures 32 and 46 sit at 80.4–80.5% — a middle band, so a threshold of 70% does **not** catch them.
 Use ~88%, or the backline's damage taken.
 
+#### On a standalone boss — fixed 2026-08-07, before any boss run was recorded
+
+Both thresholds carry over unchanged, and both are **pre-registered**: `make boss-qualify
+captures="68 69"` prints the verdict per capture and every reason for it, and it is run before any
+damage number is read. That ordering is the whole point — a rule applied after seeing the arms is a
+preference. The numbers live in `boss-run-qualification.vo.ts`, so moving one is a diff and not a
+judgement made per run.
+
+| Rule | Threshold | Note |
+|---|---|---|
+| Homogeneous segment | **≥ 60 s** | Same floor as a hunt. A failed pull ends far sooner and is a warm-up with no steady state behind it |
+| Knight's share of damage taken | **≥ 88%** | The hunt number. Whether it means the same against one boss with one aggro table is **untested** |
+| Party took no damage at all | disqualified | There is no share to judge the pull by, and passing it silently is worse than refusing it |
+| Nothing bounds the window | disqualified | No `ended_at` and no heterogeneity instant is not a segment |
+
+Two things it deliberately does **not** do. `emptyTickShare` is reported and never disqualifies — it
+is the observable roadmap 49 is testing, and a rule that threw out the runs where the extra attacks
+missed would delete the finding. And a disqualified run stays in the report by name: excluding
+capture 37 moved Rapid Fire's apparent effect from +7.5% to +2.3%, which was only auditable because
+the exclusion was written down.
+
 ### Measure the direct observable
 
 Where a node has an observable more direct than damage, that is what should be measured. Damage

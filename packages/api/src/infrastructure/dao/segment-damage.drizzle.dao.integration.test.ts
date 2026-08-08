@@ -6,6 +6,7 @@ import { toSegmentDamageRate } from '../../application/read/segment-damage.util'
 import { CombatEventKind } from '../../domain/value-object/combat-event-kind.enum';
 import { Element } from '../../domain/value-object/element.enum';
 import { HeterogeneityReason } from '../../domain/value-object/heterogeneity-reason.enum';
+import { Vocation } from '../../domain/value-object/vocation.enum';
 import {
   seedCaptureFactory,
   seedCharacterWithSnapshotsFactory,
@@ -264,6 +265,79 @@ describe('DrizzleSegmentDamageDao', () => {
       const readModel = await sut.findSegmentDamage(seeded.seedCaptureId);
 
       expect(() => toSegmentDamageRate(readModel!)).toThrow(UnprocessableEntityException);
+    });
+  });
+
+  /**
+   * A standalone boss run announces no waves, so its combat hangs off one synthetic phase carrying
+   * the sentinel `cycle = 0, wave_no = 0` (roadmap 50). Nothing in this read knows that — it joins
+   * through `wave` by capture — and this is the test that says so, because roadmap 49 judges every
+   * boss pull by the window and the damage-taken split this returns.
+   */
+  describe('with a boss run', () => {
+    it('should window the fight and split damage taken, counting the synthetic phase', async () => {
+      const { sut, db } = await makeSut();
+      sequence += 1;
+      const { seedSnapshotId } = await seedGameSnapshotFactory(db);
+      const { seedCharacterId: knightId } = await seedCharacterWithSnapshotsFactory(db, {
+        gameSnapshotId: seedSnapshotId,
+        name: `Finork ${sequence}`,
+        vocation: 'knight',
+        snapshots: [],
+      });
+      const { seedCharacterId: paladinId } = await seedCharacterWithSnapshotsFactory(db, {
+        gameSnapshotId: seedSnapshotId,
+        name: `Finorio ${sequence}`,
+        vocation: 'paladin',
+        snapshots: [],
+      });
+      // A boss run has no hunt: the wave announcements around the fight belong to the hunt the
+      // player walked back into afterwards.
+      const { seedCaptureId } = await seedCaptureFactory(db, {
+        gameSnapshotId: seedSnapshotId,
+        fileSha256: String(sequence).padStart(64, 'c'),
+        huntId: null,
+        kind: 'boss_run',
+        startedAt: CAPTURE_START,
+        endedAt: CAPTURE_END,
+        memberCharacterIds: [knightId, paladinId],
+      });
+      const { seedWaveId: phaseId } = await seedWaveFactory(db, {
+        captureId: seedCaptureId,
+        cycle: 0,
+        waveNo: 0,
+        startedAt: CAPTURE_START,
+      });
+
+      await seedCombatEventFactory(db, {
+        waveId: phaseId,
+        characterId: paladinId,
+        amount: 4000,
+        at: INSIDE,
+      });
+      await seedCombatEventFactory(db, {
+        waveId: phaseId,
+        characterId: knightId,
+        kind: 'taken',
+        amount: 920,
+        at: INSIDE,
+      });
+      await seedCombatEventFactory(db, {
+        waveId: phaseId,
+        characterId: paladinId,
+        kind: 'taken',
+        amount: 80,
+        at: INSIDE,
+      });
+
+      const result = await sut.findSegmentDamage(seedCaptureId);
+      const taken = result?.groups.filter((each) => each.kind === CombatEventKind.TAKEN) ?? [];
+
+      expect(result?.window.startedAt).toEqual(CAPTURE_START);
+      expect(result?.window.endedAt).toEqual(CAPTURE_END);
+      expect(taken).toHaveLength(2);
+      expect(taken.find((each) => each.vocation === Vocation.KNIGHT)?.amount).toBe(920);
+      expect(taken.find((each) => each.vocation === Vocation.PALADIN)?.amount).toBe(80);
     });
   });
 });

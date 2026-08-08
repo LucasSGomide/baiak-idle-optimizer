@@ -7,7 +7,7 @@ DUMPS := .dumps
 .PHONY: help \
 	setup dev env-files db-up db-down db-reset db-generate db-migrate db-seed-reference db-psql \
 	db-dump db-restore \
-	character-snapshot capture-reload attack-reconcile crit-multiplier \
+	character-snapshot capture-reload attack-reconcile crit-multiplier boss-qualify \
 	api-dev api-build api-lint api-lint-fix api-typecheck api-format api-format-check api-openapi \
 	web-dev web-build web-lint web-lint-fix web-typecheck web-codegen codegen codegen-check \
 	capture-selftest roadmap-sync roadmap-check \
@@ -79,6 +79,10 @@ attack-reconcile:  ## captures="30 31" — count attacks against the damage the 
 
 crit-multiplier:  ## recompute the crit damage multiplier per character, element and foe (roadmap 38 gap B)
 	$(API) crit:multiplier $(captures)
+
+boss-qualify:  ## captures="68 69" — judge boss runs against the pre-registered thresholds, before reading any damage (roadmap 49)
+	@test -n "$(captures)" || { echo 'usage: make boss-qualify captures="68 69 70 71"'; exit 2; }
+	$(API) boss:qualify $(captures)
 
 db-psql:  ## open a psql shell on the local Postgres
 	docker compose exec postgres psql -U tibia -d tibia_idle
