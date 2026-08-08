@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { useBossCatalogControllerBosses } from '@/api/generated/bosses/bosses';
 import { BossCard } from '../components/boss-card.component';
@@ -44,6 +44,12 @@ export function BossesPage() {
  */
 function BossGrid({ catalog }: { catalog: BossCatalog }) {
   const [query, setQuery] = useState<BossQuery>(EMPTY_QUERY);
+  // The items ship deduped and a loot row names only its key, so the grid indexes them once for the
+  // 96 cards rather than each card scanning 754 rows.
+  const itemsByKey = useMemo(
+    () => new Map(catalog.items.map((item) => [item.gameKey, item])),
+    [catalog.items],
+  );
 
   if (catalog.bosses.length === 0) {
     return <p className="text-muted-foreground">No bosses have been seeded yet.</p>;
@@ -63,7 +69,11 @@ function BossGrid({ catalog }: { catalog: BossCatalog }) {
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {shown.map((boss) => (
             <li key={boss.bossId}>
-              <BossCard boss={boss} highlightedElements={query.sortElements} />
+              <BossCard
+                boss={boss}
+                highlightedElements={query.sortElements}
+                itemsByKey={itemsByKey}
+              />
             </li>
           ))}
         </ul>

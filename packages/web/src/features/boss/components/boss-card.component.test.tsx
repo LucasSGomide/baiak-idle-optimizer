@@ -1,13 +1,17 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { aMonsterSprite, aSpriteManifest } from '@/shared/hooks/sprite-manifest.mock';
 import { SPRITE_MANIFEST_QUERY_KEY } from '@/shared/hooks/use-sprite-manifest.hook';
 import { renderWithQuery } from '@/test/render.setup';
 
-import { aBoss, aLonelyBoss } from '../mocks/boss.mock';
+import { aBoss, aLonelyBoss, aLootItem } from '../mocks/boss.mock';
 import { BossCard } from './boss-card.component';
+
+/** The catalog as the card takes it: deduped items indexed by the key a loot row names. */
+const itemsByKey = new Map([['falcon shield', aLootItem()]]);
 
 const SPRITE_HOST = 'https://baiakidle.com/api/things';
 
@@ -167,6 +171,35 @@ describe('BossCard', () => {
 
     // The game draws unsprited items as a coloured box with initials; this app draws nothing.
     expect(screen.queryByText('CW')).not.toBeInTheDocument();
+  });
+});
+
+describe('BossCard drop details', () => {
+  it('opens a hover card with the item’s details on the drop it resolves', async () => {
+    renderWithQuery(<BossCard boss={aBoss()} itemsByKey={itemsByKey} />, withManifest());
+
+    await userEvent.hover(screen.getByText('falcon shield'));
+
+    // The detail panel names the same item and adds what the row could not fit.
+    expect(await screen.findByText('legendary')).toBeInTheDocument();
+    expect(screen.getByText('absorb.physical')).toBeInTheDocument();
+  });
+
+  it('leaves a drop the catalog does not carry as a plain row', async () => {
+    renderWithQuery(<BossCard boss={aBoss()} itemsByKey={itemsByKey} />, withManifest());
+
+    await userEvent.hover(screen.getByText('gold coin'));
+
+    expect(screen.getByText('gold coin')).toBeInTheDocument();
+    expect(screen.queryByText('absorb.physical')).not.toBeInTheDocument();
+  });
+
+  it('renders every drop as a row even with no catalog at all', () => {
+    const boss = aBoss();
+
+    renderWithQuery(<BossCard boss={boss} />, withManifest());
+
+    expect(within(dropList()).getAllByRole('listitem')).toHaveLength(boss.loot.length);
   });
 });
 

@@ -119,35 +119,37 @@ describe('BossesPage', () => {
     expect(within(shadowpelt).queryByText(/Summons/)).not.toBeInTheDocument();
   });
 
-  it('shows the head of the loot list in the order the API sent it, without re-sorting', async () => {
+  it('shows the whole loot list in the order the API sent it, without re-sorting', async () => {
     server.use(bossesHandler(aBossCatalog({ bosses: [aBoss()] })));
 
     renderWithQuery(<BossesPage />);
 
     const card = await cardFor('Grand Master Oberon');
-    const rows = within(card).getAllByRole('row').slice(1);
+    const drops = within(card).getByRole('list', { name: 'Drops' });
+    const rows = within(drops).getAllByRole('listitem');
 
-    expect(rows.map((row) => within(row).getAllByRole('cell')[0]?.textContent)).toEqual([
+    // A row reads `falcon shield0.6%` — the percentage is stripped to leave the name it follows.
+    expect(rows.map((row) => (row.textContent ?? '').replace(/[\d.]+%$/, ''))).toEqual([
       'falcon shield',
       'falcon coif',
       'falcon escutcheon',
       'gold token',
+      'gold coin',
     ]);
+    expect(within(card).queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument();
   });
 
-  it('expands to the full loot table and collapses back', async () => {
+  it('resolves a drop against the response’s item catalog on hover', async () => {
     server.use(bossesHandler(aBossCatalog({ bosses: [aBoss()] })));
 
     renderWithQuery(<BossesPage />);
 
     const card = await cardFor('Grand Master Oberon');
-    await userEvent.click(within(card).getByRole('button', { name: 'Show all 5 drops' }));
+    await userEvent.hover(within(card).getByText('falcon shield'));
 
-    expect(within(card).getByText('gold coin')).toBeInTheDocument();
-
-    await userEvent.click(within(card).getByRole('button', { name: 'Show rarest only' }));
-
-    expect(within(card).queryByText('gold coin')).not.toBeInTheDocument();
+    // `items` ships once for the whole response; the row carries only the key it is looked up by.
+    expect(await screen.findByText('legendary')).toBeInTheDocument();
+    expect(screen.getByText('absorb.physical')).toBeInTheDocument();
   });
 
   it('renders no dealt-elements row for the one boss that declares no abilities', async () => {
@@ -345,12 +347,12 @@ describe('BossesPage controls', () => {
     const grid = card.parentElement;
 
     // jsdom applies no media queries, so the breakpoints are asserted as the contract they are:
-    // the classes that declare them. `items-start` is here for the same reason it is in the source
-    // — a stretched row would drag collapsed cards up to an expanded sibling's height.
+    // the classes that declare them. There is no row-alignment class any more — the card carries
+    // its own fixed height, so there is no expanded sibling left to stretch a row to.
     expect(grid?.className).toContain('grid-cols-1');
     expect(grid?.className).toContain('md:grid-cols-2');
     expect(grid?.className).toContain('lg:grid-cols-3');
-    expect(grid?.className).toContain('items-start');
+    expect(grid?.className).not.toContain('items-start');
   });
 
   it('states an empty result rather than rendering a blank grid', async () => {

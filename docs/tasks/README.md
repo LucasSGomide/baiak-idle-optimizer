@@ -20,11 +20,10 @@ roadmap doc, so implementing it never requires opening the parent.
   read as open work. Anything the breakdown learned that the plan did not already say goes into an
   `## As built` section on the roadmap doc before the folder goes.
 
-Items 01–06, 10, 15–19, 21–23, 30–34, 36–38, 45–48 and 50–54 are `done`; each folder was deleted with its item, and what
+Items 01–06, 10, 15–19, 21–23, 30–34, 36–38, 45–48 and 50–55 are `done`; each folder was deleted with its item, and what
 the breakdown learned lives in an `## As built` section on the roadmap doc — see
 [../roadmap/](../roadmap/).
 
 | # | Roadmap item | Tasks | Progress | Status |
 |---|---|---|---|---|
 | [49](49-attack-speed-on-a-standalone-boss/) | Does attack speed pay on a boss? The context-dependent weight | 5 | 2/5 | parked |
-| [55](55-boss-drop-details-and-fixed-cards/) | Boss drop details and fixed-height cards | 4 | 3/4 | in-progress |

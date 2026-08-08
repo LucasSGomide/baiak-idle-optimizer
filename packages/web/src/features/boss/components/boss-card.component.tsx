@@ -1,8 +1,10 @@
 import { Badge } from '@/shared/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/shared/ui/hover-card';
 import { Sprite } from '@/shared/ui/sprite.component';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
-import type { Boss, BossElement } from '../types/boss.type';
+import type { Boss, BossElement, BossLootItem } from '../types/boss.type';
+import { ItemDetails } from './item-details.component';
 import {
   EFFECTIVE_HP_HINT,
   formatDamageRange,
@@ -17,6 +19,9 @@ import {
  * and is what `react/no-object-type-as-default-prop` exists to catch.
  */
 const NO_HIGHLIGHT: BossElement[] = [];
+
+/** Same reasoning as `NO_HIGHLIGHT`: a fresh `Map` per render would be a new prop every time. */
+const NO_ITEMS: ReadonlyMap<string, BossLootItem> = new Map();
 
 /**
  * Every card is exactly this tall, expanded or not — there is no longer an expanded state. The
@@ -36,6 +41,12 @@ interface BossCardProps {
    * with no active sort should not have to say so.
    */
   highlightedElements?: BossElement[];
+  /**
+   * The response's deduped item catalog, keyed by `gameKey`. Optional because the card renders every
+   * drop as a legible row without it — the hover card is detail on top, never the only way to read
+   * what a boss drops.
+   */
+  itemsByKey?: ReadonlyMap<string, BossLootItem>;
 }
 
 /**
@@ -45,7 +56,11 @@ interface BossCardProps {
  * Rows that have nothing to say are absent rather than empty: 93 of the 96 summon nothing and one
  * declares no abilities at all, and a card full of blank labels reads as broken data.
  */
-export function BossCard({ boss, highlightedElements = NO_HIGHLIGHT }: BossCardProps) {
+export function BossCard({
+  boss,
+  highlightedElements = NO_HIGHLIGHT,
+  itemsByKey = NO_ITEMS,
+}: BossCardProps) {
   return (
     <Card className={CARD_HEIGHT}>
       <CardHeader className="flex flex-wrap items-center gap-3">
@@ -151,22 +166,47 @@ export function BossCard({ boss, highlightedElements = NO_HIGHLIGHT }: BossCardP
           <div className="flex min-h-0 flex-1 flex-col">
             <h3 className="text-muted-foreground text-xs uppercase">Drops ({boss.loot.length})</h3>
             <ul aria-label="Drops" className="mt-1 min-h-0 flex-1 overflow-y-auto text-sm">
-              {boss.loot.map((entry) => (
-                <li
-                  key={`${entry.itemKey}-${entry.chance}`}
-                  className="flex items-center gap-2 py-1"
-                >
-                  {/*
-                    Drop tables are the well-covered half: 1,231 of the 1,235 distinct loot keys
-                    have a sprite, so this cell is almost always filled.
-                  */}
-                  <Sprite kind="item" name={entry.itemKey} />
-                  <span className="min-w-0 flex-1 truncate">{entry.itemKey}</span>
-                  <span className="text-muted-foreground shrink-0">
-                    {formatDropPercent(entry.dropPercent)}
-                  </span>
-                </li>
-              ))}
+              {boss.loot.map((entry) => {
+                const item = itemsByKey.get(entry.itemKey);
+                const row = (
+                  <>
+                    {/*
+                      Drop tables are the well-covered half: 1,231 of the 1,235 distinct loot keys
+                      have a sprite, so this cell is almost always filled.
+                    */}
+                    <Sprite kind="item" name={entry.itemKey} />
+                    <span className="min-w-0 flex-1 truncate">{entry.itemKey}</span>
+                    <span className="text-muted-foreground shrink-0">
+                      {formatDropPercent(entry.dropPercent)}
+                    </span>
+                  </>
+                );
+
+                return (
+                  <li
+                    key={`${entry.itemKey}-${entry.chance}`}
+                    className="flex items-center gap-2 py-1"
+                  >
+                    {/*
+                      A key the catalog does not carry keeps the plain row rather than opening an
+                      empty panel. All 754 boss loot keys resolve today — this is the shape of a
+                      future gap, not a case the current data reaches.
+                    */}
+                    {item === undefined ? (
+                      row
+                    ) : (
+                      <HoverCard>
+                        <HoverCardTrigger className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                          {row}
+                        </HoverCardTrigger>
+                        <HoverCardContent>
+                          <ItemDetails item={item} dropPercent={entry.dropPercent} />
+                        </HoverCardContent>
+                      </HoverCard>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}

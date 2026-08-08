@@ -1,6 +1,6 @@
 # 55 — Boss drop details and fixed-height cards
 
-**Depends on:** 02, 37 · **Status:** in-progress · **Estimate:** 4
+**Depends on:** 02, 37 · **Status:** done · **Estimate:** 4
 
 ## Context
 - 47 fixed the collapsed card at `min-h-[50rem]` and let the expanded one grow
@@ -63,6 +63,24 @@
 - `packages/api/src/infrastructure/dao/boss-catalog.drizzle.dao.ts`
 - `packages/api/src/config/database/schemas/item.schema.ts`
 - `docs/roadmap/47-boss-filter-and-grid-polish.md`
+
+## As built
+- The card height is **42rem**, not the ~34rem the plan guessed. At 34rem the pinned sections left
+  the loot box two rows tall, which is a scroll box in name only.
+- `items-start` on the grid had to come out with it, along with the integration test asserting it.
+  It existed to stop a stretched row dragging collapsed cards up to an expanded sibling, and there
+  is no expanded sibling any more — a dead class, not a harmless one.
+- `formatDropPercent` prints **three** fraction digits, against the app-wide default of two. Two
+  rounds the rare tail of a drop table down to a flat `0%`, and the source is an integer over 1,000,
+  so three is exact rather than generous.
+- The shared enum wrappers gained an options argument (`nullable`, `description`) rather than a
+  second wrapper per enum. `slot` and `tier` are required elsewhere and nullable here, and gotcha #2
+  only holds if each enum is still declared exactly once.
+- `@ApiProperty` rejects `type: [String]` from both `as const` and plain inference — the tuple needs
+  an explicit `{ type: [Function] }` annotation.
+- The `items[]` lookup is built once on the page with `useMemo` and handed to each card. The card
+  takes it as an optional prop, so a card with no catalog still renders every drop as a plain row.
+- The "never joined to the item catalog" comment was on `itemKey`, not on `chance` as the plan said.
 
 ## Blockers:
 - The `chance / 1000` reading is inferred from the data, not from a rule the game states — no

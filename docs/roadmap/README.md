@@ -121,7 +121,6 @@ the suggestion layer on top of 40.
 | [12](12-boss-run-support.md) | Boss run support | 6 | 04, 37 | not-started |
 | [14](14-attribute-effectiveness.md) | Attribute effectiveness and build tier list | 6 | 03, 04, 05 | not-started |
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
-| [55](55-boss-drop-details-and-fixed-cards.md) | Boss drop details and fixed-height cards | 4 | 02, 37 | in-progress |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
 
 ## Blocked
@@ -181,3 +180,4 @@ the suggestion layer on top of 40.
 | [52](52-attribute-combat-events-by-missile-id.md) | Attribute combat events to the ability that produced them | 7 | 51 | done |
 | [53](53-captures-table-revamp.md) | Captures table: paging, filters and a row action menu | 5 | 34, 47 | done |
 | [54](54-snapshot-links-decay-as-captured-at-moves.md) | Snapshot links decay because `captured_at` moves | 3 | — | done |
+| [55](55-boss-drop-details-and-fixed-cards.md) | Boss drop details and fixed-height cards | 4 | 02, 37 | done |
