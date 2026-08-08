@@ -129,6 +129,10 @@ def load_roadmap() -> dict[int, RoadmapItem]:
         status = fields.get("Status", "").strip()
         if status not in STATUSES:
             raise DocError(f"{path.name}: status {status!r} not one of {STATUSES}")
+        if number in items:
+            raise DocError(
+                f"{path.name}: number {number:02d} is already taken by {items[number].slug}.md"
+            )
         items[number] = RoadmapItem(
             number=number,
             title=title,
