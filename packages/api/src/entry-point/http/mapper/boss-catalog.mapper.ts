@@ -20,10 +20,14 @@ import {
  * ability elements count as damage, and what the base HP scales to. Both are rules, not queries.
  */
 
+/** See `DROP_PERCENT_HINT` — inferred from the seeded data, not from a rule the game states. */
+const CHANCE_PER_PERCENT = 1_000;
+
 function toLoot(loot: BossLootReadModel): BossLootResponseDto {
   const dto = new BossLootResponseDto();
   dto.itemKey = loot.itemKey;
   dto.chance = loot.chance;
+  dto.dropPercent = loot.chance / CHANCE_PER_PERCENT;
   dto.maxAmount = loot.maxAmount;
 
   return dto;

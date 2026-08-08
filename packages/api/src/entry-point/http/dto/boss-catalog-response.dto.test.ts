@@ -3,7 +3,11 @@ import { join } from 'node:path';
 
 import { BossRarity } from '../../../domain/value-object/boss-rarity.enum';
 import { Element } from '../../../domain/value-object/element.enum';
-import { BossResistResponseDto, BossResponseDto } from './boss-catalog-response.dto';
+import {
+  BossLootResponseDto,
+  BossResistResponseDto,
+  BossResponseDto,
+} from './boss-catalog-response.dto';
 
 /**
  * `@ApiProperty` writes its metadata onto the prototype under this key. Reading it back is what
@@ -53,6 +57,23 @@ describe('BossResponseDto', () => {
         expect(schema['type']).toBe(Number);
       },
     );
+  });
+
+  describe('the drop percent denominator', () => {
+    it('should say the denominator is derived from the data rather than documented', () => {
+      const description = schemaOf(BossLootResponseDto.prototype, 'dropPercent')['description'];
+
+      expect(description).toMatch(/derived from the seeded data/);
+      expect(description).toMatch(/not documented by the game/);
+    });
+
+    it('should no longer claim the loot key is never joined to the item catalog', () => {
+      const itemKey = schemaOf(BossLootResponseDto.prototype, 'itemKey')['description'];
+      const chance = schemaOf(BossLootResponseDto.prototype, 'chance')['description'];
+
+      expect(itemKey).not.toMatch(/never joined/);
+      expect(chance).not.toMatch(/never joined/);
+    });
   });
 
   describe('architecture', () => {

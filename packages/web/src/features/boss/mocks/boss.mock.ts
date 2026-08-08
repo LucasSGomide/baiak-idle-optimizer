@@ -37,11 +37,11 @@ export function aBoss(overrides: Partial<Boss> = {}): Boss {
     deals: ['physical', 'holy'],
     resists: [...flatResists],
     loot: [
-      { itemKey: 'falcon shield', chance: 600, maxAmount: null },
-      { itemKey: 'falcon coif', chance: 800, maxAmount: null },
-      { itemKey: 'falcon escutcheon', chance: 1_000, maxAmount: null },
-      { itemKey: 'gold token', chance: 4_000, maxAmount: 2 },
-      { itemKey: 'gold coin', chance: 65_300, maxAmount: 100 },
+      { itemKey: 'falcon shield', chance: 600, dropPercent: 0.6, maxAmount: null },
+      { itemKey: 'falcon coif', chance: 800, dropPercent: 0.8, maxAmount: null },
+      { itemKey: 'falcon escutcheon', chance: 1_000, dropPercent: 1, maxAmount: null },
+      { itemKey: 'gold token', chance: 4_000, dropPercent: 4, maxAmount: 2 },
+      { itemKey: 'gold coin', chance: 65_300, dropPercent: 65.3, maxAmount: 100 },
     ],
     summons: [
       { position: 0, monsterId: 2, gameKey: 'falcon_knight', name: 'Falcon Knight' },
@@ -65,7 +65,7 @@ export function aLonelyBoss(overrides: Partial<Boss> = {}): Boss {
     exp: 900,
     deals: ['death'],
     summons: [],
-    loot: [{ itemKey: 'shadow herb', chance: 2_000, maxAmount: null }],
+    loot: [{ itemKey: 'shadow herb', chance: 2_000, dropPercent: 2, maxAmount: null }],
     ...overrides,
   });
 }

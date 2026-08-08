@@ -3540,12 +3540,17 @@
           "itemKey": {
             "type": "string",
             "example": "falcon shield",
-            "description": "The raw display name the game ships — never joined to the item catalog"
+            "description": "The raw display name the game ships — the loot key `monster_loot` stores"
           },
           "chance": {
             "type": "number",
             "example": 600,
-            "description": "Lower is rarer"
+            "description": "Lower is rarer. The source figure, kept so `dropPercent` stays inspectable"
+          },
+          "dropPercent": {
+            "type": "number",
+            "example": 0.6,
+            "description": "chance / 1000. The denominator is derived from the seeded data, not documented by the game: the 344 rows at exactly 100000 are all guaranteed coin drops, so 100000 is 100%"
           },
           "maxAmount": {
             "type": "number",
@@ -3557,6 +3562,7 @@
         "required": [
           "itemKey",
           "chance",
+          "dropPercent",
           "maxAmount"
         ]
       },

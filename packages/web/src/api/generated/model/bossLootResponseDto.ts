@@ -6,10 +6,12 @@
  */
 
 export interface BossLootResponseDto {
-  /** The raw display name the game ships — never joined to the item catalog */
+  /** The raw display name the game ships — the loot key `monster_loot` stores */
   itemKey: string;
-  /** Lower is rarer */
+  /** Lower is rarer. The source figure, kept so `dropPercent` stays inspectable */
   chance: number;
+  /** chance / 1000. The denominator is derived from the seeded data, not documented by the game: the 344 rows at exactly 100000 are all guaranteed coin drops, so 100000 is 100% */
+  dropPercent: number;
   /**
    * Null when the drop is a single
    * @nullable

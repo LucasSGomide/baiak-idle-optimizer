@@ -25,15 +25,31 @@ export class BossResistResponseDto {
   value!: number;
 }
 
+/**
+ * The `/1000` denominator is **derived from the seeded data, not stated by the game** — no wiki page
+ * documents loot chance and `server-config.json` carries no loot rate. Of the 5,311 rows in
+ * `monsters.json`, 344 sit at exactly `100000` and every one of them is a guaranteed coin drop;
+ * nothing lands between `100001` and the single non-boss outlier. Boss loot maxes at `100000`.
+ */
+const DROP_PERCENT_HINT =
+  'chance / 1000. The denominator is derived from the seeded data, not documented by the game: ' +
+  'the 344 rows at exactly 100000 are all guaranteed coin drops, so 100000 is 100%';
+
 export class BossLootResponseDto {
   @ApiProperty({
     example: 'falcon shield',
-    description: 'The raw display name the game ships — never joined to the item catalog',
+    description: 'The raw display name the game ships — the loot key `monster_loot` stores',
   })
   itemKey!: string;
 
-  @ApiProperty({ example: 600, description: 'Lower is rarer' })
+  @ApiProperty({
+    example: 600,
+    description: 'Lower is rarer. The source figure, kept so `dropPercent` stays inspectable',
+  })
   chance!: number;
+
+  @ApiProperty({ example: 0.6, description: DROP_PERCENT_HINT })
+  dropPercent!: number;
 
   @ApiProperty({ ...NULLABLE_NUMBER, example: 12, description: 'Null when the drop is a single' })
   maxAmount!: number | null;

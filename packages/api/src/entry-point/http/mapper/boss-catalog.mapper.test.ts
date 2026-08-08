@@ -49,6 +49,32 @@ describe('toBossResponse', () => {
       'gold coin',
     ]);
   });
+
+  describe('drop percent', () => {
+    function lootOf(chance: number) {
+      const { sut, mockItem } = makeSut();
+      const loot = [{ itemKey: 'falcon shield', chance, maxAmount: null }];
+
+      return sut({ ...mockItem, loot }).loot[0]!;
+    }
+
+    it('should read a guaranteed drop as 100 percent', () => {
+      expect(lootOf(100_000).dropPercent).toBe(100);
+    });
+
+    it('should read a rare drop as a fraction of a percent', () => {
+      expect(lootOf(250).dropPercent).toBe(0.25);
+    });
+
+    it('should leave the source chance and the max amount untouched', () => {
+      const { sut, mockItem } = makeSut();
+
+      expect(sut(mockItem).loot).toEqual([
+        { itemKey: 'falcon shield', chance: 600, dropPercent: 0.6, maxAmount: null },
+        { itemKey: 'gold coin', chance: 65_300, dropPercent: 65.3, maxAmount: 100 },
+      ]);
+    });
+  });
 });
 
 describe('toBossCatalogResponse', () => {

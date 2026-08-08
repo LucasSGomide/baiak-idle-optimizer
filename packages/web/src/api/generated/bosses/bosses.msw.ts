@@ -48,6 +48,7 @@ export const getBossCatalogControllerBossesResponseMock = (
         () => ({
           itemKey: faker.string.alpha({ length: { min: 1, max: 20 } }),
           chance: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+          dropPercent: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
           maxAmount: faker.helpers.arrayElement([
             faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
             null,

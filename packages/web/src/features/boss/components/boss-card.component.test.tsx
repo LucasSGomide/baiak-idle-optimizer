@@ -116,7 +116,9 @@ describe('BossCard', () => {
   });
 
   it('leaves a loot row the manifest does not carry as text alone', () => {
-    const boss = aBoss({ loot: [{ itemKey: 'cursed wood', chance: 1_000, maxAmount: null }] });
+    const boss = aBoss({
+      loot: [{ itemKey: 'cursed wood', chance: 1_000, dropPercent: 1, maxAmount: null }],
+    });
 
     renderWithQuery(<BossCard boss={boss} />, withManifest());
 
@@ -125,7 +127,9 @@ describe('BossCard', () => {
   });
 
   it('renders no colour-and-abbr badge in place of a missing sprite', () => {
-    const boss = aBoss({ loot: [{ itemKey: 'cursed wood', chance: 1_000, maxAmount: null }] });
+    const boss = aBoss({
+      loot: [{ itemKey: 'cursed wood', chance: 1_000, dropPercent: 1, maxAmount: null }],
+    });
 
     renderWithQuery(<BossCard boss={boss} />, withManifest());
 
