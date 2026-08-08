@@ -41,15 +41,15 @@
   (non-negotiable 5). No `console.*` (non-negotiable 6).
 
 ## Acceptance criteria
-- [ ] `(integration)` reconciliation rows carry matched damage split by `source_kind`, with
+- [x] `(integration)` reconciliation rows carry matched damage split by `source_kind`, with
       unattributed hits in their own bucket and never folded into `basic`
-- [ ] `(integration)` a capture recorded before projectile frames existed comes back fully
+- [x] `(integration)` a capture recorded before projectile frames existed comes back fully
       unattributed rather than with a zeroed split
-- [ ] `(unit)` the summary's per-source amounts sum to the matched total for the group
-- [ ] `(unit)` the summary reports `amountPerTick` restricted to `basic` hits alongside the pooled
+- [x] `(unit)` the summary's per-source amounts sum to the matched total for the group
+- [x] `(unit)` the summary reports `amountPerTick` restricted to `basic` hits alongside the pooled
       one, and null when the group has no ticks
-- [ ] `(unit)` `emptyTickShare` is unchanged by the split — it is a property of ticks, not of hits
-- [ ] `(integration)` the median inter-hit gap for `basic` hits is returned per group, so the swing
+- [x] `(unit)` `emptyTickShare` is unchanged by the split — it is a property of ticks, not of hits
+- [x] `(integration)` the median inter-hit gap for `basic` hits is returned per group, so the swing
       cadence can be checked against `cast_event` periods
 
 ## References

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, avg, count, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, avg, count, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 
 import type {
   AttackReconciliationDao,
@@ -22,6 +22,17 @@ import type { Vocation } from '../../domain/value-object/vocation.enum';
  * is not an integer.
  */
 const TICK_WINDOW = sql`make_interval(secs => ${attackTick.intervalMs} / 1000.0)`;
+
+/**
+ * Summed `amount` over the matched hits a predicate selects. `sum()` ignores nulls, which is the
+ * absent-vs-zero rule the combat entity types — an unmeasured hit is not a hit worth nothing — and
+ * the `coalesce` is for the group where every hit was unmeasured, not for the amounts inside it.
+ */
+function amountFrom(matched: SQL, predicate: SQL) {
+  return sql<number>`coalesce(sum(${combatEvent.amount}) filter (where ${matched} and ${predicate}), 0)`.mapWith(
+    Number,
+  );
+}
 
 /**
  * Two queries and a merge in TypeScript rather than one query with a `FULL OUTER JOIN`.
@@ -47,12 +58,13 @@ export class DrizzleAttackReconciliationDao implements AttackReconciliationDao {
   async listReconciliation(captureIds: number[]): Promise<AttackReconciliationRowReadModel[]> {
     if (captureIds.length === 0) return [];
 
-    const [ticks, damage] = await Promise.all([
+    const [ticks, damage, gaps] = await Promise.all([
       this.ticksByGroup(captureIds),
       this.damageByGroup(captureIds),
+      this.basicGapsByGroup(captureIds),
     ]);
 
-    return this.merge(ticks, damage);
+    return this.merge(ticks, damage, gaps);
   }
 
   /**
@@ -119,6 +131,16 @@ export class DrizzleAttackReconciliationDao implements AttackReconciliationDao {
           sql<number>`coalesce(sum(${combatEvent.amount}) filter (where ${matched}), 0)`.mapWith(
             Number,
           ),
+        basicAmount: amountFrom(matched, sql`${combatEvent.sourceKind} = 'basic'`),
+        spellAmount: amountFrom(matched, sql`${combatEvent.sourceKind} = 'spell'`),
+        weaponElementAmount: amountFrom(matched, sql`${combatEvent.sourceKind} = 'weapon_element'`),
+        // `is null` and not "everything else": a source kind added later must surface as its own
+        // zero rather than quietly inflating the unattributed bucket.
+        unattributedAmount: amountFrom(matched, sql`${combatEvent.sourceKind} is null`),
+        basicHits:
+          sql<number>`count(*) filter (where ${matched} and ${combatEvent.sourceKind} = 'basic')`.mapWith(
+            Number,
+          ),
       })
       .from(combatEvent)
       .innerJoin(wave, eq(wave.id, combatEvent.waveId))
@@ -139,9 +161,49 @@ export class DrizzleAttackReconciliationDao implements AttackReconciliationDao {
       );
   }
 
+  /**
+   * The swing cadence read off the damage, as a median rather than a mean: a basic hit landing
+   * either side of a pause produces one enormous gap, and a mean of a heavy-tailed gap distribution
+   * says nothing about the period. `percentile_cont` ignores the null `lag` produces on each
+   * group's first row, which is why the count and the gap count differ by one per group.
+   */
+  private async basicGapsByGroup(captureIds: number[]) {
+    const gaps = this.handle
+      .select({
+        captureId: wave.captureId,
+        waveId: combatEvent.waveId,
+        characterId: combatEvent.characterId,
+        gapMs: sql<number>`extract(epoch from (${combatEvent.at} - lag(${combatEvent.at}) over (
+          partition by ${combatEvent.waveId}, ${combatEvent.characterId} order by ${combatEvent.at}
+        ))) * 1000`.as('gap_ms'),
+      })
+      .from(combatEvent)
+      .innerJoin(wave, eq(wave.id, combatEvent.waveId))
+      .where(
+        and(
+          inArray(wave.captureId, captureIds),
+          eq(combatEvent.kind, 'dealt'),
+          eq(combatEvent.sourceKind, 'basic'),
+          isNotNull(combatEvent.characterId),
+        ),
+      )
+      .as('gaps');
+
+    return await this.handle
+      .select({
+        captureId: gaps.captureId,
+        waveId: gaps.waveId,
+        characterId: gaps.characterId,
+        medianGapMs: sql<string | null>`percentile_cont(0.5) within group (order by ${gaps.gapMs})`,
+      })
+      .from(gaps)
+      .groupBy(gaps.captureId, gaps.waveId, gaps.characterId);
+  }
+
   private merge(
     ticks: Awaited<ReturnType<typeof this.ticksByGroup>>,
     damage: Awaited<ReturnType<typeof this.damageByGroup>>,
+    gaps: Awaited<ReturnType<typeof this.basicGapsByGroup>>,
   ): AttackReconciliationRowReadModel[] {
     const rows = new Map<string, AttackReconciliationRowReadModel>();
     const keyOf = (waveId: number, characterId: number) => `${waveId}:${characterId}`;
@@ -150,53 +212,78 @@ export class DrizzleAttackReconciliationDao implements AttackReconciliationDao {
       const characterId = row.characterId as number;
 
       rows.set(keyOf(row.waveId, characterId), {
-        captureId: row.captureId,
-        waveId: row.waveId,
-        characterId,
-        characterName: row.characterName,
-        vocation: row.vocation as Vocation,
+        ...emptyRow(row, characterId),
         ticks: row.ticks,
         // `avg()` comes back as a numeric string, and as null only when the group is empty — which
         // cannot happen on a grouped count, but the type says it can.
         meanIntervalMs: row.meanIntervalMs === null ? null : Number(row.meanIntervalMs),
         emptyTicks: row.emptyTicks,
-        dealt: 0,
-        matched: 0,
-        unmatched: 0,
-        matchedAmount: 0,
       });
     }
 
     for (const row of damage) {
       const characterId = row.characterId as number;
       const key = keyOf(row.waveId, characterId);
-      const existing = rows.get(key);
-
-      const merged = existing ?? {
-        captureId: row.captureId,
-        waveId: row.waveId,
-        characterId,
-        characterName: row.characterName,
-        vocation: row.vocation as Vocation,
-        ticks: 0,
-        meanIntervalMs: null,
-        emptyTicks: 0,
-        dealt: 0,
-        matched: 0,
-        unmatched: 0,
-        matchedAmount: 0,
-      };
+      const merged = rows.get(key) ?? emptyRow(row, characterId);
 
       merged.dealt = row.dealt;
       merged.matched = row.matched;
       merged.unmatched = row.dealt - row.matched;
       merged.matchedAmount = row.matchedAmount;
+      merged.matchedAmountBySource = {
+        basic: row.basicAmount,
+        spell: row.spellAmount,
+        weaponElement: row.weaponElementAmount,
+        unattributed: row.unattributedAmount,
+      };
+      merged.basicHits = row.basicHits;
 
       rows.set(key, merged);
+    }
+
+    for (const row of gaps) {
+      const target = rows.get(keyOf(row.waveId, row.characterId as number));
+
+      // A gap group only exists where basic hits do, so its group is always one of the above —
+      // unless every basic hit in it went to a character the roster never resolved, which the
+      // damage query drops too.
+      if (target === undefined) continue;
+
+      // `percentile_cont` comes back as a numeric string, and as null for a group whose only gap
+      // was the null `lag` on its first row — one hit, no period.
+      target.basicGapMedianMs = row.medianGapMs === null ? null : Number(row.medianGapMs);
     }
 
     return [...rows.values()].sort(
       (a, b) => a.captureId - b.captureId || a.waveId - b.waveId || a.characterId - b.characterId,
     );
   }
+}
+
+/**
+ * A group with its identity filled in and every counter at zero — the shape both halves of the
+ * merge start from, so a counter added later cannot be initialised in one of them and forgotten in
+ * the other.
+ */
+function emptyRow(
+  row: { captureId: number; waveId: number; characterName: string; vocation: string },
+  characterId: number,
+): AttackReconciliationRowReadModel {
+  return {
+    captureId: row.captureId,
+    waveId: row.waveId,
+    characterId,
+    characterName: row.characterName,
+    vocation: row.vocation as Vocation,
+    ticks: 0,
+    meanIntervalMs: null,
+    emptyTicks: 0,
+    dealt: 0,
+    matched: 0,
+    unmatched: 0,
+    matchedAmount: 0,
+    matchedAmountBySource: { basic: 0, spell: 0, weaponElement: 0, unattributed: 0 },
+    basicHits: 0,
+    basicGapMedianMs: null,
+  };
 }

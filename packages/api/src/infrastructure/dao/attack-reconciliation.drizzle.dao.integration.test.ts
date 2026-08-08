@@ -290,4 +290,156 @@ describe('DrizzleAttackReconciliationDao', () => {
       expect(row).toMatchObject({ ticks: 1, emptyTicks: 1, dealt: 0 });
     });
   });
+
+  /**
+   * The measurement roadmap 38 could not make. Attack speed scales the basic hit alone, so the
+   * pooled damage-per-attack figure is diluted by a spell rotation on fixed cooldowns — and until
+   * `source_kind` existed there was no way to divide the two.
+   */
+  describe('the basic-attack and spell split', () => {
+    /** One tick wide enough to hold four hits, so every hit below is matched. */
+    async function seedFourHits(
+      db: Awaited<ReturnType<typeof makeSut>>['db'],
+      seeded: Awaited<ReturnType<typeof seedCapture>>,
+    ) {
+      await seedAttackTickFactory(db, {
+        waveId: seeded.seedWaveId,
+        characterId: seeded.seedCharacterId,
+        intervalMs: 4000,
+        at: TICK,
+      });
+    }
+
+    it('should split matched damage by what produced the hit', async () => {
+      const { sut, db } = await makeSut();
+      const seeded = await seedCapture(db);
+      await seedFourHits(db, seeded);
+
+      for (const [sourceKind, amount] of [
+        ['basic', 400],
+        ['spell', 500],
+        ['weapon_element', 100],
+      ] as const) {
+        await seedCombatEventFactory(db, {
+          waveId: seeded.seedWaveId,
+          characterId: seeded.seedCharacterId,
+          sourceKind,
+          amount,
+          at: INSIDE_TICK,
+        });
+      }
+
+      const [row] = await sut.listReconciliation([seeded.seedCaptureId]);
+
+      expect(row?.matchedAmount).toBe(1000);
+      expect(row?.matchedAmountBySource).toEqual({
+        basic: 400,
+        spell: 500,
+        weaponElement: 100,
+        unattributed: 0,
+      });
+      expect(row?.basicHits).toBe(1);
+    });
+
+    it('should keep an unattributed hit in its own bucket, never in the basic one', async () => {
+      const { sut, db } = await makeSut();
+      const seeded = await seedCapture(db);
+      await seedFourHits(db, seeded);
+
+      await seedCombatEventFactory(db, {
+        waveId: seeded.seedWaveId,
+        characterId: seeded.seedCharacterId,
+        sourceKind: 'basic',
+        amount: 200,
+        at: INSIDE_TICK,
+      });
+      await seedCombatEventFactory(db, {
+        waveId: seeded.seedWaveId,
+        characterId: seeded.seedCharacterId,
+        sourceKind: null,
+        amount: 800,
+        at: INSIDE_TICK,
+      });
+
+      const [row] = await sut.listReconciliation([seeded.seedCaptureId]);
+
+      expect(row?.matchedAmountBySource.basic).toBe(200);
+      expect(row?.matchedAmountBySource.unattributed).toBe(800);
+      expect(row?.basicHits).toBe(1);
+    });
+
+    /**
+     * Captures 68–71 predate the recorder keeping `fx.projectile`, and those frames were dropped
+     * before storage — so they can never be back-filled. Coming back wholly unattributed is the
+     * correct answer for them, and an all-zero split that looked like missing data would not be.
+     */
+    it('should read a capture recorded before the projectile frames as wholly unattributed', async () => {
+      const { sut, db } = await makeSut();
+      const seeded = await seedCapture(db);
+      await seedFourHits(db, seeded);
+
+      await seedCombatEventFactory(db, {
+        waveId: seeded.seedWaveId,
+        characterId: seeded.seedCharacterId,
+        amount: 900,
+        at: INSIDE_TICK,
+      });
+
+      const [row] = await sut.listReconciliation([seeded.seedCaptureId]);
+
+      expect(row?.matchedAmount).toBe(900);
+      expect(row?.matchedAmountBySource).toEqual({
+        basic: 0,
+        spell: 0,
+        weaponElement: 0,
+        unattributed: 900,
+      });
+      expect(row?.basicGapMedianMs).toBeNull();
+    });
+
+    it('should measure the swing cadence as the median gap between basic hits', async () => {
+      const { sut, db } = await makeSut();
+      const seeded = await seedCapture(db);
+
+      // Gaps of 2000, 1000 and 2000 ms — a median of 2000, where the mean would be 1667.
+      for (const offsetMs of [0, 2000, 3000, 5000]) {
+        await seedCombatEventFactory(db, {
+          waveId: seeded.seedWaveId,
+          characterId: seeded.seedCharacterId,
+          sourceKind: 'basic',
+          amount: 100,
+          at: new Date(TICK.getTime() + offsetMs),
+        });
+      }
+      // A spell in the middle of the swings, which must not shorten a single gap.
+      await seedCombatEventFactory(db, {
+        waveId: seeded.seedWaveId,
+        characterId: seeded.seedCharacterId,
+        sourceKind: 'spell',
+        amount: 100,
+        at: new Date(TICK.getTime() + 2500),
+      });
+
+      const [row] = await sut.listReconciliation([seeded.seedCaptureId]);
+
+      expect(row?.basicGapMedianMs).toBe(2000);
+    });
+
+    it('should report no cadence for a group holding one basic hit, which is no period', async () => {
+      const { sut, db } = await makeSut();
+      const seeded = await seedCapture(db);
+
+      await seedCombatEventFactory(db, {
+        waveId: seeded.seedWaveId,
+        characterId: seeded.seedCharacterId,
+        sourceKind: 'basic',
+        amount: 100,
+        at: TICK,
+      });
+
+      const [row] = await sut.listReconciliation([seeded.seedCaptureId]);
+
+      expect(row?.basicGapMedianMs).toBeNull();
+    });
+  });
 });

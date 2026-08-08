@@ -5,11 +5,13 @@ import {
 import { combatEvent, wave } from '../../config/database/schemas/capture.schema';
 import type {
   COMBAT_EVENT_KIND_VALUES,
+  COMBAT_SOURCE_KIND_VALUES,
   ELEMENT_VALUES,
 } from '../../config/database/schemas/enums.schema';
 
 type KindColumn = (typeof COMBAT_EVENT_KIND_VALUES)[number];
 type ElementColumn = (typeof ELEMENT_VALUES)[number];
+type SourceKindColumn = (typeof COMBAT_SOURCE_KIND_VALUES)[number];
 
 /**
  * Writes `wave` and `combat_event` rows directly. The windowing read is what is under test, not the
@@ -47,6 +49,11 @@ export interface SeedCombatEventOptionsType {
   crit?: boolean;
   /** The display name, which the by-foe crit read groups on. */
   foeName?: string | null;
+  /**
+   * What produced the hit. Omitted seeds `null` — an unattributed hit, which is what every capture
+   * recorded before `fx.projectile` was kept holds, and what melee holds regardless.
+   */
+  sourceKind?: SourceKindColumn | null;
   at: Date;
 }
 
@@ -62,6 +69,7 @@ export async function seedCombatEventFactory(
     amount: options.amount === undefined ? 100 : options.amount,
     crit: options.crit ?? false,
     foeName: options.foeName ?? null,
+    sourceKind: options.sourceKind ?? null,
     at: options.at,
   });
 }

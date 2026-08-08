@@ -53,6 +53,41 @@ export interface AttackReconciliationRowReadModel {
    * more damage.
    */
   matchedAmount: number;
+  /**
+   * The same total, split by what produced the hit. This is the measurement roadmap 38 could not
+   * make: `wiki/01-tiers-raridade.md:160` says attack speed scales the **basic hit only**, and
+   * pooled damage per attack is diluted by a spell rotation on fixed cooldowns that does not care
+   * about swing rate.
+   */
+  matchedAmountBySource: MatchedAmountBySourceReadModel;
+  /** Matched `basic` hits. Carried so a roll-up can weight one group's cadence against another. */
+  basicHits: number;
+  /**
+   * Median gap between consecutive `basic` hits, in milliseconds — the swing cadence read off the
+   * damage rather than off `attack_tick`.
+   *
+   * The cross-check on {@link matchedAmountBySource}, not a second way of computing it. On the
+   * `p_rapid` slow arm the swing period (1951 ms) sat within 50 ms of the effective cast period, so
+   * a window that separated the two by timing alone could not work; `source_kind` separates them,
+   * and this says whether the halves it produced have the cadences they should.
+   *
+   * Null when the group holds fewer than two basic hits, which is one gap short of a median.
+   */
+  basicGapMedianMs: number | null;
+}
+
+/**
+ * **`unattributed` is its own bucket and never folds into `basic`.** `combatlog` does not name the
+ * source; attribution comes from `fx.projectile.missileId`, which exists for things that fly and
+ * not for melee, and the 72 captures recorded before those frames were kept can never be
+ * back-filled. Adding unattributed damage to the basic half would manufacture exactly the finding
+ * roadmap 49 is testing for.
+ */
+export interface MatchedAmountBySourceReadModel {
+  basic: number;
+  spell: number;
+  weaponElement: number;
+  unattributed: number;
 }
 
 export interface AttackReconciliationDao {

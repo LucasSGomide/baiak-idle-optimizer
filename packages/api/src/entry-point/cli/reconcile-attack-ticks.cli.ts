@@ -6,9 +6,9 @@ import { NestFactory } from '@nestjs/core';
 import {
   ATTACK_RECONCILIATION_DAO,
   type AttackReconciliationDao,
-  type AttackReconciliationRowReadModel,
 } from '../../application/dao/attack-reconciliation.dao';
 import { AppModule } from '../../config/modules/app.module';
+import { summariseReconciliation } from './attack-reconciliation-summary.util';
 
 /**
  * `attack:reconcile` — roadmap 38 gap A, re-runnable.
@@ -38,7 +38,7 @@ export async function reconcileAttackTicks(captureIds: number[]): Promise<void> 
     const dao = context.get<AttackReconciliationDao>(ATTACK_RECONCILIATION_DAO);
     const rows = await dao.listReconciliation(captureIds);
 
-    for (const summary of summarise(rows)) {
+    for (const summary of summariseReconciliation(rows)) {
       logger.log('Attack reconciliation', summary);
     }
 
@@ -48,52 +48,6 @@ export async function reconcileAttackTicks(captureIds: number[]): Promise<void> 
   } finally {
     await context.close();
   }
-}
-
-interface ReconciliationSummaryType {
-  captureId: number;
-  character: string;
-  vocation: string;
-  ticks: number;
-  meanIntervalMs: number | null;
-  /** Share of attacks whose own interval held no damage — the "the extra attacks miss" arm. */
-  emptyTickShare: number;
-  dealt: number;
-  /** Share of damage no attack accounts for — what a second, unrecorded damage source looks like. */
-  unmatchedShare: number;
-  /** Damage per attack. It is this, not the attack rate, that has to move for the stat to pay. */
-  amountPerTick: number | null;
-}
-
-function summarise(rows: AttackReconciliationRowReadModel[]): ReconciliationSummaryType[] {
-  const byCharacter = new Map<string, AttackReconciliationRowReadModel[]>();
-
-  for (const row of rows) {
-    const key = `${row.captureId}:${row.characterId}`;
-    byCharacter.set(key, [...(byCharacter.get(key) ?? []), row]);
-  }
-
-  return [...byCharacter.values()].map((group) => {
-    const total = (pick: (row: AttackReconciliationRowReadModel) => number) =>
-      group.reduce((sum, row) => sum + pick(row), 0);
-
-    const ticks = total((row) => row.ticks);
-    const dealt = total((row) => row.dealt);
-    // Weighted by ticks: a wave with four attacks must not count as much as one with forty.
-    const intervalTotal = total((row) => (row.meanIntervalMs ?? 0) * row.ticks);
-
-    return {
-      captureId: group[0]!.captureId,
-      character: group[0]!.characterName,
-      vocation: group[0]!.vocation,
-      ticks,
-      meanIntervalMs: ticks === 0 ? null : intervalTotal / ticks,
-      emptyTickShare: ticks === 0 ? 0 : total((row) => row.emptyTicks) / ticks,
-      dealt,
-      unmatchedShare: dealt === 0 ? 0 : total((row) => row.unmatched) / dealt,
-      amountPerTick: ticks === 0 ? null : total((row) => row.matchedAmount) / ticks,
-    };
-  });
 }
 
 if (require.main === module) {
