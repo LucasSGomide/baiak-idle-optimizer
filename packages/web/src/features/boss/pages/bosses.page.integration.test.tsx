@@ -148,7 +148,7 @@ describe('BossesPage', () => {
 
     // `items` ships once for the whole response; the row carries only the key it is looked up by.
     expect(await screen.findByText('legendary')).toBeInTheDocument();
-    expect(screen.getByText('absorb.physical')).toBeInTheDocument();
+    expect(screen.getByText('Protect Physical')).toBeInTheDocument();
   });
 
   it('renders no dealt-elements row for the one boss that declares no abilities', async () => {

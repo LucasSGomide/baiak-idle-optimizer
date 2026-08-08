@@ -57,3 +57,79 @@ const DROP_PERCENT_DIGITS = 3;
 export function formatDropPercent(dropPercent: number): string {
   return `${formatDecimal(dropPercent, DROP_PERCENT_DIGITS)}%`;
 }
+
+/**
+ * An item attribute key into the game's own words, and its number into the right unit.
+ *
+ * **Presentation, not a rule.** The API ships `item_attr` rows as the dotted paths the source blocks
+ * use (`absorb.earth`, `skills.magic`), because that is what they are called there. Naming them for
+ * a human, and knowing that absorption is a percentage while a skill is flat points, is formatting.
+ *
+ * The wording is the game's: "Protect Fire" matches the attribute tables in
+ * `docs/knowledge-base/wiki/01-tiers-raridade.md`, and the skill names come from
+ * `docs/knowledge-base/wiki/04-vocacoes.md`. The planner labels absorption the same way — the two
+ * screens should not disagree about what a thing is called.
+ *
+ * The key set is closed: 19 keys across four namespaces, all of them seeded. An unmapped key falls
+ * back to itself with no unit, which says "this table has a gap" instead of guessing at meaning.
+ */
+
+interface AttrFormat {
+  label: string;
+  isPercent: boolean;
+}
+
+const PERCENT = (label: string): AttrFormat => ({ label, isPercent: true });
+const FLAT = (label: string): AttrFormat => ({ label, isPercent: false });
+
+const ELEMENT_LABEL: Readonly<Record<string, string>> = {
+  physical: 'Physical',
+  energy: 'Energy',
+  earth: 'Earth',
+  fire: 'Fire',
+  ice: 'Ice',
+  holy: 'Holy',
+  death: 'Death',
+};
+
+const ABSORB_ENTRIES: Record<string, AttrFormat> = Object.fromEntries(
+  Object.entries(ELEMENT_LABEL).map(([element, label]) => [
+    `absorb.${element}`,
+    PERCENT(`Protect ${label}`),
+  ]),
+);
+
+const ATTR_FORMATS: Readonly<Record<string, AttrFormat>> = {
+  ...ABSORB_ENTRIES,
+
+  // Skills are levels, not proportions — `skills.magic: 3` is three magic levels.
+  'skills.magic': FLAT('Magic Level'),
+  'skills.melee': FLAT('Melee'),
+  'skills.distance': FLAT('Distance'),
+  'skills.fist': FLAT('Fist'),
+  'skills.shielding': FLAT('Shielding'),
+
+  'bonus.critChance': PERCENT('Crit Chance'),
+  'bonus.critDmg': PERCENT('Crit Damage'),
+  'bonus.lifeLeech': PERCENT('Life Leech'),
+  'bonus.manaLeech': PERCENT('Mana Leech'),
+  'bonus.hpRegenPct': PERCENT('HP Regen'),
+  'bonus.mpRegenPct': PERCENT('MP Regen'),
+
+  // Flat damage the weapon adds in its bonded element, not a share of anything.
+  'element.atk': FLAT('Elemental Attack'),
+};
+
+export function itemAttrLabel(attrKey: string): string {
+  return ATTR_FORMATS[attrKey]?.label ?? attrKey;
+}
+
+/**
+ * The signed value with its unit. The sign is kept on purpose: `absorb.holy` reaches -50 and
+ * `skills.shielding` -10, and a vulnerability read as a resistance is the wrong way round.
+ */
+export function formatItemAttrValue(attrKey: string, value: number): string {
+  const unit = ATTR_FORMATS[attrKey]?.isPercent === true ? '%' : '';
+
+  return `${value > 0 ? '+' : ''}${formatDecimal(value)}${unit}`;
+}

@@ -37,7 +37,7 @@ export interface BossLootItemResponseDto {
   /** @nullable */
   def: number | null;
   /**
-   * Weight, as the source states it — a display string, never arithmetic
+   * Weapon type — one of `sword`, `axe`, `club`, `distance`, `wand`, `fist`. Null on the 9,008 catalog entries that are not weapons. It is which skill the weapon trains, not a weight
    * @nullable
    */
   wt: string | null;

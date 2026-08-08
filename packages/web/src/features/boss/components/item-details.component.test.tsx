@@ -21,11 +21,35 @@ describe('ItemDetails', () => {
 
     expect(screen.getByText('falcon shield')).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Attributes' })).toBeInTheDocument();
-    expect(screen.getByText('absorb.physical')).toBeInTheDocument();
-    expect(screen.getByText('skills.shielding')).toBeInTheDocument();
+    expect(screen.getByText('Protect Physical')).toBeInTheDocument();
+    expect(screen.getByText('Shielding')).toBeInTheDocument();
     expect(screen.getByText(/imbuement slots/)).toHaveTextContent('2 imbuement slots · protection');
     expect(screen.getByText('Defence')).toBeInTheDocument();
-    expect(screen.getByText('82.00')).toBeInTheDocument();
+  });
+
+  it('reads absorption as a signed percentage and a skill as flat levels', () => {
+    const item = aLootItem({
+      attrs: [
+        { key: 'absorb.fire', value: 8 },
+        { key: 'absorb.ice', value: -8 },
+        { key: 'skills.magic', value: 3 },
+      ],
+    });
+
+    renderWithQuery(<ItemDetails item={item} dropPercent={1} />, manifest);
+
+    expect(screen.getByText('Protect Fire').nextElementSibling).toHaveTextContent('+8%');
+    expect(screen.getByText('Protect Ice').nextElementSibling).toHaveTextContent('-8%');
+    expect(screen.getByText('Magic Level').nextElementSibling).toHaveTextContent('+3');
+  });
+
+  it('reads `wt` as the weapon type it is, never as a weight', () => {
+    const sword = aLootItem({ gameKey: 'fire sword', slot: 'weapon', wt: 'sword', atk: 35 });
+
+    renderWithQuery(<ItemDetails item={sword} dropPercent={2} />, manifest);
+
+    expect(screen.getByText('Type').nextElementSibling).toHaveTextContent('sword');
+    expect(screen.queryByText('Weight')).not.toBeInTheDocument();
   });
 
   it('shows the tier, level, slot and drop percent of an equippable item', () => {

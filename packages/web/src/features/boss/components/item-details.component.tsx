@@ -2,7 +2,12 @@ import { Badge } from '@/shared/ui/badge';
 import { Sprite } from '@/shared/ui/sprite.component';
 
 import type { BossLootItem } from '../types/boss.type';
-import { formatDropPercent, formatNumber } from '../utils/boss-format.util';
+import {
+  formatDropPercent,
+  formatItemAttrValue,
+  formatNumber,
+  itemAttrLabel,
+} from '../utils/boss-format.util';
 
 /**
  * What a loot key resolves to in the item catalog, rendered inside the hover card on a drop row.
@@ -31,7 +36,6 @@ function statLines(item: BossLootItem): StatLine[] {
   if (item.atk !== null) lines.push({ label: 'Attack', value: formatNumber(item.atk) });
   if (item.def !== null) lines.push({ label: 'Defence', value: formatNumber(item.def) });
   if (item.range !== null) lines.push({ label: 'Range', value: formatNumber(item.range) });
-  if (item.wt !== null) lines.push({ label: 'Weight', value: item.wt });
   if (item.twoHanded === true) lines.push({ label: 'Hands', value: 'Two-handed' });
 
   return lines;
@@ -67,6 +71,13 @@ export function ItemDetails({ item, dropPercent }: ItemDetailsProps) {
             <dd className="text-foreground">{item.slot}</dd>
           </div>
         )}
+        {/* `wt` is the weapon type — which skill the weapon trains — and not a weight. */}
+        {item.wt !== null && (
+          <div className="flex gap-1">
+            <dt>Type</dt>
+            <dd className="text-foreground">{item.wt}</dd>
+          </div>
+        )}
         {vocations !== null && (
           <div className="flex gap-1">
             <dt>For</dt>
@@ -96,10 +107,8 @@ export function ItemDetails({ item, dropPercent }: ItemDetailsProps) {
         <ul aria-label="Attributes" className="text-xs">
           {item.attrs.map((attr) => (
             <li key={attr.key} className="flex justify-between gap-2">
-              {/* The dotted source path verbatim — renaming `absorb.physical` here would invent a
-                  vocabulary the API never shipped. */}
-              <span className="text-muted-foreground">{attr.key}</span>
-              <span>{formatNumber(attr.value)}</span>
+              <span className="text-muted-foreground">{itemAttrLabel(attr.key)}</span>
+              <span>{formatItemAttrValue(attr.key, attr.value)}</span>
             </li>
           ))}
         </ul>

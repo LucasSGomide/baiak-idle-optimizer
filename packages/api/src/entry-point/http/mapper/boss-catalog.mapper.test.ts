@@ -99,7 +99,6 @@ describe('toBossLootItemResponse', () => {
       vocs: ['knight'],
       level: 100,
       def: 38,
-      wt: '82.00',
       imbSlots: 2,
       imbCats: ['protection'],
     });
@@ -107,6 +106,13 @@ describe('toBossLootItemResponse', () => {
       { key: 'absorb.physical', value: 5 },
       { key: 'skills.shielding', value: 3 },
     ]);
+  });
+
+  it('should carry the weapon type through as the classification it is', () => {
+    // `wt` is `sword` / `axe` / `club` / `distance` / `wand` / `fist` — never a weight.
+    const sword = mockBossLootItem({ gameKey: 'fire sword', wt: 'sword' });
+
+    expect(toBossLootItemResponse(sword).wt).toBe('sword');
   });
 
   it('should leave a coin’s absent stats null rather than defaulting them to zero', () => {

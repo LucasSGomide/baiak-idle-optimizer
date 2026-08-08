@@ -80,7 +80,8 @@ export function aLootItem(overrides: Partial<BossLootItem> = {}): BossLootItem {
     level: 100,
     atk: null,
     def: 38,
-    wt: '82.00',
+    // A shield is not a weapon, so it has no weapon type.
+    wt: null,
     twoHanded: false,
     range: null,
     value: 50_000,

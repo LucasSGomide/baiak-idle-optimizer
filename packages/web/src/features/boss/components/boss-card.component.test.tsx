@@ -183,7 +183,7 @@ describe('BossCard drop details', () => {
 
     // The detail panel names the same item and adds what the row could not fit.
     expect(await screen.findByText('legendary')).toBeInTheDocument();
-    expect(screen.getByText('absorb.physical')).toBeInTheDocument();
+    expect(screen.getByText('Protect Physical')).toBeInTheDocument();
   });
 
   it('leaves a drop the catalog does not carry as a plain row', async () => {
@@ -192,7 +192,7 @@ describe('BossCard drop details', () => {
     await userEvent.hover(screen.getByText('gold coin'));
 
     expect(screen.getByText('gold coin')).toBeInTheDocument();
-    expect(screen.queryByText('absorb.physical')).not.toBeInTheDocument();
+    expect(screen.queryByText('Protect Physical')).not.toBeInTheDocument();
   });
 
   it('dismisses the panel when the drop list scrolls under it', async () => {

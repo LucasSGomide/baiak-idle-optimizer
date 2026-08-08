@@ -85,7 +85,7 @@ export interface BossLootItemReadModel {
   level: number | null;
   atk: number | null;
   def: number | null;
-  /** Text in the source — weights arrive as `"15.50"` and are never arithmetic. */
+  /** Weapon type: `sword`, `axe`, `club`, `distance`, `wand`, `fist`. Null on anything else. */
   wt: string | null;
   twoHanded: boolean | null;
   range: number | null;

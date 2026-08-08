@@ -205,8 +205,10 @@ export class BossLootItemResponseDto {
   @ApiProperty({
     type: String,
     nullable: true,
-    example: '82.00',
-    description: 'Weight, as the source states it — a display string, never arithmetic',
+    example: 'sword',
+    description:
+      'Weapon type — one of `sword`, `axe`, `club`, `distance`, `wand`, `fist`. Null on the 9,008 ' +
+      'catalog entries that are not weapons. It is which skill the weapon trains, not a weight',
   })
   wt!: string | null;
 
