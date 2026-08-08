@@ -19,6 +19,7 @@ apart on purpose, because the knowledge base is meant to serve any player.
 | `builds/` | Per-character builds — allocation, import code, attribute tier list, imbuement priorities | Specific |
 | `boss-runs/` | One record per standalone boss run — the four fought on 2026-08-02 | Specific |
 | `stat-weights.md` | The measured A/B stat weights. **The source of truth for any measured number** | Specific |
+| `known-limitations.md` | **Read before trusting a number.** Properties of the data and tooling that quietly mislead an analysis, each naming who owns the fix | Specific |
 | `.claude/skills/` | Skills: build creation, wiki scraping, character snapshots | — |
 
 `data/`, `api/`, `scripts/`, `tools/` and `.claude/skills/` are at the repo root; everything else in

@@ -17,6 +17,7 @@ with `/roadmap-plan-item`.
 | [01](01-loot-pouch-alerts.md) | Sound alert when the Loot Pouch nears full / before auto-sell fires | 5 | 02 | viable, verified |
 | [05](05-deployed-capture-ingestion.md) | Capture ingestion when the API is not on your machine | 5 | R20 | viable, not yet spiked |
 | [07](07-damage-formula.md) | The damage formula | 5 | R10, R08 | partly solved — resistance proven exactly, base roll blocked on data |
+| [09](09-forcing-the-game-to-persist-state.md) | Getting a fresh snapshot without reloading the tab by hand | 4 | — | viable, not yet spiked |
 | [03](03-loot-tier-list.md) | Per-hunt ranking of what to skip, keep and sell | 3 | R11 | viable, not yet spiked |
 
 ## The rule boundary — read this before building any of it
