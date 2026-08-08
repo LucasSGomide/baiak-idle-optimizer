@@ -71,7 +71,7 @@ Check and mention these every time:
 >
 > Blessed ranks 7–8 (15 pts, +2.0%) are **worse** than Sanctify ranks 1–3 (12 pts, +3.6%) and worse than Crusader ranks 1–2 (9 pts, +2.5%). The cheap node wins **early ranks**, not the whole budget. This error cost the `rp-183` draft ~4.7% holy damage before it was caught.
 
-**Method:** build the full marginal ladder (`per_rank_value / (cost × r)`) across every candidate node, sort descending, and buy down the list until the budget runs out. The point where you stop is the same for every node — that cut line is what decides ranks, not any node-level verdict. `scripts/` has no allocator; write the ladder out in the build file so the cut line is auditable.
+**Method:** build the full marginal ladder (`per_rank_value / (cost × r)`) across every candidate node, sort descending, and buy down the list until the budget runs out. The point where you stop is the same for every node — that cut line is what decides ranks, not any node-level verdict. `buildcode.py` has no allocator; write the ladder out in the build file so the cut line is auditable.
 
 **Never dismiss a node by its category — only by its marginal rate.** The same draft dropped `Piercing Bolts` as "physical only" while physical was 34.5% of measured damage; its first three ranks (6 pts) outrank the 8th rank of anything holy. Likewise a cost-3 tier-8 node (`Crusader`) can beat a cost-2 tier-5 node (`Marksman`) outright. Combined with the ANY-of prereq rule, deep nodes are routinely 4 points of gateway away — check the reachability cost before assuming a tier is out of budget.
 
@@ -79,18 +79,21 @@ Check and mention these every time:
 
 ### Validate with the script — always
 
+Run everything **from the repo root** — every path below is root-relative, and so is
+`scripts/extract_trees.py` further down. Do not `cd` into the skill.
+
 ```bash
-cd .claude/skills/tibia-idle-build/scripts
-python3 buildcode.py selftest                      # confirm the encoder still matches a real code
-python3 buildcode.py encode --voc P --level 171 --ranks '{"p_might":6,"p_caldera":1}'
-python3 buildcode.py decode BT1-P171-0200081000...  # read an existing build back
+B=.claude/skills/tibia-idle-build/scripts/buildcode.py
+python3 $B selftest                      # confirm the encoder still matches a real code
+python3 $B encode --voc P --level 171 --ranks '{"p_might":6,"p_caldera":1}'
+python3 $B decode BT1-P171-0200081000...  # read an existing build back
 ```
 
 `encode` checks max ranks, prereq chains and the point budget, sums every stat, and emits the import code. **Never hand-write a build code or a "Net:" line** — the script's totals are what go in the file.
 
 `selftest` reproduces the real exported code in `docs/knowledge-base/builds/ed-163-damage-heal-duo.md`. If it ever fails, the node data is wrong and no generated code can be trusted.
 
-Node data is `scripts/nodes.json`, covering **all five vocations** — Paladin + Druid documented in `docs/knowledge-base/wiki/05-arvore-de-talentos.md`, Knight/Sorcerer/Monk in `docs/knowledge-base/wiki/06-arvores-knight-sorcerer-monk.md`. It is **generated**, not hand-maintained: re-run `python3 scripts/extract_trees.py` from the repo root to refresh it from the client bundle after a deploy (`--check` diffs without writing). If a node looks wrong, re-extract before doubting the tree.
+Node data is `.claude/skills/tibia-idle-build/scripts/nodes.json`, covering **all five vocations** — Paladin + Druid documented in `docs/knowledge-base/wiki/05-arvore-de-talentos.md`, Knight/Sorcerer/Monk in `docs/knowledge-base/wiki/06-arvores-knight-sorcerer-monk.md`. It is **generated**, not hand-maintained: re-run `python3 scripts/extract_trees.py` from the repo root to refresh it from the client bundle after a deploy (`--check` diffs without writing). If a node looks wrong, re-extract before doubting the tree.
 
 Tell the user to paste the code into the simulator and confirm the point total **before** paying for a respec. The format is reverse-engineered.
 
