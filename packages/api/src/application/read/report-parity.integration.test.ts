@@ -14,10 +14,12 @@ import { CAPTURE_REPOSITORY } from '../../domain/repository/capture.repository';
 import { Vocation } from '../../domain/value-object/vocation.enum';
 import { DrizzleCaptureReportDao } from '../../infrastructure/dao/capture-report.drizzle.dao';
 import { DrizzleCharacterDao } from '../../infrastructure/dao/character.drizzle.dao';
+import { DrizzleMissileAbilityDao } from '../../infrastructure/dao/missile-ability.drizzle.dao';
 import { LocalCaptureAdapter } from '../../infrastructure/adapter/capture.local.adapter';
 import { DrizzleCaptureRepository } from '../../infrastructure/repository/capture.drizzle.repository';
 import { CAPTURE_REPORT_DAO } from '../dao/capture-report.dao';
 import { CHARACTER_DAO } from '../dao/character.dao';
+import { MISSILE_ABILITY_DAO } from '../dao/missile-ability.dao';
 import { CAPTURE_PORT } from '../port/capture.port';
 import { LoadCaptureUseCase } from '../write/load-capture.use-case';
 import type { CaptureReportCharacterType } from './get-capture-report.use-case';
@@ -71,6 +73,11 @@ async function makeSut() {
       { provide: CAPTURE_PORT, useClass: LocalCaptureAdapter },
       { provide: CAPTURE_REPOSITORY, useClass: DrizzleCaptureRepository },
       { provide: CHARACTER_DAO, useClass: DrizzleCharacterDao },
+      // The real DAO, not the mock: parity is against `report.py`, which knew nothing about
+      // missile attribution, so the map has to be whatever the database holds — empty here, since
+      // the seeder does not run. An empty map leaves every hit unattributed, which is exactly the
+      // shape these two captures had when the script read them.
+      { provide: MISSILE_ABILITY_DAO, useClass: DrizzleMissileAbilityDao },
       { provide: CAPTURE_REPORT_DAO, useClass: DrizzleCaptureReportDao },
       { provide: DATABASE, useValue: harness.db },
       {
