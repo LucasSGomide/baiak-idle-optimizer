@@ -16,8 +16,8 @@ function makeSut(overrides?: Partial<BossRunQualificationPropsType>) {
     startedAt: STARTED_AT,
     endedAt: ENDED_AT,
     heterogeneousAt: null,
-    tankDamageTaken: 92_000,
-    partyDamageTaken: 100_000,
+    tankHitsTaken: 92,
+    partyHitsTaken: 100,
     ticks: 717,
     emptyTicks: 7,
     dealtEvents: 1_375,
@@ -40,7 +40,7 @@ describe('BossRunQualification', () => {
     });
 
     it('should report every reason rather than the first one found', () => {
-      const sut = makeSut({ endedAt: endingAfter(30), partyDamageTaken: 0, tankDamageTaken: 0 });
+      const sut = makeSut({ endedAt: endingAfter(30), partyHitsTaken: 0, tankHitsTaken: 0 });
 
       expect(sut.reasons).toEqual([
         BossRunDisqualification.SHORT_SEGMENT,
@@ -91,26 +91,27 @@ describe('BossRunQualification', () => {
 
   describe('the tanking share floor', () => {
     it('should disqualify a pull where the knight lost aggro', () => {
-      const sut = makeSut({ tankDamageTaken: 25_000 });
+      const sut = makeSut({ tankHitsTaken: 25 });
 
       expect(sut.reasons).toEqual([BossRunDisqualification.LOW_TANKING_SHARE]);
       expect(sut.tankingShare).toBe(0.25);
     });
 
     it('should disqualify the middle band a 70% threshold would wave through', () => {
-      const sut = makeSut({ tankDamageTaken: 80_400 });
+      // Captures 32 and 46, measured: 80.4–80.5% of the hits, which no 70% threshold catches.
+      const sut = makeSut({ tankHitsTaken: 402, partyHitsTaken: 500 });
 
       expect(sut.reasons).toEqual([BossRunDisqualification.LOW_TANKING_SHARE]);
     });
 
     it('should qualify a pull exactly at the floor', () => {
-      const sut = makeSut({ tankDamageTaken: BOSS_TANKING_SHARE_FLOOR * 100_000 });
+      const sut = makeSut({ tankHitsTaken: BOSS_TANKING_SHARE_FLOOR * 100 });
 
       expect(sut.isQualified).toBe(true);
     });
 
-    it('should refuse to judge a pull where nobody took damage', () => {
-      const sut = makeSut({ tankDamageTaken: 0, partyDamageTaken: 0 });
+    it('should refuse to judge a pull where nobody was hit', () => {
+      const sut = makeSut({ tankHitsTaken: 0, partyHitsTaken: 0 });
 
       expect(sut.reasons).toEqual([BossRunDisqualification.UNKNOWN_TANKING_SHARE]);
       expect(sut.tankingShare).toBeNull();

@@ -25,15 +25,19 @@ function bossRun(captureId: number, overrides?: Partial<SegmentDamageReadModel>)
   const { mockSegmentDamageReadModel } = mockSegmentDamageReadModelFactory({
     window: { captureId, startedAt: STARTED_AT, endedAt: ENDED_AT, heterogeneousAt: null },
     groups: [
-      mockGroup({ kind: CombatEventKind.DEALT, amount: 400_000 }),
+      mockGroup({ kind: CombatEventKind.DEALT, amount: 400_000, events: 1_375 }),
+      // A `taken` group the way the database actually holds one: events counted, every amount
+      // absent. 92 hits of 100 is the share, and no amount is involved in it.
       mockGroup({
         characterId: 2,
         characterName: 'Finórk',
         vocation: Vocation.KNIGHT,
         kind: CombatEventKind.TAKEN,
-        amount: 92_000,
+        amount: 0,
+        events: 92,
+        measured: 0,
       }),
-      mockGroup({ kind: CombatEventKind.TAKEN, amount: 8_000 }),
+      mockGroup({ kind: CombatEventKind.TAKEN, amount: 0, events: 8, measured: 0 }),
     ],
     ...overrides,
   });
@@ -127,6 +131,39 @@ describe('QualifyBossRunsUseCase', () => {
       const [result] = await sut.execute([68]);
 
       expect(result!.tankingShare).toBe(0.92);
+    });
+
+    /**
+     * Every `taken` event in the database carries a null `amount` — 331 of them and zero measured
+     * on capture 68, and the same on every hunt capture. A share taken from amounts is zero over
+     * zero for every run ever recorded, which reads as "unjudgeable" rather than as a bug.
+     */
+    it('should measure it from hit counts, which is the only thing a taken event records', async () => {
+      const { sut, mockSegmentDamageDao } = await makeSut();
+      mockSegmentDamageDao.findSegmentDamage.mockResolvedValue(
+        bossRun(68, {
+          groups: [
+            mockGroup({
+              vocation: Vocation.KNIGHT,
+              kind: CombatEventKind.TAKEN,
+              amount: 0,
+              events: 90,
+              measured: 0,
+            }),
+            mockGroup({
+              vocation: Vocation.DRUID,
+              kind: CombatEventKind.TAKEN,
+              amount: 0,
+              events: 10,
+              measured: 0,
+            }),
+          ],
+        }),
+      );
+
+      const [result] = await sut.execute([68]);
+
+      expect(result!.tankingShare).toBe(0.9);
     });
 
     it('should pool ticks and hits across the capture, not per wave', async () => {

@@ -14,11 +14,16 @@ const MS_PER_SECOND = 1000;
 export const BOSS_SEGMENT_FLOOR_SECONDS = 60;
 
 /**
- * The knight's minimum share of party damage taken.
+ * The knight's minimum share of the **hits** the party took.
  *
- * ~88% and not 70%: captures 37 and 45 lost aggro outright (91% → 25% and 5%) and both sat on the
- * low-rank side of their pair, flattering the buff in two separate experiments — but captures 32
- * and 46 sit at 80.4–80.5%, a middle band a 70% threshold waves through.
+ * ~88% and not 70%: captures 37 and 45 lost aggro outright and both sat on the low-rank side of
+ * their pair, flattering the buff in two separate experiments — but captures 32 and 46 sit at
+ * 80.4–80.5%, a middle band a 70% threshold waves through.
+ *
+ * **Hits and not damage, because the damage is not recorded.** Every `taken` event in the database
+ * carries a null `amount` — 0 measured out of 331 on capture 68, and the same on every hunt capture
+ * checked. The published shares were always hit counts; summing amounts gives a share of zero over
+ * zero for every run ever recorded.
  *
  * **Whether this means the same thing against one boss is untested** (roadmap 49's fourth blocker).
  * It is the hunt number until a boss run contradicts it, and moving it is a visible diff here
@@ -33,10 +38,10 @@ export type BossRunQualificationPropsType = {
   endedAt: Date | null;
   /** When the party's state moved. Null exactly when the capture stayed homogeneous. */
   heterogeneousAt: Date | null;
-  /** Damage the knight took inside the segment. */
-  tankDamageTaken: number;
-  /** Damage the whole party took inside the segment, the knight included. */
-  partyDamageTaken: number;
+  /** Hits the knight took inside the segment. */
+  tankHitsTaken: number;
+  /** Hits the whole party took inside the segment, the knight included. */
+  partyHitsTaken: number;
   /** `attack_tick` rows across the capture, party-wide. */
   ticks: number;
   /** Of those, the ones whose own interval held no damage. Reported, never a disqualifier. */
@@ -68,7 +73,7 @@ export class BossRunQualification {
      * about before its numbers are read.
      */
     public readonly discardedShare: number | null,
-    /** The knight's share of party damage taken. Null when nobody took any. */
+    /** The knight's share of the hits the party took. Null when nobody was hit at all. */
     public readonly tankingShare: number | null,
     public readonly emptyTickShare: number,
     public readonly ticks: number,
@@ -80,7 +85,7 @@ export class BossRunQualification {
     const segment = segmentOf(props);
     const seconds = secondsOf(props, segment);
     const tankingShare =
-      props.partyDamageTaken === 0 ? null : props.tankDamageTaken / props.partyDamageTaken;
+      props.partyHitsTaken === 0 ? null : props.tankHitsTaken / props.partyHitsTaken;
     const reasons = [...segmentReasons(seconds), ...tankingReasons(tankingShare)];
 
     return new BossRunQualification(

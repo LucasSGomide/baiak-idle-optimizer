@@ -15,8 +15,8 @@ export enum BossRunDisqualification {
   SHORT_SEGMENT = 'short_segment',
   /** The capture never closed and nothing interrupted it, so nothing bounds its window at all. */
   UNBOUNDED_SEGMENT = 'unbounded_segment',
-  /** The knight's share of party damage taken fell below {@link BOSS_TANKING_SHARE_FLOOR}. */
+  /** The knight's share of the hits the party took fell below `BOSS_TANKING_SHARE_FLOOR`. */
   LOW_TANKING_SHARE = 'low_tanking_share',
-  /** Nobody took damage in the window, so there is no share to judge the pull by. */
+  /** Nobody was hit in the window, so there is no share to judge the pull by. */
   UNKNOWN_TANKING_SHARE = 'unknown_tanking_share',
 }

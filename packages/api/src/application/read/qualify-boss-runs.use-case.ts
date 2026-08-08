@@ -63,11 +63,16 @@ export class QualifyBossRunsUseCase {
       heterogeneousAt: damage.window.heterogeneousAt,
       // By vocation, because a party holds one of each (there is no "is the tank" flag) and the
       // knight is the only member whose share of incoming damage means anything.
-      tankDamageTaken: sum(
+      //
+      // `events` and not `amount`: a `taken` event never carries one. Capture 68 holds 331 of them
+      // and zero measured amounts, and so does every hunt capture — the 91%/80.5%/25% shares in
+      // `stat-weights.md` were hit counts all along. Summing amounts would make every run in the
+      // database unjudgeable.
+      tankHitsTaken: sum(
         taken.filter((group) => group.vocation === Vocation.KNIGHT),
-        (group) => group.amount,
+        (group) => group.events,
       ),
-      partyDamageTaken: sum(taken, (group) => group.amount),
+      partyHitsTaken: sum(taken, (group) => group.events),
       // Whole-capture, unlike the damage above: `attack_tick` is not windowed to the segment. On a
       // qualifying run the two agree, and `discardedShare` is what says whether they can.
       ticks: sum(rows, (row) => row.ticks),

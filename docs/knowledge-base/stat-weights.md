@@ -378,9 +378,17 @@ judgement made per run.
 | Rule | Threshold | Note |
 |---|---|---|
 | Homogeneous segment | **≥ 60 s** | Same floor as a hunt. A failed pull ends far sooner and is a warm-up with no steady state behind it |
-| Knight's share of damage taken | **≥ 88%** | The hunt number. Whether it means the same against one boss with one aggro table is **untested** |
-| Party took no damage at all | disqualified | There is no share to judge the pull by, and passing it silently is worse than refusing it |
+| Knight's share of the **hits** taken | **≥ 88%** | The hunt number. Whether it means the same against one boss with one aggro table is **untested** |
+| Party was never hit | disqualified | There is no share to judge the pull by, and passing it silently is worse than refusing it |
 | Nothing bounds the window | disqualified | No `ended_at` and no heterogeneity instant is not a segment |
+
+**The tanking share is a share of hits, not of damage — because the damage is not recorded.** A
+`taken` event carries a null `amount` in every capture in the database: 331 of them and zero
+measured on capture 68, and the same on captures 30, 31, 37, 45 and 64. The 91% / 80.4–80.5% / 25%
+figures above were hit counts all along, and a share taken from summed amounts is zero over zero for
+every run ever recorded. Measured on the four boss captures, whole-capture: 68 at 86.4%, 70 at
+100%, 71 at 84.7% — so two of the three would fail the hunt threshold, which is the untested part
+above showing its teeth before a single new run exists.
 
 Two things it deliberately does **not** do. `emptyTickShare` is reported and never disqualifies — it
 is the observable roadmap 49 is testing, and a rule that threw out the runs where the extra attacks
