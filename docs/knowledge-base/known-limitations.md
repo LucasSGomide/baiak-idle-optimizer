@@ -12,20 +12,34 @@ an entry with no live consequence is noise.
 
 ---
 
-## Snapshot links decay on their own
+## Snapshot links laid down before roadmap 54 are already rotten
 
-`character_snapshot.captured_at` moves forward whenever the same build is snapshotted again, but
-`capture.start_snapshot_id` was resolved against that timestamp and then frozen. A link that was
-correct when the capture loaded can end up pointing at a snapshot taken *after* the run ended.
+`character_snapshot.captured_at` no longer moves — it is frozen at the moment a build was first
+seen, and `last_seen_at` absorbs the refresh. **Every link written before that is still wrong**, and
+none of them can be repaired: the timestamps they were chosen against are gone.
 
-Captures 86 and 87 both link snapshot 78, whose `captured_at` is 05:31:48 — after both runs. This
-also makes `compare-run-pair` refuse the pair, because equal start snapshots read as "no respec
-between them".
+The damage is near-total, not incidental. 77 of the 79 captures carrying a start link point at a
+snapshot whose `captured_at` falls after the capture *ended*, and the 79 captures share only 29
+distinct start snapshots. The shape is the recording protocol's own: run, then snapshot, and the
+no-op dedupe used to drag the row to ~1s past the run it was meant to precede.
 
-**Nothing looks wrong when this happens.** Check the linked snapshot's `captured_at` against the
-capture window before trusting any provenance.
+An impossible timestamp is not the same as a wrong build — capture 87 → snapshot 78 is arguably
+still the right row, since that build never moved. The live consequence is the **collapse**:
+`compare-run-pair` refuses a pair whose two sides link the same start snapshot, reading it as "no
+respec between them", and 79 captures sharing 29 snapshots means that refusal fires far more often
+than it should. Captures 86 and 87 are the proven case.
 
-*Owner:* [roadmap 53](../roadmap/53-snapshot-links-decay-as-captured-at-moves.md).
+Check the linked snapshot's `captured_at` against the capture window before trusting provenance on
+anything loaded before 2026-08-08:
+
+```sql
+select c.id, c.started_at, c.ended_at, c.start_snapshot_id, s.captured_at
+from capture c join character_snapshot s on s.id = c.start_snapshot_id
+where s.captured_at >= c.started_at order by c.id desc;
+```
+
+*Owner:* [roadmap 54](../roadmap/54-snapshot-links-decay-as-captured-at-moves.md) fixed the cause.
+The `compare-run-pair` refusal misfiring on collapsed links has no owner yet.
 
 ## A snapshot can be fresh and still wrong
 
