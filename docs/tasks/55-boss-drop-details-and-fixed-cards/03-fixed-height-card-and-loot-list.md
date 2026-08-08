@@ -14,7 +14,7 @@
 ## Technical details
 - **Front-end** — `BossCard` loses `isExpanded`, the `Show all N drops` button and
   `RAREST_DROP_COUNT`. All drops render, always.
-- **Front-end** — `COLLAPSED_HEIGHT` becomes one fixed card height (~`34rem`, tuned on screen); the
+- **Front-end** — `COLLAPSED_HEIGHT` becomes one fixed card height (`42rem`, tuned on screen — 34rem left the loot box only two rows tall); the
   loot section is the only `overflow-y-auto` region and fills the space left over.
 - **Front-end** — header, stats, resists, deals and summons stay pinned, so a card that summons
   just gets a shorter loot box.
@@ -26,12 +26,12 @@
   value now only mis-sizes the scroll box.
 
 ## Acceptance criteria
-- [ ] `(unit)` `formatDropPercent` formats `100` and `0.25` from the API field, doing no division
-- [ ] `(unit)` `BossCard` renders every drop, with no `Show all N drops` control present
-- [ ] `(unit)` drops render as list items in the API's order, rarest first
-- [ ] `(unit)` `BossCard` renders no `Table` element and no `maxAmount` value
-- [ ] `(unit)` two cards with very different drop counts render at the same fixed height
-- [ ] `(manual)` a card with summons shows a shorter loot box while header, stats, resists and
+- [x] `(unit)` `formatDropPercent` formats `100` and `0.25` from the API field, doing no division
+- [x] `(unit)` `BossCard` renders every drop, with no `Show all N drops` control present
+- [x] `(unit)` drops render as list items in the API's order, rarest first
+- [x] `(unit)` `BossCard` renders no `Table` element and no `maxAmount` value
+- [x] `(unit)` two cards with very different drop counts render at the same fixed height
+- [x] `(manual)` a card with summons shows a shorter loot box while header, stats, resists and
       deals stay pinned, and the grid does not stagger
 
 ## References

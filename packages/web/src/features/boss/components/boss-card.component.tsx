@@ -1,19 +1,14 @@
-import { useState } from 'react';
-
 import { Badge } from '@/shared/ui/badge';
-import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Sprite } from '@/shared/ui/sprite.component';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
 import type { Boss, BossElement } from '../types/boss.type';
 import {
   EFFECTIVE_HP_HINT,
-  formatChance,
   formatDamageRange,
+  formatDropPercent,
   formatNumber,
   formatResistance,
-  RAREST_DROP_COUNT,
   rarityLabel,
 } from '../utils/boss-format.util';
 
@@ -24,16 +19,14 @@ import {
 const NO_HIGHLIGHT: BossElement[] = [];
 
 /**
- * Every collapsed card is this tall, so a grid row does not stagger.
+ * Every card is exactly this tall, expanded or not — there is no longer an expanded state. The
+ * sections above the loot are pinned and the loot scrolls in whatever space is left, so a boss with
+ * 65 drops and one with 3 are the same size and a grid row cannot stagger.
  *
- * Measured, not guessed: across the three-column range the 96 collapsed cards run 629px to 797px,
- * the tall end being the handful that summon. 800px clears the tallest with a few pixels to spare.
- *
- * It is a hardcoded number and it will go stale — adding a section to the card means re-measuring.
- * The alternative was padding the sparse cards with blank rows, and a card full of empty labels
- * reads as broken data.
+ * Still a hardcoded number, and it will still go stale. What changed is the cost: a stale value now
+ * only means a taller or shorter scroll box inside a card, never a staggered grid.
  */
-const COLLAPSED_HEIGHT = 'min-h-[50rem]';
+const CARD_HEIGHT = 'h-[42rem]';
 
 interface BossCardProps {
   boss: Boss;
@@ -53,13 +46,8 @@ interface BossCardProps {
  * declares no abilities at all, and a card full of blank labels reads as broken data.
  */
 export function BossCard({ boss, highlightedElements = NO_HIGHLIGHT }: BossCardProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const rarest = boss.loot.slice(0, RAREST_DROP_COUNT);
-  const shown = isExpanded ? boss.loot : rarest;
-  const hasMore = boss.loot.length > rarest.length;
-
   return (
-    <Card className={isExpanded ? undefined : COLLAPSED_HEIGHT}>
+    <Card className={CARD_HEIGHT}>
       <CardHeader className="flex flex-wrap items-center gap-3">
         {/*
           Keyed on `gameKey`, never `name` — the manifest says `grand_master_oberon` and the heading
@@ -74,7 +62,11 @@ export function BossCard({ boss, highlightedElements = NO_HIGHLIGHT }: BossCardP
         <span className="text-muted-foreground text-sm">Level {boss.minLevel}+</span>
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      {/*
+        `min-h-0` on a flex child is what lets the loot box shrink instead of overflowing the card:
+        a flex item defaults to `min-height: auto`, which refuses to go below its content.
+      */}
+      <CardContent className="flex min-h-0 flex-1 flex-col gap-4">
         <dl className="grid grid-cols-3 gap-3 text-sm">
           <div>
             <Tooltip>
@@ -150,46 +142,32 @@ export function BossCard({ boss, highlightedElements = NO_HIGHLIGHT }: BossCardP
           </div>
         )}
 
+        {/*
+          The one region that scrolls, and the one that takes the space the pinned sections above it
+          left over — so a boss that summons simply gets a shorter drop list. `Max` is gone from the
+          row on purpose: it is a number for two of the drops on a table and dead weight on the rest.
+        */}
         {boss.loot.length > 0 && (
-          <div>
-            <h3 className="text-muted-foreground text-xs uppercase">
-              {isExpanded ? 'All drops' : 'Rarest drops'}
-            </h3>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Item</TableHead>
-                  <TableHead>Chance</TableHead>
-                  <TableHead>Max</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {shown.map((entry) => (
-                  <TableRow key={`${entry.itemKey}-${entry.chance}`}>
-                    <TableCell className="flex items-center gap-2">
-                      {/*
-                      Drop tables are the well-covered half: 1,231 of the 1,235 distinct loot keys
-                      have a sprite, so this cell is almost always filled.
-                    */}
-                      <Sprite kind="item" name={entry.itemKey} />
-                      {entry.itemKey}
-                    </TableCell>
-                    <TableCell>{formatChance(entry.chance)}</TableCell>
-                    <TableCell>{formatNumber(entry.maxAmount)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            {hasMore && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="mt-2"
-                onClick={() => setIsExpanded(!isExpanded)}
-              >
-                {isExpanded ? 'Show rarest only' : `Show all ${boss.loot.length} drops`}
-              </Button>
-            )}
+          <div className="flex min-h-0 flex-1 flex-col">
+            <h3 className="text-muted-foreground text-xs uppercase">Drops ({boss.loot.length})</h3>
+            <ul aria-label="Drops" className="mt-1 min-h-0 flex-1 overflow-y-auto text-sm">
+              {boss.loot.map((entry) => (
+                <li
+                  key={`${entry.itemKey}-${entry.chance}`}
+                  className="flex items-center gap-2 py-1"
+                >
+                  {/*
+                    Drop tables are the well-covered half: 1,231 of the 1,235 distinct loot keys
+                    have a sprite, so this cell is almost always filled.
+                  */}
+                  <Sprite kind="item" name={entry.itemKey} />
+                  <span className="min-w-0 flex-1 truncate">{entry.itemKey}</span>
+                  <span className="text-muted-foreground shrink-0">
+                    {formatDropPercent(entry.dropPercent)}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </CardContent>

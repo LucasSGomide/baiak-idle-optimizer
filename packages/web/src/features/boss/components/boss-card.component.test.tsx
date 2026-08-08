@@ -1,6 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { aMonsterSprite, aSpriteManifest } from '@/shared/hooks/sprite-manifest.mock';
@@ -39,6 +38,11 @@ function itemSources(): string[] {
   return [...document.querySelectorAll('img[data-sprite="item"]')].map(
     (image) => image.getAttribute('src') ?? '',
   );
+}
+
+/** The scrolling drop list, named so the resist and summon lists on the same card are not caught. */
+function dropList(): HTMLElement {
+  return screen.getByRole('list', { name: 'Drops' });
 }
 
 /** Monster sprites are backgrounds on a span, so they are found the same structural way. */
@@ -104,15 +108,43 @@ describe('BossCard', () => {
     expect(itemSources()).toContain(`${SPRITE_HOST}/object/25382.png?v=4`);
   });
 
-  it('sprites the rows revealed by expanding to the full drop table', async () => {
-    // `gold coin` is past the rarest-drops cut, so its sprite can only appear once expanded.
+  it('renders every drop, with nothing left behind an expand control', () => {
+    const boss = aBoss();
+
+    renderWithQuery(<BossCard boss={boss} />, withManifest());
+
+    expect(within(dropList()).getAllByRole('listitem')).toHaveLength(boss.loot.length);
+    // `gold coin` is the last of five — under the old four-row cut it needed a click to appear.
+    expect(itemSources()).toContain(`${SPRITE_HOST}/object/3031.png?v=4`);
+    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Show rarest/ })).not.toBeInTheDocument();
+  });
+
+  it('lists the drops in the order the API sent them, rarest first', () => {
     renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
 
-    expect(itemSources()).not.toContain(`${SPRITE_HOST}/object/3031.png?v=4`);
+    // A row reads `falcon shield0.6%` — the percentage is stripped to leave the name it follows.
+    const names = within(dropList())
+      .getAllByRole('listitem')
+      .map((row) => (row.textContent ?? '').replace(/[\d.]+%$/, ''));
 
-    await userEvent.click(screen.getByRole('button', { name: /Show all/ }));
+    expect(names).toEqual([
+      'falcon shield',
+      'falcon coif',
+      'falcon escutcheon',
+      'gold token',
+      'gold coin',
+    ]);
+  });
 
-    expect(itemSources()).toContain(`${SPRITE_HOST}/object/3031.png?v=4`);
+  it('shows each drop’s percentage and drops the max-amount column entirely', () => {
+    const { container } = renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
+
+    expect(screen.getByText('0.6%')).toBeInTheDocument();
+    expect(screen.getByText('65.3%')).toBeInTheDocument();
+    // `maxAmount` is still on the DTO and deliberately unrendered — `gold coin` carries 100.
+    expect(screen.queryByText('100')).not.toBeInTheDocument();
+    expect(container.querySelector('table')).toBeNull();
   });
 
   it('leaves a loot row the manifest does not carry as text alone', () => {
@@ -140,9 +172,8 @@ describe('BossCard', () => {
 
 /**
  * jsdom has no layout, so none of this measures a pixel. What it can hold is the *contract* the
- * equal-height rule is made of: the constraint is a property of the collapsed card rather than of
- * the boss's data, it is lifted on expansion, and the classes that keep a wide drop table inside
- * its own card are still on the elements that carry them.
+ * equal-height rule is made of: the height is a property of the card rather than of the boss's
+ * data, there is no state that lifts it, and the loot list is the one region allowed to scroll.
  */
 describe('BossCard height', () => {
   function cardElement(container: HTMLElement): HTMLElement {
@@ -153,39 +184,36 @@ describe('BossCard height', () => {
     return card as HTMLElement;
   }
 
-  it('constrains a sparse card and a summoning one to the same collapsed height', () => {
-    const withSummons = renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
-    const summoning = cardElement(withSummons.container).className;
+  it('gives a five-drop card and a one-drop card the same fixed height', () => {
+    const many = renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
+    const withFiveDrops = cardElement(many.container).className;
 
-    withSummons.unmount();
+    many.unmount();
 
-    const lonely = renderWithQuery(
+    const few = renderWithQuery(
       <BossCard boss={aLonelyBoss({ summons: [], summonCount: null })} />,
       withManifest(),
     );
 
-    expect(cardElement(lonely.container).className).toContain('min-h-[50rem]');
-    expect(summoning).toContain('min-h-[50rem]');
+    expect(withFiveDrops).toContain('h-[42rem]');
+    expect(cardElement(few.container).className).toContain('h-[42rem]');
+    // Not a floor the taller card can grow past — a fixed height, which is what stops the stagger.
+    expect(withFiveDrops).not.toContain('min-h-[');
   });
 
-  it('lifts the constraint once the drop table is expanded', async () => {
+  it('scrolls the drops and nothing else', () => {
     const { container } = renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
 
-    expect(cardElement(container).className).toContain('min-h-[50rem]');
+    const scrollers = [...container.querySelectorAll('[class*="overflow-y-auto"]')];
 
-    await userEvent.click(screen.getByRole('button', { name: /Show all \d+ drops/ }));
-
-    expect(cardElement(container).className).not.toContain('min-h-[50rem]');
+    expect(scrollers).toEqual([dropList()]);
   });
 
-  it('keeps the card min-w-0 and the drop table inside its own scroll container', () => {
+  it('keeps the card min-w-0 so a long item name cannot push the grid', () => {
     const { container } = renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
 
-    // Without `min-w-0` a grid item defaults to `min-width: auto`, and the widest drop table would
-    // push the card — and the page body — past the viewport instead of scrolling inside itself.
+    // Without `min-w-0` a grid item defaults to `min-width: auto`, and the widest drop row would
+    // push the card — and the page body — past the viewport instead of truncating inside it.
     expect(cardElement(container).className).toContain('min-w-0');
-
-    const table = container.querySelector('table');
-    expect(table?.parentElement?.className).toContain('overflow-x-auto');
   });
 });

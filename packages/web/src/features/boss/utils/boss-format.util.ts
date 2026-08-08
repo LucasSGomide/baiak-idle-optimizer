@@ -10,9 +10,6 @@ import type { Boss, Rarity } from '../types/boss.type';
 
 export const UNKNOWN = '—';
 
-/** How many drops a collapsed card shows. Loot runs to 65 entries on the worst boss. */
-export const RAREST_DROP_COUNT = 4;
-
 /**
  * Effective HP rests on a single bosstiary reading (roadmap 37, Blockers). The card says so rather
  * than printing it like a figure the game states.
@@ -47,10 +44,16 @@ export function formatResistance(value: number): string {
 }
 
 /**
- * The raw source figure, lower being rarer. It is not turned into a percentage: the denominator
- * the game divides by is not documented anywhere in `docs/knowledge-base/wiki/`, and inventing one would print a
- * number the API never claimed (non-negotiable 9).
+ * How many fraction digits a drop percent keeps. The source is an integer over 1,000, so three is
+ * exact — and the default two would round the rarest tail of the table down to a flat `0%`.
  */
-export function formatChance(chance: number): string {
-  return formatDecimal(chance);
+const DROP_PERCENT_DIGITS = 3;
+
+/**
+ * The API's `dropPercent`, printed. The division that produced it happened on the back end, and it
+ * stays there: the denominator is derived from the seeded data rather than stated by the game, and
+ * the web is not where that call gets made (non-negotiable 9).
+ */
+export function formatDropPercent(dropPercent: number): string {
+  return `${formatDecimal(dropPercent, DROP_PERCENT_DIGITS)}%`;
 }
