@@ -24,4 +24,6 @@ Items 01–06, 10, 15–19, 21–23, 30–34, 36–38, 45–48 and 50–53 are `
 the breakdown learned lives in an `## As built` section on the roadmap doc — see
 [../roadmap/](../roadmap/).
 
-_No breakdown is open. Create one with `/roadmap-task-breakdown NN`._
+| # | Roadmap item | Tasks | Progress | Status |
+|---|---|---|---|---|
+| [49](49-attack-speed-on-a-standalone-boss/) | Does attack speed pay on a boss? The context-dependent weight | 5 | 0/5 | not-started |
