@@ -99,6 +99,34 @@ packages/web/src/test/render.setup.tsx
 packages/web/vitest.setup.ts
 ```
 
+## Where a script lives
+
+Python and Node scripts sit outside the suffix rule — they are named by what they do
+(`extract_trees.py`, `roadmap_sync.py`). What is standardised is **which folder owns them**:
+
+| Folder | Owns | Test |
+| --- | --- | --- |
+| `.claude/skills/<skill>/scripts/` | a skill's own tooling | Nothing outside that skill runs or reads it |
+| `scripts/` | repo tooling | `make` invokes it, or `docs/` tells a human to run it |
+| `tools/<thing>/` | a self-contained artefact with its own lifecycle | It is installed or shipped somewhere, not run from the repo |
+
+**A skill script is the narrow case, not the default.** `buildcode.py` and its `nodes.json` qualify:
+only `tibia-idle-build` calls them. `roadmap_sync.py` does not — `make roadmap-sync` and
+`make roadmap-check` run it, so it is repo tooling that a skill happens to invoke. Neither do
+`extract_catalog.py`, `fetch_server_config.py` or `rank_hunts.py`, all documented for humans in
+`docs/knowledge-base/README.md`.
+
+A skill's `reference/` folder is **singular**, and holds the docs its `SKILL.md` loads on demand.
+
+**Invoke every script from the repo root, by its root-relative path.** A `SKILL.md` that `cd`s into
+its own folder makes every later `scripts/…` in that file ambiguous — the one bug this rule exists to
+prevent.
+
+**Known exception:** `scripts/extract_trees.py` writes
+`.claude/skills/tibia-idle-build/scripts/nodes.json`, so a repo script owns a file inside a skill.
+It is accepted, not accidental — `docs/explorations/06-retire-the-markdown-folders.md` records it as
+a blocker. Do not add a second one.
+
 ## Resolved ambiguities
 
 - **Ports and adapters, and the two exceptions.** An injectable contract is `x.port.ts` (interface +

@@ -31,14 +31,14 @@ answers everything ("add a regression test for the bug I just fixed in X"), skip
 Given one or more target files, work them one at a time, fewest dependencies first, so later files
 can reuse the mock factories the earlier ones established.
 
-1. **Pick the reference by suffix.** Always load [General](./references/general.md) first, then:
+1. **Pick the reference by suffix.** Always load [General](./reference/general.md) first, then:
 
    | File under test | Kind | Reference |
    | --- | --- | --- |
-   | `.use-case.ts` (`application/read`, `application/write`) | unit | [Use cases](./references/use-case.md) |
-   | `.aggregate.ts` / `.entity.ts` / `.vo.ts` | unit | [Domain objects](./references/domain-objects.md) |
-   | `.repository.ts` / `.dao.ts` / `.adapter.ts` in `infrastructure/` | integration | [Integration](./references/integration.md) |
-   | `.controller.ts` | integration | [Integration](./references/integration.md) |
+   | `.use-case.ts` (`application/read`, `application/write`) | unit | [Use cases](./reference/use-case.md) |
+   | `.aggregate.ts` / `.entity.ts` / `.vo.ts` | unit | [Domain objects](./reference/domain-objects.md) |
+   | `.repository.ts` / `.dao.ts` / `.adapter.ts` in `infrastructure/` | integration | [Integration](./reference/integration.md) |
+   | `.controller.ts` | integration | [Integration](./reference/integration.md) |
    | `.validator.ts`, `.service.ts`, `.mapper.ts`, guards, filters, interceptors, `.util.ts` | unit | General alone is enough |
 
    **Everything is tested** — there is no "too thin to test" tier. Interfaces (`domain/repository/`,
