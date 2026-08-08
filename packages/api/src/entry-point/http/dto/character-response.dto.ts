@@ -138,8 +138,17 @@ export class SnapshotStatResponseDto {
 }
 
 export class CharacterSnapshotResponseDto {
-  @ApiProperty({ example: '2026-01-01T00:00:00.000Z' })
+  @ApiProperty({
+    example: '2026-01-01T00:00:00.000Z',
+    description: 'Frozen: when this build was first seen. Capture links resolve against it',
+  })
   capturedAt!: Date;
+
+  @ApiProperty({
+    example: '2026-01-01T00:00:00.000Z',
+    description: 'When this build was last observed — moves every time it is re-snapshotted',
+  })
+  lastSeenAt!: Date;
 
   @ApiProperty({ example: 120 })
   level!: number;
@@ -169,6 +178,7 @@ export class CharacterSnapshotResponseDto {
   static from(readModel: CharacterSnapshotReadModel): CharacterSnapshotResponseDto {
     const dto = new CharacterSnapshotResponseDto();
     dto.capturedAt = readModel.capturedAt;
+    dto.lastSeenAt = readModel.lastSeenAt;
     dto.level = readModel.level;
     dto.skills = readModel.skills;
     dto.talents = readModel.talents.map((talent) => SnapshotTalentResponseDto.from(talent));

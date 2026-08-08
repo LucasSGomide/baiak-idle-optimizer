@@ -118,6 +118,7 @@ async function seedSnapshotLink(db: DbType, gameSnapshotId: number, captureId: n
         characterId: characterRow.id,
         gameSnapshotId,
         capturedAt: new Date('2025-12-31T00:00:00.000Z'),
+        lastSeenAt: new Date('2025-12-31T00:00:00.000Z'),
         buildHash: 'any-build-hash',
         level: 180,
       })

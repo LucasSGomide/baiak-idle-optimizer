@@ -65,6 +65,7 @@ function bracket(props?: {
             snapshotId: 100 + characterId,
             characterId,
             capturedAt: new Date('2025-12-31T23:00:00.000Z'),
+            lastSeenAt: new Date('2025-12-31T23:00:00.000Z'),
             buildHash: props?.beforeHash ?? 'a'.repeat(64),
           },
     after:
@@ -74,6 +75,7 @@ function bracket(props?: {
             snapshotId: 200 + characterId,
             characterId,
             capturedAt: new Date('2026-01-01T03:00:00.000Z'),
+            lastSeenAt: new Date('2026-01-01T03:00:00.000Z'),
             buildHash: props?.afterHash ?? 'a'.repeat(64),
           },
   };

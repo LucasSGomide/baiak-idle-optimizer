@@ -144,7 +144,7 @@ async function seedSnapshot(
   const row = firstRow(
     await db
       .insert(characterSnapshot)
-      .values({ ...props, level: 180 })
+      .values({ ...props, lastSeenAt: props.capturedAt, level: 180 })
       .returning({ id: characterSnapshot.id }),
   );
 

@@ -10,7 +10,10 @@ import type { SnapshotEquipmentResponseDto } from './snapshotEquipmentResponseDt
 import type { SnapshotStatResponseDto } from './snapshotStatResponseDto';
 
 export interface CharacterSnapshotResponseDto {
+  /** Frozen: when this build was first seen. Capture links resolve against it */
   capturedAt: string;
+  /** When this build was last observed — moves every time it is re-snapshotted */
+  lastSeenAt: string;
   level: number;
   /** Skill levels as reported by the game */
   skills: CharacterSnapshotResponseDtoSkills;

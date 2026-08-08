@@ -17,6 +17,9 @@ const defaultCharacterReadModel: CharacterReadModel = {
   vocation: Vocation.PALADIN,
   snapshot: {
     capturedAt: new Date('2026-01-01T00:00:00.000Z'),
+    // Deliberately later than `capturedAt`: a test that passes with the two equal proves nothing
+    // about which field it read.
+    lastSeenAt: new Date('2026-01-02T00:00:00.000Z'),
     level: 120,
     skills: { distance: 95 },
     talents: [{ nodeGameKey: 'p_might', nodeName: 'Might', rank: 10 }],

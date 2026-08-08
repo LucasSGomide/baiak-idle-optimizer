@@ -58,6 +58,8 @@ export function toSnapshotValues(
     characterId,
     gameSnapshotId,
     capturedAt: snapshot.capturedAt,
+    // A brand-new row was seen exactly once, so far.
+    lastSeenAt: snapshot.capturedAt,
     level: snapshot.level,
     buildHash: snapshot.buildHash,
     skills: snapshot.skills,

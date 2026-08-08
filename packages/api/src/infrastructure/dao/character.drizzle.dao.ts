@@ -70,14 +70,17 @@ export class DrizzleCharacterDao implements CharacterDao {
   /**
    * The snapshot closest to `moment` on the requested side, or undefined when there is none.
    *
-   * A snapshot row is not an instant, it is the span a build was observed over: `created_at` is
-   * when the build was first seen and `captured_at` is when it was last seen, because the
-   * `build_hash` dedupe rolls `captured_at` forward onto the existing row rather than inserting a
-   * second one. The "before" side therefore accepts either end of that span: a build first seen
-   * before the window brackets its start even though its `captured_at` has since moved past it,
-   * which is exactly the unchanged-build recording whose start and stop snapshots are one row.
-   * `captured_at` on its own still matches every snapshot taken and left alone before the window,
-   * so nothing that bracketed before stops bracketing now.
+   * A snapshot row is not an instant, it is the span a build was observed over, and since roadmap
+   * 54 the two ends of that span are named: `captured_at` is when the build was first seen and
+   * `last_seen_at` is when it was last seen. Each side of the bracket asks about a different end.
+   *
+   * - **before** — "which build was already running when the window opened", so it asks
+   *   `captured_at`. `created_at` stays in the `or` for the rows written before the freeze, whose
+   *   `captured_at` was dragged past their own window and would otherwise bracket nothing.
+   * - **after** — "which build was still being observed once the window closed", so it asks
+   *   `last_seen_at`. Asking `captured_at` here is what broke when the column stopped moving: a
+   *   run whose build never changed has no snapshot *first seen* after it, only one *last seen*
+   *   after it, and 71 of 79 captures are exactly that shape.
    */
   private async nearestSnapshot(
     characterId: number,
@@ -89,6 +92,7 @@ export class DrizzleCharacterDao implements CharacterDao {
         snapshotId: characterSnapshot.id,
         characterId: characterSnapshot.characterId,
         capturedAt: characterSnapshot.capturedAt,
+        lastSeenAt: characterSnapshot.lastSeenAt,
         buildHash: characterSnapshot.buildHash,
       })
       .from(characterSnapshot)
@@ -100,11 +104,11 @@ export class DrizzleCharacterDao implements CharacterDao {
                 lte(characterSnapshot.capturedAt, moment),
                 lte(characterSnapshot.createdAt, moment),
               )
-            : gte(characterSnapshot.capturedAt, moment),
+            : gte(characterSnapshot.lastSeenAt, moment),
         ),
       )
       .orderBy(
-        side === 'before' ? desc(characterSnapshot.capturedAt) : asc(characterSnapshot.capturedAt),
+        side === 'before' ? desc(characterSnapshot.capturedAt) : asc(characterSnapshot.lastSeenAt),
       )
       .limit(1);
 
@@ -147,6 +151,7 @@ export class DrizzleCharacterDao implements CharacterDao {
       .select({
         id: characterSnapshot.id,
         capturedAt: characterSnapshot.capturedAt,
+        lastSeenAt: characterSnapshot.lastSeenAt,
         level: characterSnapshot.level,
         skills: characterSnapshot.skills,
       })
@@ -160,6 +165,7 @@ export class DrizzleCharacterDao implements CharacterDao {
 
     return {
       capturedAt: row.capturedAt,
+      lastSeenAt: row.lastSeenAt,
       level: row.level,
       skills: (row.skills ?? {}) as Record<string, number>,
       talents: await this.talents(row.id),

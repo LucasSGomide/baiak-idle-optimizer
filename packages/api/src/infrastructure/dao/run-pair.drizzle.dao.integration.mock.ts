@@ -30,6 +30,7 @@ export async function seedBuildFactory(
         characterId: options.characterId,
         gameSnapshotId: options.gameSnapshotId,
         capturedAt: options.capturedAt ?? new Date('2099-01-01T00:00:00.000Z'),
+        lastSeenAt: options.capturedAt ?? new Date('2099-01-01T00:00:00.000Z'),
         createdAt: options.createdAt,
         level: options.level,
         buildHash: options.buildHash,

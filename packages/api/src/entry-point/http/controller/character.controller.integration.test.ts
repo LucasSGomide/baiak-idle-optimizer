@@ -201,6 +201,26 @@ describe('CharacterController', () => {
       await app.close();
     });
 
+    it('should expose a frozen capturedAt and a moving lastSeenAt after a dedupe', async () => {
+      const { app, repository } = await makeSut();
+      const { mockCharacterSnapshot: first } = mockCharacterSnapshotAggregateFactory();
+      const { mockCharacterSnapshot: again } = mockCharacterSnapshotAggregateFactory({
+        capturedAt: new Date('2026-01-05T00:00:00.000Z'),
+        volatile: { exp: 3_000_000, gold: 9, stamina: 90 },
+      });
+      await repository.save(first);
+      await repository.save(again);
+
+      const response = await app.inject({ method: 'GET', url: '/characters' });
+
+      const body = response.json<CharacterResponseDto[]>();
+      // Roadmap 54: the screen needs both — one answers "which build", the other "how current".
+      expect(body[0]?.snapshot?.capturedAt).toBe('2026-01-01T00:00:00.000Z');
+      expect(body[0]?.snapshot?.lastSeenAt).toBe('2026-01-05T00:00:00.000Z');
+
+      await app.close();
+    });
+
     it('should list a character with no snapshots with a null snapshot', async () => {
       const { app, db } = await makeSut();
       await db

@@ -394,7 +394,11 @@ describe('CaptureRecordingController', () => {
       // The build held still, so the one stored snapshot *is* the end side.
       const endSnapshot = firstRow(await db.select().from(characterSnapshot));
       expect(row.endSnapshotId).toBe(endSnapshot.id);
-      expect(row.endedAt?.getTime()).toBeLessThan(endSnapshot.capturedAt.getTime());
+      // Roadmap 54: what makes it the end side is that it was *last seen* after the last frame.
+      // `captured_at` is frozen at first sight and now sits before the window, so asserting on it
+      // here would be asserting the bug this item removed.
+      expect(row.endedAt?.getTime()).toBeLessThan(endSnapshot.lastSeenAt.getTime());
+      expect(endSnapshot.capturedAt.getTime()).toBeLessThanOrEqual(row.startedAt.getTime());
 
       await app.close();
     });

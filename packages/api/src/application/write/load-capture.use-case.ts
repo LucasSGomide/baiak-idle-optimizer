@@ -244,14 +244,18 @@ export class LoadCaptureUseCase {
     ).snapshotId;
   }
 
-  /** The earliest "after" across the party — the snapshot closest to the capture's end. */
+  /**
+   * The earliest "after" across the party — the snapshot closest to the capture's end. It compares
+   * `lastSeenAt` because that is the column the "after" bracket was selected on: a build that never
+   * changed is *last seen* after the run, never *first seen* after it.
+   */
   private tightestEnd(brackets: CharacterBracketReadModel[]): number | null {
     const candidates = brackets.flatMap((bracket) => bracket.after ?? []);
 
     if (candidates.length === 0) return null;
 
     return candidates.reduce((earliest, each) =>
-      each.capturedAt < earliest.capturedAt ? each : earliest,
+      each.lastSeenAt < earliest.lastSeenAt ? each : earliest,
     ).snapshotId;
   }
 

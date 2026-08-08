@@ -31,6 +31,17 @@ describe('CharacterResponseDto', () => {
       expect(dto.snapshot?.stats[0]?.source).toBe(StatSource.TALENT);
     });
 
+    it('should carry both snapshot timestamps through as distinct fields', () => {
+      const { sut, mockCharacterReadModel } = makeSut();
+
+      const dto = sut.from(mockCharacterReadModel);
+
+      // The mock deliberately sets them a day apart — equal values would prove nothing about
+      // which field was read.
+      expect(dto.snapshot?.capturedAt).toEqual(new Date('2026-01-01T00:00:00.000Z'));
+      expect(dto.snapshot?.lastSeenAt).toEqual(new Date('2026-01-02T00:00:00.000Z'));
+    });
+
     it('should map a character without snapshots to a null snapshot', () => {
       const { sut, mockCharacterReadModel } = makeSut();
 

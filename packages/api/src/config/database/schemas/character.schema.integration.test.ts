@@ -34,6 +34,7 @@ async function seedSnapshotFor(
         characterId,
         gameSnapshotId,
         capturedAt: new Date(capturedAt),
+        lastSeenAt: new Date(capturedAt),
         level: 250,
         buildHash: 'any-build-hash',
       })

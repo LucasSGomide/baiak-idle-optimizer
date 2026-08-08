@@ -62,6 +62,7 @@ export async function seedCharacterWithSnapshotsFactory(
       characterId: characterRow.id,
       gameSnapshotId: options.gameSnapshotId,
       capturedAt: snapshot.capturedAt,
+      lastSeenAt: snapshot.capturedAt,
       level: snapshot.level,
       buildHash: `hash-${options.name}-${snapshot.level}`,
     });

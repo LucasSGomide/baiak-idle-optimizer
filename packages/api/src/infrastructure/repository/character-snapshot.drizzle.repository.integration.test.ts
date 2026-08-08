@@ -118,13 +118,73 @@ describe('DrizzleCharacterSnapshotRepository', () => {
       const snapshotRows = await db.select().from(characterSnapshot);
       expect(snapshotRows).toHaveLength(1);
       expect(firstRow(snapshotRows).volatile).toEqual({ exp: 2_000_000, gold: 5, stamina: 100 });
-      expect(firstRow(snapshotRows).capturedAt).toEqual(new Date('2026-01-02T00:00:00.000Z'));
+
+      // Roadmap 54: `captured_at` is when this build was *first* seen and must not move — capture
+      // links were resolved against it and then frozen. `last_seen_at` is what absorbs the refresh.
+      expect(firstRow(snapshotRows).capturedAt).toEqual(new Date('2026-01-01T00:00:00.000Z'));
+      expect(firstRow(snapshotRows).lastSeenAt).toEqual(new Date('2026-01-02T00:00:00.000Z'));
 
       const imbuementRows = await db.select().from(snapshotImbuement);
       expect(imbuementRows).toHaveLength(2);
       for (const row of imbuementRows) {
         expect(row.msRemaining).toBe(1_000_000);
       }
+    });
+
+    it('should stamp a new build with the same instant on both timestamps', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot: first } = mockCharacterSnapshotAggregateFactory();
+      const { mockCharacterSnapshot: respecced } = mockCharacterSnapshotAggregateFactory({
+        capturedAt: new Date('2026-01-02T00:00:00.000Z'),
+        talents: [
+          { nodeGameKey: 'p_might', rank: 9 },
+          { nodeGameKey: 'p_aim', rank: 6 },
+        ],
+      });
+
+      await sut.save(first);
+      await sut.save(respecced);
+
+      const rows = await db.select().from(characterSnapshot).orderBy(characterSnapshot.id);
+      const inserted = rows[1];
+      // A brand-new row has been seen exactly once, so far.
+      expect(inserted?.capturedAt).toEqual(new Date('2026-01-02T00:00:00.000Z'));
+      expect(inserted?.lastSeenAt).toEqual(new Date('2026-01-02T00:00:00.000Z'));
+    });
+
+    it('should still dedupe against the newest build after an earlier one was refreshed', async () => {
+      const { sut, db } = await makeSut();
+      const { mockCharacterSnapshot: original } = mockCharacterSnapshotAggregateFactory();
+      const { mockCharacterSnapshot: respecced } = mockCharacterSnapshotAggregateFactory({
+        capturedAt: new Date('2026-01-02T00:00:00.000Z'),
+        talents: [
+          { nodeGameKey: 'p_might', rank: 9 },
+          { nodeGameKey: 'p_aim', rank: 6 },
+        ],
+      });
+      const { mockCharacterSnapshot: respeccedAgain } = mockCharacterSnapshotAggregateFactory({
+        capturedAt: new Date('2026-01-03T00:00:00.000Z'),
+        talents: [
+          { nodeGameKey: 'p_might', rank: 9 },
+          { nodeGameKey: 'p_aim', rank: 6 },
+        ],
+      });
+
+      await sut.save(original);
+      await sut.save(respecced);
+      // The refresh lands on the *newer* row, dragging its `last_seen_at` past nothing — but
+      // `latestSnapshot` still orders on the frozen `captured_at`, so this is the case that proves
+      // first-seen order and last-seen order agree on which build is newest.
+      const third = await sut.save(respeccedAgain);
+
+      expect(third.deduplicated).toBe(true);
+
+      const rows = await db.select().from(characterSnapshot).orderBy(characterSnapshot.id);
+      expect(rows).toHaveLength(2);
+      expect(rows[1]?.capturedAt).toEqual(new Date('2026-01-02T00:00:00.000Z'));
+      expect(rows[1]?.lastSeenAt).toEqual(new Date('2026-01-03T00:00:00.000Z'));
+      // The older build was never touched by the refresh.
+      expect(rows[0]?.lastSeenAt).toEqual(new Date('2026-01-01T00:00:00.000Z'));
     });
 
     it('should insert a second snapshot when a talent rank changes, retaining both', async () => {

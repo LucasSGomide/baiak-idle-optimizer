@@ -1160,6 +1160,7 @@ describe('DrizzleCaptureRepository', () => {
             characterId: firstRow(await db.select().from(character)).id,
             gameSnapshotId,
             capturedAt: START,
+            lastSeenAt: START,
             level: 120,
             buildHash: 'only-this-capture-referenced-it',
           })

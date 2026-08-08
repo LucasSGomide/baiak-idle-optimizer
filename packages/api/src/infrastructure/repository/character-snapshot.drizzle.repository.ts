@@ -129,6 +129,12 @@ export class DrizzleCharacterSnapshotRepository implements CharacterSnapshotRepo
     return row.id;
   }
 
+  /**
+   * The row the dedupe compares against. Ordering stays on `captured_at` now that it is frozen: a
+   * row can only be refreshed while it is already the latest, so first-seen order and last-seen
+   * order agree on which build is newest. `character-snapshot.drizzle.repository.integration.test`
+   * pins that, because the column no longer means what it used to.
+   */
   private async latestSnapshot(
     tx: TransactionType,
     characterId: number,
@@ -145,7 +151,11 @@ export class DrizzleCharacterSnapshotRepository implements CharacterSnapshotRepo
 
   /**
    * The dedupe path: the build is unchanged, so the existing row absorbs the newer capture —
-   * volatile fields, capture time and imbuement hunt time move; everything hashed stays put.
+   * volatile fields, last-seen time and imbuement hunt time move; everything hashed stays put.
+   *
+   * `captured_at` is deliberately **not** in the `set`. It is when this build was first seen, and
+   * `capture.start_snapshot_id` was resolved against that instant and then frozen — moving it here
+   * is what rotted 77 of 79 capture links before roadmap 54.
    */
   private async refreshVolatile(
     tx: TransactionType,
@@ -154,7 +164,7 @@ export class DrizzleCharacterSnapshotRepository implements CharacterSnapshotRepo
   ): Promise<void> {
     await tx
       .update(characterSnapshot)
-      .set({ volatile: snapshot.volatile, capturedAt: snapshot.capturedAt })
+      .set({ volatile: snapshot.volatile, lastSeenAt: snapshot.capturedAt })
       .where(eq(characterSnapshot.id, snapshotId));
 
     const equipmentRows = await tx

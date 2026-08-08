@@ -47,7 +47,10 @@ export interface SnapshotStatReadModel {
 }
 
 export interface CharacterSnapshotReadModel {
+  /** Frozen: when this build was first seen. Capture links are resolved against it. */
   capturedAt: Date;
+  /** Moves on every re-observation of the same build — how current this row is. */
+  lastSeenAt: Date;
   level: number;
   skills: Record<string, number>;
   talents: SnapshotTalentReadModel[];
@@ -78,7 +81,10 @@ export interface PartyMemberReadModel {
 export interface SnapshotBracketReadModel {
   snapshotId: number;
   characterId: number;
+  /** Frozen: when this build was first seen. The "before" side brackets on this. */
   capturedAt: Date;
+  /** When this build was last observed. The "after" side brackets on this. */
+  lastSeenAt: Date;
   buildHash: string;
 }
 

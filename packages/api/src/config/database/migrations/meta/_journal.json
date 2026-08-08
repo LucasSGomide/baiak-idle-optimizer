@@ -190,6 +190,13 @@
       "when": 1786140341620,
       "tag": "0026_combat_event_source_attribution",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1786175853210,
+      "tag": "0027_freeze_captured_at_add_last_seen_at",
+      "breakpoints": true
     }
   ]
 }

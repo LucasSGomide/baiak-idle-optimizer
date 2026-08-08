@@ -20,6 +20,7 @@ export const getCharacterControllerListResponseMock = (): CharacterResponseDto[]
     snapshot: {
       ...{
         capturedAt: `${faker.date.past().toISOString().split('.')[0]}Z`,
+        lastSeenAt: `${faker.date.past().toISOString().split('.')[0]}Z`,
         level: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
         skills: {
           [faker.string.alphanumeric(5)]: faker.number.float({

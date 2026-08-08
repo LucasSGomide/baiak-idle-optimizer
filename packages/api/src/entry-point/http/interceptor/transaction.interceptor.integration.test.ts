@@ -38,6 +38,7 @@ class TransactionProbe {
       characterId: row.id,
       gameSnapshotId,
       capturedAt: CAPTURED_AT,
+      lastSeenAt: CAPTURED_AT,
       level: 100,
       buildHash: 'c'.repeat(64),
     });

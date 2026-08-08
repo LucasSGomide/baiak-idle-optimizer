@@ -1116,7 +1116,14 @@
           "capturedAt": {
             "format": "date-time",
             "type": "string",
-            "example": "2026-01-01T00:00:00.000Z"
+            "example": "2026-01-01T00:00:00.000Z",
+            "description": "Frozen: when this build was first seen. Capture links resolve against it"
+          },
+          "lastSeenAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-01-01T00:00:00.000Z",
+            "description": "When this build was last observed — moves every time it is re-snapshotted"
           },
           "level": {
             "type": "number",
@@ -1155,6 +1162,7 @@
         },
         "required": [
           "capturedAt",
+          "lastSeenAt",
           "level",
           "skills",
           "talents",

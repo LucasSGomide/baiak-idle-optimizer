@@ -42,6 +42,12 @@ export const character = pgTable(
  *
  * `build_hash` covers the durable build; `volatile` holds exp/gold/stamina and imbuement `ms`, which
  * are deliberately outside the hash so repeat captures of an unchanged build dedupe.
+ *
+ * The two timestamps are **not** interchangeable. `captured_at` is frozen at the moment this build
+ * was first seen and never moves again; `capture.start_snapshot_id` is resolved against it once and
+ * then frozen too, so a mutable `captured_at` silently rots provenance (roadmap 54). `last_seen_at`
+ * is what the dedupe path moves — it answers "how current is this row", which is the only question
+ * that ever wanted a moving timestamp.
  */
 export const characterSnapshot = pgTable(
   'character_snapshot',
@@ -54,6 +60,7 @@ export const characterSnapshot = pgTable(
       .notNull()
       .references(() => gameSnapshot.id),
     capturedAt: timestamp('captured_at', { withTimezone: true }).notNull(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
     level: integer('level').notNull(),
     buildHash: text('build_hash').notNull(),
     skills: jsonb('skills'),
