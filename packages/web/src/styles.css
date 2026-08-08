@@ -172,4 +172,36 @@
   body {
     @apply bg-background text-foreground text-sm/5;
   }
+
+  /*
+   * Scroll bars, set once for every scrolling region rather than per component. Left alone, a
+   * `overflow-y-auto` box inside a card draws the OS bar — a bright white slab on a dark card, which
+   * is what it looked like the first time one appeared inside the boss cards.
+   *
+   * The thumb is the same token as a border and the track is transparent, so a bar reads as an
+   * affordance you notice when you need it rather than as a chrome element sitting on the card.
+   * Firefox gets the two standard properties; the `::-webkit-` rules are what round the thumb.
+   */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: var(--radius-lg);
+    background-color: var(--border);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--muted-foreground);
+  }
 }

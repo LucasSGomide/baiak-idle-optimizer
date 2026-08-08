@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { Badge } from '@/shared/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/shared/ui/hover-card';
@@ -8,7 +10,6 @@ import { ItemDetails } from './item-details.component';
 import {
   EFFECTIVE_HP_HINT,
   formatDamageRange,
-  formatDropPercent,
   formatNumber,
   formatResistance,
   rarityLabel,
@@ -61,6 +62,14 @@ export function BossCard({
   highlightedElements = NO_HIGHLIGHT,
   itemsByKey = NO_ITEMS,
 }: BossCardProps) {
+  /**
+   * Which drop's panel is open, lifted out of the individual hover cards so scrolling the list can
+   * close it. Radix anchors the panel to its trigger, so a wheel tick over an open row drags the
+   * panel up the screen with the row it points at. Dismissing on scroll is the way out: the pointer
+   * is still over a row afterwards, and Radix reopens on the next `pointerenter`.
+   */
+  const [openDrop, setOpenDrop] = useState<string | null>(null);
+
   return (
     <Card className={CARD_HEIGHT}>
       <CardHeader className="flex flex-wrap items-center gap-3">
@@ -159,15 +168,23 @@ export function BossCard({
 
         {/*
           The one region that scrolls, and the one that takes the space the pinned sections above it
-          left over — so a boss that summons simply gets a shorter drop list. `Max` is gone from the
-          row on purpose: it is a number for two of the drops on a table and dead weight on the rest.
+          left over — so a boss that summons simply gets a shorter drop list.
+
+          The row is the item's name and nothing else. `Max` and the drop percentage both belong to
+          the detail panel: repeating a column of percentages down 65 rows crowds out the names,
+          which are what the list is scanned for.
         */}
         {boss.loot.length > 0 && (
           <div className="flex min-h-0 flex-1 flex-col">
             <h3 className="text-muted-foreground text-xs uppercase">Drops ({boss.loot.length})</h3>
-            <ul aria-label="Drops" className="mt-1 min-h-0 flex-1 overflow-y-auto text-sm">
+            <ul
+              aria-label="Drops"
+              className="mt-1 min-h-0 flex-1 overflow-y-auto text-sm"
+              onScroll={() => setOpenDrop(null)}
+            >
               {boss.loot.map((entry) => {
                 const item = itemsByKey.get(entry.itemKey);
+                const dropKey = `${entry.itemKey}-${entry.chance}`;
                 const row = (
                   <>
                     {/*
@@ -176,17 +193,11 @@ export function BossCard({
                     */}
                     <Sprite kind="item" name={entry.itemKey} />
                     <span className="min-w-0 flex-1 truncate">{entry.itemKey}</span>
-                    <span className="text-muted-foreground shrink-0">
-                      {formatDropPercent(entry.dropPercent)}
-                    </span>
                   </>
                 );
 
                 return (
-                  <li
-                    key={`${entry.itemKey}-${entry.chance}`}
-                    className="flex items-center gap-2 py-1"
-                  >
+                  <li key={dropKey} className="flex items-center gap-2 py-1">
                     {/*
                       A key the catalog does not carry keeps the plain row rather than opening an
                       empty panel. All 754 boss loot keys resolve today — this is the shape of a
@@ -195,7 +206,10 @@ export function BossCard({
                     {item === undefined ? (
                       row
                     ) : (
-                      <HoverCard>
+                      <HoverCard
+                        open={openDrop === dropKey}
+                        onOpenChange={(isOpen) => setOpenDrop(isOpen ? dropKey : null)}
+                      >
                         <HoverCardTrigger className="flex min-w-0 flex-1 items-center gap-2 text-left">
                           {row}
                         </HoverCardTrigger>

@@ -128,8 +128,7 @@ describe('BossesPage', () => {
     const drops = within(card).getByRole('list', { name: 'Drops' });
     const rows = within(drops).getAllByRole('listitem');
 
-    // A row reads `falcon shield0.6%` — the percentage is stripped to leave the name it follows.
-    expect(rows.map((row) => (row.textContent ?? '').replace(/[\d.]+%$/, ''))).toEqual([
+    expect(rows.map((row) => row.textContent)).toEqual([
       'falcon shield',
       'falcon coif',
       'falcon escutcheon',

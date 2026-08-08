@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -127,10 +127,9 @@ describe('BossCard', () => {
   it('lists the drops in the order the API sent them, rarest first', () => {
     renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
 
-    // A row reads `falcon shield0.6%` — the percentage is stripped to leave the name it follows.
     const names = within(dropList())
       .getAllByRole('listitem')
-      .map((row) => (row.textContent ?? '').replace(/[\d.]+%$/, ''));
+      .map((row) => row.textContent);
 
     expect(names).toEqual([
       'falcon shield',
@@ -141,12 +140,14 @@ describe('BossCard', () => {
     ]);
   });
 
-  it('shows each drop’s percentage and drops the max-amount column entirely', () => {
+  it('keeps the row to the item name — no percentage, no max amount, no table', () => {
     const { container } = renderWithQuery(<BossCard boss={aBoss()} />, withManifest());
 
-    expect(screen.getByText('0.6%')).toBeInTheDocument();
-    expect(screen.getByText('65.3%')).toBeInTheDocument();
-    // `maxAmount` is still on the DTO and deliberately unrendered — `gold coin` carries 100.
+    // Both numbers are on the DTO and both belong to the hover card: a column of them repeated
+    // down 65 rows crowds out the names, which are what the list is scanned for.
+    expect(screen.queryByText('0.6%')).not.toBeInTheDocument();
+    expect(screen.queryByText('65.3%')).not.toBeInTheDocument();
+    // `gold coin` carries a `maxAmount` of 100.
     expect(screen.queryByText('100')).not.toBeInTheDocument();
     expect(container.querySelector('table')).toBeNull();
   });
@@ -192,6 +193,18 @@ describe('BossCard drop details', () => {
 
     expect(screen.getByText('gold coin')).toBeInTheDocument();
     expect(screen.queryByText('absorb.physical')).not.toBeInTheDocument();
+  });
+
+  it('dismisses the panel when the drop list scrolls under it', async () => {
+    renderWithQuery(<BossCard boss={aBoss()} itemsByKey={itemsByKey} />, withManifest());
+
+    await userEvent.hover(screen.getByText('falcon shield'));
+    expect(await screen.findByText('legendary')).toBeInTheDocument();
+
+    // Radix anchors the panel to its trigger, so without this it slides up the screen with the row.
+    fireEvent.scroll(dropList());
+
+    await waitFor(() => expect(screen.queryByText('legendary')).not.toBeInTheDocument());
   });
 
   it('renders every drop as a row even with no catalog at all', () => {
