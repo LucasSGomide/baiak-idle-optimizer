@@ -13,7 +13,7 @@
 - It is still costing them. Snapshot 80, taken 91 ms into capture 87, is missing `critDmg`, `melee`
   and the `critChance 5` row that snapshots 79 and 81 both carry — it caught the character sheet
   mid-weapon-swap. Snapshot 81 is the only honest description of that run.
-- **This is not the same defect as roadmap 53.** That one is a storage bug: `captured_at` moves, so
+- **This is not the same defect as roadmap 54.** That one is a storage bug: `captured_at` moves, so
   frozen links rot. This one is about getting a *correct* snapshot in the first place. Fixing either
   leaves the other standing.
 - The whole point is to explore the angles before building one. The obvious one — have the
@@ -52,7 +52,7 @@
 - `packages/api/src/application/write/load-capture.use-case.ts:171` — `link()`, which writes
   `end_snapshot_id` at load time and never again.
 - `packages/api/src/entry-point/cli/snapshot-characters.cli.ts` — `make character-snapshot`.
-- `docs/roadmap/53-snapshot-links-decay-as-captured-at-moves.md` — the storage half of the snapshot
+- `docs/roadmap/54-snapshot-links-decay-as-captured-at-moves.md` — the storage half of the snapshot
   problem, independent of this.
 - `docs/explorations/README.md`, *The rule boundary* — no frame is ever sent to the game.
 

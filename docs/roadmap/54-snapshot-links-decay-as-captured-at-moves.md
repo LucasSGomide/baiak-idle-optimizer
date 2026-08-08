@@ -1,4 +1,4 @@
-# 53 — Snapshot links decay because `captured_at` moves
+# 54 — Snapshot links decay because `captured_at` moves
 
 **Depends on:** — · **Status:** not-started · **Estimate:** 3
 

@@ -48,7 +48,7 @@ AI build suggester's foundation: 25–29 each add one section on top of it, in t
 resistances → rotation → gear → imbuements, and it consumes [10](10-talent-planner.md)'s
 deterministic core, which is now `done`.
 
-[53](53-snapshot-links-decay-as-captured-at-moves.md) is small and jumps the queue on merit:
+[54](54-snapshot-links-decay-as-captured-at-moves.md) is small and jumps the queue on merit:
 `captured_at` moves under a frozen `start_snapshot_id`, so a capture's provenance rots with nothing
 looking wrong. Captures 86 and 87 are already unpairable because of it. Every measurement item
 downstream reads those links. [`known-limitations.md`](../knowledge-base/known-limitations.md) is
@@ -116,7 +116,7 @@ the suggestion layer on top of 40.
 | [35](35-party-wipes-and-death-history.md) | Deaths: collection, wipes and history | 6 | 04, 19 | not-started |
 | [49](49-attack-speed-on-a-standalone-boss.md) | Does attack speed pay on a boss? The context-dependent weight | 5 | 50 | in-progress |
 | [20](20-capture-refresh-button.md) | Capture refresh button | 3 | 04, 16 | not-started |
-| [53](53-snapshot-links-decay-as-captured-at-moves.md) | Snapshot links decay because `captured_at` moves | 3 | — | not-started |
+| [54](54-snapshot-links-decay-as-captured-at-moves.md) | Snapshot links decay because `captured_at` moves | 3 | — | not-started |
 
 ## Blocked
 
@@ -172,3 +172,4 @@ the suggestion layer on top of 40.
 | [50](50-load-wave-less-boss-captures.md) | Load wave-less boss captures, and re-load one from its stored file | 4 | — | done |
 | [51](51-capture-repository-return-shapes.md) | Capture repository return shapes, and a guard that actually checks them | 3 | — | done |
 | [52](52-attribute-combat-events-by-missile-id.md) | Attribute combat events to the ability that produced them | 7 | 51 | done |
+| [53](53-captures-table-revamp.md) | Captures table: paging, filters and a row action menu | 5 | 34, 47 | done |
