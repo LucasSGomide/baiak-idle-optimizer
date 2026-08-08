@@ -32,20 +32,6 @@ export function formatCaptureName(capture: Pick<Capture, 'name' | 'huntName' | '
 }
 
 /**
- * UTC to the minute, like the snapshot panel. A capture timestamp is read against the game's clock
- * and against other captures, never as local wall time.
- */
-export function formatCaptureInstant(instant: string): string {
-  const date = new Date(instant);
-
-  if (Number.isNaN(date.getTime())) {
-    return 'unknown';
-  }
-
-  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
-}
-
-/**
  * The capture's window as `1h 58m`. A capture with no `endedAt` never closed, which is a fact worth
  * showing rather than hiding behind a dash — the file ends without a final frame.
  */

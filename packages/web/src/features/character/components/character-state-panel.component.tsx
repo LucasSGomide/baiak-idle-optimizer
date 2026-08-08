@@ -5,9 +5,9 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
 import { Sprite } from '@/shared/ui/sprite.component';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
+import { formatInstant } from '@/shared/lib/date.util';
 import type { Character, CharacterSnapshot, SnapshotEquipment } from '../types/character.type';
 import {
-  formatCapturedAt,
   formatHuntTime,
   groupStatsBySource,
   humanizeKey,
@@ -39,10 +39,16 @@ export function CharacterStatePanel({ character }: CharacterStatePanelProps) {
               <Badge variant="secondary">{humanizeKey(vocation)}</Badge>
               {snapshot !== null && <Badge variant="outline">level {snapshot.level}</Badge>}
 
+              {/*
+                Two timestamps, both labelled. `capturedAt` is frozen at the moment this build was
+                first seen, so on its own it reads as a stale snapshot; `lastSeenAt` is the one that
+                answers "how current is this". Showing only one loses a fact the other carries.
+              */}
               {snapshot !== null && (
-                <p className="text-muted-foreground ml-auto text-xs/4">
-                  captured {formatCapturedAt(snapshot.capturedAt)}
-                </p>
+                <div className="text-muted-foreground ml-auto text-right text-xs/4">
+                  <p>build since {formatInstant(snapshot.capturedAt)}</p>
+                  <p>last seen {formatInstant(snapshot.lastSeenAt)}</p>
+                </div>
               )}
             </div>
 

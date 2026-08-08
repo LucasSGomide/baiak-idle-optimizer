@@ -209,6 +209,7 @@ export function aPlannerCharacter(overrides: Partial<PlannerCharacter> = {}): Pl
     vocation: 'paladin',
     snapshot: {
       capturedAt: '2026-08-01T10:00:00.000Z',
+      lastSeenAt: '2026-08-01T10:00:00.000Z',
       level: 183,
       skills: {},
       talents: [{ nodeGameKey: 'p_might', nodeName: 'Might', rank: 6 }],

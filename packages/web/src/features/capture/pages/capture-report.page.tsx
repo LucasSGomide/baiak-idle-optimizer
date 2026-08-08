@@ -4,13 +4,10 @@ import { useState } from 'react';
 import { useCaptureControllerReport } from '@/api/generated/captures/captures';
 import { Badge } from '@/shared/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
+import { formatInstant } from '@/shared/lib/date.util';
 import { ReportSegmentPanel } from '../components/report-segment.component';
 import type { CaptureReport, ReportSegment } from '../types/capture-report.type';
-import {
-  formatCaptureInstant,
-  formatHuntName,
-  heterogeneityReasonLabel,
-} from '../utils/capture-format.util';
+import { formatHuntName, heterogeneityReasonLabel } from '../utils/capture-format.util';
 
 /**
  * One capture, analysed: element split, damage share, crit rate, heal contribution, sustain and
@@ -62,9 +59,7 @@ function Report({ report }: { report: CaptureReport }) {
     <section>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-xl font-semibold">{formatHuntName(report)}</h1>
-        <span className="text-muted-foreground">
-          started {formatCaptureInstant(report.startedAt)}
-        </span>
+        <span className="text-muted-foreground">started {formatInstant(report.startedAt)}</span>
         <Link
           to="/captures/compare"
           search={{ before: report.id }}
@@ -133,8 +128,7 @@ function BlendedSegment({
 }
 
 function HeterogeneityWarning({ report }: { report: CaptureReport }) {
-  const changedAt =
-    report.heterogeneousAt === null ? null : formatCaptureInstant(report.heterogeneousAt);
+  const changedAt = report.heterogeneousAt === null ? null : formatInstant(report.heterogeneousAt);
 
   return (
     <output className="mt-4 flex flex-wrap items-center gap-2">

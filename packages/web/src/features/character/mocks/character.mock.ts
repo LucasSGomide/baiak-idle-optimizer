@@ -42,6 +42,9 @@ export function anEquipmentPiece(overrides: Partial<SnapshotEquipment> = {}): Sn
 export function aSnapshot(overrides: Partial<CharacterSnapshot> = {}): CharacterSnapshot {
   return {
     capturedAt: '2026-01-01T12:30:00.000Z',
+    // Deliberately later than `capturedAt`: a panel test that passes with the two equal proves
+    // nothing about which field it rendered.
+    lastSeenAt: '2026-01-03T08:15:00.000Z',
     level: 120,
     skills: { sword: 95, shielding: 88 },
     talents: [{ nodeGameKey: 'p_might', nodeName: 'Might', rank: 10 }],

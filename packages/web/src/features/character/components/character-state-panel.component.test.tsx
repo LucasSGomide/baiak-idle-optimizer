@@ -23,7 +23,10 @@ describe('CharacterStatePanel', () => {
     expect(screen.getByRole('heading', { name: 'Finorio' })).toBeInTheDocument();
     expect(screen.getByText('Knight')).toBeInTheDocument();
     expect(screen.getByText('level 120')).toBeInTheDocument();
-    expect(screen.getByText('captured 2026-01-01 12:30 UTC')).toBeInTheDocument();
+    // Both timestamps, both labelled. The mock sets them two days apart, so a panel rendering only
+    // `capturedAt` for both would fail here rather than pass by coincidence.
+    expect(screen.getByText('build since 01/01/2026-09:30')).toBeInTheDocument();
+    expect(screen.getByText('last seen 03/01/2026-05:15')).toBeInTheDocument();
   });
 
   it('reads vocation and level as badges rather than as bare text', () => {

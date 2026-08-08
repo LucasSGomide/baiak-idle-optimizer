@@ -20,6 +20,10 @@ export default defineConfig({
     env: {
       VITE_API_URL: 'http://localhost:3000',
       VITE_SPRITE_BASE_URL: 'https://baiakidle.com/api/things',
+      // Dates render in the viewer's timezone (`shared/lib/date.util.ts`), so the suite has to pin
+      // one — otherwise a UTC machine passes every local-time assertion for the wrong reason.
+      // Deliberately not UTC, and deliberately a non-whole-hour-free offset from it.
+      TZ: 'America/Sao_Paulo',
     },
     setupFiles: ['./vitest.setup.ts'],
     // Mirrors the API's `--selectProjects`: `pnpm test` is the fast tier, `test:integration` the

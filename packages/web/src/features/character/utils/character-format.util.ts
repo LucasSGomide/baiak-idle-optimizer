@@ -29,20 +29,6 @@ export function groupStatsBySource(
 }
 
 /**
- * `capturedAt` in UTC, to the minute. Deliberately not locale-formatted: a snapshot timestamp is
- * compared against the game's clock and against other snapshots, not read as local wall time.
- */
-export function formatCapturedAt(capturedAt: string): string {
-  const date = new Date(capturedAt);
-
-  if (Number.isNaN(date.getTime())) {
-    return 'unknown';
-  }
-
-  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
-}
-
-/**
  * An imbuement's `msRemaining` as hunt time left. It decays only while hunting, so this is
  * remaining hunt time, never a wall-clock countdown.
  */

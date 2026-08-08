@@ -174,7 +174,7 @@ describe('CaptureReportPage', () => {
     renderPage(1);
 
     expect(await screen.findByText('level up')).toBeInTheDocument();
-    expect(screen.getByText(/2026-01-01 12:22 UTC/)).toBeInTheDocument();
+    expect(screen.getByText(/01\/01\/2026-09:22/)).toBeInTheDocument();
   });
 
   it('renders a not-found state for a capture id nothing was loaded for', async () => {

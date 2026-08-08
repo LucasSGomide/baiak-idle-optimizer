@@ -32,6 +32,27 @@ async function openDetailOf(card: HTMLElement) {
 }
 
 describe('CharactersPage', () => {
+  it('renders both snapshot timestamps, in local time, from the API response', async () => {
+    server.use(
+      charactersHandler([
+        aCharacter({
+          snapshot: aSnapshot({
+            capturedAt: '2026-01-01T12:30:00.000Z',
+            lastSeenAt: '2026-01-03T08:15:00.000Z',
+          }),
+        }),
+      ]),
+    );
+
+    renderPage();
+
+    const finorio = await screen.findByRole('article', { name: 'Finorio character state' });
+    // TZ is pinned to America/Sao_Paulo (UTC-3) in vite.config.ts, so these differ from the UTC
+    // instants the API served — which is what proves the conversion happened.
+    expect(within(finorio).getByText('build since 01/01/2026-09:30')).toBeInTheDocument();
+    expect(within(finorio).getByText('last seen 03/01/2026-05:15')).toBeInTheDocument();
+  });
+
   it('renders one card per character with its snapshot summary', async () => {
     server.use(
       charactersHandler([
