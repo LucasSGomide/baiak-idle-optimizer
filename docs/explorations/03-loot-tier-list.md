@@ -2,8 +2,8 @@
 
 **Depends on:** R11 · **Verdict:** viable, not yet spiked · **Estimate:** 3
 
-**Verdict: viable, not yet spiked.** Every input exists; nothing has been built or measured. The
-weakest of the three docs, and the one most likely to be absorbed by the roadmap outright.
+**Verdict: viable, not yet spiked.** Every input exists; nothing has been built or measured. The last
+of the loot docs still standing, and the one most likely to be absorbed by the roadmap outright.
 
 ## Context
 - `lootSkip` currently holds 73 hand-curated entries. It was built by noticing junk, not by ranking

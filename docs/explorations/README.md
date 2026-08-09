@@ -13,8 +13,6 @@ with `/roadmap-plan-item`.
 |---|---|---|---|---|
 | [06](06-retire-the-markdown-folders.md) | Retire the markdown knowledge-base folders into the app | 8 | R08, R10, R20 | viable, not yet spiked |
 | [08](08-combat-action-model.md) | The combat action model: what one action does, and what modifies it | 7 | 07 | closed — ability id found on the wire, ingest built by [R52](../roadmap/52-attribute-combat-events-by-missile-id.md) |
-| [02](02-keeper-item-rules.md) | Alert when an item with wanted rolled attributes lands in the pouch | 6 | R14 | viable, verified |
-| [01](01-loot-pouch-alerts.md) | Sound alert when the Loot Pouch nears full / before auto-sell fires | 5 | 02 | viable, verified |
 | [05](05-deployed-capture-ingestion.md) | Capture ingestion when the API is not on your machine | 5 | R20 | viable, not yet spiked |
 | [07](07-damage-formula.md) | The damage formula | 5 | R10, R08 | partly solved — resistance proven exactly, base roll blocked on data |
 | [09](09-forcing-the-game-to-persist-state.md) | Getting a fresh snapshot without reloading the tab by hand | 4 | — | viable, not yet spiked |
@@ -51,12 +49,18 @@ cooldowns, `sellCd.auto` and `sellCd.manual`, and hands both to the client. A sc
 hits exactly the same wall your finger does. What automation would buy is *not having to be present*
 — which is precisely what an alert buys you legitimately.
 
-## Why these are parked
+## Why the loot docs are parked
 
-The real gap they address — knowing *which* items are worth keeping — is the same modelling problem
-`docs/roadmap/08-gear-planner.md` and `14-attribute-effectiveness.md` already own. Any attribute
-weighting invented here would be a second, weaker copy of that model. Revisit once the foundation
-exists and there is a real attribute model to point at.
+Doc 03 is the last of the loot ideas. The real gap it addresses — knowing *which* items are worth
+keeping — is the same modelling problem `docs/roadmap/08-gear-planner.md` and
+`14-attribute-effectiveness.md` already own. Any attribute weighting invented here would be a second,
+weaker copy of that model. Revisit once the foundation exists and there is a real attribute model to
+point at.
+
+The two live-alerting siblings are gone: [ditched 01](../ditched/01-loot-pouch-alerts.md) (pouch-full
+sound) and [ditched 02](../ditched/02-keeper-item-rules.md) (keeper-attribute alert). Both were
+verified viable and ditched anyway — an alert only pays off while you are at the machine, and
+`noSellItems` already covers being away. Their research is the *Verified reference* section below.
 
 ## Verified reference (2026-07-26)
 

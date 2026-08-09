@@ -14,4 +14,5 @@ scratch — by you or anyone else.
 
 | # | Idea | Ditched | Why not |
 |---|---|---|---|
-| _(none yet)_ | | | |
+| [01](01-loot-pouch-alerts.md) | Sound alert when the Loot Pouch nears full / before auto-sell fires | 2026-08-08 | An alert only pays off while you are at the machine, and that is not how this gets played. |
+| [02](02-keeper-item-rules.md) | Alert when an item with wanted rolled attributes lands in the pouch | 2026-08-08 | Same reason as ditched doc 01, only worse: the alert needs you at the machine *and* fast. |
