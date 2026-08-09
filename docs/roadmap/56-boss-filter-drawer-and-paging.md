@@ -79,6 +79,29 @@
 - `packages/api/src/domain/value-object/equip-slot.enum.ts` and `vocation.enum.ts` — the two enums
   the classification reads.
 
+## As built
+- **The classification needed a fallback the plan did not name.** `slot` covers eight of the
+  sixteen types; `weapon` says nothing `wt` does not already say, and `trinket` names no type at
+  all. Both fall through to `sellable`, as does an unknown `wt` whose slot is also unmapped, because
+  an empty array is a drop no filter can reach. Same reasoning gives a `wt=wand` restricted to
+  neither caster **both** `wand` and `rod`.
+- **`selectBosses` changed shape.** It returns `{ boss, drops, totalDrops }` rather than `Boss[]` —
+  the card needs the surviving rows *and* the size of the list they came from to head itself
+  `Drops (1 of 2)`, and the search has to run over the survivors, so both had to come out of one
+  pass.
+- **Tanstack Router encodes a list as JSON, not as a repeated param.** `?deals=["holy"]` is what it
+  writes; the parser takes that, a bare `?deals=holy` and an array alike, so a hand-written link
+  still works. The URL assertions are on the parsed search object, never on the encoded string.
+- **A modal drawer hides the page from the accessibility tree.** While it is open, `getAllByRole`
+  sees the drawer and nothing else — which is the point, and why the tests that assert the grid did
+  *not* change read the card count off the DOM instead.
+- **The pager had to be extracted before it could be reused.** `DataTablePager` was private to
+  `data-table.component.tsx`; it is now `shared/ui/pager.component.tsx`, taking an `itemLabel`
+  ("Rows" / "Cards") and a `useId` for its size select so two pagers on one screen cannot collide.
+- **The page's tests moved tier.** Reading filters off the route means `BossesPage` cannot render
+  bare, so every existing case now goes through `renderRouteTree` and a `boss-route.mock.ts`,
+  mirroring what the capture feature already does.
+
 ## Blockers:
 - **The 1024px shell is why the drawer overlays.** `root-layout.component.tsx:29` caps every route
   at `max-w-5xl`; a docked 16rem sidebar leaves ~700px, which cannot hold three `h-[42rem]` cards.
