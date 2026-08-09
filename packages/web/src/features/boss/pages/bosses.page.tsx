@@ -61,7 +61,7 @@ function BossGrid({ catalog }: { catalog: BossCatalog }) {
     return <p className="text-muted-foreground">No bosses have been seeded yet.</p>;
   }
 
-  const shown = selectBosses(catalog.bosses, query);
+  const shown = selectBosses(catalog.bosses, query, itemsByKey);
   const bounds = bossLevelBounds(catalog.bosses);
   const applyQuery = (next: BossQuery) => {
     void navigate({ to: '/bosses', search: withBossQuery(search, next) });
@@ -80,10 +80,11 @@ function BossGrid({ catalog }: { catalog: BossCatalog }) {
         <p className="text-muted-foreground">No boss matches that search.</p>
       ) : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {shown.map((boss) => (
-            <li key={boss.bossId}>
+          {shown.map((entry) => (
+            <li key={entry.boss.bossId}>
               <BossCard
-                boss={boss}
+                boss={entry.boss}
+                drops={entry.drops}
                 highlightedElements={query.sortElements}
                 itemsByKey={itemsByKey}
               />

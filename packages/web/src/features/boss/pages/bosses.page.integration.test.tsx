@@ -13,6 +13,8 @@ import {
   aBoss,
   aBossCatalog,
   aLonelyBoss,
+  aLootCoin,
+  aLootItem,
   bossesErrorHandler,
   bossesHandler,
 } from '../mocks/boss.mock';
@@ -534,6 +536,99 @@ describe('BossesPage filter drawer', () => {
 
     expect(shownNames()).toEqual(['Grand Master Oberon']);
     expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+  });
+});
+
+describe('BossesPage drop filtering', () => {
+  /** Oberon drops a knight's shield and a druid rod; Shadowpelt drops one herb nobody can hold. */
+  function aDroppableCatalog() {
+    return aBossCatalog({
+      bosses: [
+        aLonelyBoss({
+          loot: [{ itemKey: 'shadow herb', chance: 2_000, dropPercent: 2, maxAmount: null }],
+        }),
+        aBoss({
+          loot: [
+            { itemKey: 'falcon shield', chance: 600, dropPercent: 0.6, maxAmount: null },
+            { itemKey: 'falcon rod', chance: 700, dropPercent: 0.7, maxAmount: null },
+          ],
+        }),
+      ],
+      items: [
+        aLootItem(),
+        aLootItem({
+          gameKey: 'falcon rod',
+          slot: 'weapon',
+          itemTypes: ['rod'],
+          vocs: ['druid'],
+          wt: 'wand',
+        }),
+        aLootCoin({ gameKey: 'shadow herb' }),
+      ],
+    });
+  }
+
+  async function pickInDrawer(group: string, option: string): Promise<void> {
+    await userEvent.click(await screen.findByRole('button', { name: /^Filters/ }));
+    await userEvent.click(await screen.findByRole('button', { name: group }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: option }));
+    await userEvent.keyboard('{Escape}');
+  }
+
+  it('narrows both the grid and each card’s drop list once Apply is pressed', async () => {
+    server.use(bossesHandler(aDroppableCatalog()));
+
+    renderPage();
+    await pickInDrawer('Class', 'druid');
+    await userEvent.click(await screen.findByRole('button', { name: 'Item type' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'rod' }));
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    // Shadowpelt's only drop is classless, so the boss goes with it.
+    expect(shownNames()).toEqual(['Grand Master Oberon']);
+
+    const card = await cardFor('Grand Master Oberon');
+    const drops = within(card).getByRole('list', { name: 'Drops' });
+
+    expect(
+      within(drops)
+        .getAllByRole('listitem')
+        .map((row) => row.textContent),
+    ).toEqual(['falcon rod']);
+  });
+
+  it('heads a narrowed drop list with what it was narrowed from', async () => {
+    server.use(bossesHandler(aDroppableCatalog()));
+
+    renderPage();
+
+    expect(within(await cardFor('Grand Master Oberon')).getByText('Drops (2)')).toBeInTheDocument();
+
+    await pickInDrawer('Item type', 'rod');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(
+      within(await cardFor('Grand Master Oberon')).getByText('Drops (1 of 2)'),
+    ).toBeInTheDocument();
+  });
+
+  it('counts each picked class and type on the badge individually', async () => {
+    server.use(bossesHandler(aDroppableCatalog()));
+
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: /^Filters/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Class' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'druid' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'knight' }));
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'Item type' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'rod' }));
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    // Two classes plus one type reads 3, not 2 — the badge counts values, not groups.
+    expect(await screen.findByRole('button', { name: 'Filters 3' })).toBeInTheDocument();
   });
 });
 

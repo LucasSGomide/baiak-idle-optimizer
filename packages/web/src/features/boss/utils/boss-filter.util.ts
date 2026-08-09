@@ -1,4 +1,11 @@
-import type { Boss, BossElement } from '../types/boss.type';
+import type {
+  Boss,
+  BossElement,
+  BossItemType,
+  BossLoot,
+  BossLootItem,
+  BossVocation,
+} from '../types/boss.type';
 
 /**
  * Substring matching, set membership and ordering over the 96 bosses already in memory. None of it
@@ -21,6 +28,33 @@ export const BOSS_ELEMENTS: BossElement[] = [
   'death',
 ];
 
+/** The five vocations, listed for the same reason the elements are: the filter offers all of them. */
+export const BOSS_VOCATIONS: BossVocation[] = ['knight', 'paladin', 'sorcerer', 'druid', 'monk'];
+
+/**
+ * Every type the API can classify an item as, in the order the drawer offers them: the six weapon
+ * skills, the eight slots, then everything that is not equipment. Mirrors the generated `ItemType`
+ * — the typecheck is what keeps it from drifting, since a missing member would not compile.
+ */
+export const BOSS_ITEM_TYPES: BossItemType[] = [
+  'sword',
+  'axe',
+  'club',
+  'distance',
+  'fist',
+  'wand',
+  'rod',
+  'shield',
+  'helmet',
+  'armor',
+  'legs',
+  'boots',
+  'amulet',
+  'ring',
+  'ammo',
+  'sellable',
+];
+
 export interface BossQuery {
   /** Matched case-insensitively against the boss name and every item key in its full loot list. */
   search: string;
@@ -40,6 +74,27 @@ export interface BossQuery {
   minLevel: number | null;
   /** Highest `boss.minLevel` to keep, inclusive. Null is unbounded above. */
   maxLevel: number | null;
+  /**
+   * Keep only the drops **this vocation can use**. Empty means no class filter.
+   *
+   * Set membership over `vocs`, which the API already states — nothing here decides who may hold
+   * what. A `vocs` of null is "any vocation", but only on equipment: a crystal coin has no class,
+   * so nothing classed `sellable` ever matches a class filter.
+   */
+  classes: BossVocation[];
+  /** Keep only the drops that are one of these, per the API's own `itemTypes`. Empty filters not. */
+  itemTypes: BossItemType[];
+}
+
+/**
+ * A boss and the drops that survived the filter, with the size of the list they came from — which
+ * is what lets a narrowed card head its list `Drops (4 of 65)` rather than claiming the boss only
+ * ever drops four things.
+ */
+export interface SelectedBoss {
+  boss: Boss;
+  drops: BossLoot[];
+  totalDrops: number;
 }
 
 export const EMPTY_QUERY: BossQuery = {
@@ -49,6 +104,8 @@ export const EMPTY_QUERY: BossQuery = {
   isDescending: false,
   minLevel: null,
   maxLevel: null,
+  classes: [],
+  itemTypes: [],
 };
 
 export type LevelBounds = { min: number; max: number };
@@ -94,20 +151,68 @@ export function normaliseLevelRange(
  * that has one. A badge stuck at the group count reads the same for one class picked and three.
  */
 export function selectedFilterCount(query: BossQuery): number {
-  return (query.minLevel === null ? 0 : 1) + (query.maxLevel === null ? 0 : 1);
+  return (
+    query.classes.length +
+    query.itemTypes.length +
+    (query.minLevel === null ? 0 : 1) +
+    (query.maxLevel === null ? 0 : 1)
+  );
+}
+
+/** Whether anything narrows the drops themselves, as opposed to which bosses are listed. */
+function isDropFiltered(query: BossQuery): boolean {
+  return query.classes.length > 0 || query.itemTypes.length > 0;
 }
 
 /**
- * The search runs over the **full** loot list the endpoint returned, not the 3–4 drops the card
- * shows — "gold token" has to find the boss that drops it even when the card does not display it.
+ * A class filter only ever matches equipment. Null `vocs` is "any vocation" — but only on something
+ * a vocation could hold; a crystal coin says nothing about class because there is nothing to say.
  */
-function matchesSearch(boss: Boss, search: string): boolean {
+function matchesClasses(item: BossLootItem, classes: BossVocation[]): boolean {
+  if (classes.length === 0) return true;
+  if (item.itemTypes.includes('sellable')) return false;
+  if (item.vocs === null) return true;
+
+  return item.vocs.some((vocation) => classes.includes(vocation));
+}
+
+function matchesItemTypes(item: BossLootItem, itemTypes: BossItemType[]): boolean {
+  return itemTypes.length === 0 || item.itemTypes.some((type) => itemTypes.includes(type));
+}
+
+/**
+ * The drops that survive the class and type selection — **both** have to match, and an empty group
+ * narrows nothing. A row whose key the catalog does not carry cannot be classified, so it survives
+ * only while nothing is filtering on what it is.
+ */
+function selectDrops(
+  boss: Boss,
+  query: BossQuery,
+  itemsByKey: ReadonlyMap<string, BossLootItem>,
+): BossLoot[] {
+  if (!isDropFiltered(query)) return boss.loot;
+
+  return boss.loot.filter((entry) => {
+    const item = itemsByKey.get(entry.itemKey);
+
+    if (item === undefined) return false;
+
+    return matchesClasses(item, query.classes) && matchesItemTypes(item, query.itemTypes);
+  });
+}
+
+/**
+ * The search runs over the drops that **survived** — "gold token" finds the boss that drops it even
+ * when the card is too short to show it, but not once a class filter has ruled that token out.
+ * Searching what the filter already discarded would put a card on screen with nothing in it.
+ */
+function matchesSearch(boss: Boss, drops: BossLoot[], search: string): boolean {
   const needle = search.trim().toLowerCase();
 
   if (needle === '') return true;
   if (boss.name.toLowerCase().includes(needle)) return true;
 
-  return boss.loot.some((entry) => entry.itemKey.toLowerCase().includes(needle));
+  return drops.some((entry) => entry.itemKey.toLowerCase().includes(needle));
 }
 
 function matchesDeals(boss: Boss, deals: BossElement[]): boolean {
@@ -139,13 +244,25 @@ function softestAgainst(boss: Boss, elements: BossElement[]): number {
  * Filtered and ordered. With no `sortElements` the API's own `min_level asc, name asc` is preserved
  * — the list arrives in that order, and a stable sort on an empty key would only risk disturbing it.
  */
-export function selectBosses(bosses: Boss[], query: BossQuery): Boss[] {
-  const matched = bosses.filter(
-    (boss) =>
-      matchesSearch(boss, query.search) &&
-      matchesDeals(boss, query.deals) &&
-      matchesLevel(boss, query),
-  );
+export function selectBosses(
+  bosses: Boss[],
+  query: BossQuery,
+  itemsByKey: ReadonlyMap<string, BossLootItem> = new Map(),
+): SelectedBoss[] {
+  // Drops first: a boss survives on what is left of its loot, and the search runs over that.
+  const matched = bosses
+    .map((boss) => ({
+      boss,
+      drops: selectDrops(boss, query, itemsByKey),
+      totalDrops: boss.loot.length,
+    }))
+    .filter(
+      (entry) =>
+        (!isDropFiltered(query) || entry.drops.length > 0) &&
+        matchesSearch(entry.boss, entry.drops, query.search) &&
+        matchesDeals(entry.boss, query.deals) &&
+        matchesLevel(entry.boss, query),
+    );
 
   const sortElements = query.sortElements;
 
@@ -158,7 +275,8 @@ export function selectBosses(bosses: Boss[], query: BossQuery): Boss[] {
   // put the highest-level of an equally-soft group first, which is never what was asked for.
   return [...matched].sort(
     (left, right) =>
-      direction * (softestAgainst(left, sortElements) - softestAgainst(right, sortElements)) ||
-      left.minLevel - right.minLevel,
+      direction *
+        (softestAgainst(left.boss, sortElements) - softestAgainst(right.boss, sortElements)) ||
+      left.boss.minLevel - right.boss.minLevel,
   );
 }

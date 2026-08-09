@@ -11,13 +11,21 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/shared/ui/sheet';
+import { MultiSelect } from '@/shared/ui/multi-select';
 import {
+  BOSS_ITEM_TYPES,
+  BOSS_VOCATIONS,
   EMPTY_QUERY,
   normaliseLevelRange,
   selectedFilterCount,
   type BossQuery,
   type LevelBounds,
 } from '../utils/boss-filter.util';
+
+/** Both values are their own labels — a vocation and an item type read as the game writes them. */
+const CLASS_OPTIONS = BOSS_VOCATIONS.map((vocation) => ({ value: vocation, label: vocation }));
+
+const ITEM_TYPE_OPTIONS = BOSS_ITEM_TYPES.map((type) => ({ value: type, label: type }));
 
 interface BossFilterDrawerProps {
   /** The **applied** query — what the URL says and the grid is showing. */
@@ -59,7 +67,13 @@ export function BossFilterDrawer({ query, bounds, onApply }: BossFilterDrawerPro
   // Clear commits in the same action rather than only emptying the boxes — a button labelled Clear
   // that leaves the grid filtered has not cleared anything the user can see.
   const clear = () => {
-    const cleared = { ...draft, minLevel: EMPTY_QUERY.minLevel, maxLevel: EMPTY_QUERY.maxLevel };
+    const cleared = {
+      ...draft,
+      minLevel: EMPTY_QUERY.minLevel,
+      maxLevel: EMPTY_QUERY.maxLevel,
+      classes: EMPTY_QUERY.classes,
+      itemTypes: EMPTY_QUERY.itemTypes,
+    };
     setDraft(cleared);
     onApply(cleared);
   };
@@ -83,6 +97,32 @@ export function BossFilterDrawer({ query, bounds, onApply }: BossFilterDrawerPro
       <SheetContent aria-describedby={undefined}>
         <SheetTitle>Filters</SheetTitle>
         <SheetDescription>Nothing changes on the grid until you press Apply.</SheetDescription>
+
+        <div className="flex flex-col gap-1 text-sm">
+          <span className="text-muted-foreground">Class</span>
+          <MultiSelect
+            options={CLASS_OPTIONS}
+            value={draft.classes}
+            onChange={(classes) => {
+              setDraft({ ...draft, classes });
+            }}
+            placeholder="Any class"
+            label="Class"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1 text-sm">
+          <span className="text-muted-foreground">Item type</span>
+          <MultiSelect
+            options={ITEM_TYPE_OPTIONS}
+            value={draft.itemTypes}
+            onChange={(itemTypes) => {
+              setDraft({ ...draft, itemTypes });
+            }}
+            placeholder="Any item"
+            label="Item type"
+          />
+        </div>
 
         <div className="flex flex-col gap-2">
           <span className="text-muted-foreground text-sm">Level</span>

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { aBoss, aLonelyBoss } from '../mocks/boss.mock';
+import { aBoss, aLonelyBoss, aLootCoin, aLootItem } from '../mocks/boss.mock';
 import {
   bossLevelBounds,
   EMPTY_QUERY,
   normaliseLevelRange,
   selectBosses,
   selectedFilterCount,
+  type SelectedBoss,
 } from './boss-filter.util';
 
 function makeSut() {
@@ -37,7 +38,7 @@ function makeSut() {
   return { sut: selectBosses, bosses: [shadowpelt, oberon] };
 }
 
-const names = (bosses: { name: string }[]) => bosses.map((boss) => boss.name);
+const names = (selected: SelectedBoss[]) => selected.map((entry) => entry.boss.name);
 
 describe('selectBosses', () => {
   it('returns the catalog untouched with an empty query', () => {
@@ -149,6 +150,94 @@ describe('selectBosses', () => {
     ]);
     expect(names(sut(bosses, { ...EMPTY_QUERY, minLevel: 6 }))).toEqual(['Grand Master Oberon']);
     expect(names(sut(bosses, { ...EMPTY_QUERY, maxLevel: 99 }))).toEqual(['Shadowpelt']);
+  });
+});
+
+describe('selectBosses — the drops themselves', () => {
+  /**
+   * One boss dropping four things: a knight's shield, a druid rod, a robe no vocation is stated
+   * for, and a coin. The catalog they resolve against is what the API classified them as.
+   */
+  function makeDropSut() {
+    const boss = aBoss({
+      loot: [
+        { itemKey: 'falcon shield', chance: 600, dropPercent: 0.6, maxAmount: null },
+        { itemKey: 'falcon rod', chance: 700, dropPercent: 0.7, maxAmount: null },
+        { itemKey: 'zaoan robe', chance: 800, dropPercent: 0.8, maxAmount: null },
+        { itemKey: 'gold coin', chance: 65_300, dropPercent: 65.3, maxAmount: 100 },
+      ],
+    });
+    const itemsByKey = new Map(
+      [
+        aLootItem(),
+        aLootItem({
+          gameKey: 'falcon rod',
+          slot: 'weapon',
+          itemTypes: ['rod'],
+          vocs: ['druid'],
+          wt: 'wand',
+        }),
+        // Null `vocs` on equipment is "any vocation can use it", which is not the same as classless.
+        aLootItem({ gameKey: 'zaoan robe', slot: 'armor', itemTypes: ['armor'], vocs: null }),
+        aLootCoin(),
+      ].map((item) => [item.gameKey, item]),
+    );
+
+    return { sut: selectBosses, bosses: [boss], itemsByKey };
+  }
+
+  const dropKeys = (selected: SelectedBoss[]) =>
+    selected.flatMap((entry) => entry.drops.map((drop) => drop.itemKey));
+
+  it('keeps only the drops matching both groups, and filters nothing on an empty one', () => {
+    const { sut, bosses, itemsByKey } = makeDropSut();
+
+    expect(dropKeys(sut(bosses, EMPTY_QUERY, itemsByKey))).toHaveLength(4);
+    expect(dropKeys(sut(bosses, { ...EMPTY_QUERY, itemTypes: ['rod'] }, itemsByKey))).toEqual([
+      'falcon rod',
+    ]);
+    // A druid's gear *and* a rod: the shield is a knight's, the robe is not a rod.
+    expect(
+      dropKeys(sut(bosses, { ...EMPTY_QUERY, classes: ['druid'], itemTypes: ['rod'] }, itemsByKey)),
+    ).toEqual(['falcon rod']);
+  });
+
+  it('reads null vocs as every class, and a sellable as no class at all', () => {
+    const { sut, bosses, itemsByKey } = makeDropSut();
+
+    // The robe states no vocation, so it survives every class filter; the coin survives none.
+    expect(dropKeys(sut(bosses, { ...EMPTY_QUERY, classes: ['knight'] }, itemsByKey))).toEqual([
+      'falcon shield',
+      'zaoan robe',
+    ]);
+    expect(dropKeys(sut(bosses, { ...EMPTY_QUERY, classes: ['monk'] }, itemsByKey))).toEqual([
+      'zaoan robe',
+    ]);
+  });
+
+  it('drops a boss whose every drop was filtered out', () => {
+    const { sut, bosses, itemsByKey } = makeDropSut();
+
+    expect(sut(bosses, { ...EMPTY_QUERY, itemTypes: ['axe'] }, itemsByKey)).toEqual([]);
+  });
+
+  it('reports the list a narrowed set came from, so the card can say `4 of 65`', () => {
+    const { sut, bosses, itemsByKey } = makeDropSut();
+
+    const [narrowed] = sut(bosses, { ...EMPTY_QUERY, itemTypes: ['rod'] }, itemsByKey);
+
+    expect(narrowed?.totalDrops).toBe(4);
+    expect(narrowed?.drops).toHaveLength(1);
+  });
+
+  it('searches the surviving drops only, not the ones the filter already discarded', () => {
+    const { sut, bosses, itemsByKey } = makeDropSut();
+
+    // `gold coin` is on the boss's table, but a class filter has already ruled it out.
+    expect(sut(bosses, { ...EMPTY_QUERY, search: 'gold coin' }, itemsByKey)).toHaveLength(1);
+    expect(
+      sut(bosses, { ...EMPTY_QUERY, search: 'gold coin', classes: ['druid'] }, itemsByKey),
+    ).toEqual([]);
   });
 });
 

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/shared/ui/hover-card';
 import { Sprite } from '@/shared/ui/sprite.component';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
-import type { Boss, BossElement, BossLootItem } from '../types/boss.type';
+import type { Boss, BossElement, BossLoot, BossLootItem } from '../types/boss.type';
 import { ItemDetails } from './item-details.component';
 import {
   EFFECTIVE_HP_HINT,
@@ -37,6 +37,11 @@ const CARD_HEIGHT = 'h-[42rem]';
 interface BossCardProps {
   boss: Boss;
   /**
+   * The drops to list — every one the boss has, or the ones that survived a drop filter. Defaulted
+   * to the boss's own list: a caller filtering nothing should not have to hand it back.
+   */
+  drops?: BossLoot[];
+  /**
    * Highlighted in the resist row — every element the list is currently ordered by. Defaulted
    * rather than required: highlighting is decoration the card renders fine without, and a caller
    * with no active sort should not have to say so.
@@ -59,6 +64,7 @@ interface BossCardProps {
  */
 export function BossCard({
   boss,
+  drops = boss.loot,
   highlightedElements = NO_HIGHLIGHT,
   itemsByKey = NO_ITEMS,
 }: BossCardProps) {
@@ -174,15 +180,22 @@ export function BossCard({
           the detail panel: repeating a column of percentages down 65 rows crowds out the names,
           which are what the list is scanned for.
         */}
-        {boss.loot.length > 0 && (
+        {drops.length > 0 && (
           <div className="flex min-h-0 flex-1 flex-col">
-            <h3 className="text-muted-foreground text-xs uppercase">Drops ({boss.loot.length})</h3>
+            {/* `4 of 65` while narrowed: the plain count would claim the boss drops four things. */}
+            <h3 className="text-muted-foreground text-xs uppercase">
+              Drops (
+              {drops.length === boss.loot.length
+                ? drops.length
+                : `${String(drops.length)} of ${String(boss.loot.length)}`}
+              )
+            </h3>
             <ul
               aria-label="Drops"
               className="mt-1 min-h-0 flex-1 overflow-y-auto text-sm"
               onScroll={() => setOpenDrop(null)}
             >
-              {boss.loot.map((entry) => {
+              {drops.map((entry) => {
                 const item = itemsByKey.get(entry.itemKey);
                 const dropKey = `${entry.itemKey}-${entry.chance}`;
                 const row = (

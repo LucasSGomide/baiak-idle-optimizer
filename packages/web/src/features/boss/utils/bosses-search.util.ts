@@ -1,5 +1,11 @@
-import type { BossElement } from '../types/boss.type';
-import { BOSS_ELEMENTS, EMPTY_QUERY, type BossQuery } from './boss-filter.util';
+import type { BossElement, BossItemType, BossVocation } from '../types/boss.type';
+import {
+  BOSS_ELEMENTS,
+  BOSS_ITEM_TYPES,
+  BOSS_VOCATIONS,
+  EMPTY_QUERY,
+  type BossQuery,
+} from './boss-filter.util';
 
 /**
  * What `/bosses` carries in its URL. Filter state lived in component state until now, which meant a
@@ -18,6 +24,9 @@ export type BossesSearch = {
   isDescending?: boolean;
   minLevel?: number;
   maxLevel?: number;
+  /** Serialised the same way the element lists are; an unknown vocation is dropped. */
+  classes?: BossVocation[];
+  itemTypes?: BossItemType[];
 };
 
 /**
@@ -40,13 +49,15 @@ function parseSearchText(value: unknown): string | undefined {
 }
 
 /** A single value arrives as a string, several as an array; anything unknown is dropped. */
-function parseElements(value: unknown): BossElement[] | undefined {
+function parseMembers<T extends string>(value: unknown, known: readonly T[]): T[] | undefined {
   const raw = value === undefined ? [] : Array.isArray(value) ? value : [value];
-  const elements = raw.filter((element): element is BossElement =>
-    BOSS_ELEMENTS.some((known) => known === element),
-  );
+  const members = raw.filter((member): member is T => known.some((one) => one === member));
 
-  return elements.length === 0 ? undefined : elements;
+  return members.length === 0 ? undefined : members;
+}
+
+function parseElements(value: unknown): BossElement[] | undefined {
+  return parseMembers(value, BOSS_ELEMENTS);
 }
 
 /** Total tolerance for junk: an unparseable search renders the whole grid, unfiltered. */
@@ -62,6 +73,8 @@ export function parseBossesSearch(search: Record<string, unknown>): BossesSearch
 
   const minLevel = parseLevel(search['minLevel']);
   const maxLevel = parseLevel(search['maxLevel']);
+  const classes = parseMembers(search['classes'], BOSS_VOCATIONS);
+  const itemTypes = parseMembers(search['itemTypes'], BOSS_ITEM_TYPES);
 
   return {
     ...(text === undefined ? {} : { search: text }),
@@ -70,6 +83,8 @@ export function parseBossesSearch(search: Record<string, unknown>): BossesSearch
     ...(isDescending ? { isDescending } : {}),
     ...(minLevel === undefined ? {} : { minLevel }),
     ...(maxLevel === undefined ? {} : { maxLevel }),
+    ...(classes === undefined ? {} : { classes }),
+    ...(itemTypes === undefined ? {} : { itemTypes }),
   };
 }
 
@@ -82,6 +97,8 @@ export function bossesSearchQuery(search: BossesSearch): BossQuery {
     isDescending: search.isDescending ?? EMPTY_QUERY.isDescending,
     minLevel: search.minLevel ?? EMPTY_QUERY.minLevel,
     maxLevel: search.maxLevel ?? EMPTY_QUERY.maxLevel,
+    classes: search.classes ?? EMPTY_QUERY.classes,
+    itemTypes: search.itemTypes ?? EMPTY_QUERY.itemTypes,
   };
 }
 
@@ -95,5 +112,7 @@ export function withBossQuery(search: BossesSearch, query: BossQuery): BossesSea
     isDescending: query.isDescending,
     minLevel: query.minLevel,
     maxLevel: query.maxLevel,
+    classes: query.classes,
+    itemTypes: query.itemTypes,
   });
 }

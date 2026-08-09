@@ -8,6 +8,8 @@ import type {
   BossResponseDto,
   BossSummonResponseDto,
   Element,
+  ItemType,
+  Vocation,
 } from '@/api/generated/model';
 
 /**
@@ -24,3 +26,6 @@ export type BossLootItemAttr = BossLootItemAttrResponseDto;
 export type BossSummon = BossSummonResponseDto;
 export type Rarity = BossRarity;
 export type BossElement = Element;
+/** What an item is, as the API classified it — the front-end never decides this (see task 01). */
+export type BossItemType = ItemType;
+export type BossVocation = Vocation;

@@ -26,18 +26,18 @@
   (non-negotiable 9, and the doc comment at `boss-filter.util.ts:5`).
 
 ## Acceptance criteria
-- [ ] `(unit)` a loot row survives only when it matches **both** the class and the type selection,
+- [x] `(unit)` a loot row survives only when it matches **both** the class and the type selection,
       and an empty group filters nothing
-- [ ] `(unit)` an item with null `vocs` matches every class filter, but a `sellable` item matches
+- [x] `(unit)` an item with null `vocs` matches every class filter, but a `sellable` item matches
       none
-- [ ] `(unit)` a boss whose every drop is filtered out is dropped from the grid
-- [ ] `(unit)` `search` runs over the surviving drops only, not the full loot list, once a
+- [x] `(unit)` a boss whose every drop is filtered out is dropped from the grid
+- [x] `(unit)` `search` runs over the surviving drops only, not the full loot list, once a
       class or type filter is active
-- [ ] `(integration)` picking a class and a type in the drawer and pressing Apply narrows both the
+- [x] `(integration)` picking a class and a type in the drawer and pressing Apply narrows both the
       grid and each card's drop list
-- [ ] `(integration)` a narrowed card's heading reads `Drops (4 of 65)`, and reads `Drops (65)` with
+- [x] `(integration)` a narrowed card's heading reads `Drops (4 of 65)`, and reads `Drops (65)` with
       no drop filter active
-- [ ] `(integration)` the trigger badge counts each selected class and type individually — 3 classes
+- [x] `(integration)` the trigger badge counts each selected class and type individually — 3 classes
       plus 2 types reads `5`
 
 ## References

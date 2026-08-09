@@ -51,6 +51,8 @@ describe('bossesSearchQuery', () => {
       isDescending: true,
       minLevel: null,
       maxLevel: null,
+      classes: [],
+      itemTypes: [],
     });
   });
 });
