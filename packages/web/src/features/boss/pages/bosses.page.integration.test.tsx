@@ -405,6 +405,138 @@ describe('BossesPage controls', () => {
   });
 });
 
+describe('BossesPage filter drawer', () => {
+  async function openDrawer(): Promise<void> {
+    await userEvent.click(await screen.findByRole('button', { name: /^Filters/ }));
+  }
+
+  async function typeLevels(least?: string, most?: string): Promise<void> {
+    if (least !== undefined) await userEvent.type(screen.getByLabelText('At least'), least);
+    if (most !== undefined) await userEvent.type(screen.getByLabelText('At most'), most);
+  }
+
+  it('closes on a click outside itself, on the overlay', async () => {
+    server.use(bossesHandler(aBossCatalog()));
+
+    renderPage();
+    await openDrawer();
+
+    const overlay = document.querySelector('[data-slot="sheet-overlay"]');
+
+    if (overlay === null) throw new Error('The drawer rendered no overlay to click');
+
+    await userEvent.click(overlay);
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
+  it('starts closed, opens from the trigger, and closes on Escape', async () => {
+    server.use(bossesHandler(aBossCatalog()));
+
+    renderPage();
+    await screen.findByLabelText('Search');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await openDrawer();
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
+  /**
+   * Straight off the DOM rather than by role: the drawer is modal, so Radix hides the whole page
+   * behind it from the accessibility tree while it is open — which is the point, and also what
+   * makes `shownNames()` see nothing but the drawer.
+   */
+  function shownCardCount(): number {
+    return document.querySelectorAll('ul.grid > li').length;
+  }
+
+  it('changes neither the grid nor the URL until Apply is pressed', async () => {
+    server.use(bossesHandler(aBossCatalog()));
+
+    const { router } = renderPage();
+    await openDrawer();
+    await typeLevels('50');
+
+    expect(shownCardCount()).toBe(2);
+    expect(router.state.location.search).toEqual({});
+
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ minLevel: 50 });
+    });
+    expect(shownNames()).toEqual(['Grand Master Oberon']);
+  });
+
+  it('keeps a boss sitting exactly on either end of the range', async () => {
+    server.use(bossesHandler(aBossCatalog()));
+
+    renderPage();
+    await openDrawer();
+    // Shadowpelt unlocks at 5 and Oberon at 100 — both ends are their own boss.
+    await typeLevels('5', '100');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(shownNames()).toEqual(['Shadowpelt', 'Grand Master Oberon']);
+  });
+
+  it('counts every value picked on the trigger badge', async () => {
+    server.use(bossesHandler(aBossCatalog()));
+
+    renderPage();
+    await openDrawer();
+    await typeLevels('50', '200');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(await screen.findByRole('button', { name: 'Filters 2' })).toBeInTheDocument();
+  });
+
+  it('empties the drawer and the grid in one action on Clear', async () => {
+    server.use(bossesHandler(aBossCatalog()));
+
+    const { router } = renderPage();
+    await openDrawer();
+    await typeLevels('50');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(shownNames()).toEqual(['Grand Master Oberon']);
+
+    await openDrawer();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+    // Cleared and committed in the same press — the boxes are empty and so is the URL.
+    expect(screen.getByLabelText('At least')).toHaveValue(null);
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
+    expect(shownCardCount()).toBe(2);
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(await screen.findByRole('button', { name: 'Filters' })).toBeInTheDocument();
+  });
+
+  it('leaves the on-page search instant, with no Apply to press', async () => {
+    server.use(bossesHandler(aBossCatalog()));
+
+    renderPage();
+    await userEvent.type(await screen.findByLabelText('Search'), 'ober');
+
+    expect(shownNames()).toEqual(['Grand Master Oberon']);
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+  });
+});
+
 describe('BossesPage sprites', () => {
   it('renders a sprite per boss and per summon, fetching the manifest once for the whole grid', async () => {
     let manifestRequests = 0;

@@ -36,6 +36,10 @@ export interface BossQuery {
   sortElements: BossElement[];
   /** Reverses the resist order to most-resistant first. Ignored with no `sortElements`. */
   isDescending: boolean;
+  /** Lowest `boss.minLevel` to keep, inclusive. Null is unbounded below. */
+  minLevel: number | null;
+  /** Highest `boss.minLevel` to keep, inclusive. Null is unbounded above. */
+  maxLevel: number | null;
 }
 
 export const EMPTY_QUERY: BossQuery = {
@@ -43,7 +47,55 @@ export const EMPTY_QUERY: BossQuery = {
   deals: [],
   sortElements: [],
   isDescending: false,
+  minLevel: null,
+  maxLevel: null,
 };
+
+export type LevelBounds = { min: number; max: number };
+
+/**
+ * The level range the loaded bosses actually span — 5 to 340 today. Shown as the range input's
+ * placeholders and used to clamp what is typed, so the filter cannot be pointed somewhere no boss
+ * is. Null when nothing is loaded, which is the same case the grid renders its empty state for.
+ */
+export function bossLevelBounds(bosses: Boss[]): LevelBounds | null {
+  if (bosses.length === 0) return null;
+
+  const levels = bosses.map((boss) => boss.minLevel);
+
+  return { min: Math.min(...levels), max: Math.max(...levels) };
+}
+
+/**
+ * The range as the grid should read it: each side clamped into the loaded bounds, and a pair the
+ * wrong way round swapped rather than refused. Typing 300 into the low box before touching the high
+ * one is a normal way to reach "300 and up", and an empty grid is a worse answer than the obvious
+ * one. Either side null is unbounded and stays that way.
+ */
+export function normaliseLevelRange(
+  range: { minLevel: number | null; maxLevel: number | null },
+  bounds: LevelBounds | null,
+): { minLevel: number | null; maxLevel: number | null } {
+  const clamp = (level: number | null): number | null =>
+    level === null || bounds === null ? level : Math.min(Math.max(level, bounds.min), bounds.max);
+
+  const minLevel = clamp(range.minLevel);
+  const maxLevel = clamp(range.maxLevel);
+
+  if (minLevel !== null && maxLevel !== null && minLevel > maxLevel) {
+    return { minLevel: maxLevel, maxLevel: minLevel };
+  }
+
+  return { minLevel, maxLevel };
+}
+
+/**
+ * What the drawer's trigger badge counts: every **value** picked across its groups, not every group
+ * that has one. A badge stuck at the group count reads the same for one class picked and three.
+ */
+export function selectedFilterCount(query: BossQuery): number {
+  return (query.minLevel === null ? 0 : 1) + (query.maxLevel === null ? 0 : 1);
+}
 
 /**
  * The search runs over the **full** loot list the endpoint returned, not the 3–4 drops the card
@@ -60,6 +112,14 @@ function matchesSearch(boss: Boss, search: string): boolean {
 
 function matchesDeals(boss: Boss, deals: BossElement[]): boolean {
   return deals.length === 0 || deals.some((element) => boss.deals.includes(element));
+}
+
+/** Inclusive at both ends, against the level the boss unlocks at. An empty side is unbounded. */
+function matchesLevel(boss: Boss, query: BossQuery): boolean {
+  return (
+    (query.minLevel === null || boss.minLevel >= query.minLevel) &&
+    (query.maxLevel === null || boss.minLevel <= query.maxLevel)
+  );
 }
 
 function resistAgainst(boss: Boss, element: BossElement): number {
@@ -81,7 +141,10 @@ function softestAgainst(boss: Boss, elements: BossElement[]): number {
  */
 export function selectBosses(bosses: Boss[], query: BossQuery): Boss[] {
   const matched = bosses.filter(
-    (boss) => matchesSearch(boss, query.search) && matchesDeals(boss, query.deals),
+    (boss) =>
+      matchesSearch(boss, query.search) &&
+      matchesDeals(boss, query.deals) &&
+      matchesLevel(boss, query),
   );
 
   const sortElements = query.sortElements;

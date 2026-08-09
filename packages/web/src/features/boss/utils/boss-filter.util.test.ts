@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { aBoss, aLonelyBoss } from '../mocks/boss.mock';
-import { EMPTY_QUERY, selectBosses } from './boss-filter.util';
+import {
+  bossLevelBounds,
+  EMPTY_QUERY,
+  normaliseLevelRange,
+  selectBosses,
+  selectedFilterCount,
+} from './boss-filter.util';
 
 function makeSut() {
   // Oberon resists ice, is neutral to fire; Shadowpelt is soft to fire and neutral to ice.
@@ -131,5 +137,84 @@ describe('selectBosses', () => {
     const { sut, bosses } = makeSut();
 
     expect(sut(bosses, { ...EMPTY_QUERY, search: 'no such boss' })).toEqual([]);
+  });
+
+  it('keeps the levels inside the range, inclusive at both ends', () => {
+    const { sut, bosses } = makeSut();
+
+    // Shadowpelt unlocks at 5, Oberon at 100.
+    expect(names(sut(bosses, { ...EMPTY_QUERY, minLevel: 5, maxLevel: 100 }))).toEqual([
+      'Shadowpelt',
+      'Grand Master Oberon',
+    ]);
+    expect(names(sut(bosses, { ...EMPTY_QUERY, minLevel: 6 }))).toEqual(['Grand Master Oberon']);
+    expect(names(sut(bosses, { ...EMPTY_QUERY, maxLevel: 99 }))).toEqual(['Shadowpelt']);
+  });
+});
+
+describe('bossLevelBounds', () => {
+  it('spans the levels the loaded bosses actually unlock at', () => {
+    const { bosses } = makeSut();
+
+    expect(bossLevelBounds(bosses)).toEqual({ min: 5, max: 100 });
+  });
+
+  it('has no bounds to state with nothing loaded', () => {
+    expect(bossLevelBounds([])).toBeNull();
+  });
+});
+
+describe('normaliseLevelRange', () => {
+  const bounds = { min: 5, max: 340 };
+
+  it('swaps a range typed the wrong way round rather than emptying the grid', () => {
+    expect(normaliseLevelRange({ minLevel: 300, maxLevel: 200 }, bounds)).toEqual({
+      minLevel: 200,
+      maxLevel: 300,
+    });
+  });
+
+  it('clamps a level no boss reaches back into the loaded bounds', () => {
+    expect(normaliseLevelRange({ minLevel: 1, maxLevel: 9_000 }, bounds)).toEqual({
+      minLevel: 5,
+      maxLevel: 340,
+    });
+  });
+
+  it('leaves an empty side unbounded', () => {
+    expect(normaliseLevelRange({ minLevel: null, maxLevel: 200 }, bounds)).toEqual({
+      minLevel: null,
+      maxLevel: 200,
+    });
+    expect(normaliseLevelRange({ minLevel: null, maxLevel: null }, bounds)).toEqual({
+      minLevel: null,
+      maxLevel: null,
+    });
+  });
+
+  it('clamps nothing when nothing is loaded to clamp against', () => {
+    expect(normaliseLevelRange({ minLevel: 1, maxLevel: 9_000 }, null)).toEqual({
+      minLevel: 1,
+      maxLevel: 9_000,
+    });
+  });
+});
+
+describe('selectedFilterCount', () => {
+  it('counts each value picked, not each group holding one', () => {
+    expect(selectedFilterCount(EMPTY_QUERY)).toBe(0);
+    expect(selectedFilterCount({ ...EMPTY_QUERY, minLevel: 200 })).toBe(1);
+    expect(selectedFilterCount({ ...EMPTY_QUERY, minLevel: 200, maxLevel: 300 })).toBe(2);
+  });
+
+  it('ignores the controls that stayed outside the drawer', () => {
+    expect(
+      selectedFilterCount({
+        ...EMPTY_QUERY,
+        search: 'rod',
+        deals: ['fire'],
+        sortElements: ['ice'],
+      }),
+    ).toBe(0);
   });
 });

@@ -44,7 +44,14 @@ describe('bossesSearchQuery', () => {
   it('reads back what the URL states', () => {
     expect(
       bossesSearchQuery({ search: 'rod', sortElements: ['fire'], isDescending: true }),
-    ).toEqual({ search: 'rod', deals: [], sortElements: ['fire'], isDescending: true });
+    ).toEqual({
+      search: 'rod',
+      deals: [],
+      sortElements: ['fire'],
+      isDescending: true,
+      minLevel: null,
+      maxLevel: null,
+    });
   });
 });
 

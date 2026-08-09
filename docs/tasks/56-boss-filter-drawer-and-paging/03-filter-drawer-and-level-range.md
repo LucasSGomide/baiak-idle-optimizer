@@ -34,19 +34,19 @@
   `h-[42rem]` cards.
 
 ## Acceptance criteria
-- [ ] `(integration)` the drawer starts closed, opens from the `SlidersHorizontal` trigger, and
+- [x] `(integration)` the drawer starts closed, opens from the `SlidersHorizontal` trigger, and
       closes on Escape and on the overlay
-- [ ] `(integration)` editing the level range inside the drawer changes neither the grid nor the URL
+- [x] `(integration)` editing the level range inside the drawer changes neither the grid nor the URL
       until Apply is pressed
-- [ ] `(integration)` Apply commits the draft to the URL and narrows the grid to bosses whose
+- [x] `(integration)` Apply commits the draft to the URL and narrows the grid to bosses whose
       `minLevel` is inside the range, inclusive at both ends
-- [ ] `(unit)` `min > max` swaps the two, out-of-range input clamps to the loaded bounds, and an
+- [x] `(unit)` `min > max` swaps the two, out-of-range input clamps to the loaded bounds, and an
       empty side is unbounded
-- [ ] `(unit)` the trigger badge is the total count of selected values across the drawer's groups,
+- [x] `(unit)` the trigger badge is the total count of selected values across the drawer's groups,
       not the number of groups with a selection
-- [ ] `(integration)` Clear empties the drawer's groups and commits in the same action, leaving the
+- [x] `(integration)` Clear empties the drawer's groups and commits in the same action, leaving the
       grid unfiltered and the badge gone
-- [ ] `(integration)` the on-page search box still filters instantly, without Apply
+- [x] `(integration)` the on-page search box still filters instantly, without Apply
 
 ## References
 - `packages/web/src/features/boss/components/boss-filters.component.tsx` — the row being replaced.

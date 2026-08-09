@@ -3,9 +3,10 @@ import { useMemo } from 'react';
 
 import { useBossCatalogControllerBosses } from '@/api/generated/bosses/bosses';
 import { BossCard } from '../components/boss-card.component';
+import { BossFilterDrawer } from '../components/boss-filter-drawer.component';
 import { BossFilters } from '../components/boss-filters.component';
 import type { BossCatalog } from '../types/boss.type';
-import { selectBosses } from '../utils/boss-filter.util';
+import { bossLevelBounds, selectBosses, type BossQuery } from '../utils/boss-filter.util';
 import { bossesSearchQuery, withBossQuery } from '../utils/bosses-search.util';
 
 /**
@@ -61,17 +62,19 @@ function BossGrid({ catalog }: { catalog: BossCatalog }) {
   }
 
   const shown = selectBosses(catalog.bosses, query);
+  const bounds = bossLevelBounds(catalog.bosses);
+  const applyQuery = (next: BossQuery) => {
+    void navigate({ to: '/bosses', search: withBossQuery(search, next) });
+  };
 
   // The card carries its own fixed height, so the grid needs no `items-start` and no row sizing —
   // there is no expanded sibling left to stretch a row to.
   return (
     <div className="space-y-6">
-      <BossFilters
-        query={query}
-        onChange={(next) => {
-          void navigate({ to: '/bosses', search: withBossQuery(search, next) });
-        }}
-      />
+      <div className="flex flex-wrap items-end gap-4">
+        <BossFilters query={query} onChange={applyQuery} />
+        <BossFilterDrawer query={query} bounds={bounds} onApply={applyQuery} />
+      </div>
 
       {shown.length === 0 ? (
         <p className="text-muted-foreground">No boss matches that search.</p>

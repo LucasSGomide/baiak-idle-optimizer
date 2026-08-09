@@ -16,7 +16,22 @@ export type BossesSearch = {
   sortElements?: BossElement[];
   /** Only ever written alongside `sortElements`, which is the only thing it reverses. */
   isDescending?: boolean;
+  minLevel?: number;
+  maxLevel?: number;
 };
+
+/**
+ * A level the game could state. Not clamped to the loaded bounds here — that is the drawer's job on
+ * the way in (`normaliseLevelRange`), and a URL naming a level between two bosses is a legitimate
+ * range that simply matches whoever falls inside it.
+ */
+function parseLevel(value: unknown): number | undefined {
+  const level = Number(value);
+
+  if (value === undefined || value === null || value === '') return undefined;
+
+  return Number.isInteger(level) && level > 0 ? level : undefined;
+}
 
 function parseSearchText(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.trim() === '') return undefined;
@@ -45,11 +60,16 @@ export function parseBossesSearch(search: Record<string, unknown>): BossesSearch
     sortElements !== undefined &&
     (search['isDescending'] === true || search['isDescending'] === 'true');
 
+  const minLevel = parseLevel(search['minLevel']);
+  const maxLevel = parseLevel(search['maxLevel']);
+
   return {
     ...(text === undefined ? {} : { search: text }),
     ...(deals === undefined ? {} : { deals }),
     ...(sortElements === undefined ? {} : { sortElements }),
     ...(isDescending ? { isDescending } : {}),
+    ...(minLevel === undefined ? {} : { minLevel }),
+    ...(maxLevel === undefined ? {} : { maxLevel }),
   };
 }
 
@@ -60,6 +80,8 @@ export function bossesSearchQuery(search: BossesSearch): BossQuery {
     deals: search.deals ?? EMPTY_QUERY.deals,
     sortElements: search.sortElements ?? EMPTY_QUERY.sortElements,
     isDescending: search.isDescending ?? EMPTY_QUERY.isDescending,
+    minLevel: search.minLevel ?? EMPTY_QUERY.minLevel,
+    maxLevel: search.maxLevel ?? EMPTY_QUERY.maxLevel,
   };
 }
 
@@ -71,5 +93,7 @@ export function withBossQuery(search: BossesSearch, query: BossQuery): BossesSea
     deals: query.deals,
     sortElements: query.sortElements,
     isDescending: query.isDescending,
+    minLevel: query.minLevel,
+    maxLevel: query.maxLevel,
   });
 }
