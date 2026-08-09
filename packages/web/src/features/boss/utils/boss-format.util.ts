@@ -38,6 +38,16 @@ export function rarityLabel(rarity: Rarity): string {
   return RARITY_LABEL[rarity] ?? rarity;
 }
 
+/**
+ * A filter option as the screen writes it: `knight` reads `Knight`, `sword` reads `Sword`.
+ *
+ * Sentence case, per design.md rule 35 — the game's own lowercase keys are what the URL and the API
+ * carry, and nothing here changes them. This is the display side only.
+ */
+export function filterOptionLabel(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
 /** Positive is resistant, negative is vulnerable — the sign is the whole point, so it is kept. */
 export function formatResistance(value: number): string {
   return `${value > 0 ? '+' : ''}${value}%`;

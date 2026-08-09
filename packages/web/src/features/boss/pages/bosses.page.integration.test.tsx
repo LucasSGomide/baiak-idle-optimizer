@@ -62,8 +62,11 @@ async function openSort(): Promise<void> {
   await userEvent.click(await screen.findByRole('button', { name: 'Softest to' }));
 }
 
+/** The option's label is sentence-cased on screen; the value the URL carries is not. */
 async function pickElement(element: string): Promise<void> {
-  await userEvent.click(screen.getByRole('menuitemcheckbox', { name: element }));
+  const label = element.charAt(0).toUpperCase() + element.slice(1);
+
+  await userEvent.click(screen.getByRole('menuitemcheckbox', { name: label }));
 }
 
 /** The list stays open across ticks, so anything outside it needs the menu dismissed first. */
@@ -371,7 +374,7 @@ describe('BossesPage controls', () => {
       expect(shownNames()).toEqual(['Grand Master Oberon']);
     });
     expect(await screen.findByLabelText('Search')).toHaveValue('ober');
-    expect(screen.getByRole('button', { name: 'Deals' })).toHaveTextContent('holy');
+    expect(screen.getByRole('button', { name: 'Deals' })).toHaveTextContent('Holy');
   });
 
   it('writes a control change into the URL, and nothing a default already says', async () => {
@@ -568,21 +571,22 @@ describe('BossesPage drop filtering', () => {
     });
   }
 
-  async function pickInDrawer(group: string, option: string): Promise<void> {
+  /** Every option is on screen inside the drawer — there is no list to open first. */
+  async function pickInDrawer(option: string): Promise<void> {
+    await userEvent.click(await screen.findByRole('checkbox', { name: option }));
+  }
+
+  async function openDrawer(): Promise<void> {
     await userEvent.click(await screen.findByRole('button', { name: /^Filters/ }));
-    await userEvent.click(await screen.findByRole('button', { name: group }));
-    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: option }));
-    await userEvent.keyboard('{Escape}');
   }
 
   it('narrows both the grid and each card’s drop list once Apply is pressed', async () => {
     server.use(bossesHandler(aDroppableCatalog()));
 
     renderPage();
-    await pickInDrawer('Class', 'druid');
-    await userEvent.click(await screen.findByRole('button', { name: 'Item type' }));
-    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'rod' }));
-    await userEvent.keyboard('{Escape}');
+    await openDrawer();
+    await pickInDrawer('Druid');
+    await pickInDrawer('Rod');
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
 
     // Shadowpelt's only drop is classless, so the boss goes with it.
@@ -605,7 +609,8 @@ describe('BossesPage drop filtering', () => {
 
     expect(within(await cardFor('Grand Master Oberon')).getByText('Drops (2)')).toBeInTheDocument();
 
-    await pickInDrawer('Item type', 'rod');
+    await openDrawer();
+    await pickInDrawer('Rod');
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
 
     expect(
@@ -617,14 +622,10 @@ describe('BossesPage drop filtering', () => {
     server.use(bossesHandler(aDroppableCatalog()));
 
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /^Filters/ }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Class' }));
-    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'druid' }));
-    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'knight' }));
-    await userEvent.keyboard('{Escape}');
-    await userEvent.click(screen.getByRole('button', { name: 'Item type' }));
-    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'rod' }));
-    await userEvent.keyboard('{Escape}');
+    await openDrawer();
+    await pickInDrawer('Druid');
+    await pickInDrawer('Knight');
+    await pickInDrawer('Rod');
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
 
     // Two classes plus one type reads 3, not 2 — the badge counts values, not groups.

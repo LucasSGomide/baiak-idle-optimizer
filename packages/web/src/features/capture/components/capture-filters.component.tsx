@@ -1,3 +1,4 @@
+import { Input } from '@/shared/ui/input';
 import { MultiSelect } from '@/shared/ui/multi-select';
 import type { CaptureKind } from '../types/capture.type';
 import type { CaptureQuery } from '../utils/capture-filter.util';
@@ -8,8 +9,8 @@ import type { CaptureQuery } from '../utils/capture-filter.util';
  * that returns nothing.
  */
 const KIND_OPTIONS: { value: CaptureKind; label: string }[] = [
-  { value: 'hunt', label: 'hunt' },
-  { value: 'boss_run', label: 'boss run' },
+  { value: 'hunt', label: 'Hunt' },
+  { value: 'boss_run', label: 'Boss run' },
 ];
 
 interface CaptureFiltersProps {
@@ -24,14 +25,16 @@ interface CaptureFiltersProps {
 export function CaptureFilters({ query, onChange }: CaptureFiltersProps) {
   return (
     <div className="flex flex-wrap items-end gap-4">
-      <label className="flex flex-col gap-1 text-sm">
+      {/* Explicit `htmlFor`: the lint rule cannot see a control through a component boundary. */}
+      <label htmlFor="capture-search" className="flex flex-col gap-1 text-sm">
         <span className="text-muted-foreground">Search</span>
-        <input
+        <Input
+          id="capture-search"
           type="search"
           value={query.search}
           placeholder="Capture or hunt name"
           onChange={(event) => onChange({ ...query, search: event.target.value })}
-          className="border-input rounded border bg-transparent px-2 py-1"
+          className="w-56"
         />
       </label>
 

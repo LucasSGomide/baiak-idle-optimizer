@@ -10,6 +10,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Card, CardContent, CardTitle } from '@/shared/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
 import { DataTable } from '@/shared/ui/data-table.component';
+import { Input } from '@/shared/ui/input';
 import { MultiSelect } from '@/shared/ui/multi-select';
 import { Table, TableBody, TableCell, TableRow } from '@/shared/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
@@ -153,6 +154,28 @@ function renderMultiSelect(value: string[]) {
 async function openMultiSelect(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Deals' }));
 }
+
+describe('Input', () => {
+  it('is exactly as tall as the controls it sits beside in a filter row', () => {
+    render(
+      <>
+        <Input type="search" aria-label="Search" />
+        <MultiSelect
+          options={[{ value: 'ice', label: 'Ice' }]}
+          value={[]}
+          onChange={() => undefined}
+          placeholder="Any element"
+          label="Deals"
+        />
+      </>,
+    );
+
+    // The height is the contract, not decoration: a search box shorter than the dropdown next to
+    // it is what this primitive exists to stop.
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveClass('h-9');
+    expect(screen.getByRole('button', { name: 'Deals' })).toHaveClass('h-9');
+  });
+});
 
 describe('MultiSelect', () => {
   it('shows the placeholder while nothing is selected', () => {

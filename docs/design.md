@@ -107,13 +107,15 @@ Until it exists, copy the wording exactly. Do not invent a new phrasing for a fi
 ## Controls and forms
 
 **20. Use the `shared/ui` primitive if one exists. Never restyle a bare element next to one.**
-`Button`, `Badge`, `Card`, `Table`, `Select`, `MultiSelect`, `Tooltip`, `Collapsible`, `DataTable`
-are built. A hand-styled `<button>` beside `Button` is a variant nobody can find.
+`Button`, `Badge`, `Card`, `Table`, `Input`, `Select`, `MultiSelect`, `Tooltip`, `Collapsible`,
+`DataTable`, `Sheet` and `Pager` are built. A hand-styled `<button>` beside `Button` is a variant
+nobody can find.
 
-**21. `NOT BUILT` — there is no `Input`. Until there is, use exactly
-`border-input rounded border bg-transparent px-2 py-1`.**
-Four bare `<input>` elements diverged before this was written. One string, copied, beats four
-opinions.
+**21. Text inputs are the `Input` primitive, never a styled bare `<input>`.**
+Four bare elements had already diverged into three heights, which is what a filter row exposes: a
+search box shorter than the dropdown beside it reads as a rendering bug. `Input` carries the same
+`h-9` and border tokens as `Select` and `MultiSelect`, so anything sitting in a row is the same
+height as its neighbours — including the `Button` beside them, at its default size rather than `sm`.
 
 **22. Every control has an accessible name — a `<label>`, or `aria-label` when the design has no
 visible label.**

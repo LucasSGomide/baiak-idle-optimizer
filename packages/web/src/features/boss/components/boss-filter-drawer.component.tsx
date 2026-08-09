@@ -11,7 +11,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/shared/ui/sheet';
-import { MultiSelect } from '@/shared/ui/multi-select';
+import { Input } from '@/shared/ui/input';
+import { filterOptionLabel } from '../utils/boss-format.util';
 import {
   BOSS_ITEM_TYPES,
   BOSS_VOCATIONS,
@@ -22,10 +23,52 @@ import {
   type LevelBounds,
 } from '../utils/boss-filter.util';
 
-/** Both values are their own labels — a vocation and an item type read as the game writes them. */
-const CLASS_OPTIONS = BOSS_VOCATIONS.map((vocation) => ({ value: vocation, label: vocation }));
+/**
+ * One group of options, all of them on screen at once rather than behind a dropdown. The drawer has
+ * the room the filter row did not, and a list you can see is one you can scan.
+ *
+ * Checkboxes rather than radios because the groups are genuinely multiple — "a rod **or** a wand"
+ * is a real question. They render as one row of ticks per option, and the browser brings the
+ * keyboard behaviour with them.
+ */
+function OptionGroup<T extends string>({
+  legend,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  options: T[];
+  value: T[];
+  onChange: (value: T[]) => void;
+}) {
+  const toggle = (option: T) => {
+    onChange(
+      value.includes(option) ? value.filter((entry) => entry !== option) : [...value, option],
+    );
+  };
 
-const ITEM_TYPE_OPTIONS = BOSS_ITEM_TYPES.map((type) => ({ value: type, label: type }));
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="text-muted-foreground text-sm">{legend}</legend>
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        {options.map((option) => (
+          <label key={option} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={value.includes(option)}
+              onChange={() => {
+                toggle(option);
+              }}
+              className="accent-primary size-4"
+            />
+            {filterOptionLabel(option)}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 interface BossFilterDrawerProps {
   /** The **applied** query — what the URL says and the grid is showing. */
@@ -87,7 +130,7 @@ export function BossFilterDrawer({ query, bounds, onApply }: BossFilterDrawerPro
       }}
     >
       <SheetTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline">
           <SlidersHorizontal className="size-4" aria-hidden="true" />
           Filters
           {count > 0 && <Badge variant="secondary">{count}</Badge>}
@@ -98,38 +141,31 @@ export function BossFilterDrawer({ query, bounds, onApply }: BossFilterDrawerPro
         <SheetTitle>Filters</SheetTitle>
         <SheetDescription>Nothing changes on the grid until you press Apply.</SheetDescription>
 
-        <div className="flex flex-col gap-1 text-sm">
-          <span className="text-muted-foreground">Class</span>
-          <MultiSelect
-            options={CLASS_OPTIONS}
-            value={draft.classes}
-            onChange={(classes) => {
-              setDraft({ ...draft, classes });
-            }}
-            placeholder="Any class"
-            label="Class"
-          />
-        </div>
+        <OptionGroup
+          legend="Class"
+          options={BOSS_VOCATIONS}
+          value={draft.classes}
+          onChange={(classes) => {
+            setDraft({ ...draft, classes });
+          }}
+        />
 
-        <div className="flex flex-col gap-1 text-sm">
-          <span className="text-muted-foreground">Item type</span>
-          <MultiSelect
-            options={ITEM_TYPE_OPTIONS}
-            value={draft.itemTypes}
-            onChange={(itemTypes) => {
-              setDraft({ ...draft, itemTypes });
-            }}
-            placeholder="Any item"
-            label="Item type"
-          />
-        </div>
+        <OptionGroup
+          legend="Item type"
+          options={BOSS_ITEM_TYPES}
+          value={draft.itemTypes}
+          onChange={(itemTypes) => {
+            setDraft({ ...draft, itemTypes });
+          }}
+        />
 
         <div className="flex flex-col gap-2">
           <span className="text-muted-foreground text-sm">Level</span>
           <div className="flex items-center gap-2">
-            <label className="flex flex-col gap-1 text-sm">
+            <label htmlFor="boss-level-min" className="flex flex-col gap-1 text-sm">
               <span className="text-muted-foreground">At least</span>
-              <input
+              <Input
+                id="boss-level-min"
                 type="number"
                 inputMode="numeric"
                 value={draft.minLevel ?? ''}
@@ -137,12 +173,13 @@ export function BossFilterDrawer({ query, bounds, onApply }: BossFilterDrawerPro
                 onChange={(event) => {
                   setDraft({ ...draft, minLevel: toLevel(event.target.value) });
                 }}
-                className="border-input w-24 rounded border bg-transparent px-2 py-1"
+                className="w-24"
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
+            <label htmlFor="boss-level-max" className="flex flex-col gap-1 text-sm">
               <span className="text-muted-foreground">At most</span>
-              <input
+              <Input
+                id="boss-level-max"
                 type="number"
                 inputMode="numeric"
                 value={draft.maxLevel ?? ''}
@@ -150,7 +187,7 @@ export function BossFilterDrawer({ query, bounds, onApply }: BossFilterDrawerPro
                 onChange={(event) => {
                   setDraft({ ...draft, maxLevel: toLevel(event.target.value) });
                 }}
-                className="border-input w-24 rounded border bg-transparent px-2 py-1"
+                className="w-24"
               />
             </label>
           </div>
