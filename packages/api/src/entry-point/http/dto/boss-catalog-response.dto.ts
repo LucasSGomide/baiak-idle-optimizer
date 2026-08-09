@@ -3,6 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import type { BossRarity } from '../../../domain/value-object/boss-rarity.enum';
 import type { Element } from '../../../domain/value-object/element.enum';
 import type { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
+import type { ItemType } from '../../../domain/value-object/item-type.enum';
 import type { Tier } from '../../../domain/value-object/tier.enum';
 import type { Vocation } from '../../../domain/value-object/vocation.enum';
 import {
@@ -10,6 +11,7 @@ import {
   ApiElementArrayProperty,
   ApiElementProperty,
   ApiEquipSlotProperty,
+  ApiItemTypeArrayProperty,
   ApiTierProperty,
   ApiVocationArrayProperty,
 } from '../decorator/api-enums.decorator';
@@ -178,6 +180,14 @@ export class BossLootItemResponseDto {
     description: 'Null on anything that is not equipment — a coin, a potion, a crafting material',
   })
   slot!: EquipSlot | null;
+
+  @ApiItemTypeArrayProperty({
+    description:
+      'What the item is, in the words a filter uses — `slot`, `wt` and `vocs` resolved into one ' +
+      'answer. Usually a single entry; a wand a druid can also hold is both a `wand` and a `rod`. ' +
+      'Anything without a slot is `sellable`. Never empty',
+  })
+  itemTypes!: ItemType[];
 
   @ApiTierProperty({
     nullable: true,

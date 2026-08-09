@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { BossLootItemResponseDtoSlot } from './bossLootItemResponseDtoSlot';
+import type { ItemType } from './itemType';
 import type { BossLootItemResponseDtoTier } from './bossLootItemResponseDtoTier';
 import type { Vocation } from './vocation';
 import type { BossLootItemAttrResponseDto } from './bossLootItemAttrResponseDto';
@@ -17,6 +18,8 @@ export interface BossLootItemResponseDto {
    * @nullable
    */
   slot: BossLootItemResponseDtoSlot;
+  /** What the item is, in the words a filter uses — `slot`, `wt` and `vocs` resolved into one answer. Usually a single entry; a wand a druid can also hold is both a `wand` and a `rod`. Anything without a slot is `sellable`. Never empty */
+  itemTypes: ItemType[];
   /**
    * The rarity the catalog fixes the item at. Null when the game defines none
    * @nullable

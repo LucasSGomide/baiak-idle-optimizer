@@ -14,6 +14,7 @@ import { Element } from '../../../domain/value-object/element.enum';
 import { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
 import { HeterogeneityReason } from '../../../domain/value-object/heterogeneity-reason.enum';
 import { ImbuementTier } from '../../../domain/value-object/imbuement-tier.enum';
+import { ItemType } from '../../../domain/value-object/item-type.enum';
 import { NodeAffordability } from '../../../domain/value-object/node-affordability.enum';
 import { PlannerObjective } from '../../../domain/value-object/planner-objective.enum';
 import { ScoreTier } from '../../../domain/value-object/score-tier.enum';
@@ -50,6 +51,16 @@ export const ApiVocationArrayProperty = (options: ApiEnumOptions = {}) =>
   applyDecorators(
     ApiProperty({ enum: Vocation, enumName: 'Vocation', isArray: true, ...options }),
     IsEnum(Vocation, { each: true }),
+  );
+
+/**
+ * What an item is, as a list: a `wt=wand` a druid and a sorcerer can both hold is a wand *and* a
+ * rod. Never empty — an item nothing classifies is an item no filter can reach.
+ */
+export const ApiItemTypeArrayProperty = (options: ApiEnumOptions = {}) =>
+  applyDecorators(
+    ApiProperty({ enum: ItemType, enumName: 'ItemType', isArray: true, ...options }),
+    IsEnum(ItemType, { each: true }),
   );
 
 export const ApiEquipSlotProperty = (options: ApiEnumOptions = {}) =>

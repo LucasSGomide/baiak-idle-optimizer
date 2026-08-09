@@ -75,6 +75,7 @@ export function aLootItem(overrides: Partial<BossLootItem> = {}): BossLootItem {
   return {
     gameKey: 'falcon shield',
     slot: 'shield',
+    itemTypes: ['shield'],
     tier: 'legendary',
     vocs: ['knight'],
     level: 100,
@@ -100,6 +101,7 @@ export function aLootCoin(overrides: Partial<BossLootItem> = {}): BossLootItem {
   return aLootItem({
     gameKey: 'gold coin',
     slot: null,
+    itemTypes: ['sellable'],
     tier: null,
     vocs: null,
     level: null,

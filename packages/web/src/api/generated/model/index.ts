@@ -48,6 +48,7 @@ export * from './imbuementTier';
 export * from './importBuildCodeDto';
 export * from './importedBuildResponseDto';
 export * from './independentVariableResponseDto';
+export * from './itemType';
 export * from './marginalLadderEntryResponseDto';
 export * from './marginalLadderRequestDto';
 export * from './marginalLadderResponseDto';

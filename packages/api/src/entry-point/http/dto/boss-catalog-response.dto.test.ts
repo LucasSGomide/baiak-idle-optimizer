@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { BossRarity } from '../../../domain/value-object/boss-rarity.enum';
 import { Element } from '../../../domain/value-object/element.enum';
 import { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
+import { ItemType } from '../../../domain/value-object/item-type.enum';
 import { Tier } from '../../../domain/value-object/tier.enum';
 import { Vocation } from '../../../domain/value-object/vocation.enum';
 import {
@@ -95,6 +96,14 @@ describe('BossResponseDto', () => {
       expect(schema['enumName']).toBe('Tier');
       expect(schema['enum']).toEqual(Object.values(Tier));
       expect(schema['nullable']).toBe(true);
+    });
+
+    it('should declare enumName on the item type list, matching the domain values', () => {
+      const schema = schemaOf(BossLootItemResponseDto.prototype, 'itemTypes');
+
+      expect(schema['enumName']).toBe('ItemType');
+      expect(schema['isArray']).toBe(true);
+      expect(schema['items']).toEqual({ type: 'string', enum: Object.values(ItemType) });
     });
 
     it('should reuse the shared Vocation name on the vocation list', () => {

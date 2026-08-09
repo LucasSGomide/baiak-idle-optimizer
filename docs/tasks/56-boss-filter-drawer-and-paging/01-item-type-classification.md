@@ -31,18 +31,18 @@
   `wt=wand` with null `vocs` classifies as both `wand` and `rod`.
 
 ## Acceptance criteria
-- [ ] `(unit)` `wt=wand` with `vocs={sorcerer,druid}` classifies as `['wand', 'rod']`, and each
+- [x] `(unit)` `wt=wand` with `vocs={sorcerer,druid}` classifies as `['wand', 'rod']`, and each
       single vocation to just its own
-- [ ] `(unit)` the five non-`wand` weapon types map straight through to the same-named `ItemType`
-- [ ] `(unit)` an item with a `slot` and no `wt` classifies to its slot name, and one with a null
+- [x] `(unit)` the five non-`wand` weapon types map straight through to the same-named `ItemType`
+- [x] `(unit)` an item with a `slot` and no `wt` classifies to its slot name, and one with a null
       `slot` classifies as `['sellable']`
-- [ ] `(unit)` every classification returns a non-empty array — no boss-loot item comes back
+- [x] `(unit)` every classification returns a non-empty array — no boss-loot item comes back
       unclassified
-- [ ] `(integration)` the boss catalog endpoint returns `itemTypes` on every loot item, with the
+- [x] `(integration)` the boss catalog endpoint returns `itemTypes` on every loot item, with the
       classification computed outside the DAO's SQL
-- [ ] `(unit)` `ItemType` is registered with an explicit `enumName: 'ItemType'` shared across every
+- [x] `(unit)` `ItemType` is registered with an explicit `enumName: 'ItemType'` shared across every
       usage (non-negotiable 3)
-- [ ] `(manual)` `make codegen-check` passes with the regenerated `openapi.json` and web client
+- [x] `(manual)` `make codegen-check` passes with the regenerated `openapi.json` and web client
       committed
 
 ## References

@@ -9,7 +9,7 @@ import { faker } from '@faker-js/faker';
 import { HttpResponse, http } from 'msw';
 import type { RequestHandlerOptions } from 'msw';
 
-import { BossRarity, Element, EquipSlot, Tier, Vocation } from '.././model';
+import { BossRarity, Element, EquipSlot, ItemType, Tier, Vocation } from '.././model';
 import type { BossCatalogResponseDto } from '.././model';
 
 export const getBossCatalogControllerBossesResponseMock = (
@@ -68,6 +68,7 @@ export const getBossCatalogControllerBossesResponseMock = (
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     gameKey: faker.string.alpha({ length: { min: 1, max: 20 } }),
     slot: faker.helpers.arrayElement(Object.values(EquipSlot)),
+    itemTypes: faker.helpers.arrayElements(Object.values(ItemType)),
     tier: faker.helpers.arrayElement(Object.values(Tier)),
     vocs: faker.helpers.arrayElements(Object.values(Vocation)),
     level: faker.helpers.arrayElement([

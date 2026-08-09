@@ -7,6 +7,9 @@ import {
   mockBossLootItem,
 } from '../../../application/dao/boss-catalog.dao.mock';
 import { Element } from '../../../domain/value-object/element.enum';
+import { EquipSlot } from '../../../domain/value-object/equip-slot.enum';
+import { ItemType } from '../../../domain/value-object/item-type.enum';
+import { Vocation } from '../../../domain/value-object/vocation.enum';
 import {
   toBossCatalogResponse,
   toBossLootItemResponse,
@@ -113,6 +116,19 @@ describe('toBossLootItemResponse', () => {
     const sword = mockBossLootItem({ gameKey: 'fire sword', wt: 'sword' });
 
     expect(toBossLootItemResponse(sword).wt).toBe('sword');
+  });
+
+  it('should say what the item is, which is not a column the DAO could have selected', () => {
+    const rod = mockBossLootItem({
+      gameKey: 'falcon rod',
+      slot: EquipSlot.WEAPON,
+      wt: 'wand',
+      vocs: [Vocation.DRUID],
+    });
+
+    expect(toBossLootItemResponse(rod).itemTypes).toEqual([ItemType.ROD]);
+    expect(toBossLootItemResponse(mockBossLootItem()).itemTypes).toEqual([ItemType.SHIELD]);
+    expect(toBossLootItemResponse(mockBossLootCoin()).itemTypes).toEqual([ItemType.SELLABLE]);
   });
 
   it('should leave a coin’s absent stats null rather than defaulting them to zero', () => {

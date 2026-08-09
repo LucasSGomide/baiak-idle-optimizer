@@ -5,6 +5,7 @@ import type {
   BossSummonReadModel,
 } from '../../../application/dao/boss-catalog.dao';
 import { effectiveBossHp, toDealtElements } from '../../../domain/value-object/boss-stats.vo';
+import { itemTypesFor } from '../../../domain/value-object/item-type.enum';
 import {
   BossCatalogResponseDto,
   BossLootItemAttrResponseDto,
@@ -78,6 +79,9 @@ export function toBossLootItemResponse(item: BossLootItemReadModel): BossLootIte
   const dto = new BossLootItemResponseDto();
   dto.gameKey = item.gameKey;
   dto.slot = item.slot;
+  // Here rather than in the DAO's SQL: what an item *is* reads three columns and one game rule —
+  // a druid's wand is a rod — and a rule is the domain's, not the query's.
+  dto.itemTypes = itemTypesFor(item);
   dto.tier = item.tier;
   dto.vocs = item.vocs;
   dto.level = item.level;

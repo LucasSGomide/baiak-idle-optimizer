@@ -3700,6 +3700,28 @@
           "summons"
         ]
       },
+      "ItemType": {
+        "type": "string",
+        "enum": [
+          "sword",
+          "axe",
+          "club",
+          "distance",
+          "fist",
+          "wand",
+          "rod",
+          "shield",
+          "helmet",
+          "armor",
+          "legs",
+          "boots",
+          "amulet",
+          "ring",
+          "ammo",
+          "sellable"
+        ],
+        "description": "What the item is, in the words a filter uses — `slot`, `wt` and `vocs` resolved into one answer. Usually a single entry; a wand a druid can also hold is both a `wand` and a `rod`. Anything without a slot is `sellable`. Never empty"
+      },
       "BossLootItemAttrResponseDto": {
         "type": "object",
         "properties": {
@@ -3734,6 +3756,13 @@
                 "$ref": "#/components/schemas/EquipSlot"
               }
             ]
+          },
+          "itemTypes": {
+            "type": "array",
+            "description": "What the item is, in the words a filter uses — `slot`, `wt` and `vocs` resolved into one answer. Usually a single entry; a wand a druid can also hold is both a `wand` and a `rod`. Anything without a slot is `sellable`. Never empty",
+            "items": {
+              "$ref": "#/components/schemas/ItemType"
+            }
           },
           "tier": {
             "nullable": true,
@@ -3820,6 +3849,7 @@
         "required": [
           "gameKey",
           "slot",
+          "itemTypes",
           "tier",
           "vocs",
           "level",
