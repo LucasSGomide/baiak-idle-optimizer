@@ -58,7 +58,8 @@ function SheetTitle({ className, ...props }: ComponentProps<typeof DialogPrimiti
   return (
     <DialogPrimitive.Title
       data-slot="sheet-title"
-      className={cn('text-sm font-semibold', className)}
+      // A step above the group legends inside it, so the panel has a clear top of hierarchy.
+      className={cn('text-xl font-semibold', className)}
       {...props}
     />
   );

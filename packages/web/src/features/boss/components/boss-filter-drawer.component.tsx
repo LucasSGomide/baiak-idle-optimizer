@@ -11,6 +11,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/shared/ui/sheet';
+import { Checkbox } from '@/shared/ui/checkbox';
 import { Input } from '@/shared/ui/input';
 import { filterOptionLabel } from '../utils/boss-format.util';
 import {
@@ -22,6 +23,13 @@ import {
   type BossQuery,
   type LevelBounds,
 } from '../utils/boss-filter.util';
+
+/**
+ * A filter group's title. One step up from the options it heads and in full-strength text, so the
+ * drawer reads as three labelled groups rather than as one long list of ticks — the panel's own
+ * title stays a step above it again.
+ */
+const GROUP_LEGEND = 'text-base font-semibold text-foreground';
 
 /**
  * One group of options, all of them on screen at once rather than behind a dropdown. The drawer has
@@ -50,17 +58,20 @@ function OptionGroup<T extends string>({
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-muted-foreground text-sm">{legend}</legend>
-      <div className="flex flex-wrap gap-x-4 gap-y-2">
+      <legend className={GROUP_LEGEND}>{legend}</legend>
+      {/*
+        A grid, not a wrapping flex: wrapping sizes each option to its own label, so `Distance` and
+        `Fist` start at different x positions on consecutive rows and the eye has no column to run
+        down. Fixed tracks give every option in a column the same left edge.
+      */}
+      <div className="grid grid-cols-3 gap-x-3 gap-y-2">
         {options.map((option) => (
           <label key={option} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={value.includes(option)}
               onChange={() => {
                 toggle(option);
               }}
-              className="accent-primary size-4"
             />
             {filterOptionLabel(option)}
           </label>
@@ -159,8 +170,8 @@ export function BossFilterDrawer({ query, bounds, onApply }: BossFilterDrawerPro
           }}
         />
 
-        <div className="flex flex-col gap-2">
-          <span className="text-muted-foreground text-sm">Level</span>
+        <fieldset className="flex flex-col gap-2">
+          <legend className={GROUP_LEGEND}>Level</legend>
           <div className="flex items-center gap-2">
             <label htmlFor="boss-level-min" className="flex flex-col gap-1 text-sm">
               <span className="text-muted-foreground">At least</span>
@@ -191,7 +202,7 @@ export function BossFilterDrawer({ query, bounds, onApply }: BossFilterDrawerPro
               />
             </label>
           </div>
-        </div>
+        </fieldset>
 
         <SheetFooter>
           <Button variant="outline" size="sm" onClick={clear}>
