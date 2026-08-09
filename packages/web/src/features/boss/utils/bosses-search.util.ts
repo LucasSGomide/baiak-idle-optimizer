@@ -16,6 +16,9 @@ import {
  * rather than rejected — a stale link filters on what it still can instead of failing to render.
  */
 export type BossesSearch = {
+  /** One-based, because it is user-facing. The grid works in zero-based indexes internally. */
+  page?: number;
+  pageSize?: number;
   search?: string;
   /** Serialised as a repeated `deals` param; absent means no element filter. */
   deals?: BossElement[];
@@ -28,6 +31,27 @@ export type BossesSearch = {
   classes?: BossVocation[];
   itemTypes?: BossItemType[];
 };
+
+/** The page sizes the grid offers, smallest first — all multiples of its three columns. */
+export const BOSS_PAGE_SIZES = [12, 24, 48] as const;
+
+export const DEFAULT_BOSS_PAGE_SIZE = BOSS_PAGE_SIZES[0];
+
+export const DEFAULT_BOSS_PAGE = 1;
+
+function parsePage(value: unknown): number | undefined {
+  const page = Number(value);
+
+  return Number.isInteger(page) && page > DEFAULT_BOSS_PAGE ? page : undefined;
+}
+
+function parsePageSize(value: unknown): number | undefined {
+  // An unknown size is not honoured: the pager offers a fixed set, and a URL asking for 500 would
+  // render every card under a control claiming otherwise.
+  if (!BOSS_PAGE_SIZES.some((size) => size === value || size === Number(value))) return undefined;
+
+  return Number(value) === DEFAULT_BOSS_PAGE_SIZE ? undefined : Number(value);
+}
 
 /**
  * A level the game could state. Not clamped to the loaded bounds here — that is the drawer's job on
@@ -73,10 +97,14 @@ export function parseBossesSearch(search: Record<string, unknown>): BossesSearch
 
   const minLevel = parseLevel(search['minLevel']);
   const maxLevel = parseLevel(search['maxLevel']);
+  const page = parsePage(search['page']);
+  const pageSize = parsePageSize(search['pageSize']);
   const classes = parseMembers(search['classes'], BOSS_VOCATIONS);
   const itemTypes = parseMembers(search['itemTypes'], BOSS_ITEM_TYPES);
 
   return {
+    ...(page === undefined ? {} : { page }),
+    ...(pageSize === undefined ? {} : { pageSize }),
     ...(text === undefined ? {} : { search: text }),
     ...(deals === undefined ? {} : { deals }),
     ...(sortElements === undefined ? {} : { sortElements }),
@@ -102,10 +130,16 @@ export function bossesSearchQuery(search: BossesSearch): BossQuery {
   };
 }
 
-/** The search a filter change writes. Re-parsed, so every default drops back out of the URL. */
+/**
+ * The search a filter change writes. Re-parsed, so every default drops back out of the URL.
+ *
+ * It returns to the first page, the same rule `withCaptureQuery` follows: the card on screen may
+ * not survive the filter at all, so holding the index lands on a page that no longer exists.
+ */
 export function withBossQuery(search: BossesSearch, query: BossQuery): BossesSearch {
   return parseBossesSearch({
     ...search,
+    page: DEFAULT_BOSS_PAGE,
     search: query.search,
     deals: query.deals,
     sortElements: query.sortElements,
@@ -115,4 +149,47 @@ export function withBossQuery(search: BossesSearch, query: BossQuery): BossesSea
     classes: query.classes,
     itemTypes: query.itemTypes,
   });
+}
+
+/** The search resolved to what the grid needs: defaults applied, page as a zero-based index. */
+export function bossesSearchState(search: BossesSearch): { pageIndex: number; pageSize: number } {
+  return {
+    pageIndex: (search.page ?? DEFAULT_BOSS_PAGE) - 1,
+    pageSize: search.pageSize ?? DEFAULT_BOSS_PAGE_SIZE,
+  };
+}
+
+/**
+ * One page of whatever `selectBosses` returned — its **output**, never its input. The resist sort
+ * orders the whole filtered set, and slicing before it would only ever sort within one page.
+ *
+ * The index is clamped rather than corrected: a page past the end survives a filter narrowing the
+ * grid, and a URL can carry one straight from a bookmark. Rendering the last page is the useful
+ * answer, and the URL is left saying what it said.
+ */
+export function pageOfBosses<T>(
+  selected: T[],
+  state: { pageIndex: number; pageSize: number },
+): { items: T[]; pageIndex: number; pageCount: number } {
+  const pageCount = Math.max(1, Math.ceil(selected.length / state.pageSize));
+  const pageIndex = Math.min(Math.max(state.pageIndex, 0), pageCount - 1);
+
+  return {
+    items: selected.slice(pageIndex * state.pageSize, (pageIndex + 1) * state.pageSize),
+    pageIndex,
+    pageCount,
+  };
+}
+
+/**
+ * The search a page change writes. A default drops out of the URL rather than being written as
+ * `?page=1`, so paging forward and back leaves the address bar as it started.
+ */
+export function withBossPage(search: BossesSearch, page: number): BossesSearch {
+  return parseBossesSearch({ ...search, page });
+}
+
+/** A size change returns to the first page: the cards on screen are not on the same page any more. */
+export function withBossPageSize(search: BossesSearch, pageSize: number): BossesSearch {
+  return parseBossesSearch({ ...search, page: DEFAULT_BOSS_PAGE, pageSize });
 }

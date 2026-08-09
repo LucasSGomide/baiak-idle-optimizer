@@ -6,15 +6,10 @@ import {
   type ColumnDef,
 } from '@tanstack/react-table';
 
-import { Button } from '@/shared/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
+import { Pager } from '@/shared/ui/pager.component';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 
-/**
- * Paging is **controlled**: the table renders the page it is told to and reports what the user
- * asked for. The owner holds the state, which is what lets a screen keep it in the URL rather than
- * in a hook the back button cannot see.
- */
+/** What the table forwards to the shared `Pager`, which owns the control itself. */
 export type DataTablePagination = {
   pageIndex: number;
   pageSize: number;
@@ -133,78 +128,16 @@ export function DataTable<TData>({
       </Table>
 
       {pagination !== undefined && (
-        <DataTablePager
-          pagination={pagination}
+        <Pager
           pageIndex={pageIndex}
           pageCount={pageCount}
+          pageSize={pagination.pageSize}
+          pageSizeOptions={pagination.pageSizeOptions}
           total={data.length}
+          onPageIndexChange={pagination.onPageIndexChange}
+          onPageSizeChange={pagination.onPageSizeChange}
         />
       )}
     </div>
-  );
-}
-
-function DataTablePager({
-  pagination,
-  pageIndex,
-  pageCount,
-  total,
-}: {
-  pagination: DataTablePagination;
-  pageIndex: number;
-  pageCount: number;
-  total: number;
-}) {
-  return (
-    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-2">
-        <label htmlFor="data-table-page-size" className="text-muted-foreground text-sm">
-          Rows per page
-        </label>
-        <Select
-          value={String(pagination.pageSize)}
-          onValueChange={(value) => {
-            pagination.onPageSizeChange(Number(value));
-          }}
-        >
-          <SelectTrigger id="data-table-page-size" className="h-8 w-20">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {pagination.pageSizeOptions.map((option) => (
-              <SelectItem key={option} value={String(option)}>
-                {option}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="flex items-center gap-3">
-        <span className="text-muted-foreground text-sm">
-          Page {pageIndex + 1} of {pageCount} · {total} in total
-        </span>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={pageIndex === 0}
-          onClick={() => {
-            pagination.onPageIndexChange(pageIndex - 1);
-          }}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={pageIndex >= pageCount - 1}
-          onClick={() => {
-            pagination.onPageIndexChange(pageIndex + 1);
-          }}
-        >
-          Next
-        </Button>
-      </div>
-    </nav>
   );
 }

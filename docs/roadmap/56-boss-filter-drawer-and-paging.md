@@ -1,6 +1,6 @@
 # 56 — Boss filter drawer, drop-level filtering and paging
 
-**Depends on:** 37, 47, 55 · **Status:** in-progress · **Estimate:** 6
+**Depends on:** 37, 47, 55 · **Status:** done · **Estimate:** 6
 
 ## Context
 - Three controls sit in a row above the grid (`boss-filters.component.tsx:27`) and there is no room

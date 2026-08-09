@@ -20,7 +20,7 @@ roadmap doc, so implementing it never requires opening the parent.
   read as open work. Anything the breakdown learned that the plan did not already say goes into an
   `## As built` section on the roadmap doc before the folder goes.
 
-Items 01–06, 10, 15–19, 21–23, 30–34, 36–38, 45–48 and 50–55 are `done`; each folder was deleted with its item, and what
+Items 01–06, 10, 15–19, 21–23, 30–34, 36–38, 45–48 and 50–56 are `done`; each folder was deleted with its item, and what
 the breakdown learned lives in an `## As built` section on the roadmap doc — see
 [../roadmap/](../roadmap/).
 
@@ -28,4 +28,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 |---|---|---|---|---|
 | [24](24-ai-build-suggestion-foundation/) | AI build suggestion: foundation | 6 | 0/6 | not-started |
 | [49](49-attack-speed-on-a-standalone-boss/) | Does attack speed pay on a boss? The context-dependent weight | 5 | 2/5 | parked |
-| [56](56-boss-filter-drawer-and-paging/) | Boss filter drawer, drop-level filtering and paging | 5 | 4/5 | in-progress |
+| [56](56-boss-filter-drawer-and-paging/) | Boss filter drawer, drop-level filtering and paging | 5 | 5/5 | done |

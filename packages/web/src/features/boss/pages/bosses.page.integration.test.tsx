@@ -632,6 +632,78 @@ describe('BossesPage drop filtering', () => {
   });
 });
 
+describe('BossesPage paging', () => {
+  /** More bosses than one page holds, each identifiable by its level. */
+  function aBigCatalog(count = 13) {
+    return aBossCatalog({
+      bosses: Array.from({ length: count }, (_, index) =>
+        aLonelyBoss({
+          bossId: index + 1,
+          name: `Boss ${String(index + 1)}`,
+          minLevel: (index + 1) * 10,
+        }),
+      ),
+    });
+  }
+
+  it('renders one page of twelve by default, with a pager, and the rest on page 2', async () => {
+    server.use(bossesHandler(aBigCatalog()));
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(shownNames()).toHaveLength(12);
+    });
+    const pager = screen.getByRole('navigation', { name: 'Pagination' });
+    expect(within(pager).getByText('Page 1 of 2 · 13 in total')).toBeInTheDocument();
+
+    await userEvent.click(within(pager).getByRole('button', { name: 'Next' }));
+
+    expect(shownNames()).toEqual(['Boss 13']);
+  });
+
+  it('returns to the first page when the page size grows', async () => {
+    server.use(bossesHandler(aBigCatalog(30)));
+
+    const { router } = renderPage('/bosses?page=2');
+    await userEvent.click(await screen.findByRole('combobox'));
+    await userEvent.click(screen.getByRole('option', { name: '24' }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ pageSize: 24 });
+    });
+    expect(shownNames()).toHaveLength(24);
+  });
+
+  it('returns to the first page on a search keystroke', async () => {
+    server.use(bossesHandler(aBigCatalog()));
+
+    const { router } = renderPage('/bosses?page=2');
+    await userEvent.type(await screen.findByLabelText('Search'), 'Boss 1');
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ search: 'Boss 1' });
+    });
+  });
+
+  it('renders the second page on first paint, and leaves the URL bare on the way back', async () => {
+    server.use(bossesHandler(aBigCatalog()));
+
+    const { router } = renderPage('/bosses?page=2');
+
+    await waitFor(() => {
+      expect(shownNames()).toEqual(['Boss 13']);
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
+    expect(shownNames()).toHaveLength(12);
+  });
+});
+
 describe('BossesPage sprites', () => {
   it('renders a sprite per boss and per summon, fetching the manifest once for the whole grid', async () => {
     let manifestRequests = 0;

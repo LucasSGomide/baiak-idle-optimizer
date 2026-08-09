@@ -2,12 +2,21 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMemo } from 'react';
 
 import { useBossCatalogControllerBosses } from '@/api/generated/bosses/bosses';
+import { Pager } from '@/shared/ui/pager.component';
 import { BossCard } from '../components/boss-card.component';
 import { BossFilterDrawer } from '../components/boss-filter-drawer.component';
 import { BossFilters } from '../components/boss-filters.component';
 import type { BossCatalog } from '../types/boss.type';
 import { bossLevelBounds, selectBosses, type BossQuery } from '../utils/boss-filter.util';
-import { bossesSearchQuery, withBossQuery } from '../utils/bosses-search.util';
+import {
+  BOSS_PAGE_SIZES,
+  bossesSearchQuery,
+  bossesSearchState,
+  pageOfBosses,
+  withBossPage,
+  withBossPageSize,
+  withBossQuery,
+} from '../utils/bosses-search.util';
 
 /**
  * Every standalone boss the game ships, in the level order the API returned them in.
@@ -61,7 +70,10 @@ function BossGrid({ catalog }: { catalog: BossCatalog }) {
     return <p className="text-muted-foreground">No bosses have been seeded yet.</p>;
   }
 
+  // Filter and order first, then cut the page out of the result — see `pageOfBosses`.
   const shown = selectBosses(catalog.bosses, query, itemsByKey);
+  const state = bossesSearchState(search);
+  const { items: paged, pageIndex, pageCount } = pageOfBosses(shown, state);
   const bounds = bossLevelBounds(catalog.bosses);
   const applyQuery = (next: BossQuery) => {
     void navigate({ to: '/bosses', search: withBossQuery(search, next) });
@@ -80,7 +92,7 @@ function BossGrid({ catalog }: { catalog: BossCatalog }) {
         <p className="text-muted-foreground">No boss matches that search.</p>
       ) : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {shown.map((entry) => (
+          {paged.map((entry) => (
             <li key={entry.boss.bossId}>
               <BossCard
                 boss={entry.boss}
@@ -91,6 +103,23 @@ function BossGrid({ catalog }: { catalog: BossCatalog }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {shown.length > 0 && (
+        <Pager
+          pageIndex={pageIndex}
+          pageCount={pageCount}
+          pageSize={state.pageSize}
+          pageSizeOptions={[...BOSS_PAGE_SIZES]}
+          total={shown.length}
+          itemLabel="Cards"
+          onPageIndexChange={(nextIndex) => {
+            void navigate({ to: '/bosses', search: withBossPage(search, nextIndex + 1) });
+          }}
+          onPageSizeChange={(nextSize) => {
+            void navigate({ to: '/bosses', search: withBossPageSize(search, nextSize) });
+          }}
+        />
       )}
     </div>
   );

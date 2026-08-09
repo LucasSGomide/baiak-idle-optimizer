@@ -24,17 +24,17 @@
   `data-table.component.tsx:159` rather than inventing a second pager.
 
 ## Acceptance criteria
-- [ ] `(unit)` paging slices `selectBosses`'s output, so a resist sort orders the whole filtered set
+- [x] `(unit)` paging slices `selectBosses`'s output, so a resist sort orders the whole filtered set
       before the first page is cut
-- [ ] `(unit)` an unknown `pageSize` in the URL falls back to 12, and both defaults are omitted when
+- [x] `(unit)` an unknown `pageSize` in the URL falls back to 12, and both defaults are omitted when
       the search is written back
-- [ ] `(integration)` the grid renders 12 cards by default with a `Pagination` control, and page 2
+- [x] `(integration)` the grid renders 12 cards by default with a `Pagination` control, and page 2
       shows the next 12
-- [ ] `(integration)` changing the page size to 24 or 48 returns to page 1 and renders that many
+- [x] `(integration)` changing the page size to 24 or 48 returns to page 1 and renders that many
       cards
-- [ ] `(integration)` any change to the applied query returns to page 1 — a search keystroke, and
+- [x] `(integration)` any change to the applied query returns to page 1 — a search keystroke, and
       whichever filter controls the page carries at the time (Apply and Clear once 03 lands)
-- [ ] `(integration)` `/bosses?page=2` renders the second page on first paint, and paging back to 1
+- [x] `(integration)` `/bosses?page=2` renders the second page on first paint, and paging back to 1
       leaves the address bar as it started
 
 ## References
