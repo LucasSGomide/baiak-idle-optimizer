@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 
 import { BossesPage } from '@/features/boss/pages/bosses.page';
+import { parseBossesSearch, type BossesSearch } from '@/features/boss/utils/bosses-search.util';
 import { CaptureDiffPage } from '@/features/capture/pages/capture-diff.page';
 import { CaptureReportPage } from '@/features/capture/pages/capture-report.page';
 import { CapturesPage } from '@/features/capture/pages/captures.page';
@@ -78,11 +79,16 @@ const talentPlannerRoute = createRoute({
   component: TalentPlannerPage,
 });
 
-/** Reference browsing — the standalone bosses, not the stage boss of a hunt. */
+/**
+ * Reference browsing — the standalone bosses, not the stage boss of a hunt. The filters live in the
+ * URL for the same reason the captures table's paging does: so the screen survives a refresh and
+ * can be linked to.
+ */
 const bossesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/bosses',
   component: BossesPage,
+  validateSearch: (search: Record<string, unknown>): BossesSearch => parseBossesSearch(search),
 });
 
 const routeTree = rootRoute.addChildren([

@@ -6,6 +6,21 @@ import type { Boss, BossElement } from '../types/boss.type';
  * the moment something does, it belongs in the API.
  */
 
+/**
+ * The seven elements, listed rather than derived from the loaded bosses: the filter offers every
+ * element the game has, and an element no boss on screen happens to deal is a legitimate search
+ * that returns nothing. The URL parser drops anything outside this list.
+ */
+export const BOSS_ELEMENTS: BossElement[] = [
+  'physical',
+  'energy',
+  'earth',
+  'fire',
+  'ice',
+  'holy',
+  'death',
+];
+
 export interface BossQuery {
   /** Matched case-insensitively against the boss name and every item key in its full loot list. */
   search: string;

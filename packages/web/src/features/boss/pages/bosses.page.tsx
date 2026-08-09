@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useMemo } from 'react';
 
 import { useBossCatalogControllerBosses } from '@/api/generated/bosses/bosses';
 import { BossCard } from '../components/boss-card.component';
 import { BossFilters } from '../components/boss-filters.component';
 import type { BossCatalog } from '../types/boss.type';
-import { EMPTY_QUERY, selectBosses, type BossQuery } from '../utils/boss-filter.util';
+import { selectBosses } from '../utils/boss-filter.util';
+import { bossesSearchQuery, withBossQuery } from '../utils/bosses-search.util';
 
 /**
  * Every standalone boss the game ships, in the level order the API returned them in.
@@ -40,10 +42,13 @@ export function BossesPage() {
 
 /**
  * Filtering and ordering run in memory over the 96 already loaded — no refetch, no debounce. The
- * query lives here rather than in the URL because none of it is worth linking to yet.
+ * query lives in the URL, so a refresh keeps it and "the rods a druid can use" is a link.
  */
 function BossGrid({ catalog }: { catalog: BossCatalog }) {
-  const [query, setQuery] = useState<BossQuery>(EMPTY_QUERY);
+  const search = useSearch({ from: '/bosses' });
+  const navigate = useNavigate();
+  // Memoised on the URL's own values rather than on `query`, which is a fresh object every render.
+  const query = useMemo(() => bossesSearchQuery(search), [search]);
   // The items ship deduped and a loot row names only its key, so the grid indexes them once for the
   // 96 cards rather than each card scanning 754 rows.
   const itemsByKey = useMemo(
@@ -61,7 +66,12 @@ function BossGrid({ catalog }: { catalog: BossCatalog }) {
   // there is no expanded sibling left to stretch a row to.
   return (
     <div className="space-y-6">
-      <BossFilters query={query} onChange={setQuery} />
+      <BossFilters
+        query={query}
+        onChange={(next) => {
+          void navigate({ to: '/bosses', search: withBossQuery(search, next) });
+        }}
+      />
 
       {shown.length === 0 ? (
         <p className="text-muted-foreground">No boss matches that search.</p>

@@ -28,4 +28,4 @@ the breakdown learned lives in an `## As built` section on the roadmap doc — s
 |---|---|---|---|---|
 | [24](24-ai-build-suggestion-foundation/) | AI build suggestion: foundation | 6 | 0/6 | not-started |
 | [49](49-attack-speed-on-a-standalone-boss/) | Does attack speed pay on a boss? The context-dependent weight | 5 | 2/5 | parked |
-| [56](56-boss-filter-drawer-and-paging/) | Boss filter drawer, drop-level filtering and paging | 5 | 1/5 | in-progress |
+| [56](56-boss-filter-drawer-and-paging/) | Boss filter drawer, drop-level filtering and paging | 5 | 2/5 | in-progress |

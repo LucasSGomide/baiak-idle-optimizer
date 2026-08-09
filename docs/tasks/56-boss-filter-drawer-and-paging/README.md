@@ -9,7 +9,7 @@ land in either order relative to the drawer.
 | # | Task | Scope | Depends on | Criteria | Status |
 |---|---|---|---|---|---|
 | [01](01-item-type-classification.md) | `ItemType` classification on the boss-loot DTO | back-end | — | 7/7 | done |
-| [02](02-url-backed-boss-query.md) | URL-backed `BossQuery` on `/bosses` | front-end | — | 0/5 | not-started |
+| [02](02-url-backed-boss-query.md) | URL-backed `BossQuery` on `/bosses` | front-end | — | 5/5 | done |
 | [03](03-filter-drawer-and-level-range.md) | Filter drawer, Apply/Clear, and the level range | front-end | 02 | 0/7 | not-started |
 | [04](04-drop-level-class-and-type-filtering.md) | Class and item-type filtering, at the drop level | front-end | 01, 03 | 0/7 | not-started |
 | [05](05-client-side-paging.md) | Client-side paging over the boss grid | front-end | 02 | 0/6 | not-started |

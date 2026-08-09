@@ -1,17 +1,9 @@
 import { Button } from '@/shared/ui/button';
 import { MultiSelect } from '@/shared/ui/multi-select';
-import type { BossElement } from '../types/boss.type';
-import type { BossQuery } from '../utils/boss-filter.util';
-
-/**
- * The seven elements, listed here rather than derived from the loaded bosses: the filter offers
- * every element the game has, and an element no boss on screen happens to deal is a legitimate
- * search that returns nothing.
- */
-const ELEMENTS: BossElement[] = ['physical', 'energy', 'earth', 'fire', 'ice', 'holy', 'death'];
+import { BOSS_ELEMENTS, type BossQuery } from '../utils/boss-filter.util';
 
 /** The element *is* its own label — there is nothing to prettify, so the map is mechanical. */
-const ELEMENT_OPTIONS = ELEMENTS.map((element) => ({ value: element, label: element }));
+const ELEMENT_OPTIONS = BOSS_ELEMENTS.map((element) => ({ value: element, label: element }));
 
 interface BossFiltersProps {
   query: BossQuery;

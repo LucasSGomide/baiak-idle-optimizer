@@ -7,7 +7,7 @@ import {
   aSpriteManifest,
   spriteManifestHandler,
 } from '@/shared/hooks/sprite-manifest.mock';
-import { renderWithQuery } from '@/test/render.setup';
+import { renderRouteTree } from '@/test/render.setup';
 import { server } from '../../../../vitest.setup';
 import {
   aBoss,
@@ -16,7 +16,12 @@ import {
   bossesErrorHandler,
   bossesHandler,
 } from '../mocks/boss.mock';
-import { BossesPage } from './bosses.page';
+import { bossRouteTree } from '../mocks/boss-route.mock';
+
+/** The page reads its filters off the URL, so it needs its route mounted to render at all. */
+function renderPage(initialEntry = '/bosses') {
+  return renderRouteTree(bossRouteTree(), initialEntry);
+}
 
 /** The card the boss's name heads, so a per-card assertion cannot match a sibling card. */
 async function cardFor(name: string): Promise<HTMLElement> {
@@ -68,7 +73,7 @@ describe('BossesPage', () => {
   it('renders one card per boss, in the order the API returned them', async () => {
     server.use(bossesHandler(aBossCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
 
     const headings = await screen.findAllByRole('heading', { level: 2 });
 
@@ -81,7 +86,7 @@ describe('BossesPage', () => {
   it('shows a boss’s stats, rarity, resists and dealt elements on its card', async () => {
     server.use(bossesHandler(aBossCatalog({ bosses: [aBoss()] })));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
 
     const card = await cardFor('Grand Master Oberon');
 
@@ -99,7 +104,7 @@ describe('BossesPage', () => {
   it('labels effective HP as derived rather than as a figure the game states', async () => {
     server.use(bossesHandler(aBossCatalog({ bosses: [aBoss()] })));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
 
     const card = await cardFor('Grand Master Oberon');
 
@@ -109,7 +114,7 @@ describe('BossesPage', () => {
   it('renders no summons row on a boss that summons nothing, and one on a boss that does', async () => {
     server.use(bossesHandler(aBossCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
 
     const oberon = await cardFor('Grand Master Oberon');
     const shadowpelt = await cardFor('Shadowpelt');
@@ -122,7 +127,7 @@ describe('BossesPage', () => {
   it('shows the whole loot list in the order the API sent it, without re-sorting', async () => {
     server.use(bossesHandler(aBossCatalog({ bosses: [aBoss()] })));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
 
     const card = await cardFor('Grand Master Oberon');
     const drops = within(card).getByRole('list', { name: 'Drops' });
@@ -141,7 +146,7 @@ describe('BossesPage', () => {
   it('resolves a drop against the response’s item catalog on hover', async () => {
     server.use(bossesHandler(aBossCatalog({ bosses: [aBoss()] })));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
 
     const card = await cardFor('Grand Master Oberon');
     await userEvent.hover(within(card).getByText('falcon shield'));
@@ -154,7 +159,7 @@ describe('BossesPage', () => {
   it('renders no dealt-elements row for the one boss that declares no abilities', async () => {
     server.use(bossesHandler(aBossCatalog({ bosses: [aLonelyBoss({ deals: [] })] })));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
 
     const card = await cardFor('Shadowpelt');
 
@@ -164,7 +169,7 @@ describe('BossesPage', () => {
   it('surfaces a failing catalog instead of rendering an empty grid', async () => {
     server.use(bossesErrorHandler());
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load bosses');
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
@@ -173,7 +178,7 @@ describe('BossesPage', () => {
   it('says so when nothing has been seeded, rather than spinning', async () => {
     server.use(bossesHandler(aBossCatalog({ bosses: [] })));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
 
     expect(await screen.findByText('No bosses have been seeded yet.')).toBeInTheDocument();
   });
@@ -218,7 +223,7 @@ describe('BossesPage controls', () => {
   it('filters the grid by a partial boss name, case insensitively', async () => {
     server.use(bossesHandler(aBossCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
     await userEvent.type(await screen.findByLabelText('Search'), 'ober');
 
     expect(shownNames()).toEqual(['Grand Master Oberon']);
@@ -227,7 +232,7 @@ describe('BossesPage controls', () => {
   it('matches an item deep in the loot list, past the drops the card shows', async () => {
     server.use(bossesHandler(aBossCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
     await userEvent.type(await screen.findByLabelText('Search'), 'gold coin');
 
     expect(shownNames()).toEqual(['Grand Master Oberon']);
@@ -238,7 +243,7 @@ describe('BossesPage controls', () => {
   it('narrows by a dealt element, and matches either of two', async () => {
     server.use(bossesHandler(aBossCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
     await openDeals();
     await pickElement('death');
 
@@ -253,7 +258,7 @@ describe('BossesPage controls', () => {
   it('drops an element filter when its option is unticked', async () => {
     server.use(bossesHandler(aBossCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
     await openDeals();
     await pickElement('death');
 
@@ -267,7 +272,7 @@ describe('BossesPage controls', () => {
   it('offers no level cap', async () => {
     server.use(bossesHandler(aBossCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
     await screen.findByLabelText('Search');
 
     expect(screen.queryByLabelText('Level at most')).not.toBeInTheDocument();
@@ -276,7 +281,7 @@ describe('BossesPage controls', () => {
   it('reorders by resistance against the picked element, dropping nobody', async () => {
     server.use(bossesHandler(aSortableCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
     await openSort();
     await pickElement('ice');
 
@@ -287,7 +292,7 @@ describe('BossesPage controls', () => {
   it('reorders again by the lower of two picked elements', async () => {
     server.use(bossesHandler(aSortableCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
     await openSort();
     await pickElement('ice');
 
@@ -303,7 +308,7 @@ describe('BossesPage controls', () => {
   it('reverses the order on the direction toggle and highlights every sorted element', async () => {
     server.use(bossesHandler(aSortableCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
     await openSort();
     await pickElement('fire');
     await pickElement('ice');
@@ -322,7 +327,7 @@ describe('BossesPage controls', () => {
   it('restores level order and hides the direction toggle when the sort is cleared', async () => {
     server.use(bossesHandler(aSortableCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
     await openSort();
     await pickElement('fire');
     await closeMenu();
@@ -341,7 +346,7 @@ describe('BossesPage controls', () => {
   it('lays the grid out one column deep at the base and three at the large breakpoint', async () => {
     server.use(bossesHandler(aBossCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
     const card = await cardFor('Shadowpelt');
     const grid = card.parentElement;
 
@@ -354,10 +359,45 @@ describe('BossesPage controls', () => {
     expect(grid?.className).not.toContain('items-start');
   });
 
+  it('renders a filtered grid on first paint from the URL alone, controls included', async () => {
+    server.use(bossesHandler(aBossCatalog()));
+
+    // The same URL the test below proves the controls write — a reload of it restores this grid.
+    renderPage('/bosses?search=ober&deals=holy');
+
+    await waitFor(() => {
+      expect(shownNames()).toEqual(['Grand Master Oberon']);
+    });
+    expect(await screen.findByLabelText('Search')).toHaveValue('ober');
+    expect(screen.getByRole('button', { name: 'Deals' })).toHaveTextContent('holy');
+  });
+
+  it('writes a control change into the URL, and nothing a default already says', async () => {
+    server.use(bossesHandler(aBossCatalog()));
+
+    const { router } = renderPage();
+    await userEvent.type(await screen.findByLabelText('Search'), 'ober');
+    await openDeals();
+    await pickElement('holy');
+
+    // The keys the reload test above starts from — the round trip is the two together. How the
+    // list is encoded is the router's business; both its own form and a bare `deals=holy` parse.
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ search: 'ober', deals: ['holy'] });
+    });
+
+    await userEvent.clear(screen.getByLabelText('Search'));
+
+    // A default drops back out rather than being written down, so an unfiltered grid is a bare URL.
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ deals: ['holy'] });
+    });
+  });
+
   it('states an empty result rather than rendering a blank grid', async () => {
     server.use(bossesHandler(aBossCatalog()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
     await userEvent.type(await screen.findByLabelText('Search'), 'no such boss');
 
     expect(screen.getByText('No boss matches that search.')).toBeInTheDocument();
@@ -385,7 +425,7 @@ describe('BossesPage sprites', () => {
       ),
     );
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
 
     const oberon = await cardFor('Grand Master Oberon');
     const shadowpelt = await cardFor('Shadowpelt');
@@ -403,7 +443,7 @@ describe('BossesPage sprites', () => {
   it('renders a card whose monster the manifest has never heard of, with no sprite', async () => {
     server.use(bossesHandler(aBossCatalog()), spriteManifestHandler(aSpriteManifest()));
 
-    renderWithQuery(<BossesPage />);
+    renderPage();
 
     const oberon = await cardFor('Grand Master Oberon');
 

@@ -24,14 +24,14 @@
   search and writes it back with `navigate`, instead of holding `useState`.
 
 ## Acceptance criteria
-- [ ] `(unit)` `parseBossesSearch` turns a URL carrying `search`, `deals`, `sortElements` and
+- [x] `(unit)` `parseBossesSearch` turns a URL carrying `search`, `deals`, `sortElements` and
       `isDescending` into the matching `BossQuery`
-- [ ] `(unit)` an unknown element name in `deals` or `sortElements` is dropped rather than making
+- [x] `(unit)` an unknown element name in `deals` or `sortElements` is dropped rather than making
       the whole search invalid, and an empty result omits the key entirely
-- [ ] `(unit)` writing a query back omits every default, so an unfiltered `/bosses` stays a bare URL
-- [ ] `(integration)` `/bosses?search=rod&deals=fire` renders the grid already filtered on first
+- [x] `(unit)` writing a query back omits every default, so an unfiltered `/bosses` stays a bare URL
+- [x] `(integration)` `/bosses?search=rod&deals=fire` renders the grid already filtered on first
       paint, with the controls showing those values
-- [ ] `(integration)` changing a control updates the URL, and a reload restores the same grid
+- [x] `(integration)` changing a control updates the URL, and a reload restores the same grid
 
 ## References
 - `packages/web/src/features/capture/utils/captures-search.util.ts` — the parse/serialise precedent
