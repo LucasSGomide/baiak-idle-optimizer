@@ -83,6 +83,11 @@ zero survive a fight where nothing runs out to hit). `make attack-reconcile` and
 
 [47](47-boss-filter-and-grid-polish.md) shipped the last native `<select>` out of the app and left
 `shared/ui/multi-select.tsx` behind — a checkbox dropdown any filter can now reuse.
+[56](56-boss-filter-drawer-and-paging.md) is the boss page outgrowing that row of controls: it moves
+the filters into an overlay drawer, adds class / item-type / level-range, and — the part that is new
+rather than more of the same — filters the **drops inside a card**, so a druid sees the rods instead
+of 65 rows he cannot equip. That needs an `itemTypes` field on the API's item DTO, because "a rod is
+a druid's wand" is a rule and `boss-filter.util.ts` may not hold one.
 
 [45](45-knowledge-base-folder-consolidation.md) put `wiki/`, `builds/`, `party.md` and the A/B stat
 weights under `docs/knowledge-base/`, so the repo root now carries only `packages/`, `docs/`,
